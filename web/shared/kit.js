@@ -74,24 +74,33 @@
   }
   addEventListener('input', e => { if(e.target.classList?.contains('k-rng')) fillOne(e.target); }, true);
 
-  // ---------- confirmation dialog instead of window.confirm ----------
+  // ---------- confirmation dialog instead of window.confirm, alert and prompt ----------
   // kitConfirm(text, { title, ok, cancel, danger }) -> Promise<boolean>. Escape and a press outside the box answer "no".
+  // cancel:'' leaves one button (a message). input:{ value, maxLength } adds a field: the answer is its text, or false.
   // The strings are translated here, so pass the Russian keys; for text built from parts translate it first and pass raw:true.
-  function kitConfirm(text, { title = '', ok = 'Да', cancel = 'Отмена', danger = false, raw = false } = {}){
+  function kitConfirm(text, { title = '', ok = 'Да', cancel = 'Отмена', danger = false, raw = false, input = null } = {}){
     const tr = s => window.HudiniI18n ? window.HudiniI18n.t(s) : s;
     const el = (tag, cls, txt) => { const n = document.createElement(tag); if(cls) n.className = cls; if(txt) n.textContent = txt; return n; };
     return new Promise(done => {
       const d = el('dialog', 'k-dialog'), row = el('div', 'k-row k-end');
       d.setAttribute('data-i18n-skip', '');
       if(title) d.append(el('h2', 'k-title', raw ? title : tr(title)));
-      d.append(el('p', '', raw ? text : tr(text)));
-      const no = el('button', 'k-btn', tr(cancel)), yes = el('button', 'k-btn ' + (danger ? 'k-danger k-solid' : 'k-primary'), tr(ok));
+      if(text) d.append(el('p', '', raw ? text : tr(text)));
+      let field = null;
+      if(input){
+        field = el('input', 'k-inp'); field.type = 'text'; field.value = input.value || ''; if(input.maxLength) field.maxLength = input.maxLength;
+        field.setAttribute('aria-label', raw ? title || text : tr(title || text));
+        d.append(field);
+      }
+      const no = el('button', 'k-btn', tr(cancel || '')), yes = el('button', 'k-btn ' + (danger ? 'k-danger k-solid' : 'k-primary'), tr(ok));
       no.type = yes.type = 'button'; no.autofocus = danger;
       no.onclick = () => d.close(); yes.onclick = () => d.close('yes');
       d.addEventListener('pointerdown', e => { const b = d.getBoundingClientRect(); if(e.target === d && (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom)) d.close(); });
-      d.addEventListener('keydown', e => e.stopPropagation());   // page shortcuts must not act under the dialog
-      d.addEventListener('close', () => { const a = d.returnValue === 'yes'; d.remove(); done(a); });
-      row.append(no, yes); d.append(row); document.body.append(d); d.showModal(); (danger ? no : yes).focus();
+      d.addEventListener('keydown', e => { e.stopPropagation(); if(field && e.target === field && e.key === 'Enter'){ e.preventDefault(); yes.click(); } });   // page shortcuts must not act under the dialog
+      d.addEventListener('close', () => { const a = d.returnValue === 'yes'; d.remove(); done(a && field ? field.value : a); });
+      if(cancel) row.append(no);
+      row.append(yes); d.append(row); document.body.append(d); d.showModal();
+      if(field){ field.focus(); field.select(); } else (danger && cancel ? no : yes).focus();
     });
   }
 
