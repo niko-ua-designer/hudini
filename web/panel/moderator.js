@@ -170,7 +170,7 @@ function statusModel(){
   const R=relayInfo, T=t=>window.HudiniI18n ? window.HudiniI18n.t(t) : t;
   if(client?.connected){
     const rtt=R?.rtt_ms, cls=rtt>=200 ? 'bad' : rtt>=80 ? 'warn' : 'ok', bars=rtt==null ? 4 : rtt<40 ? 4 : rtt<80 ? 3 : rtt<200 ? 2 : 1;
-    return { cls, bars, text:R?.net ? netName(R.net)+(rtt!=null ? ` · ${rtt} ${T('мс')}` : '') : 'онлайн · Hudini Host',
+    return { cls, bars, text:R?.net ? netName(R.net)+(rtt!=null ? ' · '+rtt+' '+T('мс') : '') : 'онлайн · Hudini Host',
       title:'Подключено к программе стримера'+(R?.addr ? ': '+R.addr : ''), strip:null };
   }
   // пауза стримера важнее «нет связи» и «переподключение»
