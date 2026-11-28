@@ -85,8 +85,8 @@ cfg.limits = { ...LIMIT_DEFAULTS, ...(cfg.limits||{}) };
 { const u = cfg.ui && typeof cfg.ui==='object' ? cfg.ui : null;
   cfg.ui = { ...u, sounds:typeof u?.sounds==='boolean' ? u.sounds : null, tourDone:u?.tourDone===true, seenVer:u ? String(u.seenVer || '') : hadCfg ? '' : VERSION }; }
 let betaClosed = false;   // «Закрыть» на плашке беты: до перезапуска программы; «Больше не показывать» (cfg.ui.betaHide): до следующей версии
-const uiState = () => ({ sounds:cfg.ui.sounds, tourDone:cfg.ui.tourDone, whatsNew:cfg.ui.seenVer===VERSION ? null : { ver:VERSION, beta:VERSION.includes('-') },
-  beta:VERSION.includes('-') && !betaClosed && cfg.ui.betaHide!==VERSION });
+const uiState = () => ({ sounds:cfg.ui.sounds, tourDone:cfg.ui.tourDone, whatsNew:cfg.ui.seenVer===VERSION ? null : { ver:VERSION, beta:VERSION.includes('-') } });
+const betaBar = () => VERSION.includes('-') && !betaClosed && cfg.ui.betaHide!==VERSION;
 // в настройках пароль модераторов, токен CS2 и ключи комнаты: файл читает только владелец
 const saveCfg = () => { fs.writeFileSync(CFG_FILE, JSON.stringify(cfg, null, 2), { mode:0o600 }); try{ fs.chmodSync(CFG_FILE, 0o600); }catch{} };
 saveCfg();
@@ -645,15 +645,15 @@ let infoT = null;
 // Собирает перемены за 100 мс в одно сообщение
 function publishInfo(){
   if(infoT) return;
-  infoT = setTimeout(async () => {
-    infoT = null;
-    if(!ROOM || !AES) return;
-    const room = ROOM.room, topic = T('info');
-    const box = await sealAES({ v:1, ver:VERSION, channel:cfg.twitch || '', chset:cfg.twitch!==undefined, et:emoteToken(), emy:emotes.rev(),
-      mods:[...modList.values()].filter(m => !m.me).map(m => ({ name:m.name, ver:m.ver || '', old:isOld(m) })), t:Date.now() });
-    if(ROOM.room!==room) return publishInfo();
-    aedes.publish({ cmd:'publish', topic, payload:box, qos:1, retain:true, dup:false }, ()=>{});
-  }, 100);
+  infoT = setTimeout(() => { infoT = null; sendInfo().catch(e => log('⚠ Panel info:', e?.message || e)); }, 100);
+}
+async function sendInfo(){
+  if(!ROOM || !AES) return;
+  const room = ROOM.room, topic = T('info');
+  const box = await sealAES({ v:1, ver:VERSION, channel:cfg.twitch || '', chset:cfg.twitch!==undefined, et:emoteToken(), emy:emotes.rev(),
+    mods:[...modList.values()].filter(m => !m.me).map(m => ({ name:m.name, ver:m.ver || '', old:isOld(m) })), t:Date.now() });
+  if(ROOM.room!==room) return publishInfo();   // комнату сменили, пока шифровали
+  aedes.publish({ cmd:'publish', topic, payload:box, qos:1, retain:true, dup:false }, ()=>{});
 }
 aedes.on('publish', async (packet, client) => {
   if(!(client?.conn?._mod || client?.conn?._streamer) || !inRoom(packet.topic) || packet.topic!==T('me')) return;
@@ -665,7 +665,7 @@ aedes.on('publish', async (packet, client) => {
   // перенос со старой версии: канал, который уже был в пульте этой комнаты, берём один раз, пока в Host его не задавали
   if(cfg.twitch===undefined && typeof msg.chan==='string'){
     const c = parseChannel(msg.chan);
-    if(c){ cfg.twitch = c; saveCfg(); log('💬 Twitch channel taken from a panel:', c); }
+    if(c){ cfg.twitch = c; try{ saveCfg(); log('💬 Twitch channel taken from a panel:', c); }catch(e){ log('⚠ Could not save the channel:', e?.code || e?.message || e); } }
   }
   publishInfo();
 });
@@ -2608,7 +2608,7 @@ const local = http.createServer(async (req, res) => {
       if(req.method==='GET' && p==='/api/sounds') return soundFeed(res);
       if(p==='/api/status') return send(res, 200, JSON.stringify({ version:VERSION, upd:updStatus(req.headers['x-hudini-lang']), app:APP, standalone:compiled && !APP, ui:uiState(), notify:notifyState(), room:ROOM?.room||null, obsLink:obsLink(),
         storage:storage(ROOM?.room), limits:cfg.limits, mport:MPORT, code:modCode(), ctl, perms:cfg.perms, fp:TLS.fp, addrs:addresses(), extAddr:cfg.extAddr, modsOn:cfg.modsOn, name:cfg.name, cfNotice:!!cfg.cfNotice, roomNotice:!!cfg.roomNotice, ownRoom:!!cfg.room?.s,
-        channel:cfg.twitch || '', emotes:emotes.list().length, media:mediaInfo(),
+        channel:cfg.twitch || '', emotes:emotes.list().length, beta:betaBar(), media:mediaInfo(),
         modList:[...modList.values()].map(m => ({ ip:m.ip, net:m.net, since:m.since, rtt:m.rtt, me:m.me, name:m.name, ver:m.ver || '', old:isOld(m) })), role:ROLE_MOD ? 'mod' : 'streamer', panel:APP || !!panelUrl(),
         ...status, obsOnline: Date.now()-status.obsSeen < 9000, cs2Online: Date.now()-status.cs2Seen < 15000, live:liveState(), fight:fightNow(), logs:logs.slice(-40), connLogs:connLogs.slice(-40) }), 'application/json');
       if(req.method==='POST' && p==='/api/link'){ const { link } = JSON.parse(await readBody(req, 8192)); await setRoom(link); cfg.linkSet = true; saveCfg(); return send(res, 200, JSON.stringify({ ok:true, obsLink:obsLink() }), 'application/json'); }

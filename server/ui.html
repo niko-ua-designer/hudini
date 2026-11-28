@@ -64,13 +64,14 @@ nav .sdot{position:absolute;right:5px;top:calc(50% - 4px)}
 .emybox ol{margin-bottom:12px}
 .emybox ol li span a{color:var(--acc2)}
 .emyrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;margin-bottom:10px}
-.emylist{flex:0 1 auto;min-height:60px;max-height:260px;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;align-content:start;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:12px}
+.rbox>.emylist,.rbox>#emySkipped{flex:0 1 auto}
+.emylist{min-height:60px;max-height:260px;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;align-content:start;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:12px}
 .emylist>.hint{grid-column:1/-1;margin:0;align-self:center;text-align:center}
 .emy{display:flex;gap:8px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:4px 4px 4px 8px;min-width:0}
 .emy img{width:28px;height:28px;object-fit:contain;flex:none}
 .emy span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px}
 .emy button{padding:2px 8px;flex:none}
-#emySkipped{text-align:left;margin:0 0 10px;max-height:110px;overflow:auto;flex:0 1 auto}
+#emySkipped{text-align:left;margin:0 0 10px;max-height:110px;min-height:44px;overflow:auto}
 .tbl td .tag{margin-left:8px;vertical-align:1px}
 .tbl td:first-child{overflow-wrap:anywhere}
 .main{flex:1;min-width:0;display:flex;flex-direction:column}
@@ -354,6 +355,10 @@ a{text-underline-offset:2px}
   .rbox{padding:14px 20px}
   .rico{display:none}
   .rbox ol li{padding:6px 10px}
+  .emybox>p{display:none}
+  .emybox ol{margin-bottom:8px;gap:4px}
+  .emybox ol li{padding:3px 10px;font-size:12.5px}
+  .emyrow{margin-bottom:6px}
 }
 @media (max-width:620px){
   .side{width:60px;padding:8px 3px}
@@ -866,7 +871,7 @@ async function refresh(){
   setRaw($('aboutVer'), 'v'+s.version);
   const app=!!(s.app || TAURI);
   $('subApp').hidden=!app; $('subBrowser').hidden=app; $('roleLink').hidden=!TAURI;   // /__role: программа возвращает окно на первый экран
-  $('betaBar').hidden=!s.ui?.beta;
+  $('betaBar').hidden=!s.beta;
   $('legacyBanner').hidden=!s.standalone;
   if(document.activeElement!==$('obs') && $('obs').value!==(s.obsLink||'')) $('obs').value=s.obsLink||'';
   const obsTxt=s.obsOnline?'виджет подключён':(s.room?'виджет не подключён':'комната создаётся');
