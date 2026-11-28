@@ -1,6 +1,6 @@
 // Hudini: окно, иконка в трее и автозапуск поверх сервера оверлея (server/server.js).
 // Сервер собран Bun в один файл и лежит рядом с программой (hudini-server, sidecar).
-// Связь: сервер пишет в stdout «READY <порт>», «UPDATE <состояние> <версия>», «RESTART», «FAIL …», «PANEL <ключ> <порт>», «NOTIFY <вид> <json>»,
+// Связь: сервер пишет в stdout «READY <порт>», «UPDATE <состояние> <версия>», «RESTART», «FAIL …», «PANEL <ключ> <порт> [вкладка]», «NOTIFY <вид> <json>»,
 // «INFO <json>», «CONFIRM <json>»; программа пишет в его stdin «VISIBLE 0/1», «TRAY 0/1», «APPLY», «APPLY confirm», «PANEL», «UI <json>».
 // Две роли: «стример» (сервер оверлея с окном управления) и «модератор» (сервер без портов, только обновления;
 // окно показывает экран сессий из пакета приложения). Роль выбирает первый экран (web/app/start.html).
@@ -611,7 +611,7 @@ fn read_server(app: AppHandle, out: ChildStdout, gen: u32, role: String) {
             if key == "-" || port == 0 {
                 notify(&app, texts().panel_no_room);
             } else {
-                open_streamer_panel(&app, key, port);
+                open_streamer_panel(&app, key, port, it.next().and_then(panel_tab));
             }
         } else if let Some(n) = line.strip_prefix("NOTIFY ") {
             if let Some(body) = notify_text(texts(), n) {
@@ -878,11 +878,21 @@ fn media_support() -> serde_json::Value {
 #[derive(Default)]
 struct PanelKey(Mutex<Option<(String, u16)>>);
 
-fn open_streamer_panel(app: &AppHandle, key: String, port: u16) {
+// Вкладка пульта из строки PANEL: только строчные латинские буквы (она идёт в адрес окна и в скрипт)
+fn panel_tab(t: &str) -> Option<&str> {
+    (!t.is_empty() && t.len() <= 16 && t.bytes().all(|c| c.is_ascii_lowercase())).then_some(t)
+}
+
+fn open_streamer_panel(app: &AppHandle, key: String, port: u16, tab: Option<&str>) {
     *app.state::<PanelKey>().0.lock().unwrap_or_else(|e| e.into_inner()) = Some((key, port));
     if let Some(w) = app.get_webview_window(PANEL) {
-        // окно уже открыто: перезагружаем, оно возьмёт свежий ключ
-        let _ = w.eval("location.reload()");
+        // окно уже открыто: перезагружаем, оно возьмёт свежий ключ. Просят вкладку: подключённому пульту только
+        // переключаем её (hashchange с #tab=…), иначе перезагружаем сразу на ней
+        let script = match tab {
+            Some(t) => format!("(() => {{ if (document.body.classList.contains('streamer-panel') && document.getElementById('status')?.classList.contains('ok')) {{ history.replaceState(null, '', location.pathname + location.search); location.hash = 'tab={t}'; }} else {{ const u = new URL(location.href); u.searchParams.set('tab', '{t}'); u.hash = ''; location.replace(u); }} }})()"),
+            None => "location.reload()".to_string(),
+        };
+        let _ = w.eval(&script);
         let _ = w.unminimize();
         let _ = w.show();
         let _ = w.set_focus();
@@ -890,7 +900,12 @@ fn open_streamer_panel(app: &AppHandle, key: String, port: u16) {
     }
     let nav = app.clone();
     let popup = app.clone();
-    let built = WebviewWindowBuilder::new(app, PANEL, WebviewUrl::App("panel/streamer.html".into()))
+    // streamer.html только перенаправляет на пульт и параметры не передаёт: с вкладкой открываем пульт сразу
+    let page = match tab {
+        Some(t) => format!("panel/moderator.html?streamer=1&tab={t}"),
+        None => "panel/streamer.html".to_string(),
+    };
+    let built = WebviewWindowBuilder::new(app, PANEL, WebviewUrl::App(page.into()))
         .use_https_scheme(true)
         .disable_drag_drop_handler()
         .title(texts().panel_title)
