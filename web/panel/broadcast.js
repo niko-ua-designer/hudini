@@ -74,11 +74,23 @@
     v.hidden = !r;
     // пока живая картинка есть, превью Twitch (или скриншот) под ней убрано; пропала — возвращается, плеер загружается заново
     const live = !!r && v.videoWidth > 0, stage = $('stage');
+    v.style.visibility = r && !live ? 'hidden' : '';   // без кадра элемент чёрный: до первой картинки он не виден
+    bgState(live);
     if(stage.classList.contains('live-bg') === live) return;
     stage.classList.toggle('live-bg', live);
     const f = !live && $('bgLayer').querySelector('iframe'); if(f) f.src = f.src;
   }
   $('streamBg').addEventListener('resize', paintBg);
+  // у модератора под галочкой: каким путём идёт фон и идёт ли он вообще
+  function bgState(live){
+    const row = $('bcBgViewRow'); if(!row) return;
+    let p = $('bcBgViewState');
+    if(!p){ p = document.createElement('p'); p.id = 'bcBgViewState'; p.className = 'hint'; p.setAttribute('data-i18n-skip', ''); row.after(p); }
+    const info = !isStreamer() && pref('bgView', true) ? hub?.bgInfo() : null;
+    const text = info ? infoText(!live && (info.path === 'direct' || info.path === 'host') ? { path:'wait' } : info, false) : '';
+    p.hidden = !text;
+    if(p.textContent !== text) p.textContent = text;
+  }
 
   // ---------- фон для модераторов: экран или камера (OBS Virtual Camera), только в пульте стримера ----------
   const bgSource = () => lsGet('overlay.bgSource', 'screen') === 'cam' ? 'cam' : 'screen';

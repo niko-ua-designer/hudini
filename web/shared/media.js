@@ -1,6 +1,7 @@
 // Camera, screen and microphone: capture, transport and display. Shared by the panel and the OBS widget (load after core.js).
 //
-// Two paths, chosen automatically:
+// Two paths, chosen automatically (a page without WebRTC, like the app's WebKitGTK on Linux, takes path 2 at once, both ways:
+// as a sender its offer carries p2:true and a stub SDP, and only the recording goes over /media):
 //  1. WebRTC straight between the two machines (iceServers: [], host candidates only, DTLS-SRTP). Low latency.
 //     The offer/answer and the ICE candidates travel over the room's MQTT topic `rtc`, sealed with the room key,
 //     so the DTLS fingerprint in the SDP cannot be swapped without the key.
@@ -11,6 +12,7 @@
 //   header: { v:1, sid, kind:'cam'|'screen'|'mic', t:'offer'|'answer'|'ice'|'bye'|'want'|'have', to?:'widget'|'streamer'|'m:<mqtt client id>', from }  (the Host reads this and stamps `from` itself:
 //     the real address of the sender; a receiver trusts only this field and drops a body whose `a` disagrees. `tkt` is the Host's alone.)
 //   body (sealed JSON, the Host cannot read it): { t, kind, sid, from:<hub id>, a:<own Host address>, to:<hub id>|'*', sdp?, cand?, mime?, bg?, p2?, owner? }
+//   p2 in a `want`: the receiver asks for the road through the Host; p2 in an `offer`: the sender has no other road.
 // The body repeats kind, sid and t: a receiver rejects the message when they differ from the header.
 // Discovery: a receiver sends `want` {owner, kind} (any sid); the owner answers with an `offer`, the Host registers the receiver as a peer of that sid.
 // Media frame on /media: [1 byte: 0 = first piece of a recording (stream header), 1 = next piece][sealed: 8 bytes sender time (float64) + WebM bytes].
@@ -43,6 +45,9 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
     mic:{ bps:64000 },
   };
   const REC_BPS = { cam:2000000, screen:3500000, mic:64000 };   // the recorder for path 2: together with sound under 4 Mbit/s
+  // The pieces of the current segment are kept for a second player of the same stream (the backdrop beside a layer, two copies of a layer)
+  const SEG_KEEP = 60, SEG_KEEP_BYTES = 8 * 1024 * 1024, PEND_MAX = 80;
+  const NO_RTC_SDP = 'v=0\r\n';   // the offer of a sender without WebRTC (an older receiver cannot use it and takes the Host road after its wait)
 
   // uniform pick from the alphabet: bytes at or above the largest multiple of the length are thrown away (no modulo bias)
   const rnd = (n, abc) => { const lim = 256 - (256 % abc.length); let s = ''; while(s.length < n){ for(const b of crypto.getRandomValues(new Uint8Array(n * 2))){ if(b < lim && s.length < n) s += abc[b % abc.length]; } } return s; };
@@ -106,6 +111,7 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
       o.cand = { candidate:c.candidate, sdpMid:isStr(c.sdpMid) ? c.sdpMid.slice(0, 16) : null, sdpMLineIndex:Number.isInteger(c.sdpMLineIndex) && c.sdpMLineIndex >= 0 && c.sdpMLineIndex < 4 ? c.sdpMLineIndex : 0 };
     }
     if(m.t === 'offer' || m.t === 'have'){ o.bg = m.bg === true; o.mime = MIMES.includes(m.mime) && KIND_MIMES[m.kind].includes(m.mime) ? m.mime : ''; }
+    if(m.t === 'offer') o.p2 = m.p2 === true;
     if(m.t === 'tkt'){ if(!isStr(m.tk) || !TK_RE.test(m.tk)) return null; o.tk = m.tk; }
     if(m.t === 'want'){ o.bg = m.bg === true; o.p2 = m.p2 === true; o.owner = isStr(m.owner) && ID_RE.test(m.owner) ? m.owner : ''; }
     if((m.t === 'offer' || m.t === 'want') && !o.a) return null;   // nowhere to answer
@@ -113,7 +119,10 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
   }
 
   // ---------- capture ----------
-  const supported = kind => !!(root.RTCPeerConnection && navigator.mediaDevices && (kind === 'screen' ? navigator.mediaDevices.getDisplayMedia : navigator.mediaDevices.getUserMedia));
+  const hasRtc = () => typeof root.RTCPeerConnection === 'function';
+  const canRecord = kind => !!root.MediaRecorder && KIND_MIMES[kind].some(m => MediaRecorder.isTypeSupported(m));
+  // A picture goes out by WebRTC or, without it, as a recording through the Host
+  const supported = kind => !!((hasRtc() || canRecord(kind)) && navigator.mediaDevices && (kind === 'screen' ? navigator.mediaDevices.getDisplayMedia : navigator.mediaDevices.getUserMedia));
   async function devices(kind){
     if(!navigator.mediaDevices?.enumerateDevices) return [];
     const want = kind === 'mic' ? 'audioinput' : 'videoinput';
@@ -247,6 +256,8 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
     }
     async function offerTo(src, m){
       closePeer(src, m.from);
+      // no WebRTC here: the offer only opens the session on the Host and sends the receiver to the Host road
+      if(!hasRtc()) return send({ t:'offer', to:m.from, sid:src.sid, kind:src.kind, sdp:NO_RTC_SDP, bg:!!m.bg, mime:src.mime, p2:true }, m.a);
       if(src.peers.size >= MAX_PEERS) return;
       const pc = new RTCPeerConnection({ iceServers:[], bundlePolicy:'max-bundle' });
       const peer = { pc, addr:m.a, bg:!!m.bg, state:'new', rtt:null, dead:null, stats:null, at:now(), early:[] };
@@ -428,10 +439,12 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
         if(alive && (old.sid === m.sid || old.addr !== m.a)) return;   // a live entry belongs to whoever opened it
         closeRecv(old);
       }
-      const e = { key, sid:m.sid, owner:m.from, addr:m.a, kind:m.kind, purpose:d.purpose, mime:m.mime, pc:null, stream:null, url:'', path:'wait', ms:null, started:now(), lastFrame:0,
-        timer:null, stats:null, keep:null, ws:null, mse:null, el:null, queue:Promise.resolve(), pend:[], icePend:[] };
+      // sinks: one MediaSource for each <video> that plays the Host road (a MediaSource serves a single element); seg: the current segment so far
+      const e = { key, sid:m.sid, owner:m.from, addr:m.a, kind:m.kind, purpose:d.purpose, mime:m.mime, pc:null, stream:null, path:'wait', ms:null, started:now(), lastFrame:0,
+        timer:null, stats:null, keep:null, ws:null, sinks:[], seg:[], segBytes:0, queue:Promise.resolve(), icePend:[],
+        get url(){ return this.sinks[0]?.url || ''; }, get mse(){ return this.sinks[0] || null; } };
       recvs.set(key, e); change();
-      if(o.forceP2?.()){ goP2(e); return; }
+      if(o.forceP2?.() || m.p2 || !hasRtc()){ goP2(e); return; }
       e.timer = setTimeout(() => goP2(e), ICE_MS);
       const pc = new RTCPeerConnection({ iceServers:[], bundlePolicy:'max-bundle' }); e.pc = pc;
       // only the tracks the kind allows: a camera and a screen carry no sound, a microphone no picture (the sender's own checks are not trusted)
@@ -450,7 +463,8 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
           e.stats = setInterval(async() => { try{ const r = await pc.getStats(); r.forEach(x => { if(x.type === 'candidate-pair' && x.nominated && x.currentRoundTripTime != null) e.ms = Math.round(x.currentRoundTripTime * 1000 / 2); }); change(); }catch{} }, 2000);
         } else if(s === 'failed' || s === 'closed' || s === 'disconnected'){
           clearInterval(e.stats);
-          if(e.path === 'direct'){ e.path = 'wait'; e.stream = null; clearTimeout(e.timer); e.timer = setTimeout(() => goP2(e), s === 'disconnected' ? 2000 : 0); }
+          // the stream stays: the same tracks come back if the link recovers (it is shown only while the path is 'direct')
+          if(e.path === 'direct'){ e.path = 'wait'; clearTimeout(e.timer); e.timer = setTimeout(() => goP2(e), s === 'disconnected' ? 2000 : 0); }
         }
         change();
       };
@@ -472,8 +486,8 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
     function closeP2(e){
       clearInterval(e.keep);
       try{ e.ws?.close(); }catch{} e.ws = null;
-      if(e.url){ try{ URL.revokeObjectURL(e.url); }catch{} e.url = ''; }
-      e.mse = null; e.pend = []; if(e.path === 'host') e.path = 'wait';
+      for(const s of e.sinks.splice(0)) dropSink(s);
+      e.seg = []; e.segBytes = 0; if(e.path === 'host') e.path = 'wait';
     }
     // ---- path 2, receiver ----
     function openP2(e){
@@ -492,40 +506,77 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
       if(!plain || plain.length < 16 || e.path !== 'host') return;
       e.lastFrame = now();
       const ts = new DataView(plain.buffer, plain.byteOffset, 8).getFloat64(0), data = plain.slice(8);
-      // a new header in the middle of the stream (the sender cuts the recording into segments, the Host resumes a lagging receiver at one):
-      // a healthy buffer takes it as a new initialisation segment ('sequence' mode continues the timeline); a broken or missing one is rebuilt
-      if(fr[0] === 0 && (!e.mse?.sb || e.mse.bad || e.mse.ms.readyState !== 'open')) resetMse(e);
-      if(!e.mse) return;
       if(Number.isFinite(ts)) e.ms = Math.max(0, Math.round(now() - ts));
-      e.pend.push(data); if(e.pend.length > 40) e.pend.splice(0, e.pend.length - 10);
-      pump(e);
+      const header = fr[0] === 0;
+      if(header){ e.seg = [data]; e.segBytes = data.length; }
+      else if(e.seg.length){
+        e.seg.push(data); e.segBytes += data.length;
+        if(e.seg.length > SEG_KEEP || e.segBytes > SEG_KEEP_BYTES){ e.seg = []; e.segBytes = 0; }   // too long to hand to a late player: it waits for the next header
+      }
+      if(!e.sinks.length){ if(header && addSink(e, [data])) change(); return; }
+      let rebuilt = false;
+      for(let i = 0; i < e.sinks.length; i++){
+        let s = e.sinks[i];
+        // a new header in the middle of the stream (the sender cuts the recording into segments, the Host resumes a lagging receiver at one):
+        // a healthy buffer takes it as a new initialisation segment ('sequence' mode continues the timeline); a broken or missing one is rebuilt
+        if(header && (!s.sb || s.bad || s.ms.readyState !== 'open')){
+          const n = makeSink(e, [data]); if(!n) return;
+          n.el = s.el; dropSink(s); e.sinks[i] = n; rebuilt = true; continue;
+        }
+        s.pend.push({ data, header }); if(s.pend.length > PEND_MAX) s.pend.splice(0, s.pend.length - 10);
+        pump(s);
+      }
+      if(rebuilt) change();
     }
-    function resetMse(e){
-      if(e.url){ try{ URL.revokeObjectURL(e.url); }catch{} e.url = ''; }
+    // A player of the Host road: its own MediaSource, fed from `first` (a stream header and what followed it) on
+    function makeSink(e, first){
       const mime = e.mime && KIND_MIMES[e.kind].includes(e.mime) && root.MediaSource?.isTypeSupported(e.mime) ? e.mime : KIND_MIMES[e.kind][0];
-      if(!root.MediaSource || !MediaSource.isTypeSupported(mime)){ e.path = 'none'; change(); return; }
-      const ms = new MediaSource(), st = { ms, sb:null };
-      e.mse = st; e.pend = []; e.url = URL.createObjectURL(ms);
+      if(!root.MediaSource || !MediaSource.isTypeSupported(mime)){ e.path = 'none'; change(); return null; }
+      const ms = new MediaSource(), s = { ms, sb:null, url:URL.createObjectURL(ms), el:null, pend:first.map((data, i) => ({ data, header:i === 0 })), fed:false, bad:false, gone:false };
       ms.addEventListener('sourceopen', () => {
-        if(e.mse !== st) return;
-        try{ st.sb = ms.addSourceBuffer(mime); st.sb.mode = 'sequence'; st.sb.addEventListener('updateend', () => pump(e)); st.sb.addEventListener('error', () => { st.bad = true; }); pump(e); }catch{ e.path = 'none'; change(); }
+        if(s.gone || s.sb) return;
+        try{ s.sb = ms.addSourceBuffer(mime); s.sb.mode = 'sequence'; s.sb.addEventListener('updateend', () => pump(s)); s.sb.addEventListener('error', () => { s.bad = true; }); pump(s); }catch{ e.path = 'none'; change(); }
       });
-      change();
+      return s;
     }
-    function pump(e){
-      const st = e.mse, sb = st?.sb; if(!sb || sb.updating || st.ms.readyState !== 'open') return;
+    function addSink(e, first){ const s = makeSink(e, first); if(s) e.sinks.push(s); return s; }
+    function dropSink(s){ s.gone = true; s.pend = []; try{ URL.revokeObjectURL(s.url); }catch{} }
+    // The player of this <video>: its own one, else one that nobody has taken, else a new one from the start of the current segment
+    function sinkFor(e, v){
+      const s = e.sinks.find(x => x.el === v) || e.sinks.find(x => !x.el) || addSink(e, e.seg);
+      if(s) s.el = v;
+      return s;
+    }
+    function pump(s){
+      const sb = s.sb; if(s.gone || !sb || sb.updating || s.ms.readyState !== 'open') return;
       try{
         // do not hoard: drop what was played more than 6 s ago
-        const v = e.el;
+        const v = s.el;
         if(v && sb.buffered.length && v.currentTime - sb.buffered.start(0) > 10){ sb.remove(0, v.currentTime - 4); return; }
-        if(e.pend.length) sb.appendBuffer(e.pend.shift());
-      }catch(err){ if(err.name === 'QuotaExceededError') e.pend.splice(0, e.pend.length - 2); else st.bad = true; }
+        const next = s.pend.shift(); if(!next) return;
+        // What came before a new header may end in the middle of a block (the Host hands a late receiver the last stream header and
+        // resumes at the next one): without a reset the parser swallows the new header as the rest of that block and the picture stays black
+        if(next.header && s.fed) sb.abort();
+        s.fed = true;
+        sb.appendBuffer(next.data);
+      }catch(err){ if(err.name === 'QuotaExceededError') s.pend.splice(0, s.pend.length - 2); else s.bad = true; }
     }
-    // keep the picture near the live edge
+    // keep the picture near the live edge; let go of the players whose <video> is gone or shows something else now
     every(() => {
       for(const e of recvs.values()){
-        const v = e.el; if(e.path !== 'host' || !v || !e.mse?.sb) continue;
-        try{ const b = v.buffered; if(b.length){ const end = b.end(b.length - 1); if(end - v.currentTime > 1.2) v.currentTime = end - 0.3; if(v.paused && v.readyState >= 2) v.play().catch(() => {}); } }catch{}
+        if(e.path !== 'host') continue;
+        for(let i = e.sinks.length - 1; i >= 0; i--){
+          const s = e.sinks[i], v = s.el; if(!v) continue;
+          if(!v.isConnected || v._src !== s.url){ e.sinks.splice(i, 1); dropSink(s); continue; }
+          if(!s.sb) continue;
+          try{
+            const b = v.buffered; if(!b.length) continue;
+            const end = b.end(b.length - 1);
+            // a player that joined in the middle of a stream may sit before its first buffered second
+            if(end - v.currentTime > 1.2 || v.currentTime < b.start(0)) v.currentTime = Math.max(b.start(0), end - 0.3);
+            if(v.paused && v.readyState >= 2) v.play().catch(() => {});
+          }catch{}
+        }
       }
     }, 500);
 
@@ -590,12 +641,13 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
     };
 
     // ---------- what the page paints ----------
-    // → { stream } | { url } | null for a layer of this owner and kind. Own capture is shown without the network.
+    // What can be played of a received stream now: the WebRTC tracks once the link is up, the recording once its header has come.
+    // Tracks of a link that is not up have no picture: shown, they would paint a black box.
+    const playable = e => e.path === 'host' ? (e.sinks.length || e.seg.length ? { mse:true, entry:e } : null) : e.path === 'direct' && e.stream ? { stream:e.stream, entry:e } : null;
+    // → { stream } | { mse, entry } | null for a layer of this owner and kind. Own capture is shown without the network.
     hub.streamFor = (owner, kind) => {
       if(owner === me){ const s = hub.local(kind); return s ? { stream:s.stream, local:true } : null; }
-      const e = recvs.get('main|' + owner + '|' + kind); if(!e) return null;
-      if(e.path === 'host' && e.url) return { url:e.url, entry:e };
-      return e.stream ? { stream:e.stream, entry:e } : null;
+      const e = recvs.get('main|' + owner + '|' + kind); return e ? playable(e) : null;
     };
     function sourceInfo(s){
       if(!s) return null;
@@ -610,29 +662,30 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
       if(owner === me) return sourceInfo(hub.local(kind));
       const e = recvs.get('main|' + owner + '|' + kind); return e ? { path:e.path, ms:e.ms } : null;
     };
-    // The background copy of somebody's screen (panel only) → { stream } | { url } | null
-    hub.bgFor = () => {
+    // The receiver that feeds the panel's backdrop → its entry or null
+    const bgEntry = () => {
       // the backdrop copy, or the streamer's screen we already receive for a layer (one connection per sender serves both)
       let e = [...recvs.values()].find(x => x.purpose === 'bg' && x.kind === 'screen');
       if(!e){ const m = recvs.get('main|streamer|screen'); if(m && bgSids.get(m.sid)) e = m; }   // only when its owner offers it as a backdrop
-      if(!e) return null;
-      if(e.path === 'host' && e.url) return { url:e.url, entry:e, owner:e.owner };
-      return e.stream ? { stream:e.stream, entry:e, owner:e.owner } : null;
+      return e || null;
     };
+    // The background copy of somebody's screen (panel only) → { stream, owner } | { mse, entry, owner } | null
+    hub.bgFor = () => { const e = bgEntry(), r = e && playable(e); return r ? { ...r, owner:e.owner } : null; };
+    hub.bgInfo = () => { const e = bgEntry(); return e ? { path:e.path, ms:e.ms } : null; };
     // Put a stream (or nothing) into a <video>. Sound only when asked: the local copy never plays its own microphone back.
     hub.bind = (v, r, opts = {}) => {
-      const key = r ? (r.stream || r.url) : null;
+      const url = r?.mse ? sinkFor(r.entry, v)?.url || null : null;   // each <video> gets its own player of the Host road
+      const key = r ? (r.stream || url) : null;
       if(v._src !== key){
         v._src = key;
         if(r?.stream){ v.removeAttribute('src'); v.srcObject = r.stream; }
-        else if(r?.url){ v.srcObject = null; v.src = r.url; }
+        else if(url){ v.srcObject = null; v.src = url; }
         else { v.srcObject = null; v.removeAttribute('src'); v.load?.(); }
-        if(r) v.play?.().catch(() => { v.muted = true; v.play().catch(() => {}); });
+        if(key) v.play?.().catch(() => { v.muted = true; v.play().catch(() => {}); });
       }
-      if(r?.entry) r.entry.el = v;
       v.muted = !!(opts.muted || r?.local || opts.kind !== 'mic');   // sound only from a microphone: a camera and a screen are never played aloud
       if(opts.volume != null) v.volume = Math.min(1, Math.max(0, opts.volume));
-      return !!r;
+      return !!key;
     };
     hub.paint = (node, el, opts = {}) => {
       const v = node.querySelector('video.content'); if(!v) return false;
