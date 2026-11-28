@@ -115,10 +115,10 @@ function fakeProgram(opts){
     check(await until(async () => (await p.textContent('#auState')).includes('9.9.0')), 'state');
     eq(await p.locator('#auLog details').count(), 2, 'the list of changes');
     check(await p.isChecked('input[name=auChannel][value=stable]') && await p.isChecked('#auAuto') && await p.isHidden('#auApply'), 'current settings, nothing to install');
-    await p.click('input[name=auChannel][value=beta]'); await p.click('#auAuto'); await p.click('#auCheck');
+    await p.click('input[name=auChannel][value=beta] + span'); await p.click('#auAuto'); await p.click('#auCheck');
     check(await until(async () => (await sent(p, 'check')).length === 1), 'check');
     eq([await sent(p, 'channel'), await sent(p, 'auto')], [['beta'], [false]], 'channel and automatic download');
-    await p.click('input[name=auChannel][value=stable]');
+    await p.click('input[name=auChannel][value=stable] + span');
     check(await until(() => p.isVisible('#auRollNow')), 'rollback is offered');
     await p.click('#auRollWait'); check(await p.isHidden('#auRollWait') && await p.isVisible('#auRollNow'), 'or waiting');
     await p.click('#auRollNow');

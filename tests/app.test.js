@@ -128,9 +128,14 @@ const STUB = () => {
     await p.click('.row:nth-child(2) [data-more]'); await p.click('#menu [data-act=pin]');
     eq(await rows(p), ['etsuitoku', 'Mira_plays'], 'pinned goes first');
     check(await p.isVisible('.row:nth-child(1) .pin'), 'pin mark shown');
-    await p.evaluate(() => { window.prompt = () => 'Мира'; });
+    const agree = () => p.click('dialog.k-dialog[open] .k-row .k-btn:last-child');
     await p.click('.row:nth-child(1) [data-more]'); await p.click('#menu [data-act=rename]');
-    eq((await rows(p))[0], 'Мира', 'renamed');
+    eq(await p.inputValue('dialog.k-dialog[open] input'), 'etsuitoku', 'the rename window starts with the name');
+    await p.fill('dialog.k-dialog[open] input', 'не то'); await p.keyboard.press('Escape');
+    eq((await rows(p))[0], 'etsuitoku', 'Escape changes nothing');
+    await p.click('.row:nth-child(1) [data-more]'); await p.click('#menu [data-act=rename]');
+    await p.fill('dialog.k-dialog[open] input', 'Мира'); await p.press('dialog.k-dialog[open] input', 'Enter');
+    check(await T.until(async () => (await rows(p))[0] === 'Мира'), 'renamed');
     // сохранилось: перезагрузка
     await p.reload(); await p.waitForFunction(() => window.hudiniStartReady);
     await p.click('#tabMod');
@@ -138,7 +143,12 @@ const STUB = () => {
     eq((await p.evaluate(() => JSON.parse(localStorage.getItem('fake.store'))['app.sessions'].find(s => s.id === 'room_abc123').pass)), 'other', 'new password stored');
     // удалить
     await p.click('.row:nth-child(2) [data-more]'); await p.click('#menu [data-act=del]');
-    eq(await rows(p), ['Мира'], 'deleted');
+    await p.click('dialog.k-dialog[open] .k-row .k-btn:first-child');
+    eq((await rows(p)).length, 2, '«Cancel» keeps the streamer');
+    await p.click('.row:nth-child(2) [data-more]'); await p.click('#menu [data-act=del]');
+    await agree();
+    check(await T.until(async () => (await rows(p)).length === 1), 'deleted');
+    eq(await rows(p), ['Мира'], 'the other one stays');
     // войти: пульт стирает query из адреса, поэтому смотрим на запрос
     const [req] = await Promise.all([p.waitForRequest(/panel\/moderator\.html\?session=room_abc123$/, { timeout: 5000 }), p.click('.row [data-go]')]);
     check(!!req, 'enter opens the panel with the session id');

@@ -80,9 +80,9 @@
   function confirmBox({ action, mod, live, ver, download }, yes){
     styles(); closeConfirm();
     const from = document.activeElement, back = action === 'rollback', risk = live === 'on' || live === 'unknown';
-    const m = el('div', null, 'upm upask'); m.id = 'auConfirm';
-    const box = el('div', null, 'upbox'); box.setAttribute('role', 'alertdialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'auAskTitle'); box.setAttribute('aria-describedby', 'auAskText');
-    const h = el('h2', live === 'on' ? 'Сейчас идёт стрим' : live === 'unknown' ? 'Возможно, сейчас идёт стрим' : back ? 'Откатить версию?' : 'Перезапустить приложение?'); h.id = 'auAskTitle';
+    const m = el('div', null, 'upm upask k-overlay'); m.id = 'auConfirm';
+    const box = el('div', null, 'upbox k-dialog'); box.setAttribute('role', 'alertdialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'auAskTitle'); box.setAttribute('aria-describedby', 'auAskText');
+    const h = el('h2', live === 'on' ? 'Сейчас идёт стрим' : live === 'unknown' ? 'Возможно, сейчас идёт стрим' : back ? 'Откатить версию?' : 'Перезапустить приложение?', 'k-title'); h.id = 'auAskTitle';
     const text = el('div', null, 'upask-text'); text.id = 'auAskText';
     const para = (t, cls) => text.append(el('p', t, cls)), filled = (t, cls) => { const n = el('p', null, cls); raw(n, fmt(t, { v:ver })); text.append(n); };
     if(live === 'unknown') para(mod ? 'Виджет стримера не сообщает, идёт ли трансляция.' : 'OBS подключён, но не сообщает, идёт ли трансляция.');
@@ -91,9 +91,9 @@
     if(back){ filled('Откат на версию {v}: сначала сохранится копия настроек.'); if(/^(0\.|1\.[01]\.)/.test(ver)) filled(IDLE, 'upwarn'); }
     if(download) para('Сначала скачается нужная версия, перезапуск будет сразу после загрузки.', 'uphint');
     const done = () => { closeConfirm(); if(from?.isConnected) from.focus?.(); };
-    const go = button('auYes', '', () => { done(); yes(); }, 'updanger');
+    const go = button('auYes', '', () => { done(); yes(); }, 'k-danger k-solid k-multi');
     if(back) raw(go, fmt('Откатиться на {v}', { v:ver })); else go.textContent = risk ? 'Всё равно перезапустить' : download ? '⬇ Скачать и перезапустить' : '🔄 Обновить и перезапустить';
-    const row = el('div', null, 'upbtns'); row.append(button('auNo', 'Отмена', done, 'upri'), go);
+    const row = el('div', null, 'k-row k-wrap k-end'); row.append(button('auNo', 'Отмена', done), go);
     box.append(h, text, row); m.append(box); document.body.append(m);
     $('auNo').focus();
   }
@@ -113,14 +113,16 @@
   function frame(kind, title){
     close();
     view = kind;
-    const m = el('div', null, 'upm'); m.id = 'auModal'; m.dataset.view = kind;
-    const box = el('div', null, 'upbox'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'auTitle');
-    const h = el('h2'); h.id = 'auTitle'; raw(h, title);
-    box.append(h); m.append(box); document.body.append(m);
+    const m = el('div', null, 'upm k-overlay'); m.id = 'auModal'; m.dataset.view = kind;
+    const box = el('div', null, 'upbox k-dialog'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'auTitle');
+    const head = el('div', null, 'k-row uphead'), h = el('h2', null, 'k-title k-grow'); h.id = 'auTitle'; raw(h, title);
+    head.append(h); box.append(head); m.append(box); document.body.append(m);
     return box;
   }
   function close(){ $('auModal')?.remove(); view = null; }
-  function button(id, text, onclick, cls){ const b = el('button', text, cls); b.type = 'button'; b.id = id; b.onclick = onclick; return b; }
+  function button(id, text, onclick, cls){ const b = el('button', text, 'k-btn' + (cls ? ' ' + cls : '')); b.type = 'button'; b.id = id; b.onclick = onclick; return b; }
+  // a long explanation behind «?»
+  const hint = (title, text) => window.helpTip([el('b', title), el('span', text)], { kit:true });
   function say(text){ const n = $('auErr'); if(n){ raw(n, text); n.hidden = false; } }
   function notes(box, sections){
     for(const s of Array.isArray(sections) ? sections : []){
@@ -143,7 +145,7 @@
     const box = frame('news', fmt(beta ? 'Что нового в бете {v}' : 'Что нового в версии {v}', { v:w.ver }));
     const body = el('div', null, 'upnotes'); body.tabIndex = 0; body.setAttribute('data-i18n-skip', '');
     if(e) entryBody(body, e, beta); else body.append(el('p', tr('Список изменений пока не загрузился.')));
-    const row = el('div', null, 'upbtns'); row.append(button('auOk', 'Понятно', () => { info.ui.whatsNew = null; close(); ask('seen'); popup(); }, 'upri'));
+    const row = el('div', null, 'k-row k-end'); row.append(button('auOk', 'Понятно', () => { info.ui.whatsNew = null; close(); ask('seen'); popup(); }, 'k-primary'));
     box.append(body, row); $('auOk').focus();
   }
   function offer(){
@@ -152,44 +154,54 @@
     const box = frame('offer', tr(kind[1]));
     const vers = el('div', null, 'upvers'); raw(vers, 'v' + info.current + ' → v' + ver);
     const body = el('div', null, 'upnotes'); body.setAttribute('data-i18n-skip', ''); notes(body, u.notes?.sections); body.hidden = !body.childElementCount;
-    const err = el('div', null, 'uperr'); err.id = 'auErr'; err.hidden = true;
-    const row = el('div', null, 'upbtns');
+    const err = el('div', null, 'k-banner k-bad'); err.id = 'auErr'; err.hidden = true;
+    const row = el('div', null, 'k-row k-wrap k-end');
     row.append(button('auLater', 'Позже', () => { session(LATER, ver); close(); }),
-      button('auNow', u.state === 'ready' ? '🔄 Обновить и перезапустить' : '⬇ Скачать и перезапустить', apply, 'upri'));
+      button('auNow', u.state === 'ready' ? '🔄 Обновить и перезапустить' : '⬇ Скачать и перезапустить', apply, 'k-primary k-multi'));
     box.append(vers, body, el('p', 'Приложение перезапустится, соединение со стримером прервётся на пару секунд.'), err, row); $('auLater').focus();
   }
 
   function settings(){
     const box = frame('settings', tr('Обновления'));
-    const x = button('auClose', '✕', () => { close(); if(popups && info) popup(); }); x.title = 'Закрыть'; box.append(x);
-    const state = el('div', null, 'upstate'); state.id = 'auState';
+    const x = button('auClose', '✕', () => { close(); if(popups && info) popup(); }, 'k-sm k-icon'); x.title = 'Закрыть'; box.firstChild.append(x);
+    const state = el('div'); state.id = 'auState';
     const bar = el('div', null, 'upbar'); bar.id = 'auBar'; bar.append(el('i'));
-    const when = el('div', null, 'uphint'); when.id = 'auWhen';
-    const err = el('div', null, 'uperr'); err.id = 'auErr'; err.hidden = true;
-    const row = el('div', null, 'upbtns left');
-    row.append(button('auCheck', 'Проверить', () => ask('check')), button('auApply', '', apply, 'upri'));
-    const roll = el('div', null, 'uproll'); roll.id = 'auRoll';
+    const when = el('div', null, 'k-hint'); when.id = 'auWhen';
+    const err = el('div', null, 'k-banner k-bad'); err.id = 'auErr'; err.hidden = true;
+    const row = el('div', null, 'k-row k-wrap');
+    row.append(button('auCheck', '🔄 Проверить', () => ask('check')), button('auApply', '', apply, 'k-primary k-grow k-multi'));
+    const roll = el('div', null, 'k-banner k-warn uproll'); roll.id = 'auRoll';
     const rollTxt = el('span'); rollTxt.id = 'auRollTxt';
-    const rollRow = el('div', null, 'upbtns left');
-    rollRow.append(button('auRollNow', '', () => { const v = info?.upd?.rollback?.ver; if(v) modRestart('rollback', String(v), true, windowUi); }),
-      button('auRollWait', 'Ждать новую стабильную', () => { try{ localStorage.setItem(WAIT, String(info?.upd?.rollback?.ver)); }catch{} render(); }));
+    const rollRow = el('div', null, 'k-row k-wrap');
+    rollRow.append(button('auRollNow', '', () => { const v = info?.upd?.rollback?.ver; if(v) modRestart('rollback', String(v), true, windowUi); }, 'k-multi'),
+      button('auRollWait', 'Ждать новую стабильную', () => { try{ localStorage.setItem(WAIT, String(info?.upd?.rollback?.ver)); }catch{} render(); }, 'k-multi'));
     roll.append(el('b', 'Твоя версия новее последней стабильной'), rollTxt, rollRow);
-    const chan = el('fieldset', null, 'upchan'); chan.id = 'auChan'; chan.append(el('legend', 'Канал обновлений'));
+    const chan = el('div', null, 'k-fld'); chan.id = 'auChan';
+    const chanLabel = el('div', null, 'k-fl'), chanName = el('span', 'Канал обновлений'); chanName.id = 'auChanName';
+    chanLabel.append(chanName, hint('Канал обновлений', 'Бета получает новое раньше, но в ней возможны ошибки.'));
+    const seg = el('div', null, 'k-seg'); seg.setAttribute('role', 'radiogroup'); seg.setAttribute('aria-labelledby', 'auChanName');
     for(const [v, name] of [['stable', 'Стабильная'], ['beta', 'Бета']]){
       const l = el('label'), r = el('input'); r.type = 'radio'; r.name = 'auChannel'; r.value = v; r.onchange = () => { if(r.checked) ask('channel', v); };
-      l.append(r, el('span', name)); chan.append(l);
+      l.append(r, el('span', name)); seg.append(l);
     }
-    chan.append(el('div', 'Бета получает новое раньше, но в ней возможны ошибки.', 'uphint'));
-    const auto = el('label', null, 'upchk'), box2 = el('input'); box2.type = 'checkbox'; box2.id = 'auAuto'; box2.onchange = () => ask('auto', box2.checked);
-    auto.append(box2, el('span', 'Скачивать обновления автоматически'));
-    const list = el('div'); list.id = 'auLog'; list.setAttribute('data-i18n-skip', '');
-    box.append(state, bar, when, row, err, roll, chan, auto, el('div', 'Программа не перезапускается сама: когда обновление скачано, она спросит.', 'uphint'), el('h3', 'Что нового'), list);
+    const chanValue = el('div', null, 'k-fc'); chanValue.append(seg); chan.append(chanLabel, chanValue);
+    const auto = el('label', null, 'k-tg'), box2 = el('input', null, 'k-sw'); box2.type = 'checkbox'; box2.id = 'auAuto'; box2.onchange = () => ask('auto', box2.checked);
+    auto.append(el('span', 'Скачивать обновления автоматически', 'k-tl'), hint('Скачивать обновления автоматически', 'Программа не перезапускается сама: когда обновление скачано, она спросит.'), box2);
+    const news = el('details', null, 'k-card'), summary = el('summary', null, 'k-ch'), chw = el('span', null, 'k-chw'), sum = el('span', null, 'k-sum'); sum.id = 'auNewsSum';
+    chw.append(el('h3', 'Что нового', 'k-h'), sum); summary.append(chw);
+    const body = el('div', null, 'k-cb'), list = el('div'); list.id = 'auLog'; list.setAttribute('data-i18n-skip', '');
+    body.append(list); news.append(summary, body);
+    box.append(state, bar, when, row, err, roll, chan, auto, news);
     fillLog(); render(); ask(); $('auClose').focus();
   }
   function render(){
     if(view !== 'settings') return;
     const u = info?.upd;
     for(const id of ['auBar', 'auRoll', 'auApply', 'auCheck', 'auChan', 'auAuto']) { const n = id === 'auAuto' ? $(id).parentElement : $(id); n.hidden = !u; }
+    // a version to get or a failure is a banner, everything else a line of text
+    const kind = u && (u.state === 'ready' || u.state === 'available') && u.compiled ? 'k-banner k-info' : u?.state === 'error' && u.compiled ? 'k-banner k-bad' : 'k-text';
+    if($('auState').className !== kind) $('auState').className = kind;
+    raw($('auNewsSum'), info?.current || '');
     if(!u) return raw($('auState'), tr('Проверяю…'));
     const v = { v:u.latest }, pct = u.prog?.total ? ' ' + Math.round(100 * u.prog.done / u.prog.total) + '%' : '';
     raw($('auState'), !u.compiled ? tr('Запущено из исходников: обновляй через git pull') :
@@ -223,13 +235,14 @@
       const d = el('details'), sum = el('summary'), body = el('div', null, 'upnotes flat');
       d.open = e.ver === info?.current;
       sum.append(el('span', 'v' + e.ver));
-      if(e.beta) sum.append(el('span', tr('бета'), 'uptag warn'));
-      if(e.ver === info?.current) sum.append(el('span', tr('установлена'), 'uptag'));
+      if(e.beta) sum.append(el('span', tr('бета'), 'k-tag k-warn'));
+      if(e.ver === info?.current) sum.append(el('span', tr('установлена'), 'k-tag k-ok'));
       sum.append(el('span', date(e.date), 'upwhen'));
       entryBody(body, e, e.beta); d.append(sum, body); return d;
     }));
   }
-  addEventListener('keydown', e => { if(e.key === 'Escape' && view === 'settings'){ e.stopPropagation(); $('auClose').click(); } }, true);
+  // Escape closes an open «?» first (kit.js), then the window
+  addEventListener('keydown', e => { if(e.key === 'Escape' && view === 'settings' && !$('tipPop')){ e.stopPropagation(); $('auClose').click(); } }, true);
 
   // the windows' stylesheet: a file, the app's policy refuses styles made by a script
   function styles(){

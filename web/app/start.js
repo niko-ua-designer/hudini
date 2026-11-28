@@ -17,7 +17,7 @@
   // ---------- вкладки ----------
   function setTab(t, fromUser){
     tab = t;
-    $('tabStr').classList.toggle('on', t === 'str'); $('tabMod').classList.toggle('on', t === 'mod');
+    for(const [id, on] of [['tabStr', t === 'str'], ['tabMod', t === 'mod']]) on ? $(id).setAttribute('aria-current', 'page') : $(id).removeAttribute('aria-current');
     $('paneStr').hidden = t !== 'str'; $('paneMod').hidden = t !== 'mod';
     HudiniStore.set('app.tab', t);
     // Роль модератора: сервер без портов, только проверка обновлений. Запоминается, если стоит галочка.
@@ -52,16 +52,16 @@
     const list = S.sortSessions(sessions), box = $('list');
     box.textContent = '';
     for(const s of list){
-      const row = document.createElement('div'); row.className = 'row'; row.dataset.id = s.id;
+      const row = document.createElement('div'); row.className = 'k-card row'; row.dataset.id = s.id;
       const av = document.createElement('div'); av.className = 'av'; av.style.background = colorOf(s.name); av.textContent = [...s.name][0].toUpperCase();
       const nm = document.createElement('div'); nm.className = 'name';
       const b = document.createElement('b'), nt = document.createElement('span'); nt.textContent = s.name; nt.setAttribute('data-i18n-skip', ''); b.append(nt);
       if(s.pinned){ const pin = document.createElement('span'); pin.className = 'pin'; pin.textContent = '📌 '; b.prepend(pin); }
       const sm = document.createElement('small'); sm.textContent = whenLabel(s); sm.setAttribute('data-i18n-skip', '');
       nm.append(b, sm);
-      const net = document.createElement('span'); net.className = 'net'; net.textContent = tr(S.NET_NAMES[S.netOf(s)]);
-      const more = document.createElement('button'); more.type = 'button'; more.textContent = '⋯'; more.dataset.more = s.id; more.title = tr('Действия');
-      const go = document.createElement('button'); go.type = 'button'; go.className = 'pri'; go.dataset.go = s.id; go.textContent = tr('Войти');
+      const net = document.createElement('span'); net.className = 'k-tag net'; net.textContent = tr(S.NET_NAMES[S.netOf(s)]);
+      const more = document.createElement('button'); more.type = 'button'; more.className = 'k-btn k-icon'; more.setAttribute('aria-label', tr('Действия')); more.textContent = '⋯'; more.dataset.more = s.id; more.title = tr('Действия');
+      const go = document.createElement('button'); go.type = 'button'; go.className = 'k-btn k-primary'; go.dataset.go = s.id; go.textContent = tr('Войти');
       row.append(av, nm, net, more, go); box.append(row);
     }
     $('empty').hidden = list.length > 0;
@@ -91,12 +91,19 @@
   }
   document.addEventListener('click', () => { $('menu').hidden = true; });
   addEventListener('keydown', e => { if(e.key === 'Escape') $('menu').hidden = true; });
-  $('menu').addEventListener('click', e => {
-    const act = e.target.closest('[data-act]')?.dataset.act, s = sessions.find(x => x.id === menuFor);
-    $('menu').hidden = true; if(!act || !s) return;
-    if(act === 'rename'){ const n = prompt('Новое имя стримера:', s.name); if(n && n.trim()) s.name = n.trim().slice(0, 40); }
+  $('menu').addEventListener('click', async e => {
+    const act = e.target.closest('[data-act]')?.dataset.act, id = menuFor, find = () => sessions.find(x => x.id === id);
+    $('menu').hidden = true; if(!act || !find()) return;
+    let name = '';
+    if(act === 'rename'){
+      const n = await kitConfirm('', { title:'Новое имя стримера', ok:'Сохранить', input:{ value:find().name, maxLength:40 } });
+      name = typeof n === 'string' ? n.trim().slice(0, 40) : ''; if(!name) return;
+    }
+    else if(act === 'del' && !await kitConfirm('Код придётся вставить заново.', { title:'Удалить стримера из списка?', ok:'Удалить', danger:true })) return;
+    const s = find(); if(!s) return;   // the list may have changed while the question was open
+    if(act === 'rename') s.name = name;
     else if(act === 'pin' || act === 'unpin') s.pinned = act === 'pin';
-    else if(act === 'del'){ if(!confirm('Удалить стримера из списка? Код придётся вставить заново.')) return; sessions = sessions.filter(x => x !== s); }
+    else if(act === 'del') sessions = sessions.filter(x => x !== s);
     store(); render();
   });
 
@@ -105,7 +112,7 @@
     const code = S.parseCode(text);
     if(!code){ if(!quiet) toast('Это не код для модератора Hudini'); return false; }
     const r = S.addCode(sessions, code);
-    if(r.keysDiffer){ alert('Стример с таким кодом уже есть, но с другими ключами.\nКод не принят: сохранённый остался как был.'); return false; }
+    if(r.keysDiffer){ kitConfirm('Код не принят: сохранённый остался как был.', { title:'Стример с таким кодом уже есть, но с другими ключами.', ok:'Понятно', cancel:'' }); return false; }
     sessions = r.list; store(); render();
     toast(r.created ? 'Стример добавлен' : 'Стример уже есть: адреса и пароль обновлены');
     return true;
@@ -115,7 +122,7 @@
   $('codeIn').addEventListener('keydown', e => { if(e.key === 'Enter') submit(); });
   // вставка с Ctrl+V в любом месте окна
   document.addEventListener('paste', e => {
-    if(tab !== 'mod' || e.target === $('codeIn')) return;
+    if(tab !== 'mod' || e.target === $('codeIn') || e.target.closest?.('dialog')) return;
     const t = e.clipboardData?.getData('text') || '';
     if(t.includes('hudini1:')){ e.preventDefault(); addFromText(t); }
   });
