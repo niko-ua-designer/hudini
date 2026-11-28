@@ -39,12 +39,25 @@ const { step, check, eq, until, sleep } = T;
     await join(a);
   });
 
-  await step('the channel a panel already had is taken once, while the Host has none', async () => {
-    await a.evaluate(() => { curRoom().chat = 'oldchannel'; saveRooms(); window.__changes = 0; HostInfo.onChange(() => window.__changes++); });
+  await step('the channel a moderator\'s panel had is not taken', async () => {
+    await a.evaluate(() => { curRoom().chat = 'modchannel'; saveRooms(); window.__changes = 0; HostInfo.onChange(() => window.__changes++); });
     await T.attach(a, host); await online(a);
-    check(await until(async () => (await info(a)).channel === 'oldchannel', 8000), 'the Host adopted it and tells the panel', await info(a));
-    eq([(await status()).channel, (await info(a)).host, (await info(a)).ready], ['oldchannel', VERSION, true], 'channel, Host version');
+    check(await until(async () => (await info(a)).ready, 8000), 'the Host tells the panel', await info(a));
+    await a.evaluate(() => HostInfo.setName('Anna'));
+    check(await until(async () => (await status()).modList.some(m => m.name === 'Anna')), 'the panel said who it is');
+    eq([(await status()).channel, (await info(a)).channel, (await info(a)).host], ['', '', VERSION], 'no channel, Host version');
     check(await a.evaluate(() => window.__changes > 0), 'onChange was called');
+  });
+
+  await step('the channel the streamer\'s panel had is taken once, while the Host has none', async () => {
+    const s = await T.newPage('streamer0');
+    const opened = await host.api('/api/streamer/open', {});
+    await s.goto(`${web.url}/panel/moderator.html?streamer=1#hk=${opened.key}&port=${opened.port}`);
+    await s.waitForFunction(() => window.hudiniReady && HostInfo.ready());
+    await s.evaluate(() => { curRoom().chat = 'oldchannel'; saveRooms(); HostInfo.setName('Streamer'); });
+    check(await until(async () => (await info(a)).channel === 'oldchannel', 8000), 'the Host adopted it and tells the panels', await info(a));
+    eq((await status()).channel, 'oldchannel', 'channel');
+    await s.context().close();
   });
 
   await step('the channel: a name or a twitch.tv link, nothing else', async () => {
@@ -65,7 +78,8 @@ const { step, check, eq, until, sleep } = T;
   const nameOf = async () => (await status()).modList.filter(m => !m.me).map(m => m.name).sort();
 
   await step('the moderator\'s name: saved, cleaned, shown to the Host', async () => {
-    eq(await a.evaluate(() => HostInfo.getName()), '', 'none yet');
+    eq(await a.evaluate(() => HostInfo.getName()), 'Anna', 'the name set earlier');
+    eq(await a.evaluate(() => HostInfo.setName('')), '', 'removed');
     eq(await a.evaluate(() => HostInfo.setName('  Den\u0000\n\t the\u202e mod\u200b  ')), 'Den the mod', 'control and direction characters removed');
     eq(await a.evaluate(() => [localStorage.getItem('overlay.modName'), HostInfo.getName(), HudiniStore.get('overlay.modName')]), ['Den the mod', 'Den the mod', 'Den the mod'], 'saved');
     check(await until(async () => (await nameOf())[0] === 'Den the mod'), 'the Host has it', await nameOf());

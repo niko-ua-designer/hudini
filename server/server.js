@@ -662,8 +662,9 @@ aedes.on('publish', async (packet, client) => {
   if(!msg || typeof msg!=='object' || !m || m.client!==client) return;
   m.name = cleanName(msg.name);
   m.ver = typeof msg.ver==='string' && VER_RE.test(msg.ver) ? msg.ver : '';
-  // перенос со старой версии: канал, который уже был в пульте этой комнаты, берём один раз, пока в Host его не задавали
-  if(cfg.twitch===undefined && typeof msg.chan==='string'){
+  // перенос со старой версии: канал, который уже был в пульте стримера, берём один раз, пока в Host его не задавали.
+  // От модераторов канал не принимается: он уходит на стрим и всем остальным пультам
+  if(client.conn._streamer && cfg.twitch===undefined && typeof msg.chan==='string'){
     const c = parseChannel(msg.chan);
     if(c){ cfg.twitch = c; try{ saveCfg(); log('💬 Twitch channel taken from a panel:', c); }catch(e){ log('⚠ Could not save the channel:', e?.code || e?.message || e); } }
   }
@@ -2396,7 +2397,7 @@ async function emotesApi(req, res, url, mod){
   if(!ROOM) return j(503, { ok:false, error:'комната ещё не создана' });
   if(mod && !cfg.modsOn) return j(503, { ok:false, error:'стример не пускает модераторов' });
   const token = tokenOk(url.searchParams.get('t') || '');
-  const own = !mod && (!origin || okOrigin(origin)) && req.headers['sec-fetch-site']!=='cross-site';
+  const own = !mod && okHost(req.headers.host) && (!origin || okOrigin(origin)) && req.headers['sec-fetch-site']!=='cross-site';
   if(!token && !own) return j(mod ? 401 : 403, { ok:false, error:'чужой сайт' });
   const m = /^\/emotes\/(set|img)\/(stv|bttv|ffz|my)\/([A-Za-z0-9]{1,40})$/.exec(url.pathname);
   if(!m) return j(404, { ok:false, error:'файла нет' });

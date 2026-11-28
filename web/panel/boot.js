@@ -4,7 +4,7 @@
 (function(){
   'use strict';
   const start = () => {
-    for(const src of ['streamer.js?v=5', 'moderator.js?v=11', 'broadcast.js?v=4', 'draw.js?v=3', 'cursors.js?v=3','ui.js?v=8']){
+    for(const src of ['streamer.js?v=6', 'moderator.js?v=12', 'broadcast.js?v=5', 'draw.js?v=3', 'cursors.js?v=4','ui.js?v=9']){
       const s = document.createElement('script'); s.src = src; s.async = false;   // по порядку: ui.js нужен готовый moderator.js, а boot() в moderator.js — готовый streamer.js
       document.body.appendChild(s);
     }

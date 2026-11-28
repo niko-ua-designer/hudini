@@ -141,6 +141,7 @@ async function newPage(name, { w = 1600, h = 900, lang = 'ru', irc = false, tour
     else if(!localStorage.getItem('store:overlay.vaultWarn')) localStorage.setItem('store:overlay.vaultWarn', String(snooze));
     if(!tour && !localStorage.getItem('hudini.ui')) localStorage.setItem('hudini.ui', JSON.stringify({ v:1, tour:2 }));
   }catch{} }, [lang, tour, app, askName]);
+  await ctx.route(/player\.twitch\.tv|embed\.twitch\.tv/, r => r.fulfill({ body: '<!DOCTYPE html>', contentType: 'text/html' }));
   await ctx.route(/jtvnw\.net/, r => r.fulfill({ body: fs.readFileSync(path.join(__dirname, 'fixtures/img.png')), contentType: 'image/png' }));
   // Twitch chat without the network: window.__irc(line) feeds a raw IRC line to the panel
   if(irc) await ctx.addInitScript(() => { const Real = window.WebSocket; window.WebSocket = function(url, p){ if(!String(url).includes('irc-ws')) return new Real(url, p);

@@ -48,12 +48,12 @@
       et:/^[A-Za-z0-9_-]{16,64}$/.test(d.et) ? d.et : '', emy:Number(d.emy) || 0,
       mods:(Array.isArray(d.mods) ? d.mods : []).slice(0, 100).map(m => ({ name:cleanName(m?.name), ver:str(m?.ver, 30), old:m?.old === true })) };
   }
-  // имя и версия пульта; пока в Host канал не задавали, ещё и канал этой комнаты из пульта (перенос со старой версии)
+  // имя и версия пульта; из пульта стримера, пока в Host канал не задавали, ещё и канал этой комнаты (перенос со старой версии)
   async function send(){
     const c = conn;
     if(!c?.connected || !live || !verKnown || !ready()) return;
     const me = { name:getName(), ver:appVer };
-    const chan = !data.chset && typeof curRoom === 'function' ? curRoom()?.chat : '';
+    const chan = !data.chset && document.body.classList.contains('streamer-panel') && typeof curRoom === 'function' ? curRoom()?.chat : '';
     if(chan) me.chan = chan;
     const sig = JSON.stringify(me);
     if(sig === sent) return;
@@ -71,8 +71,8 @@
     const next = clean(d), token = data?.et, first = !live || dataRoom !== c._hiRoom;
     data = next; dataRoom = c._hiRoom; live = true; clearTimeout(staleT);
     if(typeof ThirdEmotes !== 'undefined'){
-      ThirdEmotes.setMine(next.emy); myRev = next.emy;
-      if(first || token !== next.et) ThirdEmotes.retry();
+      ThirdEmotes.setMine?.(next.emy); myRev = next.emy;
+      if(first || token !== next.et) ThirdEmotes.retry?.();
     }
     send(); fire();
   }
@@ -101,7 +101,7 @@
     if(r !== lastRoom){
       lastRoom = r;
       if(data && dataRoom !== r){ data = null; dataRoom = null; }
-      if(myRev && typeof ThirdEmotes !== 'undefined'){ myRev = 0; ThirdEmotes.setMine(0); }
+      if(myRev && typeof ThirdEmotes !== 'undefined'){ myRev = 0; ThirdEmotes.setMine?.(0); }
       fire();
     }
   }
