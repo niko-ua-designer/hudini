@@ -143,6 +143,30 @@ const SHOTS = process.env.HUDINI_SHOTS || '';   // folder for screenshots (optio
     check(g.fs !== 5, 'Shift on an edge scales the whole element');
   });
 
+  await step('counter: digits stay under the label, a frame keeps every row and does not cut the glow', async () => {
+    const id = await mod.evaluate(() => { beginChange(); state.els = []; commit(); addEl({ type: 'counter', style: 'neon', label: 'Deaths of the night', value: 0, goal: 0, fs: 10, x: 45, y: 45, hidden: false }); return state.els[0].id; });
+    // offsets from the middle of the element, rows with their heights, and the clipping of the box
+    const look = page => page.$eval(`.el[data-id="${id}"] .tw`, tw => {
+      const mid = r => r.left + r.width / 2, box = tw.getBoundingClientRect();
+      const ink = e => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); };
+      const rows = [...tw.children].filter(c => !c.hidden).map(c => { const r = c.getBoundingClientRect(); return { h: r.height, top: r.top - box.top, bottom: box.bottom - r.bottom, overflow: getComputedStyle(c).overflow }; });
+      return { off: Math.abs(mid(ink(tw.querySelector('.disp'))) - mid(box)), w: box.width, h: box.height, overflow: getComputedStyle(tw).overflow, rows };
+    });
+    const both = async (what, ok) => {
+      for(const [name, page] of [['panel', mod], ['stream', wid]]){
+        const r = await until(async () => { const v = await look(page).catch(() => null); return v && ok(v) ? v : null; });
+        check(r, `${name}: ${what}`, r || await look(page).catch(e => e.message));
+      }
+    };
+    await both('digits are centred under a wider label', v => v.off < 2);
+    await mod.evaluate(() => { state.els[0].bw = 30; changed(); });
+    await both('widened frame: digits centred, no row clips the glow', v => v.off < 2 && v.overflow === 'visible' && v.rows.every(r => r.overflow === 'visible'));
+    await mod.evaluate(() => { Object.assign(state.els[0], { goal: 10, bh: 35 }); changed(); });
+    await both('tall frame with a goal: label, digits and a thin bar all inside, centred', v => v.rows.length === 3 && v.rows.every(r => r.top >= -1 && r.bottom >= -1) && v.rows[2].h < v.rows[1].h / 3 && Math.abs(v.rows[0].top - v.rows[2].bottom) < v.h * 0.1);
+    await mod.evaluate(() => { state.els[0].style = 'plain'; changed(); });
+    await both('plain style is still cut by its frame', v => v.overflow === 'hidden' && v.off < 2);
+  });
+
   await step('a group is scaled together from the opposite corner', async () => {
     await mod.evaluate(src => { beginChange(); state.els = []; commit(); addEl({ type: 'image', src, x: 25, y: 30, w: 15, hidden: false }); addEl({ type: 'image', src, x: 55, y: 55, w: 10, hidden: false }); }, IMG);
     await sleep(800);
