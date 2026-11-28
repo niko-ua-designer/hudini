@@ -272,7 +272,7 @@ function sanitizeEl(e){
     o.emotes=(Array.isArray(e.emotes)?e.emotes:[]).slice(0,80).map(x=>[str(x?.[0],40).replace(/[^A-Za-z0-9_]/g,''), Math.round(num(x?.[1],0,0,600)), Math.round(num(x?.[2],0,0,600))]).filter(x=>x[0] && x[2]>=x[1]);
     // смайлы 7TV/BTTV/FFZ: [провайдер, id, с, по]; адрес картинки строится по шаблону провайдера
     o.xe=(Array.isArray(e.xe)?e.xe:[]).slice(0,80).map(x=>[x?.[0], str(x?.[1],40), Math.round(num(x?.[2],0,0,600)), Math.round(num(x?.[3],0,0,600))])
-      .filter(x=>EMX_PROV.includes(x[0]) && EMX_ID[x[0]].test(x[1]) && x[3]>=x[2]);
+      .filter(x=>EMX_ALL.includes(x[0]) && EMX_ID[x[0]].test(x[1]) && x[3]>=x[2]);
     o.badge=['mod','vip','sub','broadcaster',''].includes(e.badge)?e.badge:'';
     o.fs=num(e.fs,3,0.5,100); o.font=fontOf(e.font);
     o.color=hex(e.color,'#ffffff'); o.card=hex(e.card,'#15171d'); o.accent=hex(e.accent,'#a78bfa');
@@ -485,7 +485,7 @@ function sanitizeState(m){
     .filter(f => typeof f?.id==='string' && /^[a-z0-9]{6,24}$/.test(f.id)).map(f => ({ id:f.id, name:str(f.name, 60) || 'Шрифт' }));
   // смайлы 7TV/BTTV/FFZ включаются на комнату; выключенный провайдер пропадает и из показанных сообщений
   const emx = m?.emx && typeof m.emx==='object' ? cleanEmx(m.emx) : null;
-  for(const e of els) if(e.type==='msg') e.xe = e.xe.filter(x => emx?.[x[0]]);
+  for(const e of els) if(e.type==='msg') e.xe = e.xe.filter(x => x[0]==='my' || emx?.[x[0]]);
   // «Скрыть всё» теперь закрывает глазки у видимых элементов (hidAll помнит какие). Старый экран с visible:false: прячем все элементы.
   let hidAll = (Array.isArray(m?.hidAll) ? m.hidAll : []).filter(x => typeof x==='string').slice(0, MAX_ELS+1).map(x => x.slice(0, 40));
   if(m?.visible === false){
@@ -2306,7 +2306,7 @@ function msgBody(text, emotes, xe){
     if(!url || a<i || a>=cp.length || b<a) continue;
     if(a>i) body.append(document.createTextNode(cp.slice(i,a).join('')));
     const img=document.createElement('img'); img.className='m-emote'; img.alt=cp.slice(a,b+1).join(''); img.draggable=false;
-    img.referrerPolicy='no-referrer'; img.src=url;
+    img.referrerPolicy='no-referrer'; emoteImg(img, p, String(id));
     body.append(img); i=b+1;
   }
   if(i<cp.length) body.append(document.createTextNode(cp.slice(i).join('')));
@@ -2321,22 +2321,48 @@ function paintMsg(c, el){
 
 // ---------- смайлы 7TV, BetterTTV, FrankerFaceZ ----------
 // Наборы грузятся с серверов провайдеров (глобальные и канала), только если провайдер включён в комнате.
+// Не отвечают (заблокированы, ждали 3 с) — наборы и картинки отдаёт Hudini Host со своего адреса /emotes/…;
+// виджет спрашивает сразу его. Туда же смайлы, которые стример загрузил в Host вручную ('my', всегда включены).
 // Кэш 30 минут, ошибки молча: без набора слово остаётся текстом.
-const EMX_PROV = ['stv','bttv','ffz'];
-const EMX_ID = { tw:/^[A-Za-z0-9_]{1,60}$/, stv:/^[0-9A-Za-z]{10,40}$/, bttv:/^[0-9a-f]{24}$/, ffz:/^[0-9]{1,10}$/ };
+const EMX_PROV = ['stv','bttv','ffz'];   // с переключателями комнаты
+const EMX_ALL = ['my', ...EMX_PROV];
+const EMX_ID = { tw:/^[A-Za-z0-9_]{1,60}$/, stv:/^[0-9A-Za-z]{10,40}$/, bttv:/^[0-9a-f]{24}$/, ffz:/^[0-9]{1,10}$/, my:/^[0-9a-f]{24}$/ };
 const RID_RE = /^[0-9]{1,20}$/;
-function emoteUrl(p, id){
-  if(!Object.hasOwn(EMX_ID, p) || !EMX_ID[p].test(id)) return '';
-  return p==='stv' ? `https://cdn.7tv.app/emote/${id}/2x.webp` : p==='bttv' ? `https://cdn.betterttv.net/emote/${id}/2x`
-    : p==='ffz' ? `https://cdn.frankerfacez.com/emote/${id}/2` : `https://static-cdn.jtvnw.net/emoticons/v2/${id}/default/dark/2.0`;
+// Адреса картинки по порядку: с сервера провайдера и через Host
+function emoteSrcs(p, id){
+  if(!Object.hasOwn(EMX_ID, p) || !EMX_ID[p].test(id)) return [];
+  if(p==='tw') return [`https://static-cdn.jtvnw.net/emoticons/v2/${id}/default/dark/2.0`];
+  const via = ThirdEmotes.hostUrl(`img/${p}/${id}`);
+  if(p==='my') return via ? [via] : [];
+  const direct = p==='stv' ? `https://cdn.7tv.app/emote/${id}/2x.webp` : p==='bttv' ? `https://cdn.betterttv.net/emote/${id}/2x` : `https://cdn.frankerfacez.com/emote/${id}/2`;
+  if(!via) return [direct];
+  return ThirdEmotes.hostFirst || ThirdEmotes.blocked.has(p) ? [via, direct] : [direct, via];
+}
+function emoteUrl(p, id){ return emoteSrcs(p, id)[0] || ''; }
+// Картинка смайла: не загрузилась или молчит 3 с — один раз берём с другого адреса
+function emoteImg(img, p, id){
+  const first = emoteUrl(p, id); let tried = false, timer = 0;
+  const other = () => {
+    clearTimeout(timer);
+    const next = !tried && emoteSrcs(p, id).find(u => u!==first);
+    if(next){ tried = true; img.src = next; }
+  };
+  img.onerror = other;
+  img.onload = () => { clearTimeout(timer); if(tried && !ThirdEmotes.hostFirst && ThirdEmotes.isHost(img.src)) ThirdEmotes.blocked.add(p); };
+  img.src = first;
+  if(p!=='tw') timer = setTimeout(() => { if(!img.complete) other(); }, ThirdEmotes.WAIT);
 }
 function cleanEmx(x){ return { stv:x?.stv===true, bttv:x?.bttv===true, ffz:x?.ffz===true }; }
 const ThirdEmotes = {
   on:{ stv:false, bttv:false, ffz:false },
   sets:new Map(),       // 'stv:g' (глобальный) или 'stv:<id канала>' → { at, busy, map: Map(имя → id) | null }
   rids:new Set(),       // каналы, которые читаем
-  TTL:30*60*1000, RETRY:5*60*1000, MAX:5000, BYTES:8e6,
+  TTL:30*60*1000, RETRY:5*60*1000, MAX:5000, BYTES:8e6, WAIT:3000,
   onReady:()=>{},       // набор загрузился: страница может перерисовать ленту
+  host:()=>null,        // задаёт страница: { base, token } Hudini Host или null, пока его нет
+  hostFirst:false,      // виджет: Host на этом же компьютере, спрашиваем сразу его
+  blocked:new Set(),    // провайдеры, до чьих серверов отсюда не достучаться: картинки сразу через Host
+  mine:null, mineRev:0, mineBusy:0, mineTimer:0,   // смайлы стримера: Map(код → id) и номер набора (тема info)
   API:{
     stv:{ g:'https://7tv.io/v3/emote-sets/global', c:id=>`https://7tv.io/v3/users/twitch/${id}`,
       list:(j, g)=>(g ? j?.emotes : j?.emote_set?.emotes) || [], name:'name' },
@@ -2345,6 +2371,11 @@ const ThirdEmotes = {
     ffz:{ g:'https://api.frankerfacez.com/v1/set/global', c:id=>`https://api.frankerfacez.com/v1/room/id/${id}`,
       list:(j, g)=>{ const ids = g ? j?.default_sets : [j?.room?.set]; return (Array.isArray(ids) ? ids : []).flatMap(n => { const e = j?.sets?.[String(n)]?.emoticons; return Array.isArray(e) ? e : []; }); }, name:'name' },
   },
+  hostUrl(path){
+    let h = null; try{ h = this.host(); }catch{}
+    return h?.base ? h.base + '/emotes/' + path + (h.token ? '?t=' + encodeURIComponent(h.token) : '') : '';
+  },
+  isHost(url){ const h = this.hostUrl(''); return !!h && url.startsWith(h.split('?')[0]); },
   setOn(x){ this.on = cleanEmx(x); for(const r of this.rids) this.want(r); },
   room(rid){
     if(!RID_RE.test(String(rid||''))) return;
@@ -2352,36 +2383,86 @@ const ThirdEmotes = {
     this.want(rid);
   },
   want(rid){ for(const p of EMX_PROV) if(this.on[p]){ this._load(p, 'g'); if(rid) this._load(p, rid); } },
-  _load(p, key){
+  // Host появился или сменил пропуск: неудавшееся спрашиваем снова, лента перерисуется с новыми адресами
+  retry(){
+    for(const s of this.sets.values()) if(!s.map) s.at = 0;
+    for(const p of EMX_PROV) if(this.on[p]) this._load(p, 'g');
+    for(const r of this.rids) this.want(r);
+    if(this.mineRev && !this.mine) this._loadMine();
+    try{ this.onReady(); }catch{}
+  },
+  // номер набора смайлов стримера: 0 — их нет
+  setMine(rev){
+    rev = Number(rev) || 0;
+    if(rev===this.mineRev && (this.mine || !rev)) return;
+    this.mineRev = rev;
+    if(rev) return this._loadMine();
+    if(this.mine){ this.mine = null; try{ this.onReady('my', 'g'); }catch{} }
+  },
+  _loadMine(){
+    const rev = this.mineRev; clearTimeout(this.mineTimer);
+    if(!rev || this.mineBusy===rev) return;
+    this.mineBusy = rev;
+    this._viaHost('my', 'g').then(map => {
+      if(this.mineBusy===rev) this.mineBusy = 0;
+      if(rev!==this.mineRev) return;
+      if(map){ this.mine = map; try{ this.onReady('my', 'g'); }catch{} }
+      else this.mineTimer = setTimeout(() => this._loadMine(), 30000);
+    });
+  },
+  // JSON по адресу или null
+  _fetch(url, ms){
+    const ctl = typeof AbortController==='function' ? new AbortController() : null, t = setTimeout(() => ctl?.abort(), ms);
+    return fetch(url, { credentials:'omit', referrerPolicy:'no-referrer', signal:ctl?.signal })
+      .then(r => r.ok ? r.text() : null)
+      .then(txt => !txt || txt.length > this.BYTES ? null : JSON.parse(txt))
+      .catch(() => null)
+      .finally(() => clearTimeout(t));
+  },
+  _map(p, pairs){
+    const map = new Map();
+    for(const x of pairs){
+      if(map.size >= this.MAX) break;
+      const name = x?.[0], id = x?.[1]==null ? '' : String(x[1]);
+      if(typeof name==='string' && name.length <= 100 && /^\S+$/.test(name) && EMX_ID[p].test(id) && !map.has(name)) map.set(name, id);
+    }
+    return map;
+  },
+  _direct(p, key, ms){
+    const api = this.API[p], g = key==='g';
+    return this._fetch(g ? api.g : api.c(key), ms).then(j => {
+      const list = j && api.list(j, g);
+      return Array.isArray(list) ? this._map(p, list.map(e => [e?.[api.name], e?.id])) : null;
+    });
+  },
+  _viaHost(p, key){
+    const url = this.hostUrl(`set/${p}/${key}`);
+    return url ? this._fetch(url, 12000).then(j => Array.isArray(j?.emotes) ? this._map(p, j.emotes) : null) : Promise.resolve(null);
+  },
+  async _load(p, key){
     const k = p+':'+key, now = Date.now(); let s = this.sets.get(k);
     if(s && (s.busy || now - s.at < (s.map ? this.TTL : this.RETRY))) return;
     if(!s){ s = { at:0, busy:false, map:null }; this.sets.set(k, s); }
     s.busy = true;
-    const api = this.API[p], g = key==='g';
-    const ctl = typeof AbortController==='function' ? new AbortController() : null, t = setTimeout(() => ctl?.abort(), 10000);
-    fetch(g ? api.g : api.c(key), { credentials:'omit', referrerPolicy:'no-referrer', signal:ctl?.signal })
-      .then(r => r.ok ? r.text() : null)
-      .then(txt => {
-        if(!txt || txt.length > this.BYTES) return null;
-        const list = api.list(JSON.parse(txt), g); if(!Array.isArray(list)) return null;
-        const map = new Map();
-        for(const e of list){
-          if(map.size >= this.MAX) break;
-          const name = e?.[api.name], id = e?.id==null ? '' : String(e.id);
-          if(typeof name==='string' && name.length <= 100 && /^\S+$/.test(name) && EMX_ID[p].test(id) && !map.has(name)) map.set(name, id);
-        }
-        return map;
-      })
-      .catch(() => null)
-      .then(map => { clearTimeout(t); s.busy = false; s.at = Date.now(); if(map){ s.map = map; try{ this.onReady(p, key); }catch{} } });
+    let map = null;
+    try{
+      if(this.hostFirst) map = await this._viaHost(p, key) || await this._direct(p, key, 10000);
+      else {
+        map = await this._direct(p, key, this.hostUrl('') ? this.WAIT : 10000);
+        if(!map){ map = await this._viaHost(p, key); if(map?.size) this.blocked.add(p); }
+      }
+    }catch{}
+    s.busy = false; s.at = Date.now();
+    if(map){ s.map = map; try{ this.onReady(p, key); }catch{} }
   },
   // смайлы в тексте: [[провайдер, id, с, по]] по символам, слова внутри эмоутов Twitch не трогаем
   find(text, emotes, rid){
-    if(!EMX_PROV.some(p => this.on[p]) || typeof text!=='string') return [];
+    const mine = this.mine?.size ? this.mine : null;
+    if((!mine && !EMX_PROV.some(p => this.on[p])) || typeof text!=='string') return [];
     rid = RID_RE.test(String(rid||'')) ? String(rid) : '';
     if(rid) this.room(rid); else this.want('');
-    const order = [];
-    for(const key of [rid, 'g']) if(key) for(const p of EMX_PROV) if(this.on[p]){ const m = this.sets.get(p+':'+key)?.map; if(m?.size) order.push([p, m]); }   // свои смайлы канала важнее глобальных
+    const order = mine ? [['my', mine]] : [];   // свои смайлы стримера важнее всех, потом канала, потом глобальные
+    for(const key of [rid, 'g']) if(key) for(const p of EMX_PROV) if(this.on[p]){ const m = this.sets.get(p+':'+key)?.map; if(m?.size) order.push([p, m]); }
     if(!order.length) return [];
     const cp = Array.from(text), taken = new Uint8Array(cp.length);
     for(const x of emotes||[]) for(let i = Math.max(0, x[1]); i <= x[2] && i < cp.length; i++) taken[i] = 1;

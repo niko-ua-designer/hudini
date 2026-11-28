@@ -453,10 +453,12 @@ async function start(){
   try{ KEYS=await importRoomKeys({ k:hp.get('k'), p:hp.get('p') }); }
   catch{ status('Ключ в ссылке повреждён: попроси у модератора новую ссылку', true); return; }
   const base=`${TOPIC_PREFIX}/${room}`;
+  // смайлы чата берём у программы на этом компьютере: у неё они в кэше и там же загруженные стримером (старая программа — прямо с серверов смайлов)
+  ThirdEmotes.hostFirst=true; ThirdEmotes.host=()=>({ base:HTTP_BASE, token:'' });
   // время последнего принятого экрана помним и после перезапуска OBS: старый сохранённый экран не вернётся
   const tKey='hudini.stateT.'+room;
   try{ lastStateT=Math.max(lastStateT, Number(localStorage.getItem(tKey))||0); }catch{}
-  const T={ state:base+'/state', fx:base+'/fx', hb:base+'/hb', cs2:base+'/cs2', host:base+'/host', ink:base+'/ink', perms:base+'/perms', cs2series:base+'/cs2series', rtc:base+'/rtc' };
+  const T={ state:base+'/state', fx:base+'/fx', hb:base+'/hb', cs2:base+'/cs2', host:base+'/host', ink:base+'/ink', perms:base+'/perms', cs2series:base+'/cs2series', rtc:base+'/rtc', info:base+'/info' };
   const wsBase=brokerUrl.replace(/\/mqtt$/, '');
   media=!window.HudiniMedia ? null : HudiniMedia.createHub({ id:'wid_'+Math.random().toString(36).slice(2,12), keys:()=>KEYS, sign:false, now:nowMs,
     publish:b=>{ if(client.connected) client.publish(T.rtc, b, { qos:0 }); },
@@ -484,7 +486,7 @@ async function start(){
   };
   setInterval(()=>{ obsAsk(); beat(); }, 3000);
   obsWatch(beat);   // о начале и конце трансляции программа узнаёт сразу
-  client.on('connect', ()=>{ status('онлайн, комната '+room); client.subscribe([T.state, T.fx, T.cs2, T.host, T.perms, T.cs2series], { qos:1 }); client.subscribe([T.ink, T.rtc], { qos:0 }); Assets.retry(); applyState(lastState); beat(); });
+  client.on('connect', ()=>{ status('онлайн, комната '+room); client.subscribe([T.state, T.fx, T.cs2, T.host, T.perms, T.cs2series, T.info], { qos:1 }); client.subscribe([T.ink, T.rtc], { qos:0 }); Assets.retry(); applyState(lastState); beat(); });
   client.on('reconnect', ()=>status('переподключение…'));
   client.on('offline', ()=>status('нет связи'));
   client.on('error', e=>status('ошибка: '+e.message));
@@ -505,6 +507,7 @@ async function start(){
       tabOff=!!c.tabOff || o.tab===true; tabTick();
       lastStop=Number(c.stop)||0; return;
     }
+    if(topic===T.info){ const d=await unsealJSON(KEYS, payload, false); if(d) ThirdEmotes.setMine(d.emy); return; }   // набор смайлов стримера (публикует только программа)
     if(topic===T.rtc){ media?.onPacket(payload); return; }   // запечатанная сигнализация камеры/экрана/микрофона (media.js)
     if(topic===T.perms){ setPerms(await unsealJSON(KEYS, payload, false)); return; }   // права модераторов (публикует только программа)
     if(topic===T.cs2){                               // данные CS2 шлёт программа стримера: зашифрованы ключом комнаты

@@ -57,7 +57,7 @@ function startHost(env = {}){
   const proc = spawn('bun', ['run', 'server.js'], { cwd: process.env.HUDINI_TEST_SERVER_DIR || path.join(ROOT, 'server'),   // HUDINI_TEST_SERVER_DIR: another build of the Host, e.g. a branch checked out elsewhere
     env: { ...process.env,
     OVERLAY_HOST_DIR: dir, OVERLAY_NO_OPEN: '1', OVERLAY_NO_UPDATE: '1', OVERLAY_PORT: String(port),
-    OVERLAY_ADMIN_TOKEN: ADMIN_TOKEN, OVERLAY_MOD_PORT: String(port + 1), ...env } });
+    OVERLAY_ADMIN_TOKEN: ADMIN_TOKEN, OVERLAY_MOD_PORT: String(port + 1), HUDINI_TEST_EMOTES: 'off', ...env } });   // a Host in tests never asks the real emote services
   let log = ''; proc.stdout.on('data', d => log += d); proc.stderr.on('data', d => log += d);
   const base = `http://localhost:${port}`;
   const host = {
