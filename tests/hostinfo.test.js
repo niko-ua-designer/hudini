@@ -149,7 +149,7 @@ const { step, check, eq, until, sleep } = T;
     await sendMe(a, { name:'<img src=x onerror="window.__pwned=1">', ver:VERSION });
     check(await until(async () => (await ui.textContent('#modBox')).includes('<img src=x'), 8000), 'shown as written', await ui.textContent('#modBox'));
     eq(await ui.evaluate(() => [window.__pwned || 0, document.querySelectorAll('#modBox img').length]), [0, 0], 'never markup');
-    const rows = await ui.$$eval('#modBox tr', n => n.slice(1).map(r => ({ who:r.cells[0].firstChild.textContent, tag:r.querySelector('.tag')?.textContent || '', sub:r.querySelector('small').textContent, title:r.cells[0].title })));
+    const rows = await ui.$$eval('#modBox tr', n => n.slice(1).map(r => ({ who:r.cells[0].firstChild.textContent, tag:r.querySelector('.k-tag')?.textContent || '', sub:r.querySelector('small').textContent, title:r.cells[0].title })));
     const boris = rows.find(r => r.who === 'Boris');
     check(boris && boris.tag === 'старая версия' && boris.sub.includes('127.0.0.1') && boris.title.startsWith('127.0.0.1'), 'name first, address in the second line and the hint', rows);
     eq(rows.filter(r => r.tag).length, 1, 'only the old one is marked (the silent client has left)');

@@ -58,6 +58,9 @@ const EVIL = '<img src=x onerror="window.__pwned=1">';
   const page = p => p.evaluate(() => [...document.querySelectorAll('[data-page]')].filter(s => !s.hidden).map(s => s.dataset.page).join());
   const polls = () => sleep(4600);   // at least two status requests
   const go = (p, v) => p.click(`#nav [data-go="${v}"]`);
+  // the question of the window (kitConfirm): its text, and the button that agrees
+  const question = p => p.evaluate(() => document.querySelector('dialog.k-dialog[open]')?.textContent || '');
+  const agree = p => p.click('dialog.k-dialog[open] .k-row .k-btn:last-child');
   const posts = path => sent.filter(x => x[0] === path).map(x => x[1]);
 
   await step('against a program without the new fields: nothing new shows and nothing new is requested', async () => {
@@ -65,7 +68,7 @@ const EVIL = '<img src=x onerror="window.__pwned=1">';
     eq(await hidden(p, ['navNotify', 'tour', 'newsModal', 'updOverlay', 'tipUpd']), [], 'no new navigation, windows or tips');
     await go(p, 'app');
     eq(await hidden(p, ['chanRow', 'rollBox', 'uiCard', 'newsCard', 'updKind', 'updNotes', 'updAutoHint']), [], 'no channel, rollback, sounds, changelog');
-    check(await p.isVisible('#updCheck') && await p.isVisible('#updAuto + .sw'), 'the existing update controls stay');
+    check(await p.isVisible('#updCheck') && await p.isVisible('#updAuto'), 'the existing update controls stay');
     check(/пока стрим|стрим не идёт/.test(await p.textContent('#updAutoRow')), 'the automatic update is described as this program does it');
     await p.evaluate(() => { location.hash = 'notify'; });
     check(await until(async () => await page(p) === 'home'), 'a section the program does not have leads to the overview');
@@ -77,10 +80,14 @@ const EVIL = '<img src=x onerror="window.__pwned=1">';
   await step('every section opens; each card and its ids are in place', async () => {
     const p = await open();
     for (const [v, ids] of [['home', ['codeBox', 'copyCode', 'modsOn', 'obs', 'copyObs', 'modBox']], ['obs', ['obs', 'copyObs', 'dockUrl', 'copyDock', 'gsiInstall', 'gsiDl']],
-      ['code', ['codeBox', 'copyCode', 'newPass', 'newRoom', 'fpTxt', 'addrBody', 'extAddr']], ['rights', ['permCard', 'limCard', 'limSave']], ['app', ['updCard', 'aboutCard', 'reportLink']], ['log', ['sObs', 'sTun', 'logs', 'logCopy']]]) {
+      ['code', ['codeBox', 'copyCode', 'fpTxt', 'addrBody', 'extAddr']], ['rights', ['permCard', 'limCard', 'limSave']], ['app', ['updCard', 'aboutCard', 'reportLink']], ['log', ['sObs', 'sTun', 'logs', 'logCopy']]]) {
       await go(p, v);
       eq([await page(p), (await Promise.all(ids.map(async id => await p.$eval('#' + id, e => !!e.getClientRects().length) ? null : id))).filter(Boolean)], [v, []], 'section ' + v);
     }
+    await go(p, 'code');
+    eq([await p.isVisible('#newPass'), await p.isVisible('#newRoom')], [false, false], 'the buttons that cut everybody off are folded away');
+    await p.click('#codeLeak summary');
+    eq([await p.isVisible('#newPass'), await p.isVisible('#newRoom')], [true, true], '«If the code leaked» opens them');
     eq(await p.$$eval('#panelCard #openPanel', n => n.length), 1, 'the panel button is in the sidebar');
     check(await p.isVisible('#openPanel'), 'and visible from any section');
     await p.context().close();
@@ -96,10 +103,10 @@ const EVIL = '<img src=x onerror="window.__pwned=1">';
     await go(p, 'notify');
     await p.click('#ng_cs2'); await p.click('#ng_moderators');
     await p.focus('#ng_system');
-    await p.evaluate(() => { document.getElementById('scroll').scrollTop = 120; });
+    await p.evaluate(() => { document.getElementById('scroll').scrollTop = 60; });
     await polls();
     eq(await p.$$eval('.ng-open', n => n.map(b => b.getAttribute('aria-expanded'))), ['false', 'true', 'true', 'true', 'false'], 'open groups stay');
-    eq(await p.evaluate(() => [document.activeElement.id, document.getElementById('scroll').scrollTop]), ['ng_system', 120], 'focus and scroll stay');
+    eq(await p.evaluate(() => [document.activeElement.id, document.getElementById('scroll').scrollTop]), ['ng_system', 60], 'focus and scroll stay');
     await p.reload(); await p.waitForFunction(() => document.querySelector('.ng'));
     eq([await page(p), await p.getAttribute('#ng_cs2', 'aria-expanded')], ['notify', 'true'], 'the section and the groups are remembered after a reload');
     await p.goto(`${host.admin}/`); await p.waitForFunction(() => document.querySelector('.ng'));
@@ -118,7 +125,7 @@ const EVIL = '<img src=x onerror="window.__pwned=1">';
     }
     eq(bad, [], 'in all sections, also scrolled to the end');
     check(/10\.0\.0\.7/.test(await p.textContent('#askBox')) && /^\(1\)/.test(await p.title()), 'who asks, and the count in the title');
-    await p.click('#askBox button.primary');
+    await p.click('#askBox button.k-primary');
     check(await until(async () => await p.isHidden('#askCard')), 'answered');
     eq(posts('control').pop(), { action: 'mediaallow', key: 'k1' }, 'the same call as before');
     await p.context().close();
@@ -142,10 +149,10 @@ const EVIL = '<img src=x onerror="window.__pwned=1">';
     eq(await p.$$eval('.ng', n => n.map(g => g.dataset.group)), ['moderators', 'media', 'obs', 'cs2', 'system'], 'five groups');
     eq(await p.$$eval('[data-group="media"] input', n => n.length), 0, 'no switches for media requests');
     eq(await p.textContent('[data-group="moderators"] .ng-title small'), 'включено 1 из 2', 'summary');
-    await p.click('#nt_moderators_leave + .sw');
+    await p.click('#nt_moderators_leave');
     check(await until(async () => posts('notify').length === 1), 'sent');
     eq(posts('notify')[0], { group: 'moderators', kind: 'leave', on: true }, 'one kind');
-    await p.click('#nt_obs + .sw');
+    await p.click('#nt_obs');
     check(await until(async () => await p.isDisabled('#nt_obs_dock')), 'a switched-off group greys out its kinds');
     eq(posts('notify')[1], { group: 'obs', on: false }, 'a whole group');
     await p.focus('#nt_cs2'); await p.keyboard.press('Space');
@@ -171,6 +178,8 @@ const EVIL = '<img src=x onerror="window.__pwned=1">';
     check(await p.isHidden('#rollWait'), 'and the choice is remembered');
     eq(await p.$$eval('#newsList details', n => n.map(d => d.open)), [true, true], 'opened versions stay open');
     await p.click('#rollNow');
+    eq(posts('update/rollback').length, 0, 'nothing before the answer');
+    await agree(p);
     check(await until(async () => posts('update/rollback').length === 1), 'rollback after a confirmation');
     check((await p.textContent('#newsList')).includes('пункт ' + EVIL), 'server text is shown as written');
     eq(await p.evaluate(() => [window.__pwned || 0, document.querySelectorAll('#newsList img').length]), [0, 0], 'and never becomes markup');
@@ -187,7 +196,7 @@ const EVIL = '<img src=x onerror="window.__pwned=1">';
     eq([...inside].sort(), ['offer', 'request'], 'Tab goes round the offer and the request');
     const [ask, box] = await Promise.all([p.locator('#askCard').boundingBox(), p.locator('#updOverlay .rbox').boundingBox()]);
     check(ask.y >= 0 && ask.y + ask.height <= box.y + 1, 'the request lies above the offer, not under it', { ask, box });
-    await p.click('#askBox button:not(.primary)');   // a real click: nothing covers it
+    await p.click('#askBox button:not(.k-primary)');   // a real click: nothing covers it
     check(await until(async () => posts('control').some(b => b.action === 'mediadeny')), 'the request can be answered');
     eq(await p.evaluate(() => [window.__pwned || 0, document.querySelectorAll('#ovNotes img').length]), [0, 0], 'release notes stay text');
     await p.focus('#ovLater'); await p.keyboard.press('Escape');
@@ -210,6 +219,7 @@ const EVIL = '<img src=x onerror="window.__pwned=1">';
     await go(p, 'app');
     check((await p.textContent('#updApply')).includes('Скачать и перезапустить') && (await p.textContent('#updInfo')).includes('9.9.9'), 'the button says what it does');
     await p.click('#updApply');
+    await agree(p);
     check(await until(async () => posts('update/apply').length === 1), 'sent after a confirmation');
     await p.context().close();
   });
@@ -233,7 +243,7 @@ const EVIL = '<img src=x onerror="window.__pwned=1">';
     check(await asking(), 'the button on the first page asks too');
     await p.click('#lvYes');
     check(await until(async () => posts('update/apply').length === 1), 'sent after the confirmation');
-    eq([posts('update/apply'), dialogs], [[{ confirm: true }], []], 'with confirm, without a second dialog');
+    eq([posts('update/apply'), dialogs, await question(p)], [[{ confirm: true }], [], ''], 'with confirm, without a second question');
     await go(p, 'app'); await p.click('#rollNow');
     check((await p.textContent('#lvBody')).includes('копия настроек') && (await p.textContent('#lvBody')).includes('в простое'), 'rollback: settings copy and the idle updates of the old version');
     eq((await p.textContent('#lvYes')).trim(), 'Откатиться на 1.1.3', 'the button names the version');
@@ -250,8 +260,11 @@ const EVIL = '<img src=x onerror="window.__pwned=1">';
     // the window thinks the stream is off, the program disagrees
     fake.live = 'off'; fake.refuse = 'on'; await polls(); sent.length = 0; dialogs.length = 0;
     await p.click('#rollNow');
+    const first = await question(p);
+    check(first.includes('в простое'), 'the ordinary confirmation warns about idle updates too', first);
+    await agree(p);
     check(await until(asking), 'the refusal opens the question');
-    check(dialogs.length === 1 && dialogs[0].includes('в простое'), 'the ordinary confirmation warns about idle updates too', dialogs);
+    eq(dialogs, [], 'no browser dialog');
     await p.click('#lvYes');
     check(await until(async () => posts('update/rollback').length === 2), 'repeated');
     eq(posts('update/rollback'), [{}, { confirm: true }], 'second time with confirm');
@@ -259,6 +272,7 @@ const EVIL = '<img src=x onerror="window.__pwned=1">';
     // downloaded while the stream started: the program holds the restart
     delete fake.refuse; sent.length = 0;
     await p.click('#updApply');
+    await agree(p);
     check(await until(async () => posts('update/apply').length === 1), 'sent while off');
     eq(await asking(), false, 'no question yet');
     fake.held = { n: 1, action: 'apply', live: 'on', ver: '9.9.9', download: false };
@@ -279,7 +293,7 @@ const EVIL = '<img src=x onerror="window.__pwned=1">';
     await p.click('#nwOk');
     check(await until(() => p.isVisible('#tour')), 'the tour follows');
     eq(posts('ui')[0], { seenWhatsNew: true }, 'the popup is reported as seen');
-    await p.click('#askBox button:not(.primary)');
+    await p.click('#askBox button:not(.k-primary)');
     check(await until(async () => posts('control').length === 1), 'a request can be answered during the tour');
     await p.click('#tourNext'); await p.click('#tourNext');
     eq(await page(p), 'home', 'the tour shows the main actions on the overview');
@@ -295,7 +309,7 @@ const EVIL = '<img src=x onerror="window.__pwned=1">';
     check(await p.isHidden('#tour') && await p.isHidden('#newsModal'), 'neither comes back');
     await go(p, 'app');
     check(await p.isChecked('#soundsOn'), 'the sound switch in the settings shows the answer');
-    await p.click('#soundsOn + .sw');
+    await p.click('#soundsOn');
     check(await until(async () => posts('ui').length === 3), 'sent');
     eq(posts('ui')[2], { sounds: false }, 'and switches sounds off');
     await p.click('#tourReplay');

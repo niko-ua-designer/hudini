@@ -84,13 +84,13 @@ const played = p => p.evaluate(() => window.__played.slice());
     await p.goto(`${host.admin}/auth?t=${host.token}`); await p.waitForURL(u => new URL(u).pathname === '/');
     await p.click('#nav [data-go="app"]');
     await p.waitForSelector('#soundsRow', { state: 'visible' });
-    await p.click('#soundsOn + .sw');
+    await p.click('#soundsOn');
     check(await until(async () => (await played(p)).join() === 'ok'), 'switching on plays «ok» once', await played(p));
     await sleep(2600);   // the stream opens with the next status poll
     await p.evaluate(() => { Object.defineProperty(document, 'hidden', { get: () => true }); Object.defineProperty(document, 'visibilityState', { get: () => 'hidden' }); });
     const m = await mod();
     check(await until(async () => (await played(p)).includes('join')), 'a moderator joining is heard', await played(p));
-    await p.click('#soundsOn + .sw'); await sleep(500);
+    await p.click('#soundsOn'); await sleep(500);
     const n = (await played(p)).length;
     const m2 = await mod(); await sleep(2000);
     eq((await played(p)).length, n, 'switched off: no sound, none for switching off');
