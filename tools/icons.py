@@ -1,4 +1,4 @@
-# Собирает icons.js: эмодзи пульта → линейные иконки Lucide (npm pack lucide-static, распаковать, передать путь к icons/)
+# Собирает icons.js: эмодзи пульта → линейные иконки Lucide (npm pack lucide-static@1.68.0, распаковать, передать путь к icons/)
 import re, json, os, sys
 SRC=sys.argv[1] if len(sys.argv)>1 else 'node_modules/lucide-static/icons'
 M={'💬':'message-circle','👁':'eye','✓':'check','📋':'clipboard','🎞':'film','⚡':'zap','🎯':'crosshair','⚠':'triangle-alert','🗑':'trash-2','🙈':'eye-off',
@@ -14,7 +14,8 @@ M={'💬':'message-circle','👁':'eye','✓':'check','📋':'clipboard','🎞':
 '🧪':'flask-conical','📝':'notebook-pen','📎':'paperclip','🗂':'folder','🔧':'wrench','🧰':'toolbox','📤':'upload','📥':'download','🔌':'plug','📡':'radio-tower',
 '🖨':'printer','💻':'laptop','📱':'smartphone','🗺':'map','🚀':'rocket','⭐':'star','👤':'user','🧑':'user','👑':'crown','🔀':'shuffle','🎲':'dices','💰':'coins','💲':'dollar-sign',
 '🙌':'hand-heart','👍':'thumbs-up','👎':'thumbs-down','🚫':'ban','⛔':'ban','❌':'circle-x','✖':'x','⏰':'alarm-clock','📣':'megaphone','📢':'megaphone','🎮':'gamepad-2','🕹':'joystick','🧱':'brick-wall',
-'🗒':'sticky-note','🗓':'calendar-days','🏁':'flag','🚩':'flag','🔦':'flashlight','🎚':'sliders-vertical','💫':'sparkle','🌀':'loader','📶':'signal','🧊':'box','🪟':'app-window','🔙':'undo-2','🎙':'mic'}
+'🗒':'sticky-note','🗓':'calendar-days','🏁':'flag','🚩':'flag','🔦':'flashlight','🎚':'sliders-vertical','💫':'sparkle','🌀':'loader','📶':'signal','🧊':'box','🪟':'app-window','🔙':'undo-2','🎙':'mic',
+'⏷':'chevron-down','⏵':'chevron-right','🗐':'copy','🚪':'log-out','🛈':'info'}
 icons={}
 miss=[]
 for e,n in M.items():
@@ -27,6 +28,11 @@ for e,n in M.items():
 print('missing',miss, file=sys.stderr)
 # свой цилиндр для бренда
 icons['🎩']='<path d="M7 4h10l-1 11H8z"/><path d="M8 11h8"/><path d="M2 17.5c0-1.4 4.5-2.5 10-2.5s10 1.1 10 2.5S17.5 20 12 20 2 18.9 2 17.5z"/>'
+# свои значки: по центру, лента с указателем сверху, колесо, капсула-шарик
+icons['⊡']='<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="12" r="3"/>'
+icons['📼']='<path d="M8.5 2h7L12 6.5z" fill="currentColor"/><rect x="1.5" y="9" width="21" height="12" rx="2"/><path d="M8.5 9v12M15.5 9v12"/>'
+icons['🎡']='<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="2"/><path d="M12 2v8M12 14v8M2 12h8M14 12h8M4.9 4.9l5.7 5.7M13.4 13.4l5.7 5.7M19.1 4.9l-5.7 5.7M10.6 13.4l-5.7 5.7"/>'
+icons['🔮']='<circle cx="12" cy="12" r="9.5"/><path d="M2.5 12c2.4 2.3 5.6 3.4 9.5 3.4s7.1-1.1 9.5-3.4"/><path d="M6.6 8.6a6.2 6.2 0 0 1 4.2-3.4"/>'
 js='// Линейные иконки вместо эмодзи (наборы Lucide, ISC: shared/icons/LICENSE-lucide). Собирает tools/icons.py\nconst HUDINI_ICONS = '+json.dumps(icons, ensure_ascii=False, separators=(',',':'))+';\n'
 p='web/shared/icons.js'; old=open(p).read() if os.path.exists(p) else ''; rest=old.split('\n',2)[2] if old.count('\n')>=2 else ''; open(p,'w').write(js+rest)
 print(len(icons), len(js))
