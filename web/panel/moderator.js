@@ -72,7 +72,7 @@ function cleanChannel(ch){ return String(ch||'').toLowerCase().replace(/^.*twitc
 function cleanRoom(r){
   return r && validCode(r.code) && typeof r.k==='string' && typeof r.p==='string' && r.s && typeof r.s==='object'
     ? { code:r.code, name:String(r.name||'Комната').slice(0,40), k:r.k, p:r.p, s:r.s, slang:STREAM_LANGS.includes(r.slang) ? r.slang : undefined, chat:cleanChannel(r.chat) || undefined,
-        emx:r.emx && typeof r.emx==='object' ? cleanEmx(r.emx) : undefined } : null;
+        chatOff:r.chatOff===true || undefined, emx:r.emx && typeof r.emx==='object' ? cleanEmx(r.emx) : undefined } : null;
 }
 async function makeRoom(name){ return { code:rid(16), name:String(name||'Комната').slice(0,40), ...(await newRoomKeys()) }; }
 // Ключи проверяем импортом: испорченная комната не становится текущей
@@ -226,7 +226,9 @@ async function answerSound(buf){
   const m=await unsealJSON(KEYS, buf, false);
   if(m && m.cid===client?.options?.clientId && (m.ev==='ok' || m.ev==='no')) window.HudiniSounds?.event(m.ev==='ok' ? 'ok' : 'error');
 }
+let linkSince=0;
 function useMain(c){
+  linkSince=Date.now();
   if(client && client!==c && client.connected) client.unsubscribe(mainTopics());
   client=c; cancelOfflineWait(); keepSent=null; keepOld=false;
   if(!c?.connected){ hostStatus(); return; }
@@ -511,7 +513,7 @@ async function switchRoom(code){
   reopenHome(); renderSlang(); STREAM_LANG=streamLang();
   history.replaceState(null, '', location.pathname+keepQuery());
   renderRooms(); renderScenes(); renderScn(); $('scnEdit').hidden=true; lastEvSeq=null; updateLink(); renderAll();
-  { const ch=curRoom()?.chat; if(ch) chatConnect(ch); }
+  { const r=curRoom(); if(r?.chat && !r.chatOff) chatConnect(r.chat); }
   window.__webChatRefresh?.();
 }
 
@@ -526,7 +528,7 @@ function canonJSON(v){
   return v===undefined ? 'null' : JSON.stringify(v);
 }
 // поля, которые меняет чат или время сами по себе: при сравнении не считаются чужой правкой
-function undoVolatile(e){ return e.type==='poll' ? ['vk','votes'] : e.type==='counter' ? (e.cmode==='chat' ? ['cids','value'] : ['cids']) : e.type==='raffle' ? ['n'] : e.type==='roulette' ? ['vcnt', ...(e.cOn||e.rOn ? ['people','used'] : [])] : []; }
+function undoVolatile(e){ return e.type==='chat' && hostChannel() ? ['chan'] : e.type==='poll' ? ['vk','votes'] : e.type==='counter' ? (e.cmode==='chat' ? ['cids','value'] : ['cids']) : e.type==='raffle' ? ['n'] : e.type==='roulette' ? ['vcnt', ...(e.cOn||e.rOn ? ['people','used'] : [])] : []; }
 function elCanon(e){
   if(!e) return 'null';
   const o={ ...(sanitizeElSafe(e)||e) };
@@ -1336,7 +1338,7 @@ function renderInspector(){
   }
   if(el.type==='video' || el.type==='stream'){ setField(I('iSound'), el.sound, 'checked'); setField(I('iVol'), String(el.vol)); $('vVol').textContent=Math.round(el.vol*100)+'%'; I('iVol').disabled=!el.sound; }
   if(el.type==='chat'){
-    setField(I('iChChan'), el.chan); setField(I('iChTheme'), el.theme); setField(I('iChCard'), el.card); setField(I('iChAccent'), el.accent);
+    setField(I('iChChan'), hostChannel() || el.chan); setField(I('iChTheme'), el.theme); setField(I('iChCard'), el.card); setField(I('iChAccent'), el.accent);
     setField(I('iChFade'), String(el.fade)); $('vChFade').textContent = el.fade ? el.fade+' сек' : 'не исчезают';
     setField(I('iChDir'), el.dir); setField(I('iChAlign'), el.align); setField(I('iChBadges'), el.badges, 'checked');
     setField(I('iChMax'), String(el.max)); $('vChMax').textContent=String(el.max);
@@ -1702,7 +1704,7 @@ $('newUrl').addEventListener('keydown', e=>{ if(e.key==='Enter') $('addUrl').cli
 $('pickFile').onclick=()=>$('fileInput').click();
 $('fileInput').onchange=e=>{ uploadFiles([...e.target.files]); e.target.value=''; };
 $('addChatFeed').onclick=()=>{
-  const ch=cleanChan(curRoom()?.chat||'');
+  const ch=cleanChan(hostChannel() || curRoom()?.chat || '');
   if(!ch) toast('Сначала укажи канал Twitch во вкладке «Чат»: пока лента пустая', 4000);
   addEl({ type:'chat', chan:ch, x:16, y:64, fs:2.4, font:'montserrat', color:'#ffffff', card:'#15171d', accent:'#a78bfa', theme:'glass', fade:0, dir:'down', align:'left', max:12, badges:true, bw:26, bh:55 });
 };
@@ -1921,9 +1923,20 @@ function askUnlock(box){
 }
 
 // --- фон превью ---
-function applyBg(v){
-  const bg=$('bgLayer'); bg.replaceChildren(); bg.style.backgroundImage='';
-  v=(v||'').trim(); lsSet('overlay.bg', v);
+// Пока стример указал канал в Hudini Host, ник в этом поле берётся оттуда; ссылка на картинку остаётся своей.
+// Пустое поле у модератора тоже показывает канал, пока модератор сам его не очистил.
+function bgValue(){
+  const v=String(lsGet('overlay.bg', '')||'').trim(), ch=hostChannel();
+  if(!ch || safeUrl(v)) return v;
+  return v || !lsGet('overlay.bgOff', false) && !document.body.classList.contains('streamer-panel') ? ch : '';
+}
+let bgShown=null;
+function refreshBg(){
+  const v=bgValue(); setField($('bgInput'), v);
+  if(v!==bgShown) showBg(v);
+}
+function showBg(v){
+  const bg=$('bgLayer'); bg.replaceChildren(); bg.style.backgroundImage=''; bgShown=v;
   if(!v) return;
   const u=safeUrl(v);
   if(u){ bg.style.backgroundImage=`url("${u.replace(/"/g,'%22')}")`; return; }
@@ -1935,7 +1948,9 @@ function applyBg(v){
   f.allow='autoplay'; bg.appendChild(f);
 }
 $('bgInput').value=lsGet('overlay.bg','')||'';
-$('bgInput').addEventListener('change', e=>applyBg(e.target.value));
+// своя картинка или ник, вписанные в поле (пустое — модератор убрал фон сам)
+function applyBg(v){ v=String(v||'').trim(); lsSet('overlay.bg', v); lsSet('overlay.bgOff', !v); bgShown=null; refreshBg(); }
+$('bgInput').addEventListener('change', e=>{ e.target.blur(); applyBg(e.target.value); });
 function setBgInteract(on){
   stage.classList.toggle('bg-interact', on);
   $('bgClick').classList.toggle('on', on);
@@ -1945,15 +1960,15 @@ function setBgInteract(on){
 $('bgClick').onclick=()=>setBgInteract(!stage.classList.contains('bg-interact'));
 
 // --- чат Twitch (только чтение, анонимно) ---
-let chatWs=null;
+let chatWs=null, chatChanNow='';   // chatChanNow: к какому каналу подключён чат этого пульта
 const chatSeen=new Map();
 const chatLog=[];
 function chatConnect(ch){
   chatDisconnect();
   ch=cleanChannel(ch);
   if(!ch) return;
-  { const r=curRoom(); if(r && r.chat!==ch){ r.chat=ch; saveRooms(); window.__webChatRefresh?.(); } } $('chatChan').value=ch;
-  const ws=new WebSocket('wss://irc-ws.chat.twitch.tv:443'); chatWs=ws;
+  { const r=curRoom(); if(r && (r.chat!==ch || r.chatOff)){ const other=r.chat!==ch; r.chat=ch; delete r.chatOff; saveRooms(); if(other) window.__webChatRefresh?.(); } } $('chatChan').value=ch;
+  const ws=new WebSocket('wss://irc-ws.chat.twitch.tv:443'); chatWs=ws; chatChanNow=ch;
   setPill($('chatStatus'), 'warn', 'подключение…'); $('chatBtn').textContent='Отключить';
   ws.onopen=()=>{ ws.send('CAP REQ :twitch.tv/tags twitch.tv/commands'); ws.send('PASS SCHMOOPIIE'); ws.send('NICK justinfan'+(10000+Math.random()*80000|0)); ws.send('JOIN #'+ch); };
   ws.onmessage=ev=>{
@@ -2037,8 +2052,14 @@ function syncEmx(){
 for(const p of EMX_PROV) $('emx_'+p)?.addEventListener('change', e=>{ beginChange(); state.emx={ ...emxNow(), [p]:e.target.checked }; commit(); });
 let emxT=0;
 ThirdEmotes.onReady=()=>{ clearTimeout(emxT); emxT=setTimeout(()=>{ if(chatLog.length) rebuildFeed(); }, 300); };   // набор смайлов загрузился: перерисовать ленту
-function chatDisconnect(){ const ws=chatWs; chatWs=null; ws?.close(); setPill($('chatStatus'), '', 'выкл'); $('chatBtn').textContent='Подключить'; }
-$('chatBtn').onclick=()=>{ if(chatWs){ chatDisconnect(); const r=curRoom(); if(r){ delete r.chat; saveRooms(); window.__webChatRefresh?.(); } } else chatConnect($('chatChan').value); };
+function chatDisconnect(){ const ws=chatWs; chatWs=null; chatChanNow=''; ws?.close(); setPill($('chatStatus'), '', 'выкл'); $('chatBtn').textContent='Подключить'; }
+$('chatBtn').onclick=()=>{
+  if(!chatWs) return chatConnect(hostChannel() || $('chatChan').value);
+  chatDisconnect();
+  const r=curRoom(); if(!r) return;
+  if(hostChannel()) r.chatOff=true; else delete r.chat;   // канал из Host остаётся, пульт только перестаёт читать чат
+  saveRooms(); window.__webChatRefresh?.();
+};
 $('chatChan').addEventListener('keydown', e=>{ if(e.key==='Enter') $('chatBtn').click(); });
 // Чат читает каждый пульт сам. Голос и засчитанное сообщение лежат в самом элементе (el.vk, el.cids), поэтому
 // одно сообщение, пришедшее в два пульта, засчитывается один раз. chatPend: что этот пульт добавил недавно
@@ -4071,7 +4092,7 @@ $('webReload').onclick=()=>{
   else { const f=$('webFrame'), s=f.getAttribute('src'); if(s){ f.removeAttribute('src'); f.src=s; } }
 };
 $('webExt').onclick=()=>{ const u=webCur[webCfg.active] || webTab().url || webChatUrl(); if(u && webUrl(u)) window.open(webUrl(u), '_blank', 'noopener'); };
-$('webChanGo').onclick=()=>{ const v=$('webChan').value; if(cleanChan(v)) chatConnect(v); };
+$('webChanGo').onclick=()=>{ const v=hostChannel() || $('webChan').value; if(cleanChan(v)) chatConnect(v); };
 $('webChan').addEventListener('keydown', e=>{ if(e.key==='Enter') $('webChanGo').click(); });
 if(WEB_NATIVE && TAURI.event) TAURI.event.listen('hudini-browser', e=>{
   const p=e.payload||{}, id=p.id==='chat' ? 'chat' : String(p.id||'');
@@ -4106,6 +4127,98 @@ if(TAURI?.core){
   $('updBanner').onclick=()=>{ if(!drag) location.reload(); };
   setInterval(checkPanelUpdate, 5*60*1000); setTimeout(checkPanelUpdate, 15000);
 }
+
+// ================== ДАННЫЕ ОТ HUDINI HOST ==================
+// window.HostInfo (hostinfo.js): канал Twitch, версии Host и пультов, имя модератора. Старый Host этих данных не отдаёт
+// (ready() ложно) — тогда пульт работает, как раньше.
+function hostChannel(){ const H=window.HostInfo; return H?.ready?.() ? cleanChannel(H.channel?.()||'') : ''; }
+// поля канала: пока канал задан в Host, они только показывают его
+function renderChannelFields(ch){
+  const set=(id, text)=>{ const n=$(id); n.hidden=!text; if(n.dataset.src!==text){ n.dataset.src=text; n.textContent=text; } };   // сравниваем исходный текст: на экране он уже переведён
+  const note=ch ? 'Меняется в Hudini Host' : window.HostInfo?.ready?.() ? 'Канал можно указать в Hudini Host: тогда он подставится сам.' : '';
+  for(const id of ['chatChan', 'iChChan', 'webChan']){ $(id).readOnly=!!ch; set(id+'Note', note); if(ch && $(id).value!==ch) $(id).value=ch; }
+  set('bgInputNote', ch ? 'Канал берётся из Hudini Host. Сюда можно вставить ссылку на картинку.' : '');
+}
+// слой «Чат на стриме» показывает тот же канал; ждём, пока после подключения придёт экран, чтобы не вернуть старый
+function syncChatElements(ch){
+  if(!client?.connected || offlineWait || drag || changeOpen || Date.now()-linkSince<2000) return;
+  const old=state.els.filter(e=>e.type==='chat' && e.chan!==ch); if(!old.length) return;
+  for(const e of old) e.chan=ch;
+  renderAll(); publishNow(1);
+}
+let hostChWas='';
+function applyHostChannel(){
+  const ch=hostChannel(), r=curRoom(), was=hostChWas; hostChWas=ch;
+  renderChannelFields(ch);
+  if(!ch){ if(was){ $('chatChan').value=r?.chat||''; renderInspector(); } return; }
+  if(!r || !window.hudiniReady) return;
+  if(r.chat!==ch){ r.chat=ch; saveRooms(); window.__webChatRefresh?.(); }
+  if(!r.chatOff && chatChanNow!==ch) chatConnect(ch);
+  syncChatElements(ch);
+}
+// сравнение версий вида 1.2.0 и 1.2.0-rc.2 (с суффиксом — раньше, чем без него); непонятные строки считаются равными
+function cmpVer(a, b){
+  const parse=v=>{ const m=/^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/.exec(String(v||'').trim()); return m ? { n:[+m[1], +m[2], +m[3]], pre:m[4] ? m[4].split('.') : null } : null; };
+  const x=parse(a), y=parse(b); if(!x || !y) return 0;
+  for(let i=0;i<3;i++) if(x.n[i]!==y.n[i]) return Math.sign(x.n[i]-y.n[i]);
+  if(!x.pre || !y.pre) return x.pre ? -1 : y.pre ? 1 : 0;
+  for(let i=0;i<Math.max(x.pre.length, y.pre.length);i++){
+    const p=x.pre[i], q=y.pre[i];
+    if(p===q) continue;
+    if(p===undefined || q===undefined) return p===undefined ? -1 : 1;
+    return /^\d+$/.test(p) && /^\d+$/.test(q) ? Math.sign(p-q) : p<q ? -1 : 1;
+  }
+  return 0;
+}
+const trText=s=>window.HudiniI18n ? window.HudiniI18n.t(s) : s;
+// что сказать про версии: { key, text, update } или null
+function versionNote(){
+  const H=window.HostInfo; if(!H) return null;
+  if(document.body.classList.contains('streamer-panel')){
+    const list=(H.outdatedMods?.()||[]).filter(m=>m && m.ver);
+    if(!list.length) return null;
+    const names=list.map(m=>`${String(m.name||'').slice(0, NAME_MAX) || trText('Модератор')} (${String(m.ver).slice(0, 20)})`).join(', ');
+    return { key:'mods:'+names, text:trText('Старая версия Hudini у модераторов:')+' '+names };
+  }
+  const host=String(H.hostVersion?.()||'').slice(0, 20), app=String(H.appVersion?.()||'').slice(0, 20), d=cmpVer(host, app);
+  if(!host || !app || !d) return null;
+  const fill=s=>trText(s).replace('{host}', host).replace('{app}', app);
+  return d>0 ? { key:host+'>'+app, text:fill('У стримера Hudini {host}, у тебя {app}: обнови пульт'), update:true }
+             : { key:host+'<'+app, text:fill('У стримера старая версия {host}: некоторые функции могут не работать') };
+}
+let verHidden='';
+function renderVersionStrip(){
+  const v=versionNote(), show=!!v && v.key!==verHidden, box=$('verStrip');
+  box.hidden=!show; if(!show) return;
+  box.dataset.key=v.key;
+  if($('verText').textContent!==v.text) $('verText').textContent=v.text;
+  const b=$('verUpdate'), label=window.HudiniUpdates?.active() ? '⬇ Обновить' : '🔄 Перезагрузить';
+  b.hidden=!v.update; if(b.dataset.label!==label){ b.dataset.label=label; b.textContent=label; }
+}
+$('verClose').onclick=()=>{ verHidden=$('verStrip').dataset.key||''; renderVersionStrip(); };
+$('verUpdate').onclick=()=>{ if(window.HudiniUpdates?.active()) window.HudiniUpdates.open(); else location.reload(); };
+// бета-версия пульта: «Закрыть» до перезапуска программы, «Больше не показывать» до следующей версии
+const BETA_CLOSED='overlay.betaClosed', BETA_HIDE='overlay.betaHide';
+function betaVersion(){ const v=String(window.HostInfo?.appVersion?.()||''); return v.includes('-') ? v : ''; }
+let betaClosed='';
+function renderBetaStrip(){
+  const v=betaVersion(); let closed=betaClosed; try{ closed=closed || sessionStorage.getItem(BETA_CLOSED); }catch{}
+  $('betaStrip').hidden=!v || closed===v || lsGet(BETA_HIDE, '')===v;
+}
+$('betaClose').onclick=()=>{ betaClosed=betaVersion(); try{ sessionStorage.setItem(BETA_CLOSED, betaClosed); }catch{} renderBetaStrip(); };
+$('betaNever').onclick=()=>{ lsSet(BETA_HIDE, betaVersion()); renderBetaStrip(); };
+function renderHostInfo(){
+  if(!window.hudiniReady) return;
+  applyHostChannel(); refreshBg(); renderModName(); renderVersionStrip(); renderBetaStrip();
+}
+// hostinfo.js может загрузиться позже этого файла: подписываемся, когда объект появится; раз в секунду перепроверяем сами
+let hostInfoSub=null;
+function watchHostInfo(){
+  const H=window.HostInfo;
+  if(H && hostInfoSub!==H){ hostInfoSub=H; H.onChange?.(()=>renderHostInfo()); }
+  renderHostInfo();
+}
+setInterval(watchHostInfo, 1000);
 
 // ================== ИМЯ МОДЕРАТОРА ==================
 // Имя видят стример и другие модераторы: возле курсора и в списке «На связи» программы стримера. Хранит и отправляет его
@@ -4193,7 +4306,7 @@ async function boot(){
   // испорченные данные в хранилище не должны мешать подключиться: каждая часть рисуется отдельно
   for(const f of [renderRooms, renderKfPresets, renderLib, renderScenes, renderScn, renderLockBtns, renderSlang]) try{ f(); }catch(e){ console.warn('boot', e); }
   STREAM_LANG=streamLang();
-  applyBg($('bgInput').value);
+  refreshBg();
   setStatus('warn', 'подключение…', 1);
   connect();
   if(inv) await acceptInvite(inv);
@@ -4203,9 +4316,10 @@ async function boot(){
   { // раньше канал был один на весь пульт: переносим его в текущую комнату, остальные начинают без чата
     const legacy=cleanChannel(lsGet('overlay.chat','')), r=curRoom();
     if(legacy){ if(r && !r.chat){ r.chat=legacy; saveRooms(); } lsSet('overlay.chat',''); }
-    const ch=curRoom()?.chat; if(ch) chatConnect(ch); }
+    const r2=curRoom(); if(r2?.chat && !r2.chatOff) chatConnect(r2.chat); }
   migrateCurName(); renderModName(); askNameOnce();
   window.hudiniReady=true;
+  watchHostInfo();
 }
 // ================== МЕТКИ β / α ==================
 // Стабильное в 1.0 без меток. Бета: работает, но мало проверено на разных ПК. Альфа: экспериментально.

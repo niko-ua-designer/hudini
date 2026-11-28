@@ -5921,6 +5921,17 @@ Object.assign(HUDINI_DICT.en, {
     "Пульт открыт с твоими прежними ключами. Если стример их сменил, попроси новый код.": "The panel is open with your previous keys. If the streamer changed them, ask for a new code.",
     "Ключи этой комнаты повреждены: возьми новый код или бэкап": "This room's keys are damaged: get a new code or a backup",
     "Копия данных": "Data backup",
+    "Бета-версия: возможны ошибки.": "Beta version: there may be bugs.",
+    "Сообщи о проблеме": "Report a problem",
+    "До следующей версии": "Until the next version",
+    "Меняется в Hudini Host": "Changed in Hudini Host",
+    "Канал можно указать в Hudini Host: тогда он подставится сам.": "The channel can be set in Hudini Host: it will then be filled in here.",
+    "Канал берётся из Hudini Host. Сюда можно вставить ссылку на картинку.": "The channel comes from Hudini Host. You can paste a picture link here.",
+    "Старая версия Hudini у модераторов:": "Moderators on an older Hudini version:",
+    "У стримера Hudini {host}, у тебя {app}: обнови пульт": "The streamer has Hudini {host}, you have {app}: update your panel",
+    "У стримера старая версия {host}: некоторые функции могут не работать": "The streamer has an older version, {host}: some features may not work",
+    "⬇ Обновить": "⬇ Update",
+    "🔄 Перезагрузить": "🔄 Reload",
 });
 Object.assign(HUDINI_DICT.uk, {
     "Отменить (Ctrl+Z)": "Скасувати (Ctrl+Z)",
@@ -5940,6 +5951,17 @@ Object.assign(HUDINI_DICT.uk, {
     "Пульт открыт с твоими прежними ключами. Если стример их сменил, попроси новый код.": "Пульт відкрито з твоїми попередніми ключами. Якщо стрімер їх змінив, попроси новий код.",
     "Ключи этой комнаты повреждены: возьми новый код или бэкап": "Ключі цієї кімнати пошкоджені: візьми новий код або бекап",
     "Копия данных": "Копія даних",
+    "Бета-версия: возможны ошибки.": "Бета-версія: можливі помилки.",
+    "Сообщи о проблеме": "Повідом про проблему",
+    "До следующей версии": "До наступної версії",
+    "Меняется в Hudini Host": "Змінюється в Hudini Host",
+    "Канал можно указать в Hudini Host: тогда он подставится сам.": "Канал можна вказати в Hudini Host: тоді він підставиться сам.",
+    "Канал берётся из Hudini Host. Сюда можно вставить ссылку на картинку.": "Канал береться з Hudini Host. Сюди можна вставити посилання на картинку.",
+    "Старая версия Hudini у модераторов:": "Стара версія Hudini у модераторів:",
+    "У стримера Hudini {host}, у тебя {app}: обнови пульт": "У стрімера Hudini {host}, у тебе {app}: онови пульт",
+    "У стримера старая версия {host}: некоторые функции могут не работать": "У стрімера стара версія {host}: деякі функції можуть не працювати",
+    "⬇ Обновить": "⬇ Оновити",
+    "🔄 Перезагрузить": "🔄 Перезавантажити",
 });
 Object.assign(HUDINI_DICT.de, {
     "Отменить (Ctrl+Z)": "Rückgängig (Ctrl+Z)",
@@ -5959,6 +5981,17 @@ Object.assign(HUDINI_DICT.de, {
     "Пульт открыт с твоими прежними ключами. Если стример их сменил, попроси новый код.": "Das Pult ist mit deinen bisherigen Schlüsseln geöffnet. Hat der Streamer sie geändert, bitte um einen neuen Code.",
     "Ключи этой комнаты повреждены: возьми новый код или бэкап": "Die Schlüssel dieses Raums sind beschädigt: hol dir einen neuen Code oder ein Backup",
     "Копия данных": "Datensicherung",
+    "Бета-версия: возможны ошибки.": "Beta-Version: Fehler sind möglich.",
+    "Сообщи о проблеме": "Problem melden",
+    "До следующей версии": "Bis zur nächsten Version",
+    "Меняется в Hudini Host": "Wird in Hudini Host geändert",
+    "Канал можно указать в Hudini Host: тогда он подставится сам.": "Den Kanal kann man in Hudini Host eintragen: dann erscheint er hier von selbst.",
+    "Канал берётся из Hudini Host. Сюда можно вставить ссылку на картинку.": "Der Kanal kommt aus Hudini Host. Hier kannst du einen Bildlink einfügen.",
+    "Старая версия Hudini у модераторов:": "Moderatoren mit älterer Hudini-Version:",
+    "У стримера Hudini {host}, у тебя {app}: обнови пульт": "Der Streamer hat Hudini {host}, du hast {app}: Aktualisiere dein Pult",
+    "У стримера старая версия {host}: некоторые функции могут не работать": "Der Streamer hat die ältere Version {host}: Manche Funktionen gehen vielleicht nicht",
+    "⬇ Обновить": "⬇ Aktualisieren",
+    "🔄 Перезагрузить": "🔄 Neu laden",
 });
 // ---------- /rc2-s3 ----------
 

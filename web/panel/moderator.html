@@ -56,6 +56,8 @@
     <button id="clearAll" class="danger">🗑 Очистить всё</button>
   </div>
   <div id="connStrip" hidden><b id="csHead"></b><span id="csWhy"></span><span class="spacer"></span><button id="csRetry">Повторить</button><a id="csSess" href="../app/start.html" hidden>← Сессии</a></div>
+  <div id="verStrip" class="note" role="status" hidden><span id="verText" data-i18n-skip></span><span class="spacer"></span><button id="verUpdate" hidden></button><button id="verClose" class="x" title="Закрыть" aria-label="Закрыть">✕</button></div>
+  <div id="betaStrip" class="note" hidden><span><b>Бета-версия: возможны ошибки.</b> <a href="https://t.me/Hudini_DEV" target="_blank" rel="noopener">Сообщи о проблеме</a></span><span class="spacer"></span><button id="betaClose">Закрыть</button><button id="betaNever" title="До следующей версии">Больше не показывать</button></div>
 </header>
 
 <aside id="left">
@@ -140,6 +142,7 @@
   <section data-pane="chat" hidden>
     <h2>Чат Twitch <span id="chatStatus" class="pill u-text-transform-none-letter-spacing-0">выкл</span></h2>
     <div class="row"><input id="chatChan" type="text" class="grow" placeholder="ник канала"><button id="chatBtn">Подключить</button></div>
+    <div class="hint hostnote" id="chatChanNote" hidden></div>
     <div class="hint">Только читает чат, без входа в аккаунт. Нужен для ленты, счётчиков, голосований и сценариев. Подключай в одном пульте, иначе всё посчитается дважды.</div>
     <div class="hint">Чат привязан к комнате: у каждой комнаты свой канал и своя лента. При смене комнаты чат переключается сам.</div>
     <h2>Смайлы 7TV, BTTV, FFZ</h2>
@@ -371,6 +374,7 @@
 
     <h2>Фон превью (только у тебя)</h2>
     <input id="bgInput" type="text" placeholder="Ник на Twitch или ссылка на скриншот">
+    <div class="hint hostnote" id="bgInputNote" hidden></div>
     <div class="row"><button id="bgClick" class="grow" title="Временно сделать плеер кликабельным">🖱 Нажать в плеере</button></div>
     <div class="hint">Чтобы видеть, куда ставить элементы. Стрим на Twitch отстаёт на несколько секунд.</div>
 
@@ -575,6 +579,7 @@
       <div class="hint">Лента всех сообщений канала. Размер меняют ручки на рамке на холсте. Сообщение по одному показывается кликом в «💬 Чат».</div>
       <div class="lbl">Канал Twitch</div>
       <input type="text" id="iChChan" placeholder="имя канала" maxlength="40" autocomplete="off">
+      <div class="hint hostnote" id="iChChanNote" hidden></div>
       <div class="lbl">Тема</div>
       <select id="iChTheme">
         <option value="glass">Стекло</option>
@@ -812,6 +817,7 @@
       <div id="webEmptyChat">
         <div class="hint">Укажи канал Twitch, и здесь откроется его чат. Войди в свой аккаунт Twitch один раз: кнопки модератора заработают как в обычном браузере.</div>
         <div class="row"><input id="webChan" type="text" class="grow" placeholder="имя канала" autocomplete="off"><button id="webChanGo" class="go">Открыть</button></div>
+        <div class="hint hostnote" id="webChanNote" hidden></div>
       </div>
       <div id="webEmptyNew" class="hint">Введи адрес сайта в строке выше и нажми Enter.</div>
     </div>
