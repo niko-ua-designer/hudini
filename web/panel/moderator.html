@@ -39,7 +39,9 @@
   <span class="spacer"></span>
   <div class="hvol" title="Общая громкость"><button id="hdrMute" class="ico">🔊</button><input id="hdrVol" type="range" min="0" max="100" step="1" value="100"><span id="hdrVolV">100%</span></div>
   <button id="webBtn" class="ico" title="Браузер справа: чат Twitch с кнопками модератора и любые сайты">🌐</button>
-  <button id="undoBtn" title="Ctrl+Z">↶ Отменить</button>
+  <span class="ugrp">
+    <button id="undoBtn" class="ico" title="Отменить (Ctrl+Z)" aria-label="Отменить (Ctrl+Z)" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button id="redoBtn" class="ico" title="Вернуть (Ctrl+Y)" aria-label="Вернуть (Ctrl+Y)" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
+  </span>
   <button id="globalEye">🙈 Скрыть всё</button>
   <button id="lockBtn" hidden>🔐</button>
   <button id="moreBtn" title="Ссылка для стримера, рамка, пароль, очистка">⋯ Ещё</button>

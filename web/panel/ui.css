@@ -283,6 +283,14 @@ aside details>summary:hover{color:var(--text)}
   header:has(#updBanner:not([hidden])) .hvol input{display:none}
 }
 
+/* undo / redo arrows: one pair */
+.ugrp{display:flex;flex:none}
+header .ugrp button{line-height:0;padding:7px 9px}
+header .ugrp button:first-child{border-radius:10px 0 0 10px}
+header .ugrp button:last-child{border-radius:0 10px 10px 0;margin-left:-1px}
+.ugrp svg.ic{width:19px;height:19px;vertical-align:0}
+.ugrp button:hover:not(:disabled){position:relative}
+
 /* header buttons that hide the side panels */
 .pbtn{padding:5px 7px;line-height:0}
 .pbtn svg.ic{width:20px;height:20px;vertical-align:0}

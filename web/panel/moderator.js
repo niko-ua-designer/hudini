@@ -505,7 +505,7 @@ async function switchRoom(code){
   chatDisconnect(); chatLog.length=0; $('chatFeed').replaceChildren(); $('chatChan').value=''; $('chatMore').hidden=true;   // у каждой комнаты свой чат
   widgets.clear(); renderObs(); CS2=null; CS2_SERIES=null; hostNote=''; storage=null; renderStorage();
   room=code; KEYS=keys; saveRooms(); window.Cursors?.reset();
-  state={ visible:true, hidAll:[], vol:1, fxVol:1, els:[], raffle:null }; selectedId=null; undoStack.length=0; redoStack.length=0; changeOpen=false; openChange=null; chatSeen.clear(); pendingOffline=null; syncedIds=new Set(); noteRemote(state, null); sentSteps=[];
+  state={ visible:true, hidAll:[], vol:1, fxVol:1, els:[], raffle:null }; selectedId=null; undoStack.length=0; redoStack.length=0; changeOpen=false; openChange=null; chatSeen.clear(); pendingOffline=null; syncedIds=new Set(); noteRemote(state, null); sentSteps=[]; renderUndo();
   clearTimeout(sendTimer); sendTimer=null; clearTimeout(wheelT); wheelT=null;
   Assets.reset();
   reopenHome(); renderSlang(); STREAM_LANG=streamLang();
@@ -565,7 +565,10 @@ function closeChange(){
   if(!e || !Object.keys(e.els).length && !Object.keys(e.top).length && !(e.ob && e.ob.join()!==e.oa.join())) return;
   undoStack.push(e); if(undoStack.length>80) undoStack.shift();
   redoStack.length=0;
+  renderUndo();
 }
+// стрелки в шапке: неактивны, пока отменять или возвращать нечего
+function renderUndo(){ $('undoBtn').disabled=!undoStack.length; $('redoBtn').disabled=!redoStack.length; }
 function beginChange(){
   if(changeOpen) return;
   changeOpen=true; openChange={ before:JSON.stringify(state), acc:null };
@@ -617,12 +620,12 @@ function applyStep(e, to){
 function undo(){
   closeChange();
   if(!undoStack.length) return toast('Нечего отменять');
-  const e=undoStack.pop(); redoStack.push(e); applyStep(e, 'b');
+  const e=undoStack.pop(); redoStack.push(e); renderUndo(); applyStep(e, 'b');
 }
 function redo(){
   closeChange();
   if(!redoStack.length) return toast('Нечего повторять');
-  const e=redoStack.pop(); undoStack.push(e); applyStep(e, 'a');
+  const e=redoStack.pop(); undoStack.push(e); renderUndo(); applyStep(e, 'a');
 }
 
 // ================== ОДНОВРЕМЕННЫЕ ПРАВКИ ==================
@@ -1735,6 +1738,7 @@ function toggleHideAll(){
 }
 $('globalEye').onclick=toggleHideAll;
 $('undoBtn').onclick=undo;
+$('redoBtn').onclick=redo;
 
 function widgetLink(){
   const base=WIDGET_BASE_URL || new URL('../widget/widget.html', location.href).href;

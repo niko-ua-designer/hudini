@@ -757,7 +757,6 @@ const HUDINI_DICT = {
     "…то сделать по порядку": "…then do in order",
     "↔ Въехал, постоял, уехал": "↔ Come in, stay, leave",
     "↔ Туда-обратно": "↔ Back and forth",
-    "↶ Отменить": "↶ Undo",
     "↺ Вернуть пропорции": "↺ Restore proportions",
     "↺ Обнулить": "↺ Reset to zero",
     "↺ Поворот 0°": "↺ Rotation 0°",
@@ -2755,7 +2754,6 @@ const HUDINI_DICT = {
     "…то сделать по порядку": "…то зробити по черзі",
     "↔ Въехал, постоял, уехал": "↔ В'їхав, постояв, виїхав",
     "↔ Туда-обратно": "↔ Туди-назад",
-    "↶ Отменить": "↶ Скасувати",
     "↺ Вернуть пропорции": "↺ Повернути пропорції",
     "↺ Обнулить": "↺ Обнулити",
     "↺ Поворот 0°": "↺ Поворот 0°",
@@ -4753,7 +4751,6 @@ const HUDINI_DICT = {
     "…то сделать по порядку": "…dann der Reihe nach",
     "↔ Въехал, постоял, уехал": "↔ Rein, stehen, raus",
     "↔ Туда-обратно": "↔ Hin und her",
-    "↶ Отменить": "↶ Rückgängig",
     "↺ Вернуть пропорции": "↺ Seitenverhältnis zurück",
     "↺ Обнулить": "↺ Auf null",
     "↺ Поворот 0°": "↺ Drehung 0°",
@@ -5997,6 +5994,21 @@ const HUDINI_DICT = {
     "Включить короткие звуки? Это всегда можно поменять в разделе «Запуск и обновления».": "Kurze Sounds einschalten? Das lässt sich jederzeit unter „Start & Updates“ ändern.",
   },
 };
+
+// ---------- rc2-s3: panel ----------
+Object.assign(HUDINI_DICT.en, {
+    "Отменить (Ctrl+Z)": "Undo (Ctrl+Z)",
+    "Вернуть (Ctrl+Y)": "Redo (Ctrl+Y)",
+});
+Object.assign(HUDINI_DICT.uk, {
+    "Отменить (Ctrl+Z)": "Скасувати (Ctrl+Z)",
+    "Вернуть (Ctrl+Y)": "Повернути (Ctrl+Y)",
+});
+Object.assign(HUDINI_DICT.de, {
+    "Отменить (Ctrl+Z)": "Rückgängig (Ctrl+Z)",
+    "Вернуть (Ctrl+Y)": "Wiederherstellen (Ctrl+Y)",
+});
+// ---------- /rc2-s3 ----------
 
 // ---------- runtime ----------
 // The UI is written in Russian. This script translates it in place, using the dictionaries above:
