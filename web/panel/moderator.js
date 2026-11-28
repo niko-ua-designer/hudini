@@ -4154,6 +4154,39 @@ if(TAURI?.core){
   setInterval(checkPanelUpdate, 5*60*1000); setTimeout(checkPanelUpdate, 15000);
 }
 
+// ================== ИМЯ МОДЕРАТОРА ==================
+// Имя видят стример и другие модераторы: возле курсора и в списке «На связи» программы стримера. Хранит и отправляет его
+// window.HostInfo (hostinfo.js); без него имя лежит в localStorage этого пульта.
+const NAME_KEY='overlay.modName', NAME_ASKED='overlay.nameAsked', NAME_MAX=24;
+const cleanModName=v=>String(v??'').replace(/[\u0000-\u001f\u007f-\u009f<>]/g,'').trim().slice(0,NAME_MAX).trim();
+const localGet=k=>{ try{ return localStorage.getItem(k); }catch{ return null; } };
+const localSet=(k, v)=>{ try{ localStorage.setItem(k, v); }catch{} };
+function modName(){ const H=window.HostInfo; return cleanModName(H?.getName ? H.getName() : localGet(NAME_KEY)); }
+function setModName(v){
+  const n=cleanModName(v);
+  if(window.HostInfo?.setName) window.HostInfo.setName(n); else localSet(NAME_KEY, n);
+  renderModName(); window.Cursors?.renamed();
+}
+function renderModName(){ const n=modName(), el=$('nameNow'), t=n ? '· '+n : ''; if(el.textContent!==t) el.textContent=t; }
+// раньше имя задавалось полем «Ник курсора» над холстом: переносим его
+function migrateCurName(){
+  const old=cleanModName(lsGet('overlay.curName', ''));
+  if(!old) return;
+  if(!modName()) setModName(old);
+  lsSet('overlay.curName', '');
+}
+function openNameDlg(){ $('moreMenu').hidden=true; $('nameIn').value=modName(); $('nameDlg').hidden=false; $('nameIn').focus(); $('nameIn').select(); }
+function closeNameDlg(){ $('nameDlg').hidden=true; localSet(NAME_ASKED, '1'); }
+// при первом входе модератора в комнату; пульт стримера не спрашивает (имя там можно задать в меню «Ещё»)
+function askNameOnce(){
+  if(document.body.classList.contains('streamer-panel') || modName() || localGet(NAME_ASKED)) return;
+  openNameDlg();
+}
+$('nameBtn').onclick=openNameDlg;
+$('nameForm').onsubmit=e=>{ e.preventDefault(); const v=cleanModName($('nameIn').value); setModName(v); closeNameDlg(); if(v) toast('Имя сохранено'); };
+$('nameSkip').onclick=closeNameDlg;
+$('nameDlg').addEventListener('keydown', e=>{ if(e.key==='Escape'){ e.stopPropagation(); closeNameDlg(); } });
+
 // ================== СТАРТ ==================
 // Сессии нет или в ней нет ключей: понятное сообщение вместо пустого пульта
 function sessionProblem(text){
@@ -4218,6 +4251,7 @@ async function boot(){
     const legacy=cleanChannel(lsGet('overlay.chat','')), r=curRoom();
     if(legacy){ if(r && !r.chat){ r.chat=legacy; saveRooms(); } lsSet('overlay.chat',''); }
     const ch=curRoom()?.chat; if(ch) chatConnect(ch); }
+  migrateCurName(); renderModName(); askNameOnce();
   window.hudiniReady=true;
 }
 // ================== МЕТКИ β / α ==================

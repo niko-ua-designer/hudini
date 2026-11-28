@@ -153,7 +153,9 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
 .keys{font-size:12px;color:var(--muted);line-height:1.9}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(80px);background:#000d;border:1px solid var(--line);padding:8px 14px;border-radius:8px;transition:transform .25s;z-index:100000;pointer-events:none;max-width:80vw}
 #toast.show{transform:translateX(-50%) translateY(0)}
-#lock,#pwDlg{position:fixed;inset:0;background:#0b0d11f2;z-index:100002;display:flex;align-items:center;justify-content:center}
+#lock,#pwDlg,#nameDlg{position:fixed;inset:0;background:#0b0d11f2;z-index:100002;display:flex;align-items:center;justify-content:center}
+#nameDlg{background:#0b0d11cc;z-index:100001}
+#nameNow{padding-left:6px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:140px}
 #lock[hidden]{display:none!important}
 #hostTip{position:fixed;inset:0;background:#0b0d11cc;z-index:100001;display:flex;align-items:center;justify-content:center}
 #hostTip[hidden]{display:none!important}
@@ -377,7 +379,6 @@ body.ld-active,body.ld-active .layer{cursor:grabbing}
 #curLayer .curBox{position:absolute;border:1.5px dashed var(--c);border-radius:3px;opacity:.75;transition:left .07s linear,top .07s linear,width .07s linear,height .07s linear}
 #curLayer .curBox.drag{border-style:solid;opacity:1}
 #curLayer .curBox span{position:absolute;left:-1.5px;top:-17px;margin:0}
-#curName{width:124px}
 
 .rseg{display:flex;gap:3px;padding:3px;margin:0 0 10px;background:var(--panel2);border:1px solid var(--line);border-radius:8px}
 .rseg button{flex:1;border:0;background:none;padding:6px 4px;font-size:12px;border-radius:6px;position:relative}

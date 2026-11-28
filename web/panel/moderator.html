@@ -51,6 +51,7 @@
     <div class="mrow"><input id="link" type="text" readonly><button id="copyLink">📋 Копировать</button></div>
     <button id="calibBtn" title="Показать у стримера рамку по краям экрана на 10 секунд">📐 Рамка</button>
     <button id="passBtn" title="Пароль на пульт: ключи комнат хранятся зашифрованными">🔓 Пароль</button>
+    <button id="nameBtn" title="Имя, которое видят стример и другие модераторы">👤 Моё имя<span id="nameNow" data-i18n-skip></span></button>
     <hr>
     <button id="clearAll" class="danger">🗑 Очистить всё</button>
   </div>
@@ -424,7 +425,6 @@
     <label class="chk" title="Показать сетку и примагничивать к ней"><input type="checkbox" id="gridOn"> Сетка</label>
     <select id="gridStep" title="Шаг сетки"><option value="2.5">2.5%</option><option value="5" selected>5%</option><option value="10">10%</option><option value="12.5">⅛</option><option value="25">¼</option></select>
     <label class="chk" title="Курсоры модераторов: видеть чужие и показывать свой. На стрим не идут"><input type="checkbox" id="curOn"> Курсоры</label>
-    <input type="text" id="curName" maxlength="24" placeholder="Ник курсора" title="Имя возле твоего курсора у других модераторов (пусто: Модератор N)">
   </div>
   <!-- рисование: полоса над холстом, видна, пока рисуешь -->
   <div id="drawBar" hidden>
@@ -839,6 +839,15 @@
   </div>
 </div>
 <div id="connPop" hidden></div>
+<div id="nameDlg" role="dialog" aria-modal="true" hidden>
+  <form class="lockbox" id="nameForm" autocomplete="off">
+    <div class="u-font-size-36px-text-align-center">👋</div>
+    <h3>Как тебя назвать?</h3>
+    <div class="hint">Имя увидят стример и другие модераторы.</div>
+    <input type="text" id="nameIn" maxlength="24" placeholder="Твоё имя" spellcheck="false">
+    <div class="row"><button type="submit" id="nameOk" class="primary grow">Сохранить</button><button type="button" id="nameSkip">Позже</button></div>
+  </form>
+</div>
 <div id="hostTip" hidden>
   <div class="lockbox">
     <div class="u-font-size-36px-text-align-center">🎩</div>

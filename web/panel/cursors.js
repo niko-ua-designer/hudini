@@ -3,10 +3,10 @@
 // на стрим он не идёт: виджет эту тему не слушает, а Host пускает в неё только модераторов.
 'use strict';
 window.Cursors = (function(){
-  const KEY = 'overlay.cursors', NAME = 'overlay.curName';
+  const KEY = 'overlay.cursors';
   const SEND_MS = 50, KEEP_MS = 1000, TTL_MS = 3000, MAX = 12, NAME_MAX = 24;
   const SAFE = /^[A-Za-z0-9_-]{1,40}$/;
-  const C = { on:lsGet(KEY, true)!==false, name:String(lsGet(NAME, '')||'').slice(0, NAME_MAX), last:null, sentAt:0, t:null, keep:null, gc:null };
+  const C = { on:lsGet(KEY, true)!==false, last:null, sentAt:0, t:null, keep:null, gc:null };
   const peers = new Map();   // id клиента → { id, n, x, y, s, d, at, el, box }
   const nicks = new Map();   // id клиента → последний ник; живёт дольше курсора (подписи слоёв трансляции)
   const layer = document.createElement('div');
@@ -26,7 +26,7 @@ window.Cursors = (function(){
     if(!C.on || !client?.connected || !window.hudiniHost11) return;   // Host 1.0 закрывает соединение на чужой теме
     const l = C.last; if(!off && !l) return;
     C.sentAt = Date.now(); clearTimeout(C.t); C.t = null;
-    const m = off ? { id:clientId, off:1 } : { id:clientId, n:C.name, x:l.x, y:l.y, s:selectedId||'', d:mine() };
+    const m = off ? { id:clientId, off:1 } : { id:clientId, n:modName(), x:l.x, y:l.y, s:selectedId||'', d:mine() };
     sealedPublish(topics(room).base+'/cur', m, { qos:0 }).catch(()=>{});
   }
   function onMove(e){
@@ -100,7 +100,7 @@ window.Cursors = (function(){
   // Смена комнаты: чужие курсоры старой комнаты уходят, свой сбрасывается
   function reset(){ clear(); clearTimeout(C.t); C.t = null; C.last = null; }
 
-  // ---------- включатель и ник ----------
+  // ---------- включатель ----------
   function setOn(v){
     if(!v && C.on && client?.connected) sealedPublish(topics(room).base+'/cur', { id:clientId, off:1 }, { qos:0 }).catch(()=>{});
     C.on = !!v; lsSet(KEY, C.on); layer.hidden = !C.on; $('curOn').checked = C.on;
@@ -108,13 +108,14 @@ window.Cursors = (function(){
     else { reset(); clearInterval(C.keep); C.keep = null; }
   }
   $('curOn').onchange = e => setOn(e.target.checked);
-  $('curName').value = C.name;
-  $('curName').oninput = e => { C.name = clean(e.target.value); lsSet(NAME, C.name); };
   $('curOn').checked = C.on;
   if(C.on) C.keep = setInterval(keepAlive, KEEP_MS/2);
 
-  // имя участника для списка слоёв: ник курсора, иначе короткое «мод N» с тем же номером, что у курсора
+  // имя участника для списка слоёв: имя модератора у его курсора, иначе короткое «мод N» с тем же номером, что у курсора
   const nameOf = id => nicks.get(id) || `${tr('мод')} ${numOf(id)}`;
 
-  return { msg, reset, peers, nameOf, get on(){ return C.on; } };
+  // сменилось своё имя: остальные видят его сразу
+  const renamed = () => { if(C.last) send(); };
+
+  return { msg, reset, peers, nameOf, renamed, get on(){ return C.on; } };
 })();

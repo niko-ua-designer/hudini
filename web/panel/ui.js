@@ -445,7 +445,7 @@
   function whenReady(){
     // after the language picker and the password lock
     const langChosen = (() => { try{ return !!localStorage.getItem('hudini.lang'); }catch{ return true; } })();
-    if(!window.hudiniReady || !langChosen || $('lock')?.offsetParent){ setTimeout(whenReady, 400); return; }
+    if(!window.hudiniReady || !langChosen || $('lock')?.offsetParent || !$('nameDlg').hidden){ setTimeout(whenReady, 400); return; }   // the name question comes first
     if(tourDue()) setTimeout(() => tour(0), 500);
   }
   whenReady();

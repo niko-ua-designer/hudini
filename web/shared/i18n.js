@@ -1673,8 +1673,6 @@ const HUDINI_DICT = {
     "Свои кадры: поставь элемент → «＋», передвинь/поверни → ещё «＋». Клик по номеру кадра ставит элемент в его положение. Скорость действует и на готовые эффекты, и на кадры.": "Custom keyframes: place the element → «＋», move/rotate it → another «＋». Clicking a keyframe number puts the element in its position. Speed applies to both the ready-made effects and the keyframes.",
     "Курсоры": "Cursors",
     "Курсоры модераторов: видеть чужие и показывать свой. На стрим не идут": "Moderator cursors: see others and show yours. Not sent to the stream",
-    "Ник курсора": "Cursor name",
-    "Имя возле твоего курсора у других модераторов (пусто: Модератор N)": "Name next to your cursor for other moderators (empty: Moderator N)",
     "💬 Чат": "💬 Chat",
     "🎰 Рулетка": "🎰 Roulette",
     "Настройки этого элемента: вкладка «Розыгрыши».": "Settings for this element are in the “Giveaways” tab.",
@@ -3667,8 +3665,6 @@ const HUDINI_DICT = {
     "Свои кадры: поставь элемент → «＋», передвинь/поверни → ещё «＋». Клик по номеру кадра ставит элемент в его положение. Скорость действует и на готовые эффекты, и на кадры.": "Свої кадри: постав елемент → «＋», пересунь/поверни → ще «＋». Клік по номеру кадру ставить елемент у його положення. Швидкість діє і на готові ефекти, і на кадри.",
     "Курсоры": "Курсори",
     "Курсоры модераторов: видеть чужие и показывать свой. На стрим не идут": "Курсори модераторів: бачити чужі й показувати свій. На стрім не йдуть",
-    "Ник курсора": "Нік курсора",
-    "Имя возле твоего курсора у других модераторов (пусто: Модератор N)": "Ім'я біля твого курсора в інших модераторів (порожньо: Модератор N)",
     "💬 Чат": "💬 Чат",
     "🎰 Рулетка": "🎰 Рулетка",
     "Настройки этого элемента: вкладка «Розыгрыши».": "Налаштування цього елемента: вкладка «Розіграші».",
@@ -5661,8 +5657,6 @@ const HUDINI_DICT = {
     "Свои кадры: поставь элемент → «＋», передвинь/поверни → ещё «＋». Клик по номеру кадра ставит элемент в его положение. Скорость действует и на готовые эффекты, и на кадры.": "Eigene Keyframes: Element platzieren → «＋», verschieben/drehen → noch ein «＋». Ein Klick auf die Keyframe-Nummer setzt das Element an seine Position. Das Tempo gilt für fertige Effekte und Keyframes.",
     "Курсоры": "Cursor",
     "Курсоры модераторов: видеть чужие и показывать свой. На стрим не идут": "Moderator-Cursor: andere sehen und den eigenen zeigen. Geht nicht auf den Stream",
-    "Ник курсора": "Cursor-Name",
-    "Имя возле твоего курсора у других модераторов (пусто: Модератор N)": "Name neben deinem Cursor bei anderen Moderatoren (leer: Moderator N)",
     "💬 Чат": "💬 Chat",
     "🎰 Рулетка": "🎰 Roulette",
     "Настройки этого элемента: вкладка «Розыгрыши».": "Einstellungen für dieses Element: Tab „Gewinnspiele“.",
@@ -5997,6 +5991,12 @@ Object.assign(HUDINI_DICT.en, {
     "«Бэкап» сохраняет всё (комнаты, сцены, библиотеку, анимации, сценарии) в файл под паролем.": "“Backup” saves everything (rooms, scenes, library, animations, scenarios) to a password-protected file.",
     "Настройки пульта и стрима": "Panel and stream settings",
     "Сохраняй элементы кнопкой «📚» в разделе «Выбранный элемент», потом добавляй их в любую комнату в один клик.": "Save elements with the «📚» button in the “Selected element” section, then add them to any room in one click.",
+    "👤 Моё имя": "👤 My name",
+    "Имя, которое видят стример и другие модераторы": "The name the streamer and other moderators see",
+    "Как тебя назвать?": "What should we call you?",
+    "Имя увидят стример и другие модераторы.": "The streamer and other moderators will see this name.",
+    "Твоё имя": "Your name",
+    "Имя сохранено": "Name saved",
 });
 Object.assign(HUDINI_DICT.uk, {
     "Отменить (Ctrl+Z)": "Скасувати (Ctrl+Z)",
@@ -6008,6 +6008,12 @@ Object.assign(HUDINI_DICT.uk, {
     "«Бэкап» сохраняет всё (комнаты, сцены, библиотеку, анимации, сценарии) в файл под паролем.": "«Бекап» зберігає все (кімнати, сцени, бібліотеку, анімації, сценарії) у файл під паролем.",
     "Настройки пульта и стрима": "Налаштування пульта і стріму",
     "Сохраняй элементы кнопкой «📚» в разделе «Выбранный элемент», потом добавляй их в любую комнату в один клик.": "Зберігай елементи кнопкою «📚» у розділі «Вибраний елемент», потім додавай їх у будь-яку кімнату в один клік.",
+    "👤 Моё имя": "👤 Моє ім'я",
+    "Имя, которое видят стример и другие модераторы": "Ім'я, яке бачать стрімер та інші модератори",
+    "Как тебя назвать?": "Як тебе звати?",
+    "Имя увидят стример и другие модераторы.": "Ім'я побачать стрімер та інші модератори.",
+    "Твоё имя": "Твоє ім'я",
+    "Имя сохранено": "Ім'я збережено",
 });
 Object.assign(HUDINI_DICT.de, {
     "Отменить (Ctrl+Z)": "Rückgängig (Ctrl+Z)",
@@ -6019,6 +6025,12 @@ Object.assign(HUDINI_DICT.de, {
     "«Бэкап» сохраняет всё (комнаты, сцены, библиотеку, анимации, сценарии) в файл под паролем.": "„Backup“ speichert alles (Räume, Szenen, Bibliothek, Animationen, Szenarien) in eine passwortgeschützte Datei.",
     "Настройки пульта и стрима": "Einstellungen für Pult und Stream",
     "Сохраняй элементы кнопкой «📚» в разделе «Выбранный элемент», потом добавляй их в любую комнату в один клик.": "Speichere Elemente mit dem Knopf «📚» im Bereich „Ausgewähltes Element“ und füge sie dann mit einem Klick in jeden Raum ein.",
+    "👤 Моё имя": "👤 Mein Name",
+    "Имя, которое видят стример и другие модераторы": "Der Name, den der Streamer und die anderen Moderatoren sehen",
+    "Как тебя назвать?": "Wie sollen wir dich nennen?",
+    "Имя увидят стример и другие модераторы.": "Der Streamer und die anderen Moderatoren sehen diesen Namen.",
+    "Твоё имя": "Dein Name",
+    "Имя сохранено": "Name gespeichert",
 });
 // ---------- /rc2-s3 ----------
 
