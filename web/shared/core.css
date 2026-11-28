@@ -29,7 +29,7 @@
 /* ---------- таймеры и счётчики ---------- */
 .tw{width:max-content;display:flex;flex-direction:column;align-items:center;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
 .tw .cap{font-size:.32em;margin-bottom:.3em;letter-spacing:.03em;text-align:center}
-.tw .disp{display:flex;align-items:center;gap:.06em}
+.tw .disp{display:flex;align-items:center;justify-content:center;justify-content:safe center;gap:.06em}
 .tw .bar{width:100%;min-width:3em;height:.16em;margin-top:.25em;border-radius:.08em;background:#0008;overflow:hidden;box-shadow:0 0 0 .025em #fff3 inset}
 .tw .bar .fill{height:100%;width:0;background:var(--c);border-radius:.08em;transition:width .35s ease}
 .tw .disp.bump{animation:bump .35s ease-out}
@@ -350,7 +350,11 @@
 .content.boxed{width:100%;overflow:hidden}
 .content.boxed>*{width:100%!important;max-width:none!important;min-width:0!important;height:100%;box-sizing:border-box;overflow:hidden}
 .content.boxed .c-name,.content.boxed .c-cap,.content.boxed .tm-name,.content.boxed .m-user,.content.boxed .ptitle,.content.boxed .pl,.content.boxed .c-weap{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.content.boxed .tw{display:flex;flex-direction:column;justify-content:center;align-items:center}
+/* таймер и счётчик сам является .content: строки по своей высоте, по центру рамки; неоновое свечение рамка не режет */
+.el .content.boxed.tw{display:flex;flex-direction:column;justify-content:center;justify-content:safe center;align-items:stretch}
+.content.boxed.tw>*{flex:none;height:auto;overflow:visible}
+.content.boxed.tw>.bar{height:.16em;overflow:hidden}
+.content.boxed.tw[data-st="neon"]{overflow:visible}
 
 /* ---------- флип-цифры в стате CS2 (включаются галкой, HP не трогают) ---------- */
 .flipn{display:inline-flex;align-items:center;justify-content:center;gap:.07em;font-weight:800}
