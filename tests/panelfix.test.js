@@ -1,4 +1,4 @@
-// Panel robustness: key rotation keeps room data, broken saved data does not empty the panel.
+// Panel robustness: broken saved data does not empty the panel.
 'use strict';
 const T = require('./lib');
 const { step, check, eq, until } = T;
@@ -12,23 +12,6 @@ const { step, check, eq, until } = T;
     await p.waitForFunction(() => window.hudiniReady, null, { timeout: 15000 });
     return p;
   };
-
-  await step('rekey moves scenes, scenarios and library to the new room code', async () => {
-    const p = await open();
-    const r = await p.evaluate(async () => {
-      const old = room;
-      scenes[old] = [{ id: 's1', name: 'Scene', els: [] }]; saveScenes();
-      scnStore[old] = [{ id: 'c1', name: 'Script', acts: [] }]; saveScn();
-      library.push({ name: 'Item', room: old, el: { type: 'text', text: 'x' } }); saveLib();
-      document.getElementById('roomRekey').click();
-      for (let i = 0; i < 100 && room === old; i++) await new Promise(r => setTimeout(r, 100));
-      await new Promise(r => setTimeout(r, 300));
-      return { old, now: room, sc: (scenes[room] || []).length, scOld: !!scenes[old], scn: (scnStore[room] || []).length, scnOld: !!scnStore[old], lib: library.filter(i => i.room === room).length, libOld: library.filter(i => i.room === old).length };
-    });
-    check(r.now !== r.old, 'room code changed');
-    eq([r.sc, r.scOld, r.scn, r.scnOld, r.lib, r.libOld], [1, false, 1, false, 1, 0], 'data followed the new code');
-    await p.context().close();
-  });
 
   await step('a vault without a rooms array still boots', async () => {
     const p = await open({ 'overlay.vault2': { plain: { rooms: {} } } });

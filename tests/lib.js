@@ -121,7 +121,7 @@ const stored = (page, key) => page.evaluate(k => { try{ return JSON.parse(localS
 let browser = null;
 const extraArgs = [];   // a test may add Chromium flags before the first page (fake camera, screen capture)
 const pageErrors = [];
-async function newPage(name, { w = 1600, h = 900, lang = 'ru', irc = false, tour = false, app = !name.startsWith('widget') } = {}){
+async function newPage(name, { w = 1600, h = 900, lang = 'ru', irc = false, tour = false, askName = false, app = !name.startsWith('widget') } = {}){
   // HUDINI_TEST_GPU=1: real GPU (Vulkan) instead of software GL: smooth 3D and animations in screen recordings
   browser ||= await chromium.launch({ args: [...extraArgs, ...(process.env.HUDINI_TEST_GPU ? ['--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=vulkan', '--enable-features=Vulkan', '--disable-vulkan-surface'] : [])] });
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: Number(process.env.HUDINI_TEST_DSF || 1), ignoreHTTPSErrors: true });   // HUDINI_TEST_DSF=2: sharper screen recordings
@@ -133,13 +133,14 @@ async function newPage(name, { w = 1600, h = 900, lang = 'ru', irc = false, tour
     await ctx.exposeFunction('__relayOpen', port => relayFor(port));
     await ctx.addInitScript(fakeTauri);
   }
-  await ctx.addInitScript(([l, tour, app]) => { try{
+  await ctx.addInitScript(([l, tour, app, askName]) => { try{
     localStorage.setItem('hudini.lang', l);
+    if(!askName) localStorage.setItem('overlay.nameAsked', '1');   // the moderator's name question is covered by its own test
     const snooze = Date.now() + 864e5;
     if(app){ const s = JSON.parse(localStorage.getItem('fake.store') || '{}'); if(!s['overlay.vaultWarn']){ s['overlay.vaultWarn'] = snooze; localStorage.setItem('fake.store', JSON.stringify(s)); } }
     else if(!localStorage.getItem('store:overlay.vaultWarn')) localStorage.setItem('store:overlay.vaultWarn', String(snooze));
     if(!tour && !localStorage.getItem('hudini.ui')) localStorage.setItem('hudini.ui', JSON.stringify({ v:1, tour:2 }));
-  }catch{} }, [lang, tour, app]);
+  }catch{} }, [lang, tour, app, askName]);
   await ctx.route(/jtvnw\.net/, r => r.fulfill({ body: fs.readFileSync(path.join(__dirname, 'fixtures/img.png')), contentType: 'image/png' }));
   // Twitch chat without the network: window.__irc(line) feeds a raw IRC line to the panel
   if(irc) await ctx.addInitScript(() => { const Real = window.WebSocket; window.WebSocket = function(url, p){ if(!String(url).includes('irc-ws')) return new Real(url, p);

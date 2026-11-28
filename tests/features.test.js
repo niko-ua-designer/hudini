@@ -649,7 +649,9 @@ const { step, check, eq, until, sleep } = T;
     check(await mod.evaluate(() => new Set(state.els.map(e => e.g)).size === 1 && !!state.els[0].g), 'grouped');
     await mod.click('#undoBtn');
     check(await mod.evaluate(() => state.els.every(e => !e.g)), 'undo removes the group');
-    check(await mod.$$eval('.lvl', n => n.length) >= 8, 'β/α marks present on beta features');
+    const beta = await mod.$$eval('.lvl.beta', n => n.map(x => x.closest('[data-tab]')?.dataset.tab || x.parentElement.id));
+    eq(beta, ['auto'], 'only the scenarios carry the β mark');
+    check(await mod.$$eval('.lvl.alpha', n => n.length) >= 1, 'α marks stay on experiments');
     // своя рамка: тянем ручку ширины, размер больше не зависит от содержимого
     await mod.evaluate(() => { selectedId = state.els[0].id; msel.clear(); renderAll(); });
     const hb = await mod.locator('.el.sel .rz-e').boundingBox();

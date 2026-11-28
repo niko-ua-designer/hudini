@@ -40,9 +40,10 @@ const { step, check, eq, until, sleep } = T;
 
   await step('the first panel\'s cursor shows on the second at the same place', async () => {
     check(await mod.evaluate(() => document.getElementById('curOn').checked), 'on by default');
-    await mod.fill('#curName', 'Anna');
+    await mod.evaluate(() => setModName('Anna'));
     await at(mod, 0.3, 0.4);
     check(await until(async () => (await curs(mod2)).length === 1, 4000), 'a cursor appears');
+    await until(async () => { const [d] = await curs(mod2); return d && Math.abs(d.x - 30) < 1; }, 4000);   // the first message may be a point on the way
     const [c] = await curs(mod2);
     check(Math.abs(c.x - 30) < 1 && Math.abs(c.y - 40) < 1, 'position in percent of the stage', JSON.stringify(c));
     eq(c.n, 'Anna', 'the moderator\'s name');

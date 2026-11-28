@@ -114,7 +114,7 @@ body.streamer-panel #moreMenu .mrow,body.streamer-panel #hostTipNoHost{display:n
 @keyframes bornIn{from{opacity:0;scale:.6}to{opacity:1;scale:1}}
 section[data-pane]:not([hidden]){animation:paneIn .2s ease-out}
 .lockbox,#tourBox,#helpMenu,#lvlPop{animation:popIn .18s ease-out}
-#hostTip,#lock,#pwDlg,#tour{animation:fadeIn .2s ease-out}
+#hostTip,#lock,#pwDlg,#nameDlg,#tour{animation:fadeIn .2s ease-out}
 #storageRow:not([hidden]){animation:fadeIn .4s ease-out}
 .pill.changed{animation:pulse .7s ease-out}
 .layer.fresh{animation:rowIn 1s ease-out}
@@ -282,6 +282,27 @@ aside details>summary:hover{color:var(--text)}
   /* with the update button there is no room for the volume slider: the speaker button stays */
   header:has(#updBanner:not([hidden])) .hvol input{display:none}
 }
+
+/* undo / redo arrows: one pair */
+.ugrp{display:flex;flex:none}
+header .ugrp button{line-height:0;padding:7px 9px}
+header .ugrp button:first-child{border-radius:10px 0 0 10px}
+header .ugrp button:last-child{border-radius:0 10px 10px 0;margin-left:-1px}
+.ugrp svg.ic{width:19px;height:19px;vertical-align:0}
+.ugrp button:hover:not(:disabled){position:relative}
+
+/* «?»: a long explanation on demand (ui.js helpTip) */
+[data-tip]{display:none}
+.htip{display:inline-flex;vertical-align:middle;margin-left:6px;flex:none;text-transform:none;letter-spacing:0;font-weight:400}
+.htip .htip-q,#panes .htip .htip-q,#right .htip .htip-q{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;padding:0;margin:-4px 0;border:0;border-radius:50%;background:none;color:var(--muted);cursor:help}
+.htip-q svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.htip .htip-q:hover,.htip .htip-q:focus-visible,.htip .htip-q[aria-expanded=true]{color:var(--text);background:var(--panel2)}
+.lbl:has(.htip){justify-content:flex-start;align-items:center;gap:6px}
+.lbl .htip{margin-left:0}
+.row>.hint+.htip{margin-left:0}
+#tipPop{position:fixed;z-index:100030;width:max-content;max-width:min(290px,calc(100vw - 16px));background:#171a21;border:1px solid #3a3f4c;border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.45;color:var(--text);box-shadow:0 8px 30px #000a;animation:fadeIn .12s ease-out}
+#tipPop>span{display:block}
+#tipPop>span+span{margin-top:6px}
 
 /* header buttons that hide the side panels */
 .pbtn{padding:5px 7px;line-height:0}

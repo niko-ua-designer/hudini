@@ -39,7 +39,9 @@
   <span class="spacer"></span>
   <div class="hvol" title="Общая громкость"><button id="hdrMute" class="ico">🔊</button><input id="hdrVol" type="range" min="0" max="100" step="1" value="100"><span id="hdrVolV">100%</span></div>
   <button id="webBtn" class="ico" title="Браузер справа: чат Twitch с кнопками модератора и любые сайты">🌐</button>
-  <button id="undoBtn" title="Ctrl+Z">↶ Отменить</button>
+  <span class="ugrp">
+    <button id="undoBtn" class="ico" title="Отменить (Ctrl+Z)" aria-label="Отменить (Ctrl+Z)" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button id="redoBtn" class="ico" title="Вернуть (Ctrl+Y)" aria-label="Вернуть (Ctrl+Y)" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
+  </span>
   <button id="globalEye">🙈 Скрыть всё</button>
   <button id="lockBtn" hidden>🔐</button>
   <button id="moreBtn" title="Ссылка для стримера, рамка, пароль, очистка">⋯ Ещё</button>
@@ -49,10 +51,13 @@
     <div class="mrow"><input id="link" type="text" readonly><button id="copyLink">📋 Копировать</button></div>
     <button id="calibBtn" title="Показать у стримера рамку по краям экрана на 10 секунд">📐 Рамка</button>
     <button id="passBtn" title="Пароль на пульт: ключи комнат хранятся зашифрованными">🔓 Пароль</button>
+    <button id="nameBtn" title="Имя, которое видят стример и другие модераторы">👤 Моё имя<span id="nameNow" data-i18n-skip></span></button>
     <hr>
     <button id="clearAll" class="danger">🗑 Очистить всё</button>
   </div>
   <div id="connStrip" hidden><b id="csHead"></b><span id="csWhy"></span><span class="spacer"></span><button id="csRetry">Повторить</button><a id="csSess" href="../app/start.html" hidden>← Сессии</a></div>
+  <div id="verStrip" class="note" role="status" hidden><span id="verText" data-i18n-skip></span><span class="spacer"></span><button id="verUpdate" hidden></button><button id="verClose" class="x" title="Закрыть" aria-label="Закрыть">✕</button></div>
+  <div id="betaStrip" class="note" hidden><span><b>Бета-версия: возможны ошибки.</b> <a href="https://t.me/Hudini_DEV" target="_blank" rel="noopener">Сообщи о проблеме</a></span><span class="spacer"></span><button id="betaClose">Закрыть</button><button id="betaNever" title="До следующей версии">Больше не показывать</button></div>
 </header>
 
 <aside id="left">
@@ -64,7 +69,7 @@
     <button data-tab="raffle" title="Розыгрыш с рулеткой">🎁<span>Розыгрыши</span></button>
     <button data-tab="cs2" title="CS2: авто-таб и серия карт">🎯<span>CS2</span></button>
     <button data-tab="sound" title="Громкость оверлея и каждого звука">🔊<span>Звук</span></button>
-    <button data-tab="room" title="Комната, ключи, настройки">⚙<span>Комната</span></button>
+    <button data-tab="room" title="Настройки пульта и стрима">⚙<span>Комната</span></button>
   </nav>
 
   <div id="panes">
@@ -102,7 +107,7 @@
     </div>
     <div id="bcList"></div>
     <div id="bcBack" hidden>
-      <div class="row"><span class="hint">Фон для модераторов</span><select id="bcBgSrc" class="grow" title="Что модераторы видят под холстом"><option value="screen">Мой экран</option><option value="cam">Камера OBS</option></select></div>
+      <div class="row"><span class="hint">Фон для модераторов</span><span data-tip><span>Что модераторы видят под холстом, чтобы ставить элементы по месту. На стрим эта картинка не идёт.</span><span>Для камеры OBS сначала нажми в OBS «Запустить виртуальную камеру».</span></span><select id="bcBgSrc" class="grow" title="Что модераторы видят под холстом"><option value="screen">Мой экран</option><option value="cam">Камера OBS</option></select></div>
       <div id="bcBgCamBox" hidden>
         <div class="row"><select id="bcBgCam" class="grow" title="Камера для фона"></select></div>
         <div class="row"><button id="bcBgCamGo" class="grow">▶ Показать модераторам</button></div>
@@ -110,7 +115,7 @@
       </div>
     </div>
     <label class="chk" id="bcBgShareRow" hidden><input type="checkbox" id="bcBgShare"> Показывать мой экран модераторам как фон</label>
-    <label class="chk" id="bcBgViewRow"><input type="checkbox" id="bcBgView"> Показывать фон от стримера под холстом</label>
+    <label class="chk" id="bcBgViewRow"><input type="checkbox" id="bcBgView"> Показывать фон от стримера под холстом<span data-tip>Живая картинка от стримера под холстом, чтобы ставить элементы по месту. Включает её стример; галочка действует только в твоём пульте.</span></label>
     <div class="hint" id="bcHint"></div>
 
     <h2>Эффекты на весь экран</h2>
@@ -131,17 +136,15 @@
 
     <h2>📚 Библиотека</h2>
     <div id="libList"></div>
-    <div class="hint">Сохраняй элементы кнопкой «📚» внизу инспектора, потом добавляй их в любую комнату в один клик.</div>
+    <div class="hint">Сохраняй элементы кнопкой «📚» в разделе «Выбранный элемент», потом добавляй их в любую комнату в один клик.</div>
   </section>
 
   <section data-pane="chat" hidden>
-    <h2>Чат Twitch <span id="chatStatus" class="pill u-text-transform-none-letter-spacing-0">выкл</span></h2>
+    <h2>Чат Twitch <span id="chatStatus" class="pill u-text-transform-none-letter-spacing-0">выкл</span><span data-tip><span>Только читает чат, без входа в аккаунт. Нужен для ленты, счётчиков, голосований и сценариев. Подключай в одном пульте, иначе всё посчитается дважды.</span><span>Чат привязан к комнате: у каждой комнаты свой канал и своя лента. При смене комнаты чат переключается сам.</span></span></h2>
     <div class="row"><input id="chatChan" type="text" class="grow" placeholder="ник канала"><button id="chatBtn">Подключить</button></div>
-    <div class="hint">Только читает чат, без входа в аккаунт. Нужен для ленты, счётчиков, голосований и сценариев. Подключай в одном пульте, иначе всё посчитается дважды.</div>
-    <div class="hint">Чат привязан к комнате: у каждой комнаты свой канал и своя лента. При смене комнаты чат переключается сам.</div>
-    <h2>Смайлы 7TV, BTTV, FFZ</h2>
+    <div class="hint hostnote" id="chatChanNote" hidden></div>
+    <h2>Смайлы 7TV, BTTV, FFZ<span data-tip>Смайлы грузятся с внешних серверов 7TV, BetterTTV и FrankerFaceZ. Включается для этой комнаты: в ленте пульта, в чате и сообщениях на стриме.</span></h2>
     <div class="row"><label class="chk"><input type="checkbox" id="emx_stv"> 7TV</label><label class="chk"><input type="checkbox" id="emx_bttv"> BTTV</label><label class="chk"><input type="checkbox" id="emx_ffz"> FFZ</label></div>
-    <div class="hint">Смайлы грузятся с внешних серверов 7TV, BetterTTV и FrankerFaceZ. Включается для этой комнаты: в ленте пульта, в чате и сообщениях на стриме.</div>
     <h2>Команды в чате</h2>
     <div class="row"><span class="hint">Кто может</span><select id="cmdMode" class="grow">
       <option value="off">Никто (выключено)</option><option value="broadcaster">Только стример</option><option value="mods">Стример и модеры чата</option>
@@ -225,9 +228,8 @@
       <div class="row"><button id="rSpin" class="go grow">🎰 Крутить</button><button id="rReset" title="Новый розыгрыш: участники и победители обнулятся">↺ Сброс</button></div>
       <div class="hint" id="rInfo"></div>
       <details><summary>👥 Участники</summary><div id="rList" class="hint u-x9"></div></details>
-      <div class="lbl">Победитель</div>
+      <div class="lbl">Победитель<span data-tip>Не ответил вовремя: рулетка крутится заново без него. «Крутить» ещё раз даёт следующего победителя, прошлые выбывают.</span></div>
       <div class="row"><span class="hint">Ответить в чат за</span><input class="u-width-64px" type="number" id="iRConfirm" min="0" max="600" value="0"><span class="hint">сек (0 = не ждать)</span></div>
-      <div class="hint">Не ответил вовремя: рулетка крутится заново без него. «Крутить» ещё раз даёт следующего победителя, прошлые выбывают.</div>
       <div class="lbl">Эффект победы</div>
       <div class="row"><button id="rSnd" class="grow">🔊 Свой звук</button><button id="rSndDel" title="Убрать свой звук" hidden>🗑</button></div>
       <div class="row"><button id="rVfx" class="grow">🎞 Своё видео-эффект</button><button id="rVfxDel" title="Убрать видео" hidden>🗑</button></div>
@@ -273,10 +275,9 @@
     <div class="row"><input type="text" id="kDonor" class="grow" placeholder="Ник зрителя"><input class="u-width-110px" type="text" id="kAmount" placeholder="Сумма (по желанию)"></div>
     <div class="row"><button id="kOpen" class="go grow">📦 Открыть кейс</button><button id="kTest" title="Открыть для проверки">▶ Тест</button></div>
     <div class="hint" id="kInfo"></div>
-    <div class="lbl">Предметы <span class="hint" id="kSum"></span></div>
+    <div class="lbl">Предметы<span data-tip>Шанс в процентах. Редкость задаёт цвет, как в CS2. Перетащи картинку на строку предмета.</span> <span class="hint" id="kSum"></span></div>
     <div id="kItems"></div>
     <div class="row"><button id="kAdd" class="grow">➕ Предмет</button><button id="kFix" title="Пропорционально подогнать шансы, чтобы вместе было 100%">⚖ До 100%</button></div>
-    <div class="hint">Шанс в процентах. Редкость задаёт цвет, как в CS2. Перетащи картинку на строку предмета.</div>
     <details><summary>🔊 Звуки и вид</summary>
       <div class="row u-margin-top-6px"><span class="hint">Громкость</span><input type="range" id="iKVol" min="0" max="1" step="0.05" class="grow"></div>
       <div class="row"><span class="hint">Показывать итог</span><input class="u-width-64px" type="number" id="iKHide" min="3" max="120"><span class="hint">сек</span></div>
@@ -303,16 +304,14 @@
         <div class="row"><input type="text" id="iRouWho" class="grow" maxlength="40" placeholder="Ник зрителя (пусто: возьму из списка)"></div>
         <div class="row"><button id="rouSpin" class="go grow">🎰 Крутить</button><button id="rouTest" title="Крутнуть без ника, для проверки">▶ Тест</button><button id="rouReset" title="Убрать результат с экрана">↺ Сброс</button></div>
         <div class="hint" id="rouInfo"></div>
-        <div class="lbl">Призы <span class="hint" id="rouSum"></span></div>
+        <div class="lbl">Призы<span data-tip>Вес: чем больше число, тем чаще выпадает. Шанс в процентах считается сам.</span> <span class="hint" id="rouSum"></span></div>
         <div id="rouPrizes"></div>
         <div class="row"><button id="rouAdd" class="grow">➕ Приз</button><button id="rouEven" title="Одинаковый вес у всех призов">⚖ Поровну</button></div>
-        <div class="hint">Вес: чем больше число, тем чаще выпадает. Шанс в процентах считается сам.</div>
         <div class="lbl">Участники <span class="hint" id="rouPeopleN"></span></div>
         <textarea id="iRouPeople" rows="5" placeholder="Один ник в строке. Чтобы шанс был больше: ник x3"></textarea>
         <label class="tgl u-margin-top-6px"><input type="checkbox" id="iRouOnce"><span class="tgl-k"></span><span>Выбывает из списка после прокрутки</span></label>
         <div class="row"><button id="rouBack" class="grow" hidden>↩ Вернуть выбывших</button></div>
-        <details id="rouViewers"><summary>💬 Запуск зрителями</summary>
-          <div class="hint u-margin-top-6px">Без входа в Twitch: рулетку запускает команда в чате или награда за баллы. Чат читает пульт.</div>
+        <details id="rouViewers"><summary>💬 Запуск зрителями<span data-tip><span>Без входа в Twitch: рулетку запускает команда в чате или награда за баллы. Чат читает пульт.</span><span>Лимит 0 значит без ограничения. Как создать награду с вводом текста: справка, раздел «Рулетка».</span></span></summary>
           <label class="tgl u-margin-top-6px"><input type="checkbox" id="iRouCOn"><span class="tgl-k"></span><span>Команда в чате</span></label>
           <div class="row"><span class="hint u-width-54px">Слово</span><input type="text" id="iRouCWord" class="grow" maxlength="24" placeholder="!крутить"></div>
           <div class="row"><span class="hint u-width-54px">Кто может</span><select id="iRouCWho" class="grow"><option value="mods">стример и модераторы</option><option value="subs">сабы и модераторы</option><option value="all">все зрители</option></select></div>
@@ -326,7 +325,6 @@
           <div class="row"><span class="hint u-width-54px">Слово</span><input type="text" id="iRouRWord" class="grow" maxlength="24" placeholder="Необязательно" title="Необязательно: только это слово"></div>
           <div class="row"><span class="hint u-width-54px">Что делать</span><select id="iRouRMode" class="grow"><option value="add">добавить в участники</option><option value="spin">крутить сразу</option></select></div>
           <div class="row"><span class="hint">Пауза</span><input class="u-width-64px" type="number" id="iRouRCd" min="0" max="3600"><span class="hint">сек</span><span class="hint">Лимит на зрителя</span><input class="u-width-64px" type="number" id="iRouRLim" min="0" max="99"></div>
-          <div class="hint">Лимит 0 значит без ограничения. Как создать награду с вводом текста: справка, раздел «Рулетка».</div>
           <div class="lbl">Пропущено</div>
           <div id="rouSkipLog" class="hint u-x16"></div>
         </details>
@@ -352,21 +350,12 @@
   </section>
 
   <section data-pane="room" hidden>
-    <h2>Комната (стример)</h2>
-    <select id="roomSel"></select>
-    <div class="grid2">
-      <button id="roomNew">＋ Новая</button>
-      <button id="roomRename">✎ Название</button>
-      <button id="roomInvite" title="Ссылка для второго модератора">👥 Пригласить</button>
-      <button id="roomJoin" title="Вставить приглашение от другого модератора">🔑 Приглашение</button>
-      <button id="roomRekey" title="Если ссылка утекла или надо закрыть доступ модератору">♻ Сменить ключи</button>
-      <button id="roomDel">🗑 Из списка</button>
-      <button id="roomExport">⬇ Бэкап</button>
-      <button id="roomImport">⬆ Из бэкапа</button>
-      <button id="dataDir" hidden title="Открыть папку, где пульт хранит ключи комнат, сцены и настройки. Файл store.json в ней — копия всего">📂 Папка с данными</button>
+    <!-- комнаты и ключи — в Hudini Host, список стримеров — на экране «Сессии»; выбор виден, только если есть комнаты вне этого списка -->
+    <div id="roomBox" hidden>
+      <h2>Сохранённые комнаты</h2>
+      <select id="roomSel"></select>
+      <div class="hint u-margin-top-4px">Здесь есть комнаты, которых нет в списке сессий (старые или из бэкапа). Открой такую, чтобы забрать из неё сцены и сценарии.</div>
     </div>
-    <input type="file" id="roomFile" accept=".json,application/json" hidden>
-    <div class="hint u-margin-top-4px">У каждого стримера своя комната, ключи и ссылка. Команды на экран подписываются ключом из этого пульта. «Бэкап» сохраняет всё (комнаты, сцены, библиотеку, анимации, сценарии) в файл под паролем.</div>
 
     <h2>Надписи на стриме</h2>
     <div class="row"><span class="hint">Язык</span><select id="slang" class="grow"><option value="">Как в пульте</option><option value="en">English</option><option value="ru">Русский</option><option value="uk">Українська</option><option value="de">Deutsch</option></select></div>
@@ -377,8 +366,18 @@
 
     <h2>Фон превью (только у тебя)</h2>
     <input id="bgInput" type="text" placeholder="Ник на Twitch или ссылка на скриншот">
+    <div class="hint hostnote" id="bgInputNote" hidden></div>
     <div class="row"><button id="bgClick" class="grow" title="Временно сделать плеер кликабельным">🖱 Нажать в плеере</button></div>
     <div class="hint">Чтобы видеть, куда ставить элементы. Стрим на Twitch отстаёт на несколько секунд.</div>
+
+    <h2>Копия данных</h2>
+    <div class="grid2">
+      <button id="roomExport">⬇ Бэкап</button>
+      <button id="roomImport">⬆ Из бэкапа</button>
+      <button id="dataDir" class="u-grid-column-span-2" hidden title="Открыть папку, где пульт хранит ключи комнат, сцены и настройки. Файл store.json в ней — копия всего">📂 Папка с данными</button>
+    </div>
+    <input type="file" id="roomFile" accept=".json,application/json" hidden>
+    <div class="hint u-margin-top-4px">«Бэкап» сохраняет всё (комнаты, сцены, библиотеку, анимации, сценарии) в файл под паролем.</div>
 
     <h2>Клавиши</h2>
     <div class="keys">
@@ -407,13 +406,12 @@
       <button data-align="t" title="По верху">⤒</button><button data-align="cv" title="По центру вертикально">⇳</button><button data-align="b" title="По низу">⤓</button>
     </span>
     <span class="tgrp"><button data-dist="h" title="Распределить по горизонтали (3+)">↔</button><button data-dist="v" title="Распределить по вертикали (3+)">↕</button></span>
-    <span class="tgrp"><button id="tGroup" title="Сгруппировать (Ctrl+G)">🔗</button><button id="tUngroup" title="Разгруппировать (Ctrl+Shift+G)">⛓️‍💥</button></span>
+    <span class="tgrp"><button id="tGroup" data-mode="group" title="Сгруппировать (Ctrl+G)">🔗</button></span>
     <span class="tgrp"><button id="tEye" title="Скрыть / показать выбранное (H)">👁</button><button id="tDup" title="Копия (Ctrl+D)">⧉</button><button id="tDel" title="Удалить (Del)">🗑</button></span>
     <span class="spacer"></span>
     <label class="chk" title="Показать сетку и примагничивать к ней"><input type="checkbox" id="gridOn"> Сетка</label>
     <select id="gridStep" title="Шаг сетки"><option value="2.5">2.5%</option><option value="5" selected>5%</option><option value="10">10%</option><option value="12.5">⅛</option><option value="25">¼</option></select>
     <label class="chk" title="Курсоры модераторов: видеть чужие и показывать свой. На стрим не идут"><input type="checkbox" id="curOn"> Курсоры</label>
-    <input type="text" id="curName" maxlength="24" placeholder="Ник курсора" title="Имя возле твоего курсора у других модераторов (пусто: Модератор N)">
   </div>
   <!-- рисование: полоса над холстом, видна, пока рисуешь -->
   <div id="drawBar" hidden>
@@ -467,6 +465,18 @@
   <div id="layers"></div>
 
   <h2>Выбранный элемент</h2>
+  <!-- действия всегда на одном месте, под заголовком; без выбора неактивны -->
+  <div id="inspActs">
+    <div class="grid2">
+      <button id="bCenter" disabled>⊕ По центру</button>
+      <button id="bRot0" disabled>↺ Поворот 0°</button>
+      <button id="bUp" disabled>⬆ Выше</button>
+      <button id="bDown" disabled>⬇ Ниже</button>
+      <button id="bDup" disabled>⧉ Копия</button>
+      <button id="bDel" class="danger" disabled>✕ Удалить</button>
+    </div>
+    <div class="row"><button id="bLib" class="grow" disabled>📚 Сохранить в библиотеку</button></div>
+  </div>
   <div id="insp-empty">Кликни по элементу на холсте</div>
   <div id="insp" hidden>
     <div id="multiBanner" hidden></div>
@@ -557,10 +567,10 @@
 
     <!-- чат на стриме -->
     <div data-for="chat" class="box">
-      <div class="t">💬 Чат на стриме</div>
-      <div class="hint">Лента всех сообщений канала. Размер меняют ручки на рамке на холсте. Сообщение по одному показывается кликом в «💬 Чат».</div>
+      <div class="t">💬 Чат на стриме<span data-tip>Лента всех сообщений канала. Размер меняют ручки на рамке на холсте. Сообщение по одному показывается кликом в «💬 Чат».</span></div>
       <div class="lbl">Канал Twitch</div>
       <input type="text" id="iChChan" placeholder="имя канала" maxlength="40" autocomplete="off">
+      <div class="hint hostnote" id="iChChanNote" hidden></div>
       <div class="lbl">Тема</div>
       <select id="iChTheme">
         <option value="glass">Стекло</option>
@@ -779,16 +789,6 @@
     <input type="range" id="iRot" min="-180" max="180" step="1">
     <div class="lbl"><span>Непрозрачность</span><span id="vOp"></span></div>
     <input type="range" id="iOp" min="0.05" max="1" step="0.05">
-
-    <div class="grid2">
-      <button id="bCenter">⊕ По центру</button>
-      <button id="bRot0">↺ Поворот 0°</button>
-      <button id="bUp">⬆ Выше</button>
-      <button id="bDown">⬇ Ниже</button>
-      <button id="bDup">⧉ Копия</button>
-      <button id="bDel" class="danger">✕ Удалить</button>
-    </div>
-    <div class="row"><button id="bLib" class="grow">📚 Сохранить в библиотеку</button></div>
   </div>
 </aside>
 
@@ -808,6 +808,7 @@
       <div id="webEmptyChat">
         <div class="hint">Укажи канал Twitch, и здесь откроется его чат. Войди в свой аккаунт Twitch один раз: кнопки модератора заработают как в обычном браузере.</div>
         <div class="row"><input id="webChan" type="text" class="grow" placeholder="имя канала" autocomplete="off"><button id="webChanGo" class="go">Открыть</button></div>
+        <div class="hint hostnote" id="webChanNote" hidden></div>
       </div>
       <div id="webEmptyNew" class="hint">Введи адрес сайта в строке выше и нажми Enter.</div>
     </div>
@@ -826,6 +827,15 @@
   </div>
 </div>
 <div id="connPop" hidden></div>
+<div id="nameDlg" role="dialog" aria-modal="true" hidden>
+  <form class="lockbox" id="nameForm" autocomplete="off">
+    <div class="u-font-size-36px-text-align-center">👋</div>
+    <h3>Как тебя назвать?</h3>
+    <div class="hint">Имя увидят стример и другие модераторы.</div>
+    <input type="text" id="nameIn" maxlength="24" placeholder="Твоё имя" spellcheck="false">
+    <div class="row"><button type="submit" id="nameOk" class="primary grow">Сохранить</button><button type="button" id="nameSkip">Позже</button></div>
+  </form>
+</div>
 <div id="hostTip" hidden>
   <div class="lockbox">
     <div class="u-font-size-36px-text-align-center">🎩</div>

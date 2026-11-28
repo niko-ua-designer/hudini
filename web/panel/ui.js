@@ -390,8 +390,59 @@
     if(!$('tour')) return;
     if(e.key === 'Escape'){ e.stopPropagation(); endTour(); }
   }, true);
-  function endTour(){ $('tour')?.remove(); ui.tour = TOUR_VER; save(); dispatchEvent(new Event('hudini:tourend')) }
+  function endTour(){ $('tour')?.remove(); ui.tour = TOUR_VER; save(); if(window.hudiniAskedTab) showTab(window.hudiniAskedTab); dispatchEvent(new Event('hudini:tourend')) }
+  // a tab asked for from outside (?tab= / #tab=): its panel must be on screen
+  function revealTabs(){ const side = ui.swap ? 'hideR' : 'hideL'; if(ui[side]){ ui[side] = false; apply(); save(); } }
+  addEventListener('hudini:asktab', revealTabs);
   const tourDue = () => ui.tour < TOUR_VER && !new URLSearchParams(location.search).has('notour');
+
+  // ---------- «?»: long explanations on demand ----------
+  // helpTip(text) is a round "?" button; the text shows while the pointer or the focus is on it, a click keeps it open.
+  // In the page: <span data-tip>text</span> (several <span>s inside are paragraphs); it is translated like any other text.
+  let tipOn = null, tipPinned = false, tipT = null;
+  function helpTip(content){
+    const wrap = document.createElement('span'); wrap.className = 'htip';
+    const q = document.createElement('button'); q.type = 'button'; q.className = 'htip-q'; q.setAttribute('aria-label', 'Подсказка');
+    q.title = '';   // keeps the browser tooltip of a parent (a folding heading) from covering the hint q.setAttribute('aria-expanded', 'false');
+    q.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>';
+    const text = document.createElement('span'); text.className = 'htip-text'; text.hidden = true;
+    text.append(...(typeof content === 'string' ? [content] : content));
+    wrap.append(q, text);
+    q.addEventListener('pointerenter', e => { if(e.pointerType === 'mouse') showTip(q); });
+    q.addEventListener('pointerleave', e => { if(e.pointerType === 'mouse') laterHide(); });
+    q.addEventListener('focus', () => { if(q.matches(':focus-visible')) showTip(q); });
+    q.addEventListener('blur', () => { if(tipOn === q) hideTip(); });
+    // inside a heading, a label or a summary the click must not fold, tick or open anything
+    q.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if(tipOn === q && tipPinned) hideTip(); else { showTip(q); tipPinned = true; } });
+    return wrap;
+  }
+  function showTip(q){
+    clearTimeout(tipT);
+    if(tipOn === q) return;
+    hideTip(); tipOn = q;
+    const pop = document.createElement('div'); pop.id = 'tipPop'; pop.setAttribute('role', 'tooltip');
+    pop.setAttribute('data-i18n-skip', '');   // the copy is already translated
+    pop.append(...[...q.nextElementSibling.childNodes].map(n => n.cloneNode(true)));
+    pop.addEventListener('pointerenter', () => clearTimeout(tipT));
+    pop.addEventListener('pointerleave', e => { if(e.pointerType === 'mouse') laterHide(); });
+    document.body.appendChild(pop); q.setAttribute('aria-expanded', 'true'); q.setAttribute('aria-describedby', 'tipPop');
+    const r = q.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+    pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
+    pop.style.top = Math.max(8, r.bottom + 6 + h > innerHeight - 8 ? r.top - h - 6 : r.bottom + 6) + 'px';
+  }
+  function hideTip(){
+    clearTimeout(tipT);
+    $('tipPop')?.remove(); tipOn?.setAttribute('aria-expanded', 'false'); tipOn?.removeAttribute('aria-describedby'); tipOn = null; tipPinned = false;
+  }
+  function laterHide(){ clearTimeout(tipT); if(!tipPinned) tipT = setTimeout(hideTip, 200); }
+  function helpTips(){
+    for(const n of document.querySelectorAll('[data-tip]')) n.replaceWith(helpTip([...n.childNodes]));
+    addEventListener('pointerdown', e => { if(tipOn && !tipOn.contains(e.target) && !$('tipPop')?.contains(e.target)) hideTip(); }, true);
+    addEventListener('keydown', e => { if(e.key === 'Escape' && tipOn){ e.stopPropagation(); hideTip(); } }, true);
+    addEventListener('scroll', e => { if(tipOn && e.target !== $('tipPop')) hideTip(); }, true);
+    addEventListener('resize', hideTip);
+  }
+  window.helpTip = helpTip;
 
   // ---------- empty stage hint and contextual motion ----------
   function emptyHint(){
@@ -440,12 +491,13 @@
   }
 
   // ---------- start ----------
-  settingsSection(); folds(); windows(); panelButtons(); apply(); resizers(); dragTabs(); helpButton(); emptyHint(); motionHooks();
+  settingsSection(); helpTips(); folds(); windows(); panelButtons(); apply(); resizers(); dragTabs(); helpButton(); emptyHint(); motionHooks();
   if(loadNote) setTimeout(() => toast(loadNote, 5000), 800);
+  if(window.hudiniAskedTab) revealTabs();
   function whenReady(){
     // after the language picker and the password lock
     const langChosen = (() => { try{ return !!localStorage.getItem('hudini.lang'); }catch{ return true; } })();
-    if(!window.hudiniReady || !langChosen || $('lock')?.offsetParent){ setTimeout(whenReady, 400); return; }
+    if(!window.hudiniReady || !langChosen || $('lock')?.offsetParent || !$('nameDlg').hidden){ setTimeout(whenReady, 400); return; }   // the name question comes first
     if(tourDue()) setTimeout(() => tour(0), 500);
   }
   whenReady();

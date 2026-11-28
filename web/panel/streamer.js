@@ -119,6 +119,8 @@
       document.getElementById('moreBtn').title = tr('Рамка, пароль, очистка');   // no link to send: the Host is on this computer
       return { room };
     },
+    // комната самого Hudini Host (пусто: это пульт модератора)
+    hostRoom:() => link?.room || '',
     // reopenHome(): своя комната — прямо к Hudini Host на этом ПК с логином стримера
     home(code){
       if(!link || code !== link.room) return false;

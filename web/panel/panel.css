@@ -132,6 +132,7 @@ label.chk{display:flex;gap:6px;align-items:center;cursor:pointer;color:var(--mut
 .layer button{padding:2px 6px;font-size:13px}
 .layer.flashing{box-shadow:0 0 0 2px var(--warn) inset}
 #insp-empty{color:var(--muted);padding:20px 0;text-align:center}
+#inspActs{padding-bottom:4px;margin-bottom:8px;border-bottom:1px solid var(--line)}
 #bigEye{width:100%;padding:10px;font-weight:700;margin-top:4px}
 #bigEye.on{background:#183a28;border-color:#2ecc71;color:#a6f0c6}
 #bigEye.off{background:#3a1820;border-color:#6b2433;color:#ffb3bd}
@@ -152,7 +153,9 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
 .keys{font-size:12px;color:var(--muted);line-height:1.9}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(80px);background:#000d;border:1px solid var(--line);padding:8px 14px;border-radius:8px;transition:transform .25s;z-index:100000;pointer-events:none;max-width:80vw}
 #toast.show{transform:translateX(-50%) translateY(0)}
-#lock,#pwDlg{position:fixed;inset:0;background:#0b0d11f2;z-index:100002;display:flex;align-items:center;justify-content:center}
+#lock,#pwDlg,#nameDlg{position:fixed;inset:0;background:#0b0d11f2;z-index:100002;display:flex;align-items:center;justify-content:center}
+#nameDlg{background:#0b0d11cc;z-index:100001}
+#nameNow{padding-left:6px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:140px}
 #lock[hidden]{display:none!important}
 #hostTip{position:fixed;inset:0;background:#0b0d11cc;z-index:100001;display:flex;align-items:center;justify-content:center}
 #hostTip[hidden]{display:none!important}
@@ -177,6 +180,16 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
 #connStrip[hidden]{display:none}
 #connStrip.warn{background:#f5a62320;border-color:#f5a62366;color:#ffd58a}
 #connStrip b{color:var(--text)}#connStrip .spacer{flex:1}
+/* versions and beta: strips under the header, closed by the reader */
+header .note{flex:1 1 100%;display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;padding:6px 16px;margin:var(--hy) calc(-1 * var(--hx)) calc(-1 * var(--hy));border-top:1px solid #f5a62366;background:#f5a62320;color:#ffd58a;font-size:13px}
+header .note:not([hidden])~.note,header #connStrip:not([hidden])~.note{margin-top:0}   /* stacked strips touch */
+header .note .spacer{flex:1}
+header .note b{color:var(--text)}
+header .note a{color:#b9a8ff}
+header .note button{padding:4px 10px;font-size:12px}
+#betaStrip{border-top-color:#7c5cff66;background:#7c5cff22;color:#d9d0ff}
+.hostnote{margin-top:2px}
+#chatChan:read-only,#iChChan:read-only,#webChan:read-only{opacity:.7;cursor:default;border-color:var(--line)}
 #connStrip a{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 10px;white-space:nowrap;color:var(--text);text-decoration:none}
 #connStrip a[hidden],#connStrip button[hidden]{display:none}
 #connPop{position:fixed;z-index:100010;width:310px;background:#171a21;border:1px solid #3a3f4c;border-radius:10px;padding:12px;box-shadow:0 10px 30px #000a;font-size:12.5px}
@@ -379,7 +392,6 @@ body.ld-active,body.ld-active .layer{cursor:grabbing}
 #curLayer .curBox{position:absolute;left:0;top:0;border:1.5px dashed var(--c);border-radius:3px;opacity:.75;transition:transform .07s linear,width .07s linear,height .07s linear}
 #curLayer .curBox.drag{border-style:solid;opacity:1}
 #curLayer .curBox span{position:absolute;left:-1.5px;top:-17px;margin:0}
-#curName{width:124px}
 
 .rseg{display:flex;gap:3px;padding:3px;margin:0 0 10px;background:var(--panel2);border:1px solid var(--line);border-radius:8px}
 .rseg button{flex:1;border:0;background:none;padding:6px 4px;font-size:12px;border-radius:6px;position:relative}

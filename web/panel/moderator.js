@@ -72,7 +72,7 @@ function cleanChannel(ch){ return String(ch||'').toLowerCase().replace(/^.*twitc
 function cleanRoom(r){
   return r && validCode(r.code) && typeof r.k==='string' && typeof r.p==='string' && r.s && typeof r.s==='object'
     ? { code:r.code, name:String(r.name||'Комната').slice(0,40), k:r.k, p:r.p, s:r.s, slang:STREAM_LANGS.includes(r.slang) ? r.slang : undefined, chat:cleanChannel(r.chat) || undefined,
-        emx:r.emx && typeof r.emx==='object' ? cleanEmx(r.emx) : undefined } : null;
+        chatOff:r.chatOff===true || undefined, emx:r.emx && typeof r.emx==='object' ? cleanEmx(r.emx) : undefined } : null;
 }
 async function makeRoom(name){ return { code:rid(16), name:String(name||'Комната').slice(0,40), ...(await newRoomKeys()) }; }
 // Ключи проверяем импортом: испорченная комната не становится текущей
@@ -226,7 +226,9 @@ async function answerSound(buf){
   const m=await unsealJSON(KEYS, buf, false);
   if(m && m.cid===client?.options?.clientId && (m.ev==='ok' || m.ev==='no')) window.HudiniSounds?.event(m.ev==='ok' ? 'ok' : 'error');
 }
+let linkSince=0;
 function useMain(c){
+  linkSince=Date.now();
   if(client && client!==c && client.connected) client.unsubscribe(mainTopics());
   client=c; cancelOfflineWait(); keepSent=null; keepOld=false;
   if(!c?.connected){ hostStatus(); return; }
@@ -496,7 +498,7 @@ async function switchRoom(code){
   if(code===room) return;
   let keys;
   try{ keys=await roomKeys(code); }
-  catch(e){ console.warn('room keys', e); toast('Ключи этой комнаты повреждены: возьми новое приглашение или бэкап', 5000); renderRooms(); return false; }
+  catch(e){ console.warn('room keys', e); toast('Ключи этой комнаты повреждены: возьми новый код или бэкап', 5000); renderRooms(); return false; }
   // отложенная отправка и колесо относятся к старой комнате: иначе они сработают уже с пустым экраном новой
   clearTimeout(sendTimer); sendTimer=null; clearTimeout(wheelT); wheelT=null;
   if(offlineWait){ clearTimeout(offlineWait.timer); offlineWait=null; }
@@ -505,13 +507,13 @@ async function switchRoom(code){
   chatDisconnect(); chatLog.length=0; $('chatFeed').replaceChildren(); $('chatChan').value=''; $('chatMore').hidden=true;   // у каждой комнаты свой чат
   widgets.clear(); renderObs(); CS2=null; CS2_SERIES=null; hostNote=''; storage=null; renderStorage();
   room=code; KEYS=keys; saveRooms(); window.Cursors?.reset();
-  state={ visible:true, hidAll:[], vol:1, fxVol:1, els:[], raffle:null }; selectedId=null; undoStack.length=0; redoStack.length=0; changeOpen=false; openChange=null; chatSeen.clear(); pendingOffline=null; syncedIds=new Set(); noteRemote(state, null); sentSteps=[];
+  state={ visible:true, hidAll:[], vol:1, fxVol:1, els:[], raffle:null }; selectedId=null; undoStack.length=0; redoStack.length=0; changeOpen=false; openChange=null; chatSeen.clear(); pendingOffline=null; syncedIds=new Set(); noteRemote(state, null); sentSteps=[]; renderUndo();
   clearTimeout(sendTimer); sendTimer=null; clearTimeout(wheelT); wheelT=null;
   Assets.reset();
   reopenHome(); renderSlang(); STREAM_LANG=streamLang();
   history.replaceState(null, '', location.pathname+keepQuery());
   renderRooms(); renderScenes(); renderScn(); $('scnEdit').hidden=true; lastEvSeq=null; updateLink(); renderAll();
-  { const ch=curRoom()?.chat; if(ch) chatConnect(ch); }
+  { const r=curRoom(); if(r?.chat && !r.chatOff) chatConnect(r.chat); }
   window.__webChatRefresh?.();
 }
 
@@ -526,7 +528,7 @@ function canonJSON(v){
   return v===undefined ? 'null' : JSON.stringify(v);
 }
 // поля, которые меняет чат или время сами по себе: при сравнении не считаются чужой правкой
-function undoVolatile(e){ return e.type==='poll' ? ['vk','votes'] : e.type==='counter' ? (e.cmode==='chat' ? ['cids','value'] : ['cids']) : e.type==='raffle' ? ['n'] : e.type==='roulette' ? ['vcnt', ...(e.cOn||e.rOn ? ['people','used'] : [])] : []; }
+function undoVolatile(e){ return e.type==='chat' && hostChannel() ? ['chan'] : e.type==='poll' ? ['vk','votes'] : e.type==='counter' ? (e.cmode==='chat' ? ['cids','value'] : ['cids']) : e.type==='raffle' ? ['n'] : e.type==='roulette' ? ['vcnt', ...(e.cOn||e.rOn ? ['people','used'] : [])] : []; }
 function elCanon(e){
   if(!e) return 'null';
   const o={ ...(sanitizeElSafe(e)||e) };
@@ -565,7 +567,10 @@ function closeChange(){
   if(!e || !Object.keys(e.els).length && !Object.keys(e.top).length && !(e.ob && e.ob.join()!==e.oa.join())) return;
   undoStack.push(e); if(undoStack.length>80) undoStack.shift();
   redoStack.length=0;
+  renderUndo();
 }
+// стрелки в шапке: неактивны, пока отменять или возвращать нечего
+function renderUndo(){ $('undoBtn').disabled=!undoStack.length; $('redoBtn').disabled=!redoStack.length; }
 function beginChange(){
   if(changeOpen) return;
   changeOpen=true; openChange={ before:JSON.stringify(state), acc:null };
@@ -617,12 +622,12 @@ function applyStep(e, to){
 function undo(){
   closeChange();
   if(!undoStack.length) return toast('Нечего отменять');
-  const e=undoStack.pop(); redoStack.push(e); applyStep(e, 'b');
+  const e=undoStack.pop(); redoStack.push(e); renderUndo(); applyStep(e, 'b');
 }
 function redo(){
   closeChange();
   if(!redoStack.length) return toast('Нечего повторять');
-  const e=redoStack.pop(); undoStack.push(e); applyStep(e, 'a');
+  const e=redoStack.pop(); undoStack.push(e); renderUndo(); applyStep(e, 'a');
 }
 
 // ================== ОДНОВРЕМЕННЫЕ ПРАВКИ ==================
@@ -1288,6 +1293,7 @@ function renderInspector(){
   window.Draw?.sync();
   const el=byId(selectedId);
   $('insp').hidden=!el; $('insp-empty').hidden=!!el;
+  for(const b of $('inspActs').querySelectorAll('button')) b.disabled=!el;
   if(!el) return;
   $('multiBanner').hidden = msel.size<2;
   $('multiBanner').textContent = `Выбрано ${msel.size}. Ниже настройки «${elName(el).slice(0,20)}». Двигать, выравнивать, скрывать и удалять можно все сразу: панель над холстом.`;
@@ -1332,7 +1338,7 @@ function renderInspector(){
   }
   if(el.type==='video' || el.type==='stream'){ setField(I('iSound'), el.sound, 'checked'); setField(I('iVol'), String(el.vol)); $('vVol').textContent=Math.round(el.vol*100)+'%'; I('iVol').disabled=!el.sound; }
   if(el.type==='chat'){
-    setField(I('iChChan'), el.chan); setField(I('iChTheme'), el.theme); setField(I('iChCard'), el.card); setField(I('iChAccent'), el.accent);
+    setField(I('iChChan'), hostChannel() || el.chan); setField(I('iChTheme'), el.theme); setField(I('iChCard'), el.card); setField(I('iChAccent'), el.accent);
     setField(I('iChFade'), String(el.fade)); $('vChFade').textContent = el.fade ? el.fade+' сек' : 'не исчезают';
     setField(I('iChDir'), el.dir); setField(I('iChAlign'), el.align); setField(I('iChBadges'), el.badges, 'checked');
     setField(I('iChMax'), String(el.max)); $('vChMax').textContent=String(el.max);
@@ -1698,7 +1704,7 @@ $('newUrl').addEventListener('keydown', e=>{ if(e.key==='Enter') $('addUrl').cli
 $('pickFile').onclick=()=>$('fileInput').click();
 $('fileInput').onchange=e=>{ uploadFiles([...e.target.files]); e.target.value=''; };
 $('addChatFeed').onclick=()=>{
-  const ch=cleanChan(curRoom()?.chat||'');
+  const ch=cleanChan(hostChannel() || curRoom()?.chat || '');
   if(!ch) toast('Сначала укажи канал Twitch во вкладке «Чат»: пока лента пустая', 4000);
   addEl({ type:'chat', chan:ch, x:16, y:64, fs:2.4, font:'montserrat', color:'#ffffff', card:'#15171d', accent:'#a78bfa', theme:'glass', fade:0, dir:'down', align:'left', max:12, badges:true, bw:26, bh:55 });
 };
@@ -1735,6 +1741,7 @@ function toggleHideAll(){
 }
 $('globalEye').onclick=toggleHideAll;
 $('undoBtn').onclick=undo;
+$('redoBtn').onclick=redo;
 
 function widgetLink(){
   const base=WIDGET_BASE_URL || new URL('../widget/widget.html', location.href).href;
@@ -1756,15 +1763,14 @@ function renderRooms(){
   const sel=$('roomSel'); sel.replaceChildren();
   for(const r of rooms){ const o=document.createElement('option'); o.value=r.code; o.textContent=`${r.name} · ${r.code.slice(0,6)}…`; sel.appendChild(o); }
   sel.value=room;
+  renderRoomBox();
 }
+// Новую комнату и ключи делает Hudini Host, стримеров добавляют, переименовывают и убирают на экране «Сессии». Выбор комнаты
+// в пульте нужен только для комнат, которые отсюда иначе не открыть (старые или из бэкапа).
+const roomReachable=code=>code===window.hudiniStreamer?.hostRoom() || !!sessionFor(code);
+function renderRoomBox(){ $('roomBox').hidden=!(rooms.length>1 && rooms.some(r=>!roomReachable(r.code))); }
 $('roomSel').onchange=e=>switchRoom(e.target.value);
-$('roomNew').onclick=async()=>{
-  const name=prompt('Название новой комнаты (например, ник стримера):', ''); if(name==null) return;
-  const r=await makeRoom(name.trim()||'Комната '+(rooms.length+1));
-  rooms.push(r); await switchRoom(r.code); saveRooms(); renderRooms();
-  toast('Новая комната: скопируй ссылку и отдай стримеру для Hudini Host', 4000);
-};
-// Приглашение второго модератора: ссылка на пульт с ключами комнаты после #
+// Ссылка-приглашение: пульт с ключами комнаты после #. Открытая такой ссылкой страница пульта добавляет комнату
 function inviteLink(r){ const u=new URL(location.href); u.search=''; u.hash='invite='+b64u.enc(TE.encode(JSON.stringify(r))); return u.href; }
 async function acceptInvite(text){
   let r=null;
@@ -1782,40 +1788,6 @@ async function acceptInvite(text){
   await switchRoom(r.code); saveRooms(); renderRooms();
   toast(ex ? `Комната «${ex.name}» уже есть: переключаюсь` : `Комната «${r.name}» добавлена`); return true;
 }
-$('roomJoin').onclick=()=>{ const t=prompt('Вставь ссылку-приглашение от другого модератора:', ''); if(t) acceptInvite(t.trim()); };
-$('roomInvite').onclick=async()=>{
-  const r=curRoom();
-  if(!confirm(`Ссылка-приглашение даёт ПОЛНОЕ управление экраном «${r.name}».\nОтправляй её только модератору, которому доверяешь, и только в личку.\n\nСкопировать?`)) return;
-  try{ await navigator.clipboard.writeText(inviteLink(r)); toast('Приглашение скопировано'); }
-  catch{ prompt('Скопируй ссылку:', inviteLink(r)); }
-};
-$('roomRename').onclick=()=>{
-  const r=curRoom(); const name=prompt('Новое название:', r.name); if(!name) return;
-  r.name=name.trim().slice(0,40); saveRooms(); renderRooms();
-};
-$('roomRekey').onclick=async()=>{
-  const r=curRoom();
-  if(!confirm(`Сменить ключи «${r.name}»?\n\nСтарая ссылка и все приглашения перестанут работать, а Hudini Host отключит всех модераторов со старыми ключами.\nСтример вставляет новую ссылку в программу, другим модераторам нужны новые приглашения.\nДелай так, если ссылка утекла или надо закрыть доступ человеку.`)) return;
-  const fresh=await makeRoom(r.name); const keep=JSON.parse(JSON.stringify(state));
-  // старый экран сбрасываем и ждём брокера (не дольше 3 с): после смены комнаты клиент закрывается
-  if(client?.connected) await Promise.race([
-    sealedPublish(topics(room).state, { v:2, wv:WIDGET_VER, from:clientId, t:Date.now(), visible:true, els:[] }, { qos:1, retain:true }).catch(()=>{}),
-    new Promise(res=>setTimeout(res, 3000))]);
-  // сцены, сценарии и библиотека переезжают на новый код комнаты
-  const oldCode=r.code, newCode=fresh.code;
-  if(scenes[oldCode]){ scenes[newCode]=scenes[oldCode]; delete scenes[oldCode]; saveScenes(); }
-  if(scnStore[oldCode]){ scnStore[newCode]=scnStore[oldCode]; delete scnStore[oldCode]; saveScn(); }
-  if(library.some(it=>it.room===oldCode)){ for(const it of library) if(it.room===oldCode) it.room=newCode; saveLib(); }
-  rooms[rooms.indexOf(r)]=fresh; room=null; await switchRoom(fresh.code); saveRooms(); renderRooms();
-  state=keep; commit();   // экран переезжает в новую комнату
-  toast('Ключи сменены: отдай стримеру новую ссылку для Hudini Host', 5000);
-};
-$('roomDel').onclick=()=>{
-  if(rooms.length<2) return toast('Это последняя комната, сначала создай другую');
-  const r=curRoom();
-  if(!confirm(`Убрать «${r.name}» из списка?\nКлючи пропадут из этого пульта. Сохрани бэкап, если комната ещё нужна.`)) return;
-  rooms=rooms.filter(x=>x.code!==room); room=null; switchRoom(rooms[0].code).then(()=>{ saveRooms(); renderRooms(); });
-};
 // Окно пароля вместо prompt(): поле type=password с кнопкой 👁, ошибки показываются в самом окне.
 // fields: [{ label, optional }], check(values) → текст ошибки или null (можно async), sameAs: пароль, который подставляет галочка «Тот же, что на пульт» (в поле он не показывается).
 // Возвращает массив значений или null, если окно закрыли.
@@ -1951,9 +1923,20 @@ function askUnlock(box){
 }
 
 // --- фон превью ---
-function applyBg(v){
-  const bg=$('bgLayer'); bg.replaceChildren(); bg.style.backgroundImage='';
-  v=(v||'').trim(); lsSet('overlay.bg', v);
+// Пока стример указал канал в Hudini Host, ник в этом поле берётся оттуда; ссылка на картинку остаётся своей.
+// Пустое поле у модератора тоже показывает канал, пока модератор сам его не очистил.
+function bgValue(){
+  const v=String(lsGet('overlay.bg', '')||'').trim(), ch=hostChannel();
+  if(!ch || safeUrl(v)) return v;
+  return v || !lsGet('overlay.bgOff', false) && !document.body.classList.contains('streamer-panel') ? ch : '';
+}
+let bgShown=null;
+function refreshBg(){
+  const v=bgValue(); setField($('bgInput'), v);
+  if(v!==bgShown) showBg(v);
+}
+function showBg(v){
+  const bg=$('bgLayer'); bg.replaceChildren(); bg.style.backgroundImage=''; bgShown=v;
   if(!v) return;
   const u=safeUrl(v);
   if(u){ bg.style.backgroundImage=`url("${u.replace(/"/g,'%22')}")`; return; }
@@ -1965,7 +1948,9 @@ function applyBg(v){
   f.allow='autoplay'; bg.appendChild(f);
 }
 $('bgInput').value=lsGet('overlay.bg','')||'';
-$('bgInput').addEventListener('change', e=>applyBg(e.target.value));
+// своя картинка или ник, вписанные в поле (пустое — модератор убрал фон сам)
+function applyBg(v){ v=String(v||'').trim(); lsSet('overlay.bg', v); lsSet('overlay.bgOff', !v); bgShown=null; refreshBg(); }
+$('bgInput').addEventListener('change', e=>{ e.target.blur(); applyBg(e.target.value); });
 function setBgInteract(on){
   stage.classList.toggle('bg-interact', on);
   $('bgClick').classList.toggle('on', on);
@@ -1975,15 +1960,15 @@ function setBgInteract(on){
 $('bgClick').onclick=()=>setBgInteract(!stage.classList.contains('bg-interact'));
 
 // --- чат Twitch (только чтение, анонимно) ---
-let chatWs=null;
+let chatWs=null, chatChanNow='';   // chatChanNow: к какому каналу подключён чат этого пульта
 const chatSeen=new Map();
 const chatLog=[];
 function chatConnect(ch){
   chatDisconnect();
   ch=cleanChannel(ch);
   if(!ch) return;
-  { const r=curRoom(); if(r && r.chat!==ch){ r.chat=ch; saveRooms(); window.__webChatRefresh?.(); } } $('chatChan').value=ch;
-  const ws=new WebSocket('wss://irc-ws.chat.twitch.tv:443'); chatWs=ws;
+  { const r=curRoom(); if(r && (r.chat!==ch || r.chatOff)){ const other=r.chat!==ch; r.chat=ch; delete r.chatOff; saveRooms(); if(other) window.__webChatRefresh?.(); } } $('chatChan').value=ch;
+  const ws=new WebSocket('wss://irc-ws.chat.twitch.tv:443'); chatWs=ws; chatChanNow=ch;
   setPill($('chatStatus'), 'warn', 'подключение…'); $('chatBtn').textContent='Отключить';
   ws.onopen=()=>{ ws.send('CAP REQ :twitch.tv/tags twitch.tv/commands'); ws.send('PASS SCHMOOPIIE'); ws.send('NICK justinfan'+(10000+Math.random()*80000|0)); ws.send('JOIN #'+ch); };
   ws.onmessage=ev=>{
@@ -2067,8 +2052,14 @@ function syncEmx(){
 for(const p of EMX_PROV) $('emx_'+p)?.addEventListener('change', e=>{ beginChange(); state.emx={ ...emxNow(), [p]:e.target.checked }; commit(); });
 let emxT=0;
 ThirdEmotes.onReady=()=>{ clearTimeout(emxT); emxT=setTimeout(()=>{ if(chatLog.length) rebuildFeed(); }, 300); };   // набор смайлов загрузился: перерисовать ленту
-function chatDisconnect(){ const ws=chatWs; chatWs=null; ws?.close(); setPill($('chatStatus'), '', 'выкл'); $('chatBtn').textContent='Подключить'; }
-$('chatBtn').onclick=()=>{ if(chatWs){ chatDisconnect(); const r=curRoom(); if(r){ delete r.chat; saveRooms(); window.__webChatRefresh?.(); } } else chatConnect($('chatChan').value); };
+function chatDisconnect(){ const ws=chatWs; chatWs=null; chatChanNow=''; ws?.close(); setPill($('chatStatus'), '', 'выкл'); $('chatBtn').textContent='Подключить'; }
+$('chatBtn').onclick=()=>{
+  if(!chatWs) return chatConnect(hostChannel() || $('chatChan').value);
+  chatDisconnect();
+  const r=curRoom(); if(!r) return;
+  if(hostChannel()) r.chatOff=true; else delete r.chat;   // канал из Host остаётся, пульт только перестаёт читать чат
+  saveRooms(); window.__webChatRefresh?.();
+};
 $('chatChan').addEventListener('keydown', e=>{ if(e.key==='Enter') $('chatBtn').click(); });
 // Чат читает каждый пульт сам. Голос и засчитанное сообщение лежат в самом элементе (el.vk, el.cids), поэтому
 // одно сообщение, пришедшее в два пульта, засчитывается один раз. chatPend: что этот пульт добавил недавно
@@ -3261,13 +3252,19 @@ $('gridStep').onchange=e=>{ gridStep=num(e.target.value,5,1,50); lsSet('overlay.
 applyGrid();
 document.querySelectorAll('[data-align]').forEach(b=>b.onclick=()=>alignSel(b.dataset.align));
 document.querySelectorAll('[data-dist]').forEach(b=>b.onclick=()=>distributeSel(b.dataset.dist));
-$('tGroup').onclick=groupSel; $('tUngroup').onclick=ungroupSel;
+// одна кнопка: выделена группа (или элементы из одной группы) — разгруппировать, иначе сгруппировать
+const oneGroup=list=>!!list[0]?.g && list.every(x=>x.g===list[0].g);
+$('tGroup').onclick=()=>{ if(oneGroup(selList())) ungroupSel(); else groupSel(); };
 $('tEye').onclick=hideSel; $('tDup').onclick=duplicate; $('tDel').onclick=remove;
 function renderToolbar(){
   const list=selList();
   $('toolbar').classList.toggle('none', !list.length);
   $('selInfo').textContent = !list.length ? 'Ничего не выбрано' : list.length===1 ? elIcon(list[0])+' '+elName(list[0]).slice(0,26) : `Выбрано: ${list.length}`;
-  $('tGroup').disabled = list.length<2; $('tUngroup').disabled = !list.some(x=>x.g);
+  const un=oneGroup(list), g=$('tGroup'), mode=un ? 'un' : 'group';
+  g.disabled = !un && list.length<2;
+  if(g.dataset.mode!==mode){   // по data-mode: значок заменяет эмодзи в тексте кнопки
+    g.dataset.mode=mode; g.textContent=un ? '⛓️‍💥' : '🔗'; g.title=un ? 'Разгруппировать (Ctrl+Shift+G)' : 'Сгруппировать (Ctrl+G)';
+  }
 }
 // ---- вкладки слева ----
 function showTab(t){
@@ -3277,6 +3274,20 @@ function showTab(t){
 }
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 showTab(lsGet('overlay.tab','add')||'add');
+// Вкладка из адреса (кнопка в Hudini Host): ?tab=<имя> при открытии пульта, #tab=<имя> в уже открытом окне
+const hashTab=()=>/^#tab=([a-z0-9]+)$/.exec(location.hash)?.[1]||'';
+function openAskedTab(t){
+  if(![...document.querySelectorAll('#tabs button')].some(b=>b.dataset.tab===t)) return;
+  window.hudiniAskedTab=t; showTab(t);   // ui.js открывает спрятанную панель и возвращает вкладку после обучения
+  dispatchEvent(new Event('hudini:asktab'));
+}
+function openHashTab(){
+  const t=hashTab(); if(!t) return;
+  history.replaceState(null, '', location.pathname+location.search);   // та же вкладка, спрошенная ещё раз, снова сработает
+  openAskedTab(t);
+}
+openAskedTab(qs.get('tab')||''); openHashTab();
+addEventListener('hashchange', openHashTab);
 $('bDup').onclick=duplicate;
 $('bDel').onclick=remove;
 
@@ -4095,7 +4106,7 @@ $('webReload').onclick=()=>{
   else { const f=$('webFrame'), s=f.getAttribute('src'); if(s){ f.removeAttribute('src'); f.src=s; } }
 };
 $('webExt').onclick=()=>{ const u=webCur[webCfg.active] || webTab().url || webChatUrl(); if(u && webUrl(u)) window.open(webUrl(u), '_blank', 'noopener'); };
-$('webChanGo').onclick=()=>{ const v=$('webChan').value; if(cleanChan(v)) chatConnect(v); };
+$('webChanGo').onclick=()=>{ const v=hostChannel() || $('webChan').value; if(cleanChan(v)) chatConnect(v); };
 $('webChan').addEventListener('keydown', e=>{ if(e.key==='Enter') $('webChanGo').click(); });
 if(WEB_NATIVE && TAURI.event) TAURI.event.listen('hudini-browser', e=>{
   const p=e.payload||{}, id=p.id==='chat' ? 'chat' : String(p.id||'');
@@ -4131,6 +4142,131 @@ if(TAURI?.core){
   setInterval(checkPanelUpdate, 5*60*1000); setTimeout(checkPanelUpdate, 15000);
 }
 
+// ================== ДАННЫЕ ОТ HUDINI HOST ==================
+// window.HostInfo (hostinfo.js): канал Twitch, версии Host и пультов, имя модератора. Старый Host этих данных не отдаёт
+// (ready() ложно) — тогда пульт работает, как раньше.
+function hostChannel(){ const H=window.HostInfo; return H?.ready?.() ? cleanChannel(H.channel?.()||'') : ''; }
+// поля канала: пока канал задан в Host, они только показывают его
+function renderChannelFields(ch){
+  const set=(id, text)=>{ const n=$(id); n.hidden=!text; if(n.dataset.src!==text){ n.dataset.src=text; n.textContent=text; } };   // сравниваем исходный текст: на экране он уже переведён
+  const note=ch ? 'Меняется в Hudini Host' : window.HostInfo?.ready?.() ? 'Канал можно указать в Hudini Host: тогда он подставится сам.' : '';
+  for(const id of ['chatChan', 'iChChan', 'webChan']){ $(id).readOnly=!!ch; set(id+'Note', note); if(ch && $(id).value!==ch) $(id).value=ch; }
+  set('bgInputNote', ch ? 'Канал берётся из Hudini Host. Сюда можно вставить ссылку на картинку.' : '');
+}
+// слой «Чат на стриме» показывает тот же канал; ждём, пока после подключения придёт экран, чтобы не вернуть старый
+function syncChatElements(ch){
+  if(!client?.connected || offlineWait || drag || changeOpen || Date.now()-linkSince<2000) return;
+  const old=state.els.filter(e=>e.type==='chat' && e.chan!==ch); if(!old.length) return;
+  for(const e of old) e.chan=ch;
+  renderAll(); publishNow(1);
+}
+let hostChWas='';
+function applyHostChannel(){
+  const ch=hostChannel(), r=curRoom(), was=hostChWas; hostChWas=ch;
+  renderChannelFields(ch);
+  if(!ch){ if(was){ $('chatChan').value=r?.chat||''; renderInspector(); } return; }
+  if(!r || !window.hudiniReady) return;
+  if(r.chat!==ch){ r.chat=ch; saveRooms(); window.__webChatRefresh?.(); }
+  if(!r.chatOff && chatChanNow!==ch) chatConnect(ch);
+  syncChatElements(ch);
+}
+// сравнение версий вида 1.2.0 и 1.2.0-rc.2 (с суффиксом — раньше, чем без него); непонятные строки считаются равными
+function cmpVer(a, b){
+  const parse=v=>{ const m=/^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/.exec(String(v||'').trim()); return m ? { n:[+m[1], +m[2], +m[3]], pre:m[4] ? m[4].split('.') : null } : null; };
+  const x=parse(a), y=parse(b); if(!x || !y) return 0;
+  for(let i=0;i<3;i++) if(x.n[i]!==y.n[i]) return Math.sign(x.n[i]-y.n[i]);
+  if(!x.pre || !y.pre) return x.pre ? -1 : y.pre ? 1 : 0;
+  for(let i=0;i<Math.max(x.pre.length, y.pre.length);i++){
+    const p=x.pre[i], q=y.pre[i];
+    if(p===q) continue;
+    if(p===undefined || q===undefined) return p===undefined ? -1 : 1;
+    return /^\d+$/.test(p) && /^\d+$/.test(q) ? Math.sign(p-q) : p<q ? -1 : 1;
+  }
+  return 0;
+}
+const trText=s=>window.HudiniI18n ? window.HudiniI18n.t(s) : s;
+// что сказать про версии: { key, text, update } или null
+function versionNote(){
+  const H=window.HostInfo; if(!H) return null;
+  if(document.body.classList.contains('streamer-panel')){
+    const list=(H.outdatedMods?.()||[]).filter(m=>m && m.ver);
+    if(!list.length) return null;
+    const names=list.map(m=>`${String(m.name||'').slice(0, NAME_MAX) || trText('Модератор')} (${String(m.ver).slice(0, 20)})`).join(', ');
+    return { key:'mods:'+names, text:trText('Старая версия Hudini у модераторов:')+' '+names };
+  }
+  const host=String(H.hostVersion?.()||'').slice(0, 20), app=String(H.appVersion?.()||'').slice(0, 20), d=cmpVer(host, app);
+  if(!host || !app || !d) return null;
+  const fill=s=>trText(s).replace('{host}', host).replace('{app}', app);
+  return d>0 ? { key:host+'>'+app, text:fill('У стримера Hudini {host}, у тебя {app}: обнови пульт'), update:true }
+             : { key:host+'<'+app, text:fill('У стримера старая версия {host}: некоторые функции могут не работать') };
+}
+let verHidden='';
+function renderVersionStrip(){
+  const v=versionNote(), show=!!v && v.key!==verHidden, box=$('verStrip');
+  box.hidden=!show; if(!show) return;
+  box.dataset.key=v.key;
+  if($('verText').textContent!==v.text) $('verText').textContent=v.text;
+  const b=$('verUpdate'), label=window.HudiniUpdates?.active() ? '⬇ Обновить' : '🔄 Перезагрузить';
+  b.hidden=!v.update; if(b.dataset.label!==label){ b.dataset.label=label; b.textContent=label; }
+}
+$('verClose').onclick=()=>{ verHidden=$('verStrip').dataset.key||''; renderVersionStrip(); };
+$('verUpdate').onclick=()=>{ if(window.HudiniUpdates?.active()) window.HudiniUpdates.open(); else location.reload(); };
+// бета-версия пульта: «Закрыть» до перезапуска программы, «Больше не показывать» до следующей версии
+const BETA_CLOSED='overlay.betaClosed', BETA_HIDE='overlay.betaHide';
+function betaVersion(){ const v=String(window.HostInfo?.appVersion?.()||''); return v.includes('-') ? v : ''; }
+let betaClosed='';
+function renderBetaStrip(){
+  const v=betaVersion(); let closed=betaClosed; try{ closed=closed || sessionStorage.getItem(BETA_CLOSED); }catch{}
+  $('betaStrip').hidden=!v || closed===v || lsGet(BETA_HIDE, '')===v;
+}
+$('betaClose').onclick=()=>{ betaClosed=betaVersion(); try{ sessionStorage.setItem(BETA_CLOSED, betaClosed); }catch{} renderBetaStrip(); };
+$('betaNever').onclick=()=>{ lsSet(BETA_HIDE, betaVersion()); renderBetaStrip(); };
+function renderHostInfo(){
+  if(!window.hudiniReady) return;
+  applyHostChannel(); refreshBg(); renderModName(); renderVersionStrip(); renderBetaStrip();
+}
+// hostinfo.js может загрузиться позже этого файла: подписываемся, когда объект появится; раз в секунду перепроверяем сами
+let hostInfoSub=null;
+function watchHostInfo(){
+  const H=window.HostInfo;
+  if(H && hostInfoSub!==H){ hostInfoSub=H; H.onChange?.(()=>renderHostInfo()); }
+  renderHostInfo();
+}
+setInterval(watchHostInfo, 1000);
+
+// ================== ИМЯ МОДЕРАТОРА ==================
+// Имя видят стример и другие модераторы: возле курсора и в списке «На связи» программы стримера. Хранит и отправляет его
+// window.HostInfo (hostinfo.js); без него имя лежит в localStorage этого пульта.
+const NAME_KEY='overlay.modName', NAME_ASKED='overlay.nameAsked', NAME_MAX=24;
+const cleanModName=v=>String(v??'').replace(/[\u0000-\u001f\u007f-\u009f<>]/g,'').trim().slice(0,NAME_MAX).trim();
+const localGet=k=>{ try{ return localStorage.getItem(k); }catch{ return null; } };
+const localSet=(k, v)=>{ try{ localStorage.setItem(k, v); }catch{} };
+function modName(){ const H=window.HostInfo; return cleanModName(H?.getName ? H.getName() : localGet(NAME_KEY)); }
+function setModName(v){
+  const n=cleanModName(v);
+  if(window.HostInfo?.setName) window.HostInfo.setName(n); else localSet(NAME_KEY, n);
+  renderModName(); window.Cursors?.renamed();
+}
+function renderModName(){ const n=modName(), el=$('nameNow'), t=n ? '· '+n : ''; if(el.textContent!==t) el.textContent=t; }
+// раньше имя задавалось полем «Ник курсора» над холстом: переносим его
+function migrateCurName(){
+  const old=cleanModName(lsGet('overlay.curName', ''));
+  if(!old) return;
+  if(!modName()) setModName(old);
+  lsSet('overlay.curName', '');
+}
+function openNameDlg(){ $('moreMenu').hidden=true; $('nameIn').value=modName(); $('nameDlg').hidden=false; $('nameIn').focus(); $('nameIn').select(); }
+function closeNameDlg(){ $('nameDlg').hidden=true; localSet(NAME_ASKED, '1'); }
+// при первом входе модератора в комнату; пульт стримера не спрашивает (имя там можно задать в меню «Ещё»)
+function askNameOnce(){
+  if(document.body.classList.contains('streamer-panel') || modName() || localGet(NAME_ASKED)) return;
+  openNameDlg();
+}
+$('nameBtn').onclick=openNameDlg;
+$('nameForm').onsubmit=e=>{ e.preventDefault(); const v=cleanModName($('nameIn').value); setModName(v); closeNameDlg(); if(v) toast('Имя сохранено'); };
+$('nameSkip').onclick=closeNameDlg;
+$('nameDlg').addEventListener('keydown', e=>{ if(e.key==='Escape'){ e.stopPropagation(); closeNameDlg(); } });
+
 // ================== СТАРТ ==================
 // Сессии нет или в ней нет ключей: понятное сообщение вместо пустого пульта
 function sessionProblem(text){
@@ -4160,7 +4296,7 @@ async function boot(){
     if(!want) return sessionProblem('Этого стримера нет в списке сессий.');
     const { room:r, differs }=await roomFromSession(want);
     if(!r) return sessionProblem('В коде стримера нет ключей комнаты. Попроси стримера прислать код из программы Hudini Host ещё раз.');
-    if(differs) alert('Эта комната уже есть в пульте, но с другими ключами.\nПульт открыт с твоими прежними ключами. Если стример их сменил, попроси новую ссылку-приглашение.');
+    if(differs) alert('Эта комната уже есть в пульте, но с другими ключами.\nПульт открыт с твоими прежними ключами. Если стример их сменил, попроси новый код.');
     if(!rooms.some(x=>x.code===r.code)) rooms.push(r);
     cur=r.code;
   }
@@ -4184,7 +4320,7 @@ async function boot(){
   // испорченные данные в хранилище не должны мешать подключиться: каждая часть рисуется отдельно
   for(const f of [renderRooms, renderKfPresets, renderLib, renderScenes, renderScn, renderLockBtns, renderSlang]) try{ f(); }catch(e){ console.warn('boot', e); }
   STREAM_LANG=streamLang();
-  applyBg($('bgInput').value);
+  refreshBg();
   setStatus('warn', 'подключение…', 1);
   connect();
   if(inv) await acceptInvite(inv);
@@ -4194,8 +4330,10 @@ async function boot(){
   { // раньше канал был один на весь пульт: переносим его в текущую комнату, остальные начинают без чата
     const legacy=cleanChannel(lsGet('overlay.chat','')), r=curRoom();
     if(legacy){ if(r && !r.chat){ r.chat=legacy; saveRooms(); } lsSet('overlay.chat',''); }
-    const ch=curRoom()?.chat; if(ch) chatConnect(ch); }
+    const r2=curRoom(); if(r2?.chat && !r2.chatOff) chatConnect(r2.chat); }
+  migrateCurName(); renderModName(); askNameOnce();
   window.hudiniReady=true;
+  watchHostInfo();
 }
 // ================== МЕТКИ β / α ==================
 // Стабильное в 1.0 без меток. Бета: работает, но мало проверено на разных ПК. Альфа: экспериментально.
@@ -4205,14 +4343,7 @@ const LEVELS={
   alpha:{ mark:'α', name:'Альфа', say:'Экспериментально: может ломаться и измениться без предупреждения.' },
 };
 const FEATURES=[
-  ['beta', 'Hudini Host', '#status'],
-  ['beta', 'Чат Twitch', '[data-tab="chat"]'],
   ['beta', 'Сценарии', '[data-tab="auto"]'],
-  ['beta', 'Голосование', '[data-add="poll"]'],
-  ['beta', 'CS2', '[data-add="cs2"]'],
-  ['beta', 'Загрузка файлов', '#pickFile'],
-  ['beta', 'YouTube, Twitch и сайты', '#addUrl'],
-  ['beta', 'Группы, выравнивание и сетка', '#tGroup', '.tgrp'],
   ['alpha', 'Twitch: пауза и перемотка', '#plToggle', '.row'],
 ];
 function levelPop(anchor, lvl, name){

@@ -262,7 +262,8 @@ const IMG = path.join(__dirname, 'fixtures/img.png'), GIF = path.join(__dirname,
 
   await step('rekey: Host rotates the password and drops old moderators', async () => {
     const before = JSON.parse(fs.readFileSync(path.join(host.dir, 'overlay-host.json'), 'utf8')).modPass;
-    await panel.click('[data-tab=room]'); await panel.click('#roomRekey');
+    // a panel-made room with new keys takes over the screen (the Host window makes its own rooms; this goes through /api/link)
+    await panel.evaluate(async () => { const keep = JSON.parse(JSON.stringify(state)); const r = await makeRoom('New'); rooms.push(r); await switchRoom(r.code); saveRooms(); state = keep; commit(); });
     await panel.waitForFunction(old => document.getElementById('link').value !== old, S.link);
     const link = await panel.inputValue('#link');
     const set = await host.api('/api/link', { link });
