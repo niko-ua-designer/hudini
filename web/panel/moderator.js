@@ -4227,14 +4227,7 @@ const LEVELS={
   alpha:{ mark:'α', name:'Альфа', say:'Экспериментально: может ломаться и измениться без предупреждения.' },
 };
 const FEATURES=[
-  ['beta', 'Hudini Host', '#status'],
-  ['beta', 'Чат Twitch', '[data-tab="chat"]'],
   ['beta', 'Сценарии', '[data-tab="auto"]'],
-  ['beta', 'Голосование', '[data-add="poll"]'],
-  ['beta', 'CS2', '[data-add="cs2"]'],
-  ['beta', 'Загрузка файлов', '#pickFile'],
-  ['beta', 'YouTube, Twitch и сайты', '#addUrl'],
-  ['beta', 'Группы, выравнивание и сетка', '#tGroup', '.tgrp'],
   ['alpha', 'Twitch: пауза и перемотка', '#plToggle', '.row'],
 ];
 function levelPop(anchor, lvl, name){
