@@ -20,7 +20,11 @@ body.modal .shell{padding-top:var(--askh)}
 .side{width:224px;flex:none;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:12px 10px 10px;gap:8px;min-height:0}
 .brand{display:flex;align-items:center;gap:10px;flex:none;padding:0 4px 4px}
 .logo{width:36px;height:36px;border-radius:9px;background:var(--acc);display:grid;place-items:center;flex:none}
+.brand>div:nth-child(2){min-width:0}
 .brand b{display:block;font-size:16px;line-height:1.2;white-space:nowrap}
+.exitbtn{margin-left:auto;flex:none;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:var(--muted);border:1px solid var(--line);background:var(--panel2)}
+.exitbtn:hover,.exitbtn:focus-visible{color:var(--text);border-color:var(--acc)}
+.exitbtn:active{transform:scale(.95)}
 .brand small{display:block;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
 nav{display:flex;flex-direction:column;gap:2px;flex:1;min-height:0;overflow:auto}
 nav h6{margin:9px 0 2px 10px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#7b8192}
@@ -49,6 +53,26 @@ nav .sdot{position:absolute;right:5px;top:calc(50% - 4px)}
 .rolelink{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:12px;text-decoration:none;border:1px solid var(--line);border-radius:6px;padding:3px 9px;white-space:nowrap}
 .rolelink:hover,.rolelink:focus-visible{color:var(--text);border-color:var(--acc);text-decoration:underline}
 .rolelink:active{background:var(--panel2)}
+/* плашка беты: сверху окна в любом разделе */
+.betabar{flex:none;display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap;background:#2b2210;border-bottom:1px solid #6b5420;color:#f3d28a;padding:7px 20px;font-size:13px}
+.betabar>.txt{flex:1;min-width:220px}
+.betabar b{font-weight:600;color:#ffe2a3}
+.betabar a{color:#fff;text-decoration:underline}
+.betabar .btns{display:flex;gap:8px;flex-wrap:wrap}
+/* эмоуты вручную */
+.emybox{width:min(620px,100%)}
+.emybox ol{margin-bottom:12px}
+.emybox ol li span a{color:var(--acc2)}
+.emyrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;margin-bottom:10px}
+.emylist{flex:0 1 auto;min-height:60px;max-height:260px;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;align-content:start;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:12px}
+.emylist>.hint{grid-column:1/-1;margin:0;align-self:center;text-align:center}
+.emy{display:flex;gap:8px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:4px 4px 4px 8px;min-width:0}
+.emy img{width:28px;height:28px;object-fit:contain;flex:none}
+.emy span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px}
+.emy button{padding:2px 8px;flex:none}
+#emySkipped{text-align:left;margin:0 0 10px;max-height:110px;overflow:auto;flex:0 1 auto}
+.tbl td .tag{margin-left:8px;vertical-align:1px}
+.tbl td:first-child{overflow-wrap:anywhere}
 .main{flex:1;min-width:0;display:flex;flex-direction:column}
 .scroll{flex:1;overflow:auto;min-height:0;min-width:0}
 .page{max-width:860px;min-height:100%;margin:0 auto;padding:14px 20px 22px;display:flex;flex-direction:column;gap:var(--gap)}
@@ -278,7 +302,7 @@ nav button:focus-visible,.stat:focus-visible{outline-offset:-2px!important}
 .tgl input:focus-visible+.sw,.seg input:focus-visible+span{outline:2px solid var(--focus);outline-offset:2px}
 .tgl input:focus-visible,.seg input:focus-visible{outline:none!important}
 button,a,summary,label,select{touch-action:manipulation;-webkit-tap-highlight-color:#7c5cff30}
-button,.banner a,.rolelink,input{transition:border-color .15s,background-color .15s,color .15s,box-shadow .15s,opacity .15s,transform .1s}
+button,.banner a,.rolelink,.exitbtn,input{transition:border-color .15s,background-color .15s,color .15s,box-shadow .15s,opacity .15s,transform .1s}
 button:active:not(:disabled),.banner a:active{transform:scale(.97)}
 button.primary:hover:not(:disabled),.banner a:hover{filter:brightness(1.12)}
 button.primary:active:not(:disabled){filter:brightness(.94)}
@@ -291,7 +315,7 @@ a{text-underline-offset:2px}
   nav button{gap:8px;padding-left:8px;padding-right:8px}
   .stat small{display:none}
   .stat .nm{flex:1;text-align:left}
-  .global{padding-left:14px;padding-right:14px}
+  .global,.betabar{padding-left:14px;padding-right:14px}
   .askrow .txt{min-width:140px}
   .askrow button{padding:6px 10px}
   .page{padding:12px 14px 18px;--gap:10px}
@@ -312,7 +336,9 @@ a{text-underline-offset:2px}
   .status{display:grid;grid-template-columns:1fr 1fr}
   .stat .nm,.stat small{display:none}
   .stat .sh{display:inline;overflow:hidden;text-overflow:ellipsis}
-  .foot select,.foot .rolelink{padding-top:2px!important;padding-bottom:2px!important}
+  .foot select{padding-top:2px!important;padding-bottom:2px!important}
+  .exitbtn{width:26px;height:26px}
+  .betabar{padding-top:4px;padding-bottom:4px}
   .page{padding-top:10px}
   .hero{padding:8px 14px}
   .card{padding:10px 14px}
@@ -331,8 +357,9 @@ a{text-underline-offset:2px}
 }
 @media (max-width:620px){
   .side{width:60px;padding:8px 3px}
-  .brand div,nav h6,nav .lbl,.panelbtn .lbl,.rl{display:none}
-  .brand{justify-content:center;padding:0}
+  .brand div,nav h6,nav .lbl,.panelbtn .lbl{display:none}
+  .brand{flex-direction:column;justify-content:center;gap:6px;padding:0}
+  .exitbtn{margin:0}
   nav button,.panelbtn button{justify-content:center;padding:7px 0}
   nav h6+button{margin-top:4px}
   nav em{position:absolute;right:1px;top:1px;padding:0 4px;line-height:14px;font-size:10px}
@@ -342,7 +369,7 @@ a{text-underline-offset:2px}
   .stat{padding:5px}
   .foot{flex-direction:column}
   .foot select{padding:3px 1px!important;font-size:9px!important;background-image:none!important;text-align:center}
-  .foot .rolelink{justify-content:center;padding-left:0;padding-right:0}
+  .betabar{padding-left:12px;padding-right:12px}
   .grid{grid-template-columns:minmax(0,1fr)}
   .global{padding-left:12px;padding-right:12px}
   .page{padding-left:12px;padding-right:12px}
@@ -377,11 +404,13 @@ a{text-underline-offset:2px}
     <div class="brand">
       <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10l-1 11H8z" fill="#fff"/><path d="M8 11h8" stroke="#1d1840" stroke-width="2.2"/><path d="M2 17.5c0-1.4 4.5-2.5 10-2.5s10 1.1 10 2.5S17.5 20 12 20 2 18.9 2 17.5z" fill="#fff"/></svg></div>
       <div><b>Hudini Host</b><small id="ver" data-i18n-skip>—</small></div>
+      <a href="/__role" id="roleLink" class="exitbtn" title="Выйти: вернуться к выбору роли (стример или модератор)" aria-label="Выйти" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></a>
     </div>
     <nav id="nav" aria-label="Разделы программы">
       <button type="button" data-go="home" title="Обзор"><span class="ico" aria-hidden="true">🏠</span><span class="lbl">Обзор</span></button>
       <h6>Стрим</h6>
       <button type="button" data-go="obs" title="OBS и CS2"><span class="ico" aria-hidden="true">📺</span><span class="lbl">OBS и CS2</span></button>
+      <button type="button" id="navRaffle" title="Открыть пульт на вкладке розыгрышей" hidden><span class="ico" aria-hidden="true">🎁</span><span class="lbl">Розыгрыши</span></button>
       <h6>Модераторы</h6>
       <button type="button" data-go="code" title="Код и адреса"><span class="ico" aria-hidden="true">🔑</span><span class="lbl">Код и адреса</span><em id="navMods" data-i18n-skip hidden></em></button>
       <button type="button" data-go="rights" title="Права и файлы"><span class="ico" aria-hidden="true">🔒</span><span class="lbl">Права и файлы</span></button>
@@ -399,11 +428,14 @@ a{text-underline-offset:2px}
     </div>
     <div class="foot">
       <span data-i18n-switch></span>
-      <a href="/__role" id="roleLink" class="rolelink" title="Сменить роль" hidden><span class="ico" aria-hidden="true">🔁</span><span class="rl">Роль</span></a>
     </div>
   </aside>
 
   <div class="main">
+    <div class="betabar" id="betaBar" hidden role="note">
+      <span class="txt"><b>Бета-версия: возможны ошибки.</b> <a href="https://t.me/Hudini_DEV?direct" target="_blank" rel="noopener">Сообщи о проблеме</a></span>
+      <div class="btns"><button type="button" class="sm" id="betaClose" title="Скрыть до перезапуска программы">Закрыть</button><button type="button" class="sm" id="betaHide" title="Не показывать до следующей версии">Больше не показывать</button></div>
+    </div>
     <div class="global" id="global" hidden>
       <div class="ask" id="askCard" hidden role="alert" aria-label="Модератор просит разрешение"><div id="askBox"></div></div>
     </div>
@@ -447,6 +479,12 @@ a{text-underline-offset:2px}
                 <li>Выдели источник и нажми <b>Ctrl+F</b>, чтобы растянуть его на весь экран</li>
               </ol>
             </div>
+          </div>
+          <div class="card" id="twCard" hidden>
+            <h2><span class="ico" aria-hidden="true">💬</span><span>Канал Twitch</span><span class="right tag" id="twTag"></span></h2>
+            <div class="row top"><input id="twChan" maxlength="200" autocomplete="off" spellcheck="false" placeholder="Имя канала или ссылка twitch.tv/…" aria-label="Канал Twitch (имя или ссылка)"><button type="button" id="twSave" class="primary">Сохранить</button></div>
+            <div class="hint">Канал сам попадает в чат пультов и в «Чат на стриме» у всех модераторов.</div>
+            <div class="setrow"><span class="hint tight grow">Эмоуты 7TV, BTTV и FFZ скачивает этот компьютер. Не загружаются? Добавь их вручную.</span><button type="button" id="emyOpen"><span class="ico" aria-hidden="true">📥</span><span>Загрузить эмоуты вручную</span><span class="tag" id="emyCnt" data-i18n-skip hidden></span></button></div>
           </div>
           <div class="card" id="onlineCard">
             <h2><span class="ico" aria-hidden="true">👥</span><span>На связи</span><span class="tag" id="modCnt" data-i18n-skip>0</span><button type="button" class="sm right" id="kickAll" hidden>⛔ Отключить всех</button></h2>
@@ -661,6 +699,22 @@ a{text-underline-offset:2px}
   </div>
 </div>
 
+<div class="rmodal" id="emyModal" hidden role="dialog" aria-modal="true" aria-labelledby="emyTitle">
+  <div class="rbox emybox">
+    <h2 id="emyTitle">Эмоуты вручную</h2>
+    <p>Если 7TV, BTTV или FFZ не открываются, скачай эмоуты сам и загрузи сюда. Загруженные важнее скачанных с тем же названием.</p>
+    <ol>
+      <li><span>Скачай картинки на странице своего канала: <a href="https://7tv.app/" target="_blank" rel="noopener" data-i18n-skip>7tv.app</a>, <a href="https://betterttv.com/" target="_blank" rel="noopener" data-i18n-skip>betterttv.com</a>, <a id="emyFfz" href="https://www.frankerfacez.com/" target="_blank" rel="noopener" data-i18n-skip>frankerfacez.com</a></span></li>
+      <li><span>Назови каждый файл точно как эмоут. Большие и маленькие буквы различаются. Пример: <code data-i18n-skip>KEKW.png</code></span></li>
+      <li><span>PNG, GIF или WebP до 1 МБ и 1024×1024, всего до 500. Можно сразу много файлов или один ZIP-архив.</span></li>
+    </ol>
+    <div class="emyrow"><input type="file" id="emyFiles" accept=".png,.gif,.webp,.zip,image/png,image/gif,image/webp,application/zip" multiple hidden><button type="button" id="emyPick" class="primary">📤 Выбрать файлы</button><span class="hint tight" id="emyStatus" role="status" data-i18n-skip></span></div>
+    <div class="warnbox" id="emySkipped" hidden data-i18n-skip></div>
+    <div class="emylist" id="emyList" tabindex="0"></div>
+    <div class="mbtns"><button type="button" id="emyDelAll" class="stop">Удалить все</button><button type="button" id="emyClose" class="primary">Готово</button></div>
+  </div>
+</div>
+
 <div class="tour" id="tour" hidden>
   <div class="spot" id="tourSpot"></div>
   <div class="tourbox" id="tourBox" role="dialog" aria-modal="true" aria-labelledby="tourTitle" aria-describedby="tourText">
@@ -812,6 +866,7 @@ async function refresh(){
   setRaw($('aboutVer'), 'v'+s.version);
   const app=!!(s.app || TAURI);
   $('subApp').hidden=!app; $('subBrowser').hidden=app; $('roleLink').hidden=!TAURI;   // /__role: программа возвращает окно на первый экран
+  $('betaBar').hidden=!s.ui?.beta;
   $('legacyBanner').hidden=!s.standalone;
   if(document.activeElement!==$('obs') && $('obs').value!==(s.obsLink||'')) $('obs').value=s.obsLink||'';
   const obsTxt=s.obsOnline?'виджет подключён':(s.room?'виджет не подключён':'комната создаётся');
@@ -837,7 +892,7 @@ async function refresh(){
   setText($('limSave'), g.limitsSet ? 'Сохранить' : 'Сохранить и продолжить');
   $('tipLimits').hidden = !!g.limitsSet || !s.limits;
   lastS=s;
-  renderHero(s); renderConnect(s); renderAsk(s); renderCs2(s, csTxt); renderUpdate(s); renderNotify(s); renderSettings(s);
+  renderHero(s); renderConnect(s); renderTwitch(s); renderAsk(s); renderCs2(s, csTxt); renderUpdate(s); renderNotify(s); renderSettings(s);
   $('reportLink').href=reportHref(s);
   renderLogs(s);
   if(view==='notify' && !s.notify) show('home');
@@ -873,7 +928,7 @@ const reportHref=(s)=>{ const q=new URLSearchParams({ lang:window.HudiniI18n?.la
   const nets=(s?.addrs||[]).map(a=>a.net).filter(n=>['radmin','porthole','tailscale','zerotier','hamachi','ext'].includes(n)); if(nets.length===1) q.set('conn', nets[0]);
   return 'https://niko-ua-designer.github.io/hudini/report.html?'+q; };
 $('reportLink').href=reportHref();
-// «Сменить роль» останавливает сервер: во время стрима переспрашиваем
+// «Выйти» (к выбору роли) останавливает сервер: во время стрима переспрашиваем
 const streaming=()=>!!(lastS && (lastS.obsOnline || lastS.mods>0 || (lastS.media?.live||[]).length));
 $('roleLink').onclick=e=>{
   if(streaming() && !confirm('Сейчас идёт стрим: OBS или модераторы подключены. Если сменить роль, программа остановит сервер и оверлей пропадёт. Сменить?')) e.preventDefault();
@@ -1178,7 +1233,7 @@ $('tourSoundOn').onclick=()=>{ soundPreview(true); endTour(true); };
 $('tourMute').onclick=()=>endTour(false);
 $('tourReplay').onclick=()=>{ startTour(); syncModals(); };
 
-const MODAL_FOCUS={ liveModal:'lvNo', roomNotice:'roomObs', newsModal:'nwOk', tour:'tourNext', updOverlay:'ovLater' };
+const MODAL_FOCUS={ liveModal:'lvNo', emyModal:'emyPick', roomNotice:'roomObs', newsModal:'nwOk', tour:'tourNext', updOverlay:'ovLater' };
 let modal=null, modalFrom=null;
 function layoutAsk(){
   const h=document.body.classList.contains('modal') && !$('global').hidden ? $('global').offsetHeight : 0;
@@ -1187,8 +1242,8 @@ function layoutAsk(){
 function syncModals(){
   const room=!!lastS?.roomNotice, wn=newsWanted();
   if(wn) prepareNews(wn);
-  if(!tour.on && !tour.done && !tour.hold && lastS?.ui?.tourDone===false && !room && !wn && !$('langPick')) startTour();
-  const cur=liveQ ? 'liveModal' : room ? 'roomNotice' : wn ? (news?.ready ? 'newsModal' : null) : tour.on ? 'tour' : updWanted() ? 'updOverlay' : null;
+  if(!tour.on && !tour.done && !tour.hold && !emyOpen && lastS?.ui?.tourDone===false && !room && !wn && !$('langPick')) startTour();
+  const cur=liveQ ? 'liveModal' : emyOpen ? 'emyModal' : room ? 'roomNotice' : wn ? (news?.ready ? 'newsModal' : null) : tour.on ? 'tour' : updWanted() ? 'updOverlay' : null;
   const opening=cur!==modal;
   if(opening && cur && !modal) modalFrom=document.activeElement;
   const inModal=modal && $(modal).contains(document.activeElement);
@@ -1209,7 +1264,7 @@ addEventListener('keydown', e=>{
   if(!modal || $('langPick')) return;
   if(e.key==='Escape'){
     e.preventDefault();
-    if(modal==='liveModal') $('lvNo').click(); else if(modal==='newsModal') closeNews(); else if(modal==='updOverlay') $('ovLater').click(); else if(modal==='tour') skipTour();
+    if(modal==='liveModal') $('lvNo').click(); else if(modal==='emyModal') $('emyClose').click(); else if(modal==='newsModal') closeNews(); else if(modal==='updOverlay') $('ovLater').click(); else if(modal==='tour') skipTour();
   } else if(e.key==='Tab'){   // focus goes round the requests and the open window only
     const all=[$('global'), $(modal)].flatMap(r=>[...r.querySelectorAll('button,a[href],input,[tabindex="0"]')]).filter(x=>visible(x) && !x.disabled);
     if(!all.length) return;
@@ -1229,6 +1284,7 @@ function renderConnect(s){
   setRaw($('fpTxt'), s.fp ? s.fp.slice(0,8)+'…'+s.fp.slice(-6) : '—');
   $('modsOn').checked=!!s.modsOn; $('modsClosed').hidden=s.modsOn!==false;
   $('panelCard').hidden=!s.panel; $('openPanel').disabled=!s.ownRoom;
+  $('navRaffle').hidden=!s.panel; $('navRaffle').disabled=!s.ownRoom;
   $('tipPanel').hidden=!(s.panel && !s.ownRoom);
   setText($('panelHint'), s.ownRoom ? '' : 'Работает с комнатой, которую создал Hudini Host, а не со ссылкой из пульта модератора.');
   for(const c of document.querySelectorAll('[data-perm]')) c.checked=['cam','screen','mic'].includes(c.dataset.perm) ? s.perms?.[c.dataset.perm]===true : s.perms?.[c.dataset.perm]!==false;
@@ -1250,8 +1306,15 @@ function renderConnect(s){
     else{
       const t=el('table',null,'tbl'), head=el('tr'); for(const h of ['Кто','Сеть','Задержка']) head.append(el('th',h)); t.append(head);
       for(const m of list){
-        const row=el('tr'), who=m.me ? el('td','Пульт стримера (этот компьютер)') : raw('td', m.ip);
-        who.append(raw('small', fmt('с {t}', { t:new Date(m.since).toLocaleTimeString(uiLocale(),{hour:'2-digit',minute:'2-digit'}) })));
+        const row=el('tr'), who=el('td'), since=fmt('с {t}', { t:new Date(m.since).toLocaleTimeString(uiLocale(),{hour:'2-digit',minute:'2-digit'}) });
+        // имя, которое назвал модератор (чужой текст: только textContent, без перевода); адрес и сеть второй строкой и в подсказке
+        if(m.me) who.append(el('span','Пульт стримера (этот компьютер)'));
+        else{
+          who.append(m.name ? raw('b', m.name, 'modname') : el('span','Модератор'));
+          who.title=m.ip+' · '+tr_(NET[m.net]||m.net);
+          if(m.old){ const tag=el('span','старая версия','tag warn'); tag.title=m.ver ? fmt('У модератора Hudini {v}: пусть обновит программу', { v:m.ver }) : tr_('Пульт модератора старой версии: пусть обновит программу'); who.append(tag); }
+        }
+        who.append(raw('small', m.me ? since : since+' · '+m.ip));
         const lat=el('td', null, 'lat '+rttCls(m.rtt)), sp=el('span',null,'spark');
         lat.append(raw('span', m.rtt==null?'…':m.rtt+' '+tr_('мс')));
         for(const v of hist.get(m.ip+'|'+m.since)){ const i=el('i'); i.style.height=Math.max(3,Math.min(18,Math.round(v/10)))+'px'; i.style.background='var(--'+(v<80?'ok':v<200?'warn':'bad')+')'; sp.append(i); } lat.append(sp);
@@ -1285,13 +1348,16 @@ function renderAddrs(s){
 for(const c of document.querySelectorAll('[data-perm]')) c.onchange=()=>send('/api/perms', { perms:{ [c.dataset.perm]:c.checked } });
 $('kickAll').onclick=async()=>{ if(!confirm('Отключить всех модераторов? Они смогут зайти снова с тем же кодом.')) return; try{ await api('/api/mods/kick', {}); toast('Отключены'); refresh(); }catch(e){ toastErr(e); } };
 // «Открыть пульт»: программа сама передаёт окну пульта одноразовый ключ. Без приложения (разработка) ключ идёт во фрагменте адреса.
-$('openPanel').onclick=async()=>{
+// tab: на какой вкладке открыть (пункт «Розыгрыши»)
+async function openPanel(tab){
   try{
-    const r=await api('/api/streamer/open', {});
+    const r=await api('/api/streamer/open', tab ? { tab } : {});
     if(r.app){ toast('Открываю пульт…'); return; }
-    window.open(`${r.url}?streamer=1#hk=${encodeURIComponent(r.key)}&port=${r.port}`, '_blank', 'noopener,noreferrer');
+    window.open(`${r.url}?streamer=1${r.tab ? '&tab='+r.tab : ''}#hk=${encodeURIComponent(r.key)}&port=${r.port}`, '_blank', 'noopener,noreferrer');
   }catch(e){ toastErr(e); }
-};
+}
+$('openPanel').onclick=()=>openPanel();
+$('navRaffle').onclick=()=>openPanel('raffle');
 $('modsOn').onchange=e=>send('/api/mods', { on:e.target.checked });
 $('newPass').onclick=async()=>{ if(!confirm('Выдать новый код? Все модераторы отключатся, старый код перестанет работать.')) return; try{ await api('/api/code/new', {}); toast('Новый код ✓'); refresh(); }catch(e){ toastErr(e); } };
 $('newRoom').onclick=async()=>{ if(!confirm('Пересоздать комнату? Появятся новые ключи и новая ссылка для OBS, модераторам нужен новый код.')) return; try{ await api('/api/room/new', {}); toast('Комната создана ✓ (обнови ссылку в OBS)'); refresh(); }catch(e){ toastErr(e); } };
@@ -1301,6 +1367,77 @@ $('cfOk').onclick=()=>send('/api/notice', { id:'cf' });
 $('roomOk').onclick=()=>send('/api/notice', { id:'room' });
 $('roomObs').onclick=async()=>{ if(!await copy($('roomObs'), ()=>$('obs').value, 'Скопировано: вставь в OBS')) toast('Комната ещё создаётся'); };
 $('roomCode').onclick=()=>copy($('roomCode'), ()=>lastCode);
+
+// ---------- канал Twitch ----------
+let twDirty=false;
+function renderTwitch(s){
+  const known=typeof s.channel==='string';
+  $('twCard').hidden=!known; if(!known) return;
+  const box=$('twChan');
+  if(!twDirty && document.activeElement!==box && box.value!==s.channel) box.value=s.channel;
+  setText($('twTag'), s.channel ? 'канал задан' : 'канал не задан'); $('twTag').className='right tag '+(s.channel?'ok':'warn');
+  setRaw($('emyCnt'), String(s.emotes||0)); $('emyCnt').hidden=!s.emotes;
+  const ffz='https://www.frankerfacez.com/'+(s.channel ? 'channel/'+encodeURIComponent(s.channel) : '');
+  if($('emyFfz').href!==ffz) $('emyFfz').href=ffz;
+}
+async function saveChannel(){
+  try{
+    const r=await api('/api/channel', { channel:$('twChan').value });
+    twDirty=false; $('twChan').value=r.channel; toast(r.channel ? 'Канал сохранён ✓' : 'Канал убран ✓'); refresh();
+  }catch(e){ $('twChan').setAttribute('aria-invalid','true'); toastErr(e); }
+}
+$('twChan').addEventListener('input', ()=>{ twDirty=true; $('twChan').removeAttribute('aria-invalid'); });
+$('twChan').addEventListener('keydown', e=>{ if(e.key==='Enter') saveChannel(); });
+$('twSave').onclick=saveChannel;
+
+// ---------- эмоуты вручную ----------
+const EMY_WHY={ type:'не PNG, GIF и не WebP', size:'больше 1 МБ', dims:'картинка больше 1024×1024', name:'в названии не должно быть пробелов', count:'уже 500 эмоутов', path:'странный путь внутри архива', zip:'архив повреждён или слишком большой', write:'не записалось на диск' };
+let emyOpen=false, emyBusy=false, emyList=[];
+function renderEmotes(){
+  const box=$('emyList');
+  $('emyDelAll').hidden=!emyList.length;
+  if(!changed(box, [emyList, uiLang()])) return;
+  if(!emyList.length){ box.replaceChildren(el('div','Пока ничего не загружено.','hint')); return; }
+  box.replaceChildren(...emyList.slice().sort((a,b)=>a.code.localeCompare(b.code)).map(e=>{
+    const row=el('div',null,'emy'), img=el('img'), x=el('button','✕'); img.loading='lazy'; img.alt=''; img.src='/emotes/img/my/'+encodeURIComponent(e.id)+'?s='+e.size;
+    x.type='button'; x.title=fmt('Удалить {n}', { n:e.code }); x.setAttribute('aria-label', x.title); x.dataset.id=e.id;
+    row.append(img, raw('span', e.code), x); row.title=e.code; return row;
+  }));
+}
+async function emyLoad(){ try{ emyList=(await api('/api/emotes')).list||[]; renderEmotes(); }catch(e){ toastErr(e); } }
+async function emyUpload(files){
+  if(emyBusy || !files.length) return;
+  emyBusy=true; $('emyPick').disabled=true; $('emySkipped').hidden=true;
+  let added=0, replaced=0; const skipped=[];
+  for(let i=0;i<files.length;i++){
+    const f=files[i];
+    setRaw($('emyStatus'), fmt('Загружаю {n} из {m}…', { n:i+1, m:files.length }));
+    const zip=/\.zip$/i.test(f.name);
+    if(f.size > (zip ? 64 : 1)*1048576){ skipped.push({ name:f.name, why:zip?'zip':'size' }); continue; }
+    try{
+      writes++;
+      const r=await fetch('/api/emotes/upload?name='+encodeURIComponent(f.name), { method:'POST', headers:{ 'content-type':'application/octet-stream' }, body:f });
+      const j=await r.json().catch(()=>({})); if(!r.ok || j.ok===false) throw new Error(j.error||('HTTP '+r.status));
+      added+=j.added; replaced+=j.replaced; skipped.push(...(j.skipped||[])); emyList=j.list||emyList;
+    }catch(e){ toastErr(e); break; }
+    finally{ writes++; }
+  }
+  setRaw($('emyStatus'), fmt('Добавлено: {n}, заменено: {m}', { n:added, m:replaced }));
+  const box=$('emySkipped'); box.hidden=!skipped.length;
+  box.replaceChildren(...(skipped.length ? [el('b', fmt('Не взяты: {n}', { n:skipped.length })), ...skipped.slice(0,50).map(x=>el('div', x.name+': '+tr_(EMY_WHY[x.why]||x.why)))] : []));
+  emyBusy=false; $('emyPick').disabled=false; renderEmotes(); refresh();
+}
+$('emyOpen').onclick=()=>{ emyOpen=true; setRaw($('emyStatus'), ''); $('emySkipped').hidden=true; syncModals(); emyLoad(); };
+$('emyClose').onclick=()=>{ emyOpen=false; syncModals(); };
+$('emyPick').onclick=()=>$('emyFiles').click();
+$('emyFiles').onchange=e=>{ const files=[...e.target.files]; e.target.value=''; emyUpload(files); };
+async function emyDelete(body){ try{ emyList=(await api('/api/emotes/delete', body)).list||[]; renderEmotes(); refresh(); }catch(e){ toastErr(e); } }
+$('emyList').addEventListener('click', e=>{ const b=e.target.closest('button[data-id]'); if(b) emyDelete({ id:b.dataset.id }); });
+$('emyDelAll').onclick=()=>{ if(confirm('Удалить все загруженные эмоуты?')) emyDelete({ all:true }); };
+
+// ---------- плашка беты ----------
+$('betaClose').onclick=()=>{ $('betaBar').hidden=true; send('/api/ui', { betaClose:true }); };
+$('betaHide').onclick=()=>{ $('betaBar').hidden=true; send('/api/ui', { betaHide:true }); };
 
 // ---------- dock, files, log ----------
 // the dock must open on localhost (the widget's origin): on 127.0.0.1 the status API hides everything without the admin cookie

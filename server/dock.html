@@ -238,7 +238,8 @@ function renderPpl(){
   if(!list.length){ box.replaceChildren(el('div','empty',tr('Никого нет'))); return; }
   box.replaceChildren(...list.map(p=>{
     const row=el('div','row wrap'), who=el('span','who'), rtt=p.rtt==null?'…':p.rtt+' '+tr('мс');
-    const n=el('span','n', p.me ? tr('Ты: пульт на этом компьютере') : tr('Модератор'));
+    const n=el('span','n', p.me ? tr('Ты: пульт на этом компьютере') : p.name || tr('Модератор'));
+    if(p.name) n.setAttribute('data-i18n-skip','');   // имя, которое назвал модератор
     const meta=el('span','m', [p.me ? '' : p.ip, tr(NET[p.net]||p.net||''), rtt].filter(Boolean).join(' · ')); meta.setAttribute('data-i18n-skip','');
     who.append(n, meta);
     row.append(el('span','dot '+(p.rtt==null?'warn':p.rtt<200?'ok':'bad')), who);
