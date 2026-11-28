@@ -7,7 +7,7 @@ const CYR = /[А-Яа-яЁёІіЇїЄєҐґ]/;
 // not translated on purpose: chat commands, language names, user-content examples inside data-i18n-skip areas
 const ALLOW = new Set(['!опрос', '!опрос 60', '!опрос стоп', '!таймер 5м', '!таймер стоп', '!участвую', '!крутить', 'Русский', 'Українська', 'старт', 'сброс', 'Вид',
   // stream texts keyed by language in moderator.js (sT table), units and chat command words
-  'Вариант', 'Заказ песни', 'Ещё одна попытка', 'ЧАС!', 'До Нового року', 'Ще одна спроба', 'З НОВИМ РОКОМ!', 'КБ', 'ГБ', 'голосование', 'опрос', 'розыгрыш', 'не картинка',
+  'Вариант', 'Заказ песни', 'Ещё одна попытка', 'ЧАС!', 'Глядач', 'До Нового року', 'Ще одна спроба', 'З НОВИМ РОКОМ!', 'КБ', 'ГБ', 'голосование', 'опрос', 'розыгрыш', 'не картинка',
   'начать ·', 'закрыть через 60 с ·', 'запустить на 5 минут ·', 'копировать и вставить (и в другую комнату) ·', 'вырезать ·']);
 const src = fs.readFileSync(path.join(ROOT, 'web/shared/i18n.js'), 'utf8');
 const dicts = new Function(src.slice(src.indexOf('const HUDINI_DICT'), src.indexOf('// ---------- runtime')) + ';return HUDINI_DICT')();

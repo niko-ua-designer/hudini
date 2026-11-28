@@ -765,6 +765,7 @@ function caseReelX2(el, t){
 const CASE_BAIT = [0.74, 0.93];
 function caseKick(c, el){
   c._el=el;   // цикл кадров всегда берёт последнее состояние элемента
+  if(!el.openAt && c.dataset.ph){ delete c.dataset.ph; window.Case3D?.stop(c); }   // итог убрали: кейса на экране нет
   if(c._loop || !el.openAt) return;
   c._loop=true;
   const step=()=>{

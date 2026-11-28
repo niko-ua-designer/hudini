@@ -3441,7 +3441,7 @@ function renderScenes(){
 // а отложенный ради самой ленты не сохраняется: без неё он остался бы скрытым двойником
 function snapshotEls(){
   const kept=state.els.filter(e=>!isParked(e) || state.raffle?.to===e.id || giveSibs(e).some(x=>x.type!=='raffle' && !isParked(x)));
-  return JSON.parse(JSON.stringify(kept)).map((e, i)=>{ delete e.ttl; if(state.raffle?.to===e.id){ e.parked=false; e.hidden=state.raffle.hidden; } return e; });
+  return JSON.parse(JSON.stringify(kept)).map(e=>{ delete e.ttl; if(state.raffle?.to===e.id){ e.parked=false; e.hidden=state.raffle.hidden; } return e; });
 }
 $('sceneSave').onclick=()=>{
   if(!state.els.length) return toast('Экран пустой');

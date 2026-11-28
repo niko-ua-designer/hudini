@@ -451,7 +451,7 @@ function giveSpin(G, { who='', amount='', test=false }={}){
 function removeResult(G){
   delete G.ttl;
   if(G.type==='roulette') rouReset(G);
-  else if(G.type==='case') Object.assign(G, { openAt:0, reel:[], reel2:[], win:-1, win2:-1, donor:'', amount:'', kindNow:'' });
+  else if(G.type==='case') Object.assign(G, { openAt:0, reel:[], reel2:[], win:-1, win2:-1, donor:'', amount:'', kindNow:'', hidden:true });   // между открытиями кейс скрыт
   else {
     unPrize(G);
     if(G.phase==='spin') G.phase=rafEntries(G.id).size ? 'closed' : 'idle';

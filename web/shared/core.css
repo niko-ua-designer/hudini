@@ -715,7 +715,7 @@
 @keyframes rd-blink{50%{opacity:.35}}
 .cs2[data-theme="classic"] .rd{border-radius:.25em;background:#15171cf0}
 .cs2[data-theme="ko"] .rd{background:#0b0b24c0}
-/* ---------- рулетка: капсульный автомат и колесо (размеры в --q = 1/16 em при ширине 35em) ---------- */
+/* ---------- колесо и капсулы (размеры в --q = 1/16 em при ширине 35em) ---------- */
 .rou{position:relative;width:calc(var(--q) * 560);line-height:1.15;text-align:left;pointer-events:none;--q:calc(var(--u) * 0.0925);--ra:#a970ff;--re:#a970ff;
   --metal:linear-gradient(165deg,#3b3358 0%,#241f38 38%,#191527 70%,#100d1c 100%)}
 .rou,.rou *{box-sizing:border-box}
