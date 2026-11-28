@@ -240,6 +240,57 @@ function stub(initial){
     await q.context().close();
   });
 
+  await step('long explanations are behind a "?": hover shows, a click keeps, nothing folds or ticks', async () => {
+    const p = await open();
+    await p.click('[data-tab=chat]');
+    eq(await p.evaluate(() => [...document.querySelectorAll('[data-pane=chat] > .hint:not(.hostnote)')].filter(n => n.textContent.includes('аккаунт') || n.textContent.includes('серверов')).length), 0, 'the long hints are gone from the tab');
+    const q = '[data-pane=chat] h2 .htip-q >> nth=0';
+    await p.hover(q);
+    check((await p.textContent('#tipPop')).includes('без входа в аккаунт'), 'hover shows the text');
+    await p.mouse.move(700, 500); await p.waitForTimeout(400);
+    check(!(await p.$('#tipPop')), 'and it goes away');
+    await p.click(q); await p.mouse.move(700, 500); await p.waitForTimeout(400);
+    check(await shown(p, '#tipPop'), 'a click keeps it');
+    check(!(await p.evaluate(() => document.querySelector('[data-pane=chat] h2').classList.contains('closed'))), 'the heading is not folded');
+    await p.keyboard.press('Escape');
+    check(!(await p.$('#tipPop')), 'Escape closes');
+    await p.click('[data-tab=raffle]'); await p.click('[data-rtool=roulette]'); await p.click('#rouCreate');
+    await p.click('#rouViewers summary .htip-q');
+    eq(await p.evaluate(() => [rouViewers.open, document.querySelectorAll('#tipPop > span').length]), [false, 2], 'in a summary: two paragraphs, the block stays closed');
+    await p.mouse.click(700, 500);
+    check(!(await p.$('#tipPop')), 'a click elsewhere closes');
+    await p.click('[data-tab=add]');
+    await p.click('#bcBgViewRow .htip-q');
+    eq(await p.evaluate(() => [bcBgView.checked, !!document.getElementById('tipPop')]), [true, true], 'in a label: the tick stays');
+    eq(await p.evaluate(() => { const t = helpTip('Проверка'); return [t.className, t.querySelector('.htip-text').textContent]; }), ['htip', 'Проверка'], 'helpTip(text)');
+    await p.context().close();
+    const en = await open({ lang:'en' });
+    await en.click('[data-tab=chat]'); await en.hover(q);
+    check(!/[А-Яа-я]/.test(await en.textContent('#tipPop')), 'translated: ' + await en.textContent('#tipPop'));
+    await en.context().close();
+  });
+
+  await step('the tab can be asked for in the address, at the start and while the window is open', async () => {
+    const tab = p => p.evaluate(() => [document.querySelector('#tabs button.on').dataset.tab, !document.querySelector('section[data-pane="raffle"]').hidden, location.search + location.hash]);
+    const p = await open({ query:'?tab=raffle', store:{ 'overlay.tab':'sound' } });
+    eq(await tab(p), ['raffle', true, ''], '?tab=raffle');
+    await p.click('[data-tab=add]'); await p.click('#hideLBtn');
+    await p.evaluate(() => { location.hash = 'tab=raffle'; });
+    check(await until(() => shown(p, 'section[data-pane="raffle"]')), '#tab=raffle opens the tab and the hidden panel');
+    eq(await tab(p), ['raffle', true, ''], 'the address is clean again');
+    await p.click('[data-tab=add]'); await p.evaluate(() => { location.hash = 'tab=raffle'; });
+    check(await until(() => shown(p, 'section[data-pane="raffle"]')), 'asked a second time');
+    await p.evaluate(() => { location.hash = 'tab=nosuch'; }); await p.waitForTimeout(200);
+    eq((await tab(p))[0], 'raffle', 'an unknown name changes nothing');
+    await p.context().close();
+    const q = await open({ query:'?tab=raffle', tour:true });
+    check(await until(() => shown(q, '#tour')), 'the first-run tour');
+    await q.click('#tourNext'); await q.click('#tourSkip');
+    if(await q.$('#tourMute')) await q.click('#tourMute');
+    check(await until(() => shown(q, 'section[data-pane="raffle"]')), 'after the tour the asked tab is back');
+    await q.context().close();
+  });
+
   await T.closeBrowser(); await web.close();
   process.exit(T.finish());
 })().catch(e => { console.error(e); process.exit(1); });

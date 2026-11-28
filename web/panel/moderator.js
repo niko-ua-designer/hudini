@@ -3274,6 +3274,20 @@ function showTab(t){
 }
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 showTab(lsGet('overlay.tab','add')||'add');
+// Вкладка из адреса (кнопка в Hudini Host): ?tab=<имя> при открытии пульта, #tab=<имя> в уже открытом окне
+const hashTab=()=>/^#tab=([a-z0-9]+)$/.exec(location.hash)?.[1]||'';
+function openAskedTab(t){
+  if(![...document.querySelectorAll('#tabs button')].some(b=>b.dataset.tab===t)) return;
+  window.hudiniAskedTab=t; showTab(t);   // ui.js открывает спрятанную панель и возвращает вкладку после обучения
+  dispatchEvent(new Event('hudini:asktab'));
+}
+function openHashTab(){
+  const t=hashTab(); if(!t) return;
+  history.replaceState(null, '', location.pathname+location.search);   // та же вкладка, спрошенная ещё раз, снова сработает
+  openAskedTab(t);
+}
+openAskedTab(qs.get('tab')||''); openHashTab();
+addEventListener('hashchange', openHashTab);
 $('bDup').onclick=duplicate;
 $('bDel').onclick=remove;
 

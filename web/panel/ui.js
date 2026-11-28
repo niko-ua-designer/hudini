@@ -390,7 +390,10 @@
     if(!$('tour')) return;
     if(e.key === 'Escape'){ e.stopPropagation(); endTour(); }
   }, true);
-  function endTour(){ $('tour')?.remove(); ui.tour = TOUR_VER; save(); dispatchEvent(new Event('hudini:tourend')) }
+  function endTour(){ $('tour')?.remove(); ui.tour = TOUR_VER; save(); if(window.hudiniAskedTab) showTab(window.hudiniAskedTab); dispatchEvent(new Event('hudini:tourend')) }
+  // a tab asked for from outside (?tab= / #tab=): its panel must be on screen
+  function revealTabs(){ const side = ui.swap ? 'hideR' : 'hideL'; if(ui[side]){ ui[side] = false; apply(); save(); } }
+  addEventListener('hudini:asktab', revealTabs);
   const tourDue = () => ui.tour < TOUR_VER && !new URLSearchParams(location.search).has('notour');
 
   // ---------- «?»: long explanations on demand ----------
@@ -490,6 +493,7 @@
   // ---------- start ----------
   settingsSection(); helpTips(); folds(); windows(); panelButtons(); apply(); resizers(); dragTabs(); helpButton(); emptyHint(); motionHooks();
   if(loadNote) setTimeout(() => toast(loadNote, 5000), 800);
+  if(window.hudiniAskedTab) revealTabs();
   function whenReady(){
     // after the language picker and the password lock
     const langChosen = (() => { try{ return !!localStorage.getItem('hudini.lang'); }catch{ return true; } })();
