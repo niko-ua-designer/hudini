@@ -1291,6 +1291,7 @@ function renderInspector(){
   window.Draw?.sync();
   const el=byId(selectedId);
   $('insp').hidden=!el; $('insp-empty').hidden=!!el;
+  for(const b of $('inspActs').querySelectorAll('button')) b.disabled=!el;
   if(!el) return;
   $('multiBanner').hidden = msel.size<2;
   $('multiBanner').textContent = `Выбрано ${msel.size}. Ниже настройки «${elName(el).slice(0,20)}». Двигать, выравнивать, скрывать и удалять можно все сразу: панель над холстом.`;

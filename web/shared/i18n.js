@@ -639,7 +639,6 @@ const HUDINI_DICT = {
     "Сохранено в библиотеку 📚": "Saved to library 📚",
     "Сохранено ✓": "Saved ✓",
     "Сохранить": "Save",
-    "Сохраняй элементы кнопкой «📚» внизу инспектора, потом добавляй их в любую комнату в один клик.": "Save elements with the «📚» button at the bottom of the inspector, then add them to any room in one click.",
     "Спецназ": "Counter-Terrorists",
     "Ссылка для OBS": "OBS link",
     "Ссылка для OBS:": "OBS link:",
@@ -2634,7 +2633,6 @@ const HUDINI_DICT = {
     "Сохранено в библиотеку 📚": "Збережено в бібліотеку 📚",
     "Сохранено ✓": "Збережено ✓",
     "Сохранить": "Зберегти",
-    "Сохраняй элементы кнопкой «📚» внизу инспектора, потом добавляй их в любую комнату в один клик.": "Зберігай елементи кнопкою «📚» унизу інспектора, потім додавай їх у будь-яку кімнату в один клік.",
     "Спецназ": "Спецназ",
     "Ссылка для OBS": "Посилання для OBS",
     "Ссылка для OBS:": "Посилання для OBS:",
@@ -4629,7 +4627,6 @@ const HUDINI_DICT = {
     "Сохранено в библиотеку 📚": "In Bibliothek gespeichert 📚",
     "Сохранено ✓": "Gespeichert ✓",
     "Сохранить": "Speichern",
-    "Сохраняй элементы кнопкой «📚» внизу инспектора, потом добавляй их в любую комнату в один клик.": "Speichere Elemente mit dem Knopf «📚» unten im Inspektor und füge sie dann mit einem Klick in jeden Raum ein.",
     "Спецназ": "Antiterroristen",
     "Ссылка для OBS": "OBS-Link",
     "Ссылка для OBS:": "OBS-Link:",
@@ -5999,6 +5996,7 @@ Object.assign(HUDINI_DICT.en, {
     "Копия настроек пульта": "Panel backup",
     "«Бэкап» сохраняет всё (комнаты, сцены, библиотеку, анимации, сценарии) в файл под паролем.": "“Backup” saves everything (rooms, scenes, library, animations, scenarios) to a password-protected file.",
     "Настройки пульта и стрима": "Panel and stream settings",
+    "Сохраняй элементы кнопкой «📚» в разделе «Выбранный элемент», потом добавляй их в любую комнату в один клик.": "Save elements with the «📚» button in the “Selected element” section, then add them to any room in one click.",
 });
 Object.assign(HUDINI_DICT.uk, {
     "Отменить (Ctrl+Z)": "Скасувати (Ctrl+Z)",
@@ -6009,6 +6007,7 @@ Object.assign(HUDINI_DICT.uk, {
     "Копия настроек пульта": "Копія налаштувань пульта",
     "«Бэкап» сохраняет всё (комнаты, сцены, библиотеку, анимации, сценарии) в файл под паролем.": "«Бекап» зберігає все (кімнати, сцени, бібліотеку, анімації, сценарії) у файл під паролем.",
     "Настройки пульта и стрима": "Налаштування пульта і стріму",
+    "Сохраняй элементы кнопкой «📚» в разделе «Выбранный элемент», потом добавляй их в любую комнату в один клик.": "Зберігай елементи кнопкою «📚» у розділі «Вибраний елемент», потім додавай їх у будь-яку кімнату в один клік.",
 });
 Object.assign(HUDINI_DICT.de, {
     "Отменить (Ctrl+Z)": "Rückgängig (Ctrl+Z)",
@@ -6019,6 +6018,7 @@ Object.assign(HUDINI_DICT.de, {
     "Копия настроек пульта": "Sicherung der Pult-Einstellungen",
     "«Бэкап» сохраняет всё (комнаты, сцены, библиотеку, анимации, сценарии) в файл под паролем.": "„Backup“ speichert alles (Räume, Szenen, Bibliothek, Animationen, Szenarien) in eine passwortgeschützte Datei.",
     "Настройки пульта и стрима": "Einstellungen für Pult und Stream",
+    "Сохраняй элементы кнопкой «📚» в разделе «Выбранный элемент», потом добавляй их в любую комнату в один клик.": "Speichere Elemente mit dem Knopf «📚» im Bereich „Ausgewähltes Element“ und füge sie dann mit einem Klick in jeden Raum ein.",
 });
 // ---------- /rc2-s3 ----------
 

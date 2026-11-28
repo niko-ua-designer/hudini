@@ -133,7 +133,7 @@
 
     <h2>📚 Библиотека</h2>
     <div id="libList"></div>
-    <div class="hint">Сохраняй элементы кнопкой «📚» внизу инспектора, потом добавляй их в любую комнату в один клик.</div>
+    <div class="hint">Сохраняй элементы кнопкой «📚» в разделе «Выбранный элемент», потом добавляй их в любую комнату в один клик.</div>
   </section>
 
   <section data-pane="chat" hidden>
@@ -478,6 +478,18 @@
   <div id="layers"></div>
 
   <h2>Выбранный элемент</h2>
+  <!-- действия всегда на одном месте, под заголовком; без выбора неактивны -->
+  <div id="inspActs">
+    <div class="grid2">
+      <button id="bCenter" disabled>⊕ По центру</button>
+      <button id="bRot0" disabled>↺ Поворот 0°</button>
+      <button id="bUp" disabled>⬆ Выше</button>
+      <button id="bDown" disabled>⬇ Ниже</button>
+      <button id="bDup" disabled>⧉ Копия</button>
+      <button id="bDel" class="danger" disabled>✕ Удалить</button>
+    </div>
+    <div class="row"><button id="bLib" class="grow" disabled>📚 Сохранить в библиотеку</button></div>
+  </div>
   <div id="insp-empty">Кликни по элементу на холсте</div>
   <div id="insp" hidden>
     <div id="multiBanner" hidden></div>
@@ -790,16 +802,6 @@
     <input type="range" id="iRot" min="-180" max="180" step="1">
     <div class="lbl"><span>Непрозрачность</span><span id="vOp"></span></div>
     <input type="range" id="iOp" min="0.05" max="1" step="0.05">
-
-    <div class="grid2">
-      <button id="bCenter">⊕ По центру</button>
-      <button id="bRot0">↺ Поворот 0°</button>
-      <button id="bUp">⬆ Выше</button>
-      <button id="bDown">⬇ Ниже</button>
-      <button id="bDup">⧉ Копия</button>
-      <button id="bDel" class="danger">✕ Удалить</button>
-    </div>
-    <div class="row"><button id="bLib" class="grow">📚 Сохранить в библиотеку</button></div>
   </div>
 </aside>
 

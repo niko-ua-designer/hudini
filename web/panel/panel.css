@@ -132,6 +132,7 @@ label.chk{display:flex;gap:6px;align-items:center;cursor:pointer;color:var(--mut
 .layer button{padding:2px 6px;font-size:13px}
 .layer.flashing{box-shadow:0 0 0 2px var(--warn) inset}
 #insp-empty{color:var(--muted);padding:20px 0;text-align:center}
+#inspActs{padding-bottom:4px;margin-bottom:8px;border-bottom:1px solid var(--line)}
 #bigEye{width:100%;padding:10px;font-weight:700;margin-top:4px}
 #bigEye.on{background:#183a28;border-color:#2ecc71;color:#a6f0c6}
 #bigEye.off{background:#3a1820;border-color:#6b2433;color:#ffb3bd}
