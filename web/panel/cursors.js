@@ -12,6 +12,9 @@ window.Cursors = (function(){
   const layer = document.createElement('div');
   layer.id = 'curLayer'; layer.setAttribute('data-i18n-skip', ''); layer.hidden = !C.on;
   stage.appendChild(layer);
+  let layerW = 0, layerH = 0;   // размер холста в своих пикселях (без transform)
+  const measure = () => { layerW = stage.clientWidth; layerH = stage.clientHeight; };
+  new ResizeObserver(() => { measure(); for(const p of peers.values()) place(p); }).observe(stage);
   const tr = s => window.HudiniI18n?.t ? window.HudiniI18n.t(s) : s;
 
   const hue = id => { let h = 0; for(let i=0;i<id.length;i++) h = (h*31 + id.charCodeAt(i)) >>> 0; return h; };
@@ -56,15 +59,19 @@ window.Cursors = (function(){
     p.el.style.setProperty('--c', colorOf(p.id)); p.box.style.setProperty('--c', colorOf(p.id));
     layer.append(p.box, p.el);
   }
+  // Курсор двигается только transform: при смене left/top WebKitGTK оставляет на холсте следы старых положений.
+  // Положение приходит в процентах холста, translate нужен в пикселях: при смене размера холста пересчитываем.
+  function place(p){ p.el.style.transform = `translate3d(${(p.x/100*layerW).toFixed(1)}px, ${(p.y/100*layerH).toFixed(1)}px, 0)`; }
   function paint(p){
-    p.el.style.left = p.x+'%'; p.el.style.top = p.y+'%';
+    if(!layerW || !layerH) measure();
+    place(p);
     const label = labelOf(p);
     p.el.lastChild.textContent = label; p.box.lastChild.textContent = label;
     // что тянет или выделил другой модератор: лёгкая рамка, ничего не блокирует
     const id = p.d || p.s, node = id ? elLayer.querySelector(`[data-id="${CSS.escape(id)}"]`) : null;
     const r = node?.getBoundingClientRect(), s = stage.getBoundingClientRect();
     if(!r || !r.width || !s.width){ p.box.hidden = true; return; }
-    Object.assign(p.box.style, { left:(r.left-s.left)+'px', top:(r.top-s.top)+'px', width:r.width+'px', height:r.height+'px' });
+    Object.assign(p.box.style, { transform:`translate3d(${r.left-s.left}px, ${r.top-s.top}px, 0)`, width:r.width+'px', height:r.height+'px' });
     p.box.classList.toggle('drag', !!p.d);
     p.box.hidden = false;
   }
