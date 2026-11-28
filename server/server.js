@@ -27,6 +27,7 @@ import ICONS_JS from '../web/shared/icons.js' with { type: 'text' };
 import CS2_MAPS_JS from '../web/shared/cs2-maps.js' with { type: 'text' };
 import CASE3D_JS from '../web/shared/case3d.js' with { type: 'text' };
 import MEDIA_JS from '../web/shared/media.js' with { type: 'text' };
+import { createEmotes, LIMITS as EMOTE_LIMITS } from './emotes.js';
 import RADAR_EMBED from './radar-embed.js';
 import THREE_JS from '../web/shared/vendor/three.module.min.js' with { type: 'text' };
 import CHANGELOG_MD from '../CHANGELOG.md' with { type: 'text' };
@@ -83,7 +84,9 @@ cfg.limits = { ...LIMIT_DEFAULTS, ...(cfg.limits||{}) };
 // У настроек от старой версии seenVer нет: ей покажут и «что нового», и тур. Первая установка «что нового» не видит.
 { const u = cfg.ui && typeof cfg.ui==='object' ? cfg.ui : null;
   cfg.ui = { ...u, sounds:typeof u?.sounds==='boolean' ? u.sounds : null, tourDone:u?.tourDone===true, seenVer:u ? String(u.seenVer || '') : hadCfg ? '' : VERSION }; }
-const uiState = () => ({ sounds:cfg.ui.sounds, tourDone:cfg.ui.tourDone, whatsNew:cfg.ui.seenVer===VERSION ? null : { ver:VERSION, beta:VERSION.includes('-') } });
+let betaClosed = false;   // «Закрыть» на плашке беты: до перезапуска программы; «Больше не показывать» (cfg.ui.betaHide): до следующей версии
+const uiState = () => ({ sounds:cfg.ui.sounds, tourDone:cfg.ui.tourDone, whatsNew:cfg.ui.seenVer===VERSION ? null : { ver:VERSION, beta:VERSION.includes('-') },
+  beta:VERSION.includes('-') && !betaClosed && cfg.ui.betaHide!==VERSION });
 // в настройках пароль модераторов, токен CS2 и ключи комнаты: файл читает только владелец
 const saveCfg = () => { fs.writeFileSync(CFG_FILE, JSON.stringify(cfg, null, 2), { mode:0o600 }); try{ fs.chmodSync(CFG_FILE, 0o600); }catch{} };
 saveCfg();
@@ -168,18 +171,41 @@ async function setRoom(link, full){
     keepReset();   // и списки файлов, нужных модераторам
     dropPanelSessions();   // пульт стримера войдёт заново с новыми ключами
   }
+  if(ROOM && ROOM.room!==r.room) emotes.moveManual(emoteDir(ROOM.room), emoteDir(r.room));   // загруженные стримером эмоуты остаются с ним
   PUB = pub;
   if(full) cfg.room = full;
   else if(!(cfg.room && cfg.room.code===r.room && cfg.room.k===r.k)) delete cfg.room;
   AES = key; ROOM = r; cfg.link = link.trim(); saveCfg();
   log('Room ready');
-  announce(); publishCtl(); publishPerms(); publishSeries(true);
+  announce(); publishCtl(); publishPerms(); publishSeries(true); publishInfo();
 }
 async function createRoom(name){
   const full = await newRoom(name);
   if(name) cfg.name = full.name;
   await setRoom(linkOf(full), full);
   delete cfg.linkSet; saveCfg();
+}
+// ---------- канал Twitch стримера ----------
+// Главный источник — окно Host (cfg.twitch; undefined: ещё никто не задавал). Пульты получают канал в теме info.
+// Принимаем имя, @имя или ссылку twitch.tv/имя. '' — канал не задан, null — это не канал
+const CHANNEL_RE = /^[a-z0-9_]{3,25}$/;
+const NOT_CHANNELS = new Set(['directory', 'videos', 'settings', 'popout', 'search', 'downloads', 'subscriptions', 'inventory', 'wallet', 'moderator']);   // разделы сайта Twitch
+function parseChannel(v){
+  const s = String(v ?? '').trim();
+  if(!s) return '';
+  if(s.length > 200) return null;
+  const link = /^(?:https?:\/\/)?(?:(?:www|m)\.)?twitch\.tv\/(?:popout\/)?([^\/?#]+)(?:[\/?#]\S*)?$/i.exec(s);
+  const name = (link ? link[1] : s.replace(/^@/, '')).toLowerCase();
+  return CHANNEL_RE.test(name) && !(link && NOT_CHANNELS.has(name)) ? name : null;
+}
+if(cfg.twitch!==undefined) cfg.twitch = parseChannel(cfg.twitch) || '';
+function setChannelName(v){
+  const name = typeof v==='string' ? parseChannel(v) : null;
+  if(name===null) throw new HttpErr(400, 'это не канал Twitch: нужно имя или ссылка twitch.tv/имя');
+  const changed = cfg.twitch!==name;
+  cfg.twitch = name; saveCfg();
+  if(changed){ log(name ? '💬 Twitch channel: ' + name : '💬 Twitch channel removed'); publishInfo(); }
+  return name;
 }
 function kickMods(why){
   let n = 0;
@@ -524,12 +550,17 @@ aedes.authenticate = (client, user, pass, cb) => {
 };
 // Кто что пишет: модераторы — только экран (state), эффекты (fx) живые штрихи рисунка (ink) и команды серии CS2 (cs2cmd), виджет OBS — только пульс (hb).
 // srv, cs2 и host публикует только сама программа: подделать данные игры или объявление клиент не может.
-const PUB_MOD = new Set(['state', 'fx', 'ink', 'cs2cmd', 'cur', 'rtc']), PUB_LOCAL = new Set(['hb', 'rtc']);   // rtc: сигналинг камеры/экрана/микрофона, см. раздел «Медиа»
+// me: имя и версия пульта (читает программа, см. «пульты на связи»). info публикует только программа.
+const PUB_MOD = new Set(['state', 'fx', 'ink', 'cs2cmd', 'cur', 'rtc', 'me']), PUB_LOCAL = new Set(['hb', 'rtc']);   // rtc: сигналинг камеры/экрана/микрофона, см. раздел «Медиа»
 aedes.authorizePublish = (client, packet, cb) => {
   const kind = inRoom(packet.topic) ? packet.topic.slice(`${PREFIX}/${ROOM.room}/`.length) : '';
   if(!(client?.conn?._mod || client?.conn?._streamer ? PUB_MOD : PUB_LOCAL).has(kind)) return cb(new Error('чужая тема'));
   // на паузе сообщение тихо отбрасывается: обрыв за отправку не дал бы вести о паузе дойти до пульта
   if(ctl.paused && client?.conn?._mod){ packet.topic = `${PREFIX}/_drop`; packet.retain = false; return cb(null); }
+  if(kind==='me'){
+    packet.retain = false;
+    if(packet.payload.length > ME_MAX || !bucket(client.conn, 10, 0.5)) packet.topic = `${PREFIX}/_drop`;
+  }
   if(kind==='rtc'){
     const r = rtcGate(client, packet);
     if(r===false) return cb(new Error('rtc: неверный заголовок'));
@@ -554,7 +585,8 @@ aedes.on('client', c => {
   }
   const me = !!s._streamer;   // пульт стримера на этом ПК: в списке «на связи», но не модератор
   clearInterval(modList.get(c.id)?.timer);
-  const m = { client:c, ip:me ? 'local' : s._ip, net:me ? 'local' : netOf(s._ip), me, since:Date.now(), rtt:null, ws:s._ws, pingAt:0, miss:0, timer:null };
+  // name, ver: что пульт сообщил о себе (тема me); ver undefined — пока ничего (или пульт старой версии)
+  const m = { client:c, ip:me ? 'local' : s._ip, net:me ? 'local' : netOf(s._ip), me, since:Date.now(), rtt:null, ws:s._ws, pingAt:0, miss:0, timer:null, name:'', ver:undefined };
   // Модератор, у которого пропала сеть, не должен держать свой clientId до keepalive MQTT (~45 с): без ответа на PING_MISS пинга подряд
   // соединение закрываем, и тот же пульт входит с нового адреса. Считаем пинги, а не время: сон ПК стримера никого не отключит.
   const ping = () => {
@@ -566,6 +598,7 @@ aedes.on('client', c => {
   m.ws?.on('message', () => { m.miss = 0; });
   m.timer = setInterval(ping, PING_MS); ping();
   modList.set(c.id, m); status.mods = modCount();
+  publishInfo(); setTimeout(publishInfo, OLD_MS + 100).unref?.();   // не назвал версию за это время: пульт старой версии
   if(me) logc('🖥 Streamer panel connected');
   else { logc('👤 Moderator connected:', who(m.ip)); if(!ctl.paused) notifyApp('join', notifyWho(m.ip), m.ip); }
 });
@@ -584,6 +617,57 @@ aedes.on('clientDisconnect', c => {
     if(m.me) logc('🖥 Streamer panel disconnected');
     else { logc('👤 Moderator disconnected:', who(m.ip), '— was online', fmtDur(Math.round((Date.now()-m.since)/1000))); notifyApp('leave', notifyWho(m.ip), m.ip); } }
   status.mods = modCount();
+  publishInfo();
+});
+
+// ---------- пульты на связи: имя модератора, версии и тема info ----------
+// Тема me: { name, ver, chan? }, подписана ключом модератора. Имя принимаем только от вошедшего пульта, хранится, пока он на связи.
+// Тема info (публикует только программа, шифрована ключом комнаты): версия Host, канал Twitch, пропуск к /emotes,
+// номер набора ручных эмоутов и модераторы на связи. Пульт шлёт me только после info: старый Host за эту тему рвёт соединение.
+const ME_MAX = 1024, NAME_MAX = 24, VER_RE = /^\d{1,3}\.\d{1,3}\.\d{1,3}(-[a-z]{1,8}(\.\d{1,3})?)?$/;
+const OLD_MS = Number(process.env.HUDINI_TEST_OLD_MS) || 8000;
+// Одна строка до 24 символов: без управляющих и невидимых (в том числе меняющих направление письма). Пустое, если видимого нет
+function cleanName(v){
+  if(typeof v!=='string') return '';
+  const t = v.slice(0, 200).toWellFormed().replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, ' ')
+    .replace(/[\u00ad\u034f\u061c\u115f\u1160\u180e\u200b\u200c\u200e\u200f\u202a-\u202e\u2060-\u206f\u3164\ufeff\ufff9-\ufffd]/g, '').replace(/\s+/g, ' ').trim();
+  const cut = Array.from(t).slice(0, NAME_MAX).join('').trim();
+  return /[\p{L}\p{N}\p{P}\p{S}]/u.test(cut) ? cut : '';
+}
+// Пульт старее Host: назвал меньшую версию или так и не назвался (пульты до 1.2.0-rc.2)
+function isOld(m){
+  if(m.me) return false;
+  if(m.ver===undefined) return Date.now() - m.since > OLD_MS;
+  return !!(parseVer(m.ver) && cmpVer(m.ver, VERSION) < 0);
+}
+const emoteToken = () => nodeCrypto.createHmac('sha256', cfg.modPass).update('emotes:' + ROOM.room).digest('base64url').slice(0, 32);
+let infoT = null;
+// Собирает перемены за 100 мс в одно сообщение
+function publishInfo(){
+  if(infoT) return;
+  infoT = setTimeout(async () => {
+    infoT = null;
+    if(!ROOM || !AES) return;
+    const room = ROOM.room, topic = T('info');
+    const box = await sealAES({ v:1, ver:VERSION, channel:cfg.twitch || '', chset:cfg.twitch!==undefined, et:emoteToken(), emy:emotes.rev(),
+      mods:[...modList.values()].filter(m => !m.me).map(m => ({ name:m.name, ver:m.ver || '', old:isOld(m) })), t:Date.now() });
+    if(ROOM.room!==room) return publishInfo();
+    aedes.publish({ cmd:'publish', topic, payload:box, qos:1, retain:true, dup:false }, ()=>{});
+  }, 100);
+}
+aedes.on('publish', async (packet, client) => {
+  if(!(client?.conn?._mod || client?.conn?._streamer) || !inRoom(packet.topic) || packet.topic!==T('me')) return;
+  const msg = await openSigned(packet.payload, ME_MAX);
+  const m = modList.get(client.id);
+  if(!msg || typeof msg!=='object' || !m || m.client!==client) return;
+  m.name = cleanName(msg.name);
+  m.ver = typeof msg.ver==='string' && VER_RE.test(msg.ver) ? msg.ver : '';
+  // перенос со старой версии: канал, который уже был в пульте этой комнаты, берём один раз, пока в Host его не задавали
+  if(cfg.twitch===undefined && typeof msg.chan==='string'){
+    const c = parseChannel(msg.chan);
+    if(c){ cfg.twitch = c; saveCfg(); log('💬 Twitch channel taken from a panel:', c); }
+  }
+  publishInfo();
 });
 
 // Самое большое сообщение — состояние экрана; файлы идут отдельно через /files
@@ -1760,9 +1844,9 @@ function unzipAll(buf){
     const madeBy=buf.readUInt16LE(p+4)>>8, method=buf.readUInt16LE(p+10), csize=buf.readUInt32LE(p+20), usize=buf.readUInt32LE(p+24);
     const nlen=buf.readUInt16LE(p+28), xlen=buf.readUInt16LE(p+30), clen=buf.readUInt16LE(p+32), attr=buf.readUInt32LE(p+38), lho=buf.readUInt32LE(p+42);
     const name=buf.toString('utf8', p+46, p+46+nlen).replace(/\\/g, '/');   // Compress-Archive из PowerShell 5 пишет обратные слеши
-    out.push({ name, dir:name.endsWith('/'), mode: madeBy===3 ? attr>>>16 : 0, data(){
+    out.push({ name, dir:name.endsWith('/'), mode: madeBy===3 ? attr>>>16 : 0, size:usize, data(max){   // max: не распаковывать больше (чужие архивы)
       const start=lho+30+buf.readUInt16LE(lho+26)+buf.readUInt16LE(lho+28), data=buf.subarray(start, start+csize);
-      const o = method===0 ? Buffer.from(data) : method===8 ? zlib.inflateRawSync(data) : null;
+      const o = method===0 ? Buffer.from(data) : method===8 ? zlib.inflateRawSync(data, max ? { maxOutputLength:max } : {}) : null;
       if(!o || o.length!==usize) throw new Error('не распаковался '+name);
       return o;
     } });
@@ -1920,6 +2004,8 @@ function setUiState(b){
   if(typeof b.sounds==='boolean') cfg.ui.sounds = b.sounds;
   if(typeof b.tourDone==='boolean') cfg.ui.tourDone = b.tourDone;
   if(b.seenWhatsNew===true) cfg.ui.seenVer = VERSION;
+  if(b.betaClose===true) betaClosed = true;
+  if(b.betaHide===true) cfg.ui.betaHide = VERSION;
   saveCfg();
 }
 const newer = () => !!parseVer(upd.latest) && cmpVer(upd.latest, VERSION)>0;
@@ -2294,6 +2380,35 @@ async function filesApi(req, res, url, mod){
   if(req.method==='DELETE'){ delFile(room, id); return j(200, { ok:true, storage:storage(room) }); }
   return j(405, { ok:false, error:'нельзя' });
 }
+// ---------- эмоуты (server/emotes.js) ----------
+const emoteDir = room => path.join(FILES, room, 'emotes');   // загруженные стримером: рядом с файлами комнаты, очистка их не трогает
+const emotes = createEmotes({ dir:path.join(CACHE, 'emotes'), manualDir:() => ROOM ? emoteDir(ROOM.room) : '', unzip:unzipAll, upstream:process.env.HUDINI_TEST_EMOTES || '', log });
+const tokenOk = t => !!(ROOM && t) && sameStr(t, emoteToken());
+// GET /emotes/set/<stv|bttv|ffz|my>/<g|id канала>, GET /emotes/img/<провайдер>/<id>.
+// Порт модераторов: только с пропуском ?t= из темы info (картинкам в <img> заголовок не добавить).
+// Этот компьютер: с пропуском (пульт стримера) или своей странице: виджет в OBS, окно управления. Чужим сайтам нельзя.
+async function emotesApi(req, res, url, mod){
+  const origin = req.headers.origin || '';
+  const extra = mod ? CORS : origin && (PANEL_ORIGINS.has(origin) || okOrigin(origin)) ? panelCors(origin) : {};
+  const j = (code, obj) => send(res, code, JSON.stringify(obj), 'application/json', extra);
+  if(req.method==='OPTIONS') return send(res, 204, '', 'text/plain', extra);
+  if(req.method!=='GET') return j(405, { ok:false, error:'нельзя' });
+  if(!ROOM) return j(503, { ok:false, error:'комната ещё не создана' });
+  if(mod && !cfg.modsOn) return j(503, { ok:false, error:'стример не пускает модераторов' });
+  const token = tokenOk(url.searchParams.get('t') || '');
+  const own = !mod && (!origin || okOrigin(origin)) && req.headers['sec-fetch-site']!=='cross-site';
+  if(!token && !own) return j(mod ? 401 : 403, { ok:false, error:'чужой сайт' });
+  const m = /^\/emotes\/(set|img)\/(stv|bttv|ffz|my)\/([A-Za-z0-9]{1,40})$/.exec(url.pathname);
+  if(!m) return j(404, { ok:false, error:'файла нет' });
+  const [, what, prov, id] = m;
+  if(what==='set'){
+    const list = prov==='my' ? (id==='g' ? emotes.list().map(e => [e.code, e.id]) : null) : await emotes.set(prov, id);
+    return list ? j(200, { ok:true, emotes:list }) : j(502, { ok:false, error:'эмоуты не скачались' });
+  }
+  const img = await emotes.image(prov, id);
+  if(!img) return j(404, { ok:false, error:'файла нет' });
+  send(res, 200, img.buf, img.type, { 'cache-control':prov==='my' ? 'private, max-age=60' : 'private, max-age=86400', 'content-security-policy':"default-src 'none'; sandbox", ...extra });
+}
 // Ошибка запроса → ответ. Код ответа только из HttpErr (400…599): у ошибок сокета и диска code — строка (ECONNRESET, ENOSPC),
 // с ней writeHead бросает, и сервер падал. Клиент уже ушёл или ответ начат — просто закрываем.
 const errOut = (res, e, extra={}) => {
@@ -2316,7 +2431,7 @@ function dockCs2(){
 }
 function dockInfo(){
   return { perms:cfg.perms, media:mediaInfo(), els:screen ? screen.els : null, cs2:dockCs2(), nickStrip:screenStrip,
-    ppl:[...modList].map(([id, m]) => ({ id, me:!!m.me, net:m.net, ip:m.me ? '' : maskHost(m.ip), rtt:m.rtt, since:m.since })) };
+    ppl:[...modList].map(([id, m]) => ({ id, me:!!m.me, name:m.me ? '' : m.name, net:m.net, ip:m.me ? '' : maskHost(m.ip), rtt:m.rtt, since:m.since })) };
 }
 async function streamerSession(req, res){
   const origin = req.headers.origin || '', cors = PANEL_ORIGINS.has(origin) ? { ...panelCors(origin), 'access-control-allow-methods':'POST, OPTIONS' } : {};
@@ -2341,6 +2456,7 @@ const local = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${PORT}`), p = url.pathname;
   try{
     if(p==='/files' || p.startsWith('/files/')) return await filesApi(req, res, url, false);
+    if(p.startsWith('/emotes/')) return await emotesApi(req, res, url, false);
     if(req.method==='POST' && p==='/gsi'){
       const g = JSON.parse(await readBody(req, 512*1024));
       const tok = Buffer.from(String(g?.auth?.token||'')), want = Buffer.from(cfg.gsiToken);
@@ -2397,6 +2513,24 @@ const local = http.createServer(async (req, res) => {
         setNotify(group, kind, on);
         return send(res, 200, JSON.stringify({ ok:true, notify:notifyState() }), 'application/json');
       }
+      if(req.method==='POST' && p==='/api/channel'){   // «Канал Twitch»: имя или ссылка, пустое убирает
+        const { channel:v } = JSON.parse(await readBody(req, 1024));
+        return send(res, 200, JSON.stringify({ ok:true, channel:setChannelName(v) }), 'application/json');
+      }
+      const emyReply = extra => send(res, 200, JSON.stringify({ ok:true, list:emotes.list().map(({ id, code, size }) => ({ id, code, size })), max:EMOTE_LIMITS.myCount, ...extra }), 'application/json');
+      if(req.method==='GET' && p==='/api/emotes') return emyReply();
+      if(req.method==='POST' && p==='/api/emotes/upload'){   // картинка или zip телом запроса, имя файла в ?name=
+        if(!ROOM) throw new HttpErr(503, 'комната ещё не создана');
+        const r = emotes.add(String(url.searchParams.get('name') || '').slice(0, 300), await readRaw(req, EMOTE_LIMITS.zipBytes));
+        if(r.added || r.replaced){ log('😀 Emotes uploaded:', r.added, 'new,', r.replaced, 'replaced,', r.total, 'in total'); publishInfo(); }
+        return emyReply({ added:r.added, replaced:r.replaced, skipped:r.skipped });
+      }
+      if(req.method==='POST' && p==='/api/emotes/delete'){   // { id } или { all:true }
+        const { id, all } = JSON.parse(await readBody(req, 1024));
+        const n = emotes.remove(all===true ? true : String(id));
+        if(n){ log('😀 Emotes deleted:', n); publishInfo(); }
+        return emyReply({ deleted:n });
+      }
       if(req.method==='POST' && p==='/api/limits'){ setLimits(JSON.parse(await readBody(req, 4096))); return send(res, 200, JSON.stringify({ ok:true, limits:cfg.limits }), 'application/json'); }
       if(req.method==='POST' && p==='/api/extaddr'){   // свой внешний адрес для проброса порта: host:port
         const { addr } = JSON.parse(await readBody(req, 4096)), v = String(addr||'').trim();
@@ -2422,12 +2556,14 @@ const local = http.createServer(async (req, res) => {
         await publishPerms();
         return send(res, 200, JSON.stringify({ ok:true, perms:cfg.perms }), 'application/json');
       }
-      if(req.method==='POST' && p==='/api/streamer/open'){   // «Открыть пульт»: одноразовый ключ своему окну
+      if(req.method==='POST' && p==='/api/streamer/open'){   // «Открыть пульт»: одноразовый ключ своему окну; tab — на какой вкладке
+        let tab = ''; try{ tab = JSON.parse(await readBody(req, 1024))?.tab; }catch{}
+        tab = typeof tab==='string' && /^[a-z]{1,16}$/.test(tab) ? tab : '';
         if(!ownRoom()) throw new HttpErr(409, 'пульт на этом компьютере работает с комнатой, которую создал Hudini Host');
         const key = newPanelKey();
-        if(APP && APP_TOKEN){ appSay(`PANEL ${key} ${PORT}`); return send(res, 200, JSON.stringify({ ok:true, app:true }), 'application/json'); }   // окно приложения откроет программа
+        if(APP && APP_TOKEN){ appSay(`PANEL ${key} ${PORT}${tab ? ' ' + tab : ''}`); return send(res, 200, JSON.stringify({ ok:true, app:true }), 'application/json'); }   // окно приложения откроет программа
         if(!panelUrl()) throw new HttpErr(409, 'пульт открывается из приложения Hudini');
-        return send(res, 200, JSON.stringify({ ok:true, key, port:PORT, url:panelUrl() }), 'application/json', { 'referrer-policy':'no-referrer' });
+        return send(res, 200, JSON.stringify({ ok:true, key, port:PORT, url:panelUrl(), tab }), 'application/json', { 'referrer-policy':'no-referrer' });
       }
       if(req.method==='POST' && p==='/api/mods/kick'){ kickMods('streamer disconnected everyone'); return send(res, 200, JSON.stringify({ ok:true }), 'application/json'); }
       if(req.method==='POST' && p==='/api/notice'){ const { id } = JSON.parse(await readBody(req, 1024)); if(id==='cf'){ delete cfg.cfNotice; saveCfg(); } if(id==='room'){ delete cfg.roomNotice; saveCfg(); } return send(res, 200, JSON.stringify({ ok:true }), 'application/json'); }
@@ -2463,7 +2599,7 @@ const local = http.createServer(async (req, res) => {
       }
       if(p==='/api/changelog') return send(res, 200, JSON.stringify(changelog(url.searchParams.get('lang'))), 'application/json');
       if(p==='/api/code') return send(res, 200, JSON.stringify({ ok:true, code:modCode(), fp:TLS.fp, addrs:addresses(), pass:cfg.modPass, name:cfg.name }), 'application/json');
-      if(req.method==='POST' && p==='/api/code/new'){ cfg.modPass = rnd(18); saveCfg(); kickMods('new moderator code'); log('🔑 New moderator code issued'); return send(res, 200, JSON.stringify({ ok:true, code:modCode() }), 'application/json'); }
+      if(req.method==='POST' && p==='/api/code/new'){ cfg.modPass = rnd(18); saveCfg(); kickMods('new moderator code'); publishInfo(); log('🔑 New moderator code issued'); return send(res, 200, JSON.stringify({ ok:true, code:modCode() }), 'application/json'); }
       if(req.method==='POST' && p==='/api/room/new'){   // новая комната: новые ключи, пароль и код
         const { name } = JSON.parse(await readBody(req, 1024));
         await createRoom(name); log('🆕 Room recreated'); notifyApp('roomNew', {}, '', 10000);
@@ -2472,7 +2608,8 @@ const local = http.createServer(async (req, res) => {
       if(req.method==='GET' && p==='/api/sounds') return soundFeed(res);
       if(p==='/api/status') return send(res, 200, JSON.stringify({ version:VERSION, upd:updStatus(req.headers['x-hudini-lang']), app:APP, standalone:compiled && !APP, ui:uiState(), notify:notifyState(), room:ROOM?.room||null, obsLink:obsLink(),
         storage:storage(ROOM?.room), limits:cfg.limits, mport:MPORT, code:modCode(), ctl, perms:cfg.perms, fp:TLS.fp, addrs:addresses(), extAddr:cfg.extAddr, modsOn:cfg.modsOn, name:cfg.name, cfNotice:!!cfg.cfNotice, roomNotice:!!cfg.roomNotice, ownRoom:!!cfg.room?.s,
-        media:mediaInfo(), modList:[...modList.values()].map(({ ip, net, since, rtt, me }) => ({ ip, net, since, rtt, me })), role:ROLE_MOD ? 'mod' : 'streamer', panel:APP || !!panelUrl(),
+        channel:cfg.twitch || '', emotes:emotes.list().length, media:mediaInfo(),
+        modList:[...modList.values()].map(m => ({ ip:m.ip, net:m.net, since:m.since, rtt:m.rtt, me:m.me, name:m.name, ver:m.ver || '', old:isOld(m) })), role:ROLE_MOD ? 'mod' : 'streamer', panel:APP || !!panelUrl(),
         ...status, obsOnline: Date.now()-status.obsSeen < 9000, cs2Online: Date.now()-status.cs2Seen < 15000, live:liveState(), fight:fightNow(), logs:logs.slice(-40), connLogs:connLogs.slice(-40) }), 'application/json');
       if(req.method==='POST' && p==='/api/link'){ const { link } = JSON.parse(await readBody(req, 8192)); await setRoom(link); cfg.linkSet = true; saveCfg(); return send(res, 200, JSON.stringify({ ok:true, obsLink:obsLink() }), 'application/json'); }
       if(req.method==='POST' && p==='/api/gsi/install'){ const f = await installGsi(); return send(res, 200, JSON.stringify({ ok:true, file:f }), 'application/json'); }
@@ -2515,6 +2652,7 @@ const modSrv = https.createServer({ key:TLS.key, cert:TLS.cert, minVersion:'TLSv
   try{
     if(p==='/ping') return send(res, 200, 'pong', 'text/plain; charset=utf-8', CORS);
     if(p==='/files' || p.startsWith('/files/')) return await filesApi(req, res, url, true);
+    if(p.startsWith('/emotes/')) return await emotesApi(req, res, url, true);
     send(res, 404, 'Hudini', 'text/plain; charset=utf-8', CORS);
   }catch(e){ errOut(res, e, CORS); }
 });
@@ -2541,7 +2679,7 @@ async function shutdown(){
 process.on('SIGINT', shutdown); process.on('SIGTERM', shutdown);
 
 // ---------- связь с программой с окном (app/) ----------
-// stdout: строки «READY <порт>», «UPDATE <состояние> <версия>», «RESTART», «FAIL <причина>», «PANEL <ключ> <порт>», «NOTIFY <вид> <json>», «INFO <json>»,
+// stdout: строки «READY <порт>», «UPDATE <состояние> <версия>», «RESTART», «FAIL <причина>», «PANEL <ключ> <порт> [вкладка]», «NOTIFY <вид> <json>», «INFO <json>»,
 // «CONFIRM <json>» (перезапуск нужно подтвердить, тогда программа шлёт «APPLY confirm» или откат с confirm).
 // stdin: «VISIBLE 0/1» (0 — окно свёрнуто или в трее), «TRAY 0/1» (1 — спрятано в трей), «APPLY», «APPLY confirm», «QUIT», «PANEL», «UI <json>».
 // PANEL: одноразовый ключ пульта стримера идёт только окну программы; эти строки с префиксом программа в журнал не пишет.
