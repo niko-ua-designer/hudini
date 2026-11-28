@@ -1760,6 +1760,18 @@ function renderRooms(){
   const sel=$('roomSel'); sel.replaceChildren();
   for(const r of rooms){ const o=document.createElement('option'); o.value=r.code; o.textContent=`${r.name} · ${r.code.slice(0,6)}…`; sel.appendChild(o); }
   sel.value=room;
+  renderRoomBox();
+}
+// Новая комната и ключи — в Hudini Host, добавить, переименовать и убрать стримера — на экране «Сессии». В пульте блок комнаты
+// остаётся там, где иначе этого нет: без приложения ('web') и для комнат, которые отсюда никак больше не открыть ('old').
+const roomReachable=code=>code===window.hudiniStreamer?.hostRoom() || !!sessionFor(code);
+function renderRoomBox(){
+  const web=!TAURI && !document.body.classList.contains('streamer-panel');
+  const mode=web ? 'web' : rooms.some(r=>!roomReachable(r.code)) ? 'old' : '';
+  $('roomBox').hidden=!mode;
+  for(const id of ['roomHeadWeb', 'roomManage', 'roomWebHint']) $(id).hidden=mode!=='web';
+  for(const id of ['roomHeadOld', 'roomOldHint']) $(id).hidden=mode!=='old';
+  $('roomDel').disabled=mode==='old' && roomReachable(room);   // стримера из списка убирают на экране «Сессии»
 }
 $('roomSel').onchange=e=>switchRoom(e.target.value);
 $('roomNew').onclick=async()=>{
@@ -1818,7 +1830,7 @@ $('roomDel').onclick=()=>{
   if(rooms.length<2) return toast('Это последняя комната, сначала создай другую');
   const r=curRoom();
   if(!confirm(`Убрать «${r.name}» из списка?\nКлючи пропадут из этого пульта. Сохрани бэкап, если комната ещё нужна.`)) return;
-  rooms=rooms.filter(x=>x.code!==room); room=null; switchRoom(rooms[0].code).then(()=>{ saveRooms(); renderRooms(); });
+  rooms=rooms.filter(x=>x.code!==room); room=null; switchRoom((rooms.find(x=>roomReachable(x.code))||rooms[0]).code).then(()=>{ saveRooms(); renderRooms(); });
 };
 // Окно пароля вместо prompt(): поле type=password с кнопкой 👁, ошибки показываются в самом окне.
 // fields: [{ label, optional }], check(values) → текст ошибки или null (можно async), sameAs: пароль, который подставляет галочка «Тот же, что на пульт» (в поле он не показывается).

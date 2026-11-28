@@ -262,7 +262,8 @@ const IMG = path.join(__dirname, 'fixtures/img.png'), GIF = path.join(__dirname,
 
   await step('rekey: Host rotates the password and drops old moderators', async () => {
     const before = JSON.parse(fs.readFileSync(path.join(host.dir, 'overlay-host.json'), 'utf8')).modPass;
-    await panel.click('[data-tab=room]'); await panel.click('#roomRekey');
+    // the button is only shown without the app (rooms are made in Hudini Host); the key change itself is checked here
+    await panel.evaluate(() => document.getElementById('roomRekey').click());
     await panel.waitForFunction(old => document.getElementById('link').value !== old, S.link);
     const link = await panel.inputValue('#link');
     const set = await host.api('/api/link', { link });

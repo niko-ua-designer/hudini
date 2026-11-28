@@ -66,7 +66,7 @@
     <button data-tab="raffle" title="Розыгрыш с рулеткой">🎁<span>Розыгрыши</span></button>
     <button data-tab="cs2" title="CS2: авто-таб и серия карт">🎯<span>CS2</span></button>
     <button data-tab="sound" title="Громкость оверлея и каждого звука">🔊<span>Звук</span></button>
-    <button data-tab="room" title="Комната, ключи, настройки">⚙<span>Комната</span></button>
+    <button data-tab="room" title="Настройки пульта и стрима">⚙<span>Комната</span></button>
   </nav>
 
   <div id="panes">
@@ -354,21 +354,21 @@
   </section>
 
   <section data-pane="room" hidden>
-    <h2>Комната (стример)</h2>
-    <select id="roomSel"></select>
-    <div class="grid2">
-      <button id="roomNew">＋ Новая</button>
-      <button id="roomRename">✎ Название</button>
-      <button id="roomInvite" title="Ссылка для второго модератора">👥 Пригласить</button>
-      <button id="roomJoin" title="Вставить приглашение от другого модератора">🔑 Приглашение</button>
-      <button id="roomRekey" title="Если ссылка утекла или надо закрыть доступ модератору">♻ Сменить ключи</button>
-      <button id="roomDel">🗑 Из списка</button>
-      <button id="roomExport">⬇ Бэкап</button>
-      <button id="roomImport">⬆ Из бэкапа</button>
-      <button id="dataDir" hidden title="Открыть папку, где пульт хранит ключи комнат, сцены и настройки. Файл store.json в ней — копия всего">📂 Папка с данными</button>
+    <!-- комнатами управляют Hudini Host и экран «Сессии»; блок виден только там, где иначе этого нет (renderRooms) -->
+    <div id="roomBox" hidden>
+      <h2><span id="roomHeadWeb">Комната (стример)</span><span id="roomHeadOld">Сохранённые комнаты</span></h2>
+      <select id="roomSel"></select>
+      <div class="grid2" id="roomManage">
+        <button id="roomNew">＋ Новая</button>
+        <button id="roomRename">✎ Название</button>
+        <button id="roomInvite" title="Ссылка для второго модератора">👥 Пригласить</button>
+        <button id="roomJoin" title="Вставить приглашение от другого модератора">🔑 Приглашение</button>
+        <button id="roomRekey" class="u-grid-column-span-2" title="Если ссылка утекла или надо закрыть доступ модератору">♻ Сменить ключи</button>
+      </div>
+      <div class="row"><button id="roomDel" class="grow">🗑 Из списка</button></div>
+      <div class="hint" id="roomWebHint">У каждого стримера своя комната, ключи и ссылка. Команды на экран подписываются ключом из этого пульта.</div>
+      <div class="hint" id="roomOldHint">Здесь есть комнаты, которых нет в списке сессий (старые или из бэкапа). Открой такую, чтобы забрать из неё сцены и сценарии.</div>
     </div>
-    <input type="file" id="roomFile" accept=".json,application/json" hidden>
-    <div class="hint u-margin-top-4px">У каждого стримера своя комната, ключи и ссылка. Команды на экран подписываются ключом из этого пульта. «Бэкап» сохраняет всё (комнаты, сцены, библиотеку, анимации, сценарии) в файл под паролем.</div>
 
     <h2>Надписи на стриме</h2>
     <div class="row"><span class="hint">Язык</span><select id="slang" class="grow"><option value="">Как в пульте</option><option value="en">English</option><option value="ru">Русский</option><option value="uk">Українська</option><option value="de">Deutsch</option></select></div>
@@ -381,6 +381,15 @@
     <input id="bgInput" type="text" placeholder="Ник на Twitch или ссылка на скриншот">
     <div class="row"><button id="bgClick" class="grow" title="Временно сделать плеер кликабельным">🖱 Нажать в плеере</button></div>
     <div class="hint">Чтобы видеть, куда ставить элементы. Стрим на Twitch отстаёт на несколько секунд.</div>
+
+    <h2>Копия настроек пульта</h2>
+    <div class="grid2">
+      <button id="roomExport">⬇ Бэкап</button>
+      <button id="roomImport">⬆ Из бэкапа</button>
+      <button id="dataDir" class="u-grid-column-span-2" hidden title="Открыть папку, где пульт хранит ключи комнат, сцены и настройки. Файл store.json в ней — копия всего">📂 Папка с данными</button>
+    </div>
+    <input type="file" id="roomFile" accept=".json,application/json" hidden>
+    <div class="hint u-margin-top-4px">«Бэкап» сохраняет всё (комнаты, сцены, библиотеку, анимации, сценарии) в файл под паролем.</div>
 
     <h2>Клавиши</h2>
     <div class="keys">
