@@ -164,7 +164,7 @@
   function settings(){
     const box = frame('settings', tr('Обновления'));
     const x = button('auClose', '✕', () => { close(); if(popups && info) popup(); }, 'k-sm k-icon'); x.title = 'Закрыть'; box.firstChild.append(x);
-    const state = el('div'); state.id = 'auState';
+    const state = el('div'), mark = el('span', '🛈'), stateTxt = el('p', null, 'k-txt'); state.id = 'auState'; mark.id = 'auMark'; stateTxt.id = 'auStateTxt'; mark.hidden = true; state.append(mark, stateTxt);
     const bar = el('div', null, 'upbar'); bar.id = 'auBar'; bar.append(el('i'));
     const when = el('div', null, 'k-hint'); when.id = 'auWhen';
     const err = el('div', null, 'k-banner k-bad'); err.id = 'auErr'; err.hidden = true;
@@ -201,10 +201,11 @@
     // a version to get or a failure is a banner, everything else a line of text
     const kind = u && (u.state === 'ready' || u.state === 'available') && u.compiled ? 'k-banner k-info' : u?.state === 'error' && u.compiled ? 'k-banner k-bad' : 'k-text';
     if($('auState').className !== kind) $('auState').className = kind;
+    $('auMark').hidden = kind !== 'k-banner k-info';
     raw($('auNewsSum'), info?.current || '');
-    if(!u) return raw($('auState'), tr('Проверяю…'));
+    if(!u) return raw($('auStateTxt'), tr('Проверяю…'));
     const v = { v:u.latest }, pct = u.prog?.total ? ' ' + Math.round(100 * u.prog.done / u.prog.total) + '%' : '';
-    raw($('auState'), !u.compiled ? tr('Запущено из исходников: обновляй через git pull') :
+    raw($('auStateTxt'), !u.compiled ? tr('Запущено из исходников: обновляй через git pull') :
       u.state === 'checking' ? tr('Проверяю…') : u.state === 'downloading' ? fmt('Скачиваю версию {v}…', v) + pct :
       u.state === 'ready' ? fmt('Скачана версия {v}. Перезапусти программу, когда будет удобно.', v) :
       u.state === 'available' ? fmt('Вышла версия {v}. Программа скачает её, когда нажмёшь кнопку.', v) :

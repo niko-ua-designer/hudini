@@ -121,6 +121,29 @@ const WINDOWS = ['server/ui.html', 'server/dock.html', 'web/app/start.html', 'we
     await p.context().close();
   });
 
+  for(const lang of ['en', 'uk', 'de']) await step(`Host window and dock in ${lang}: no Russian left, hints and dialogs included`, async () => {
+    // Ukrainian shares the alphabet: there the letters Ukrainian does not have give a Russian word away
+    const russian = lang === 'uk' ? /[ыэъё]/i : /[а-яё]/i;
+    const left = p => p.evaluate(() => {
+      const out = [], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for(let n = walk.nextNode(); n; n = walk.nextNode()) if(!n.parentElement.closest('script, style, select, pre, #newsList, #nwBody')) out.push(n.data);
+      for(const e of document.querySelectorAll('[title], [placeholder], [aria-label]')) if(!e.closest('select')) out.push(e.title || '', e.getAttribute('placeholder') || '', e.getAttribute('aria-label') || '');
+      return out;
+    }).then(t => t.filter(x => russian.test(x)));
+    const h = await T.newPage('ui-' + lang, { app: false, w: 980, h: 760, lang });
+    await h.goto(`${host.admin}/auth?t=${host.token}`); await h.waitForURL(u => new URL(u).pathname === '/');
+    await h.waitForFunction(() => document.getElementById('ver').textContent !== '—'); await sleep(2500);
+    eq(await left(h), [], 'Host window');
+    await h.evaluate(() => document.querySelector('#nav [data-go="code"]').click());
+    await h.evaluate(() => document.getElementById('newRoom').click());
+    eq(await left(h), [], 'the question');
+    await h.context().close();
+    const d = await T.newPage('dock-' + lang, { app: false, w: 360, h: 640, lang });
+    await d.goto(host.base + '/dock?lang=' + lang); await until(async () => await d.locator('#togs .k-sw').count() === 6);
+    eq(await left(d), [], 'dock');
+    await d.context().close();
+  });
+
   await step('the greeting box of the console window is as wide as its longest line', async () => {
     const src = read('server/server.js'), part = src.slice(src.indexOf('function startBox('), src.indexOf('if(ROLE_MOD){\n'));
     const startBox = new Function(part + '; return startBox;')();

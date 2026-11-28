@@ -18,7 +18,7 @@
 .upnotes{max-height:42vh;overflow:auto;border:1px solid var(--k-line);border-radius:var(--k-r);padding:4px 12px 8px;background:var(--k-bg)}
 .upnotes.flat{max-height:none;overflow:visible;border:0;padding:0 0 6px;background:none}
 .upnotes ul{margin:4px 0;padding-left:20px}
-#auState.k-banner{padding:8px 12px}
+#auState.k-banner{flex-wrap:nowrap;padding:8px 12px}
 .upbar{height:6px;border-radius:99px;background:var(--k-line);overflow:hidden}
 .upbar i{display:block;height:100%;background:var(--k-acc);width:0}
 .upbar.busy i{width:35%;animation:upbusy 1.2s ease-in-out infinite}
@@ -26,7 +26,9 @@
 .upbox .uproll{flex-direction:column;align-items:flex-start;gap:6px;padding:8px 12px}
 #auLog details{border-top:1px solid var(--k-line-soft);padding:6px 0}
 #auLog details:first-child{border-top:0}
-#auLog summary{cursor:pointer;font-weight:600}
-#auLog summary>span{margin-right:8px}
+#auLog summary{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;cursor:pointer;list-style:none;font-weight:600}
+#auLog summary::-webkit-details-marker{display:none}
+#auLog summary::after{content:"";margin-left:auto;margin-right:4px;width:7px;height:7px;border-right:1.8px solid var(--k-muted);border-bottom:1.8px solid var(--k-muted);transform:rotate(45deg)}
+#auLog details[open]>summary::after{transform:rotate(225deg)}
 .upwhen{color:var(--k-muted);font-weight:400;font-size:12px}
 @media (prefers-reduced-motion:reduce){.upbar.busy i{animation:none;width:100%;opacity:.5}}

@@ -23,7 +23,8 @@ h1,h2,p{margin:0}
 .foot small{font-size:12px}
 
 main{flex:1;min-width:0;overflow:auto;padding:16px 20px}
-main>.k-banner{margin-bottom:12px}
+/* two classes: placing a component has to outweigh the margin the kit gives it */
+.k-root main>.k-banner{margin-bottom:12px}
 .hero,.empty{display:flex;flex-direction:column;align-items:center;gap:10px;max-width:440px;margin:70px auto 0;text-align:center}
 .big{font-size:50px;line-height:1.2}
 .big svg.ic{width:1em;height:1em;color:var(--k-acc2)}
@@ -31,7 +32,7 @@ main>.k-banner{margin-bottom:12px}
 .hero .k-banner{text-align:left}
 .hero .err{white-space:pre-wrap;overflow-wrap:anywhere}
 
-.toolbar{margin-bottom:12px}
+.k-row.toolbar{margin-bottom:12px}
 .toolbar .k-inp{width:0}
 #list{display:flex;flex-direction:column;gap:8px}
 #list .row{display:flex;align-items:center;gap:12px;padding:10px 12px}
@@ -42,7 +43,7 @@ main>.k-banner{margin-bottom:12px}
 .name small{color:var(--k-muted);font-size:12px}
 .pin{color:var(--k-warn)}
 
-.menu{position:fixed;z-index:20;display:flex;flex-direction:column;padding:4px;min-width:180px;box-shadow:0 8px 24px #000a}
+.k-card.menu{position:fixed;z-index:20;display:flex;flex-direction:column;padding:4px;min-width:180px;box-shadow:0 8px 24px #000a}
 .menu .bad{color:#ff9aa6}
 
 .drop{position:fixed;inset:0;z-index:30;background:#0b0d11e6;display:flex;align-items:center;justify-content:center;pointer-events:none}
