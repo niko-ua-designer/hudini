@@ -152,7 +152,7 @@ body.nomotion *,body.nomotion *::before,body.nomotion *::after{animation:none!im
 
 /* long labels (German, Ukrainian) wrap instead of sticking out of the panel, but never inside a word:
    a row of buttons that does not fit moves the last ones to the next line */
-aside button:not(#tabs button),#pTimed{white-space:normal;overflow-wrap:break-word;line-height:1.25}
+aside button:not(#tabs button):where(:not(.k-btn,.k-tile,.k-q,.k-x,.k-seg>button)),#pTimed{white-space:normal;overflow-wrap:break-word;line-height:1.25}
 aside .row:has(>button){flex-wrap:wrap}
 aside .row>button.grow{flex:1 1 auto;min-width:auto}
 aside .grid2,aside .grid3{min-width:0}
@@ -227,7 +227,7 @@ body.compact header{--hx:10px;--hy:5px}
 body.compact #panes{padding:8px 8px 30px}
 body.compact #tabs button{padding:8px 2px}
 section[data-pane][hidden]{display:none}
-#panes button{padding:9px 12px;border-radius:9px}
+#panes button:where(:not(.k-btn,.k-tile,.k-q,.k-x,.k-seg>button)){padding:9px 12px;border-radius:9px}
 #panes button.primary{font-weight:600}
 
 /* widget tiles */
@@ -238,16 +238,16 @@ section[data-pane][hidden]{display:none}
 .tiles button.wide svg.ic{width:22px;height:22px}
 
 /* one look for every sub-section: boxes and collapsible blocks share the same card and header */
-aside .box,aside details{border:1px solid var(--line);border-radius:10px;background:#13161c;padding:10px 12px;margin-top:10px}
+aside .box,aside details:where(:not(.k-card,.k-more)){border:1px solid var(--line);border-radius:10px;background:#13161c;padding:10px 12px;margin-top:10px}
 aside .box .box,aside .box details,aside details details{background:var(--panel2);margin-top:8px}
-aside .box>.t,aside details>summary{display:flex;align-items:center;gap:6px;margin:0;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;line-height:1.3}
+aside .box>.t,aside details:where(:not(.k-card,.k-more))>summary{display:flex;align-items:center;gap:6px;margin:0;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;line-height:1.3}
 aside .box>.t{margin-bottom:6px}
-aside details>summary{list-style:none;cursor:pointer;padding:0;user-select:none}
-aside details>summary::-webkit-details-marker{display:none}
-aside details>summary::after{content:"";margin-left:auto;width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .15s}
-aside details[open]>summary::after{transform:rotate(45deg)}
-aside details[open]>summary{margin-bottom:6px}
-aside details>summary:hover{color:var(--text)}
+aside details:where(:not(.k-card,.k-more))>summary{list-style:none;cursor:pointer;padding:0;user-select:none}
+aside details:where(:not(.k-card,.k-more))>summary::-webkit-details-marker{display:none}
+aside details:where(:not(.k-card,.k-more))>summary::after{content:"";margin-left:auto;width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .15s}
+aside details[open]:where(:not(.k-card,.k-more))>summary::after{transform:rotate(45deg)}
+aside details[open]:where(:not(.k-card,.k-more))>summary{margin-bottom:6px}
+aside details:where(:not(.k-card,.k-more))>summary:hover{color:var(--text)}
 
 /* right panel and canvas toolbar: larger targets */
 /* low specificity on purpose: compact rows (.kf, .kit, .lib, .mx, .cnt) keep their own sizes */

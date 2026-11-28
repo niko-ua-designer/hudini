@@ -84,7 +84,8 @@ const undoStack=[], redoStack=[]; let changeOpen=false, openChange=null;
 // одновременные правки (раздел «ОДНОВРЕМЕННЫЕ ПРАВКИ»): netState: последний экран, отправленный или принятый этим пультом;
 // sentSteps: что этот пульт менял в недавних отправках; seenBy: какие отправки пультов уже входят в текущий экран (msg.vv)
 let netState=JSON.parse(JSON.stringify(state)), sentSteps=[], seenBy={};
-function byId(id){ return state.els.find(e=>e.id===id); }
+// элемент экрана по id, в том числе лента розыгрыша (она лежит не в слоях, а в state.raffle)
+function byId(id){ return state.els.find(e=>e.id===id) || (state.raffle && state.raffle.id===id ? state.raffle : undefined); }
 
 // ================== СВЯЗЬ ==================
 // pendingOffline: комната, в которой экран меняли без связи. После подключения сначала ждём сохранённый экран (offlineWait),
@@ -97,7 +98,7 @@ function cancelOfflineWait(){
   clearTimeout(offlineWait.timer); pendingOffline=offlineWait.room; offlineWait=null;
 }
 // Виджеты (OBS), которые сейчас подключены к комнате
-const WIDGET_VER = 26, widgets=new Map();
+const WIDGET_VER = 27, widgets=new Map();
 // Идёт ли стрим, по словам виджетов стримера ('on', 'unknown' или null). Нужен окну «перезапустить?» в роли модератора
 window.hudiniStreamLive=()=>{
   const list=[...widgets.values()].filter(h=>Date.now()-h.at<=9000);
@@ -395,11 +396,12 @@ async function onMessage(topic, payload, packet){
   stateSeenT.set(room, t);
   if(msg.from===clientId && !packet.retain) return;   // своё эхо
   const s=sanitizeState(msg);
+  if(giveKeep(s, Number(msg.wv)||0)) scheduleSend();     // старый пульт выбросил новые поля розыгрыша: возвращаем
   if(takeRemote(s, cleanSeen(msg.vv))) scheduleSend();   // наши правки, которых в чужом экране ещё нет: дошлём
   if(drag && drag.mode!=='rect'){
     // тащим: чужой экран принимаем, а у элементов под мышью оставляем своё положение и размер, и сразу отправляем их
     for(const id of dragIds()){
-      const mine=byId(id), r=s.els.find(e=>e.id===id);
+      const mine=byId(id), r=drawList(s).find(e=>e.id===id);
       if(mine && r && mine.type===r.type) for(const k of GEOM_KEYS) if(k in mine) r[k]=mine[k];
     }
     acceptState(s, t); scheduleSend(); return;
@@ -512,7 +514,7 @@ async function switchRoom(code){
   clearTimeout(sendTimer); sendTimer=null; clearTimeout(wheelT); wheelT=null;
   if(offlineWait){ clearTimeout(offlineWait.timer); offlineWait=null; }
   if(homeClient) dropHome();
-  rafFlush(); rafPool.clear(); rafSkip.clear(); chatPend.clear();   // участники и голоса у каждой комнаты свои
+  rafFlush(); rafPool.clear(); rafSkip.clear(); rafClaimed.clear(); givePick=null; chatPend.clear();   // участники и голоса у каждой комнаты свои
   chatDisconnect(); chatLog.length=0; $('chatFeed').replaceChildren(); $('chatChan').value=''; $('chatMore').hidden=true;   // у каждой комнаты свой чат
   widgets.clear(); renderObs(); CS2=null; CS2_SERIES=null; hostNote=''; storage=null; renderStorage();
   room=code; KEYS=keys; saveRooms(); window.Cursors?.reset();
@@ -537,7 +539,7 @@ function canonJSON(v){
   return v===undefined ? 'null' : JSON.stringify(v);
 }
 // поля, которые меняет чат или время сами по себе: при сравнении не считаются чужой правкой
-function undoVolatile(e){ return e.type==='chat' && hostChannel() ? ['chan'] : e.type==='poll' ? ['vk','votes'] : e.type==='counter' ? (e.cmode==='chat' ? ['cids','value'] : ['cids']) : e.type==='raffle' ? ['n'] : e.type==='roulette' ? ['vcnt', ...(e.cOn||e.rOn ? ['people','used'] : [])] : []; }
+function undoVolatile(e){ return e.type==='chat' && hostChannel() ? ['chan'] : e.type==='poll' ? ['vk','votes'] : e.type==='counter' ? (e.cmode==='chat' ? ['cids','value'] : ['cids']) : isGive(e) ? [...(e.type==='raffle' ? ['n'] : []), 'vcnt', ...(e.cOn||e.rOn ? ['people','used'] : [])] : []; }
 function elCanon(e){
   if(!e) return 'null';
   const o={ ...(sanitizeElSafe(e)||e) };
@@ -826,33 +828,6 @@ function renderCsStatus(){
     : 'Нет данных. У стримера должна быть запущена программа Hudini Host и нажата кнопка «Подключить CS2».';
   if(cs2Fresh()) $('csStatus').textContent += CS2.spec ? ` · 👁 режим наблюдателя, игроков: ${CS2.players.length}` : ' · игрок (панели команд — только в режиме наблюдателя)';
 }
-function addCase(){
-  const items=[['Наклейка',2,50],['Скин на пистолет',3,25],['Скин на винтовку',4,15],['AK-47 | Redline',5,8],['Нож',6,2]].map(([n,r,p])=>({ n:sT(n), r, p, img:'' }));
-  addEl({ type:'case', x:50, y:50, fs:4, font:'montserrat', color:'#ffffff', name:'HUDINI CASE', cc:'#7c5cff', items, hideAfter:12, vol:0.8, kind:'normal' });
-}
-// Розыгрыш один на экран: state.raffle, не слой
-const raf=()=>state.raffle||null;
-// Розыгрыш, убранный вместе с экраном («Очистить всё», сцена), может вернуться отменой, поэтому его участники остаются
-// в хранилище. Новый розыгрыш тогда берёт другой id и начинает без участников.
-let rafStash='';
-const rafHasPeople=()=>{ const r=raf(); return !!r && (r.n>0 || rafEntries(r.id).size>0); };
-function stashRaffle(){ if(!state.raffle) return; rafFlush(); rafStash=state.raffle.id; state.raffle=null; }
-// розыгрыш вернулся отменой: сроки, истёкшие пока его не было, сами не срабатывают
-function rafResume(r){
-  const now=Date.now();
-  if(r.phase==='collect' && r.closeAt && r.closeAt<=now){ r.phase='closed'; r.closeAt=0; }   // сбор кончился: крутит модератор
-  if(r.phase==='spin' && r.confirm && !r.ok && r.cUntil && r.cUntil<=now) r.cUntil=now+r.confirm*1000;   // у победителя снова есть время ответить
-}
-function addRaffle(){
-  if(state.raffle) return;
-  const id=rafStash==='raffle' ? 'raffle2' : 'raffle';
-  const clean=sanitizeEl({ id, type:'raffle', x:50, y:45, fs:3, font:'montserrat', color:'#ffffff', card:'#141824', accent:'#7c5cff', rot:0, op:1, anim:'none',
-    title:sT('Розыгрыш'), prize:'', kw:cmdWord('!участвую', streamLang()), entry:'word', subx2:true, auto:true, phase:'idle', hidden:false });
-  // новый розыгрыш пуст: под этим id мог остаться список прежнего. Без связи не трогаем: розыгрыш комнаты мог ещё не прийти
-  if(client?.connected && !offlineWait){ rafFlush(); rafReset(clean); }
-  beginChange(); state.raffle=clean; commit();
-  if(!chatWs) toast('Для розыгрыша подключи чат Twitch слева', 4000);
-}
 function addPoll(){
   addEl({ type:'poll', ...place(), x:78, y:30, fs:3.2, font:'montserrat', color:'#ffffff', card:'#1d1d24', accent:'#7c5cff',
     title:sT('Что дальше?'), opts:[1,2,3].map(n=>sT('Вариант')+' '+n), votes:[0,0,0], vround:rid(8), running:false });
@@ -861,9 +836,9 @@ function addPoll(){
 
 // ---- язык надписей на стриме (по умолчанию как у пульта) ----
 const DEFAULT_TXT={
-  en:{ 'Перекрут':'Respin', 'ВРЕМЯ!':'TIME!', 'До Нового года':'Until New Year', 'С НОВЫМ ГОДОМ!':'HAPPY NEW YEAR!', 'F в чат':'F in chat', 'Смертей':'Deaths', 'Что дальше?':'What next?', 'Вариант':'Option', 'Розыгрыш':'Giveaway', 'Наклейка':'Sticker', 'Скин на пистолет':'Pistol skin', 'Скин на винтовку':'Rifle skin', 'Нож':'Knife', 'Предмет':'Item', 'Приз':'Prize', 'Заказ песни':'Song request', 'Привет в чате':'Shout-out in chat', 'Бан в чате на 10 минут':'10 min timeout', 'Ещё одна попытка':'Spin again' },
-  uk:{ 'Перекрут':'Перекрут', 'ВРЕМЯ!':'ЧАС!', 'До Нового года':'До Нового року', 'С НОВЫМ ГОДОМ!':'З НОВИМ РОКОМ!', 'F в чат':'F у чат', 'Смертей':'Смертей', 'Что дальше?':'Що далі?', 'Вариант':'Варіант', 'Розыгрыш':'Розіграш', 'Наклейка':'Наліпка', 'Скин на пистолет':'Скін на пістолет', 'Скин на винтовку':'Скін на гвинтівку', 'Нож':'Ніж', 'Предмет':'Предмет', 'Приз':'Приз', 'Заказ песни':'Замовлення пісні', 'Привет в чате':'Привіт у чаті', 'Бан в чате на 10 минут':'Бан у чаті на 10 хвилин', 'Ещё одна попытка':'Ще одна спроба' },
-  de:{ 'Перекрут':'Respin', 'ВРЕМЯ!':'ZEIT!', 'До Нового года':'Bis Neujahr', 'С НОВЫМ ГОДОМ!':'FROHES NEUES!', 'F в чат':'F in den Chat', 'Смертей':'Tode', 'Что дальше?':'Was als Nächstes?', 'Вариант':'Option', 'Розыгрыш':'Gewinnspiel', 'Наклейка':'Sticker', 'Скин на пистолет':'Pistolen-Skin', 'Скин на винтовку':'Gewehr-Skin', 'Нож':'Messer', 'Предмет':'Gegenstand', 'Приз':'Preis', 'Заказ песни':'Songwunsch', 'Привет в чате':'Gruß im Chat', 'Бан в чате на 10 минут':'10 Min. Timeout', 'Ещё одна попытка':'Noch ein Versuch' },
+  en:{ 'Зритель':'Viewer', 'Перекрут':'Respin', 'ВРЕМЯ!':'TIME!', 'До Нового года':'Until New Year', 'С НОВЫМ ГОДОМ!':'HAPPY NEW YEAR!', 'F в чат':'F in chat', 'Смертей':'Deaths', 'Что дальше?':'What next?', 'Вариант':'Option', 'Розыгрыш':'Giveaway', 'Наклейка':'Sticker', 'Скин на пистолет':'Pistol skin', 'Скин на винтовку':'Rifle skin', 'Нож':'Knife', 'Предмет':'Item', 'Приз':'Prize', 'Заказ песни':'Song request', 'Привет в чате':'Shout-out in chat', 'Бан в чате на 10 минут':'10 min timeout', 'Ещё одна попытка':'Spin again' },
+  uk:{ 'Зритель':'Глядач', 'Перекрут':'Перекрут', 'ВРЕМЯ!':'ЧАС!', 'До Нового года':'До Нового року', 'С НОВЫМ ГОДОМ!':'З НОВИМ РОКОМ!', 'F в чат':'F у чат', 'Смертей':'Смертей', 'Что дальше?':'Що далі?', 'Вариант':'Варіант', 'Розыгрыш':'Розіграш', 'Наклейка':'Наліпка', 'Скин на пистолет':'Скін на пістолет', 'Скин на винтовку':'Скін на гвинтівку', 'Нож':'Ніж', 'Предмет':'Предмет', 'Приз':'Приз', 'Заказ песни':'Замовлення пісні', 'Привет в чате':'Привіт у чаті', 'Бан в чате на 10 минут':'Бан у чаті на 10 хвилин', 'Ещё одна попытка':'Ще одна спроба' },
+  de:{ 'Зритель':'Zuschauer', 'Перекрут':'Respin', 'ВРЕМЯ!':'ZEIT!', 'До Нового года':'Bis Neujahr', 'С НОВЫМ ГОДОМ!':'FROHES NEUES!', 'F в чат':'F in den Chat', 'Смертей':'Tode', 'Что дальше?':'Was als Nächstes?', 'Вариант':'Option', 'Розыгрыш':'Gewinnspiel', 'Наклейка':'Sticker', 'Скин на пистолет':'Pistolen-Skin', 'Скин на винтовку':'Gewehr-Skin', 'Нож':'Messer', 'Предмет':'Gegenstand', 'Приз':'Preis', 'Заказ песни':'Songwunsch', 'Привет в чате':'Gruß im Chat', 'Бан в чате на 10 минут':'10 Min. Timeout', 'Ещё одна попытка':'Noch ein Versuch' },
 };
 function streamLang(){ const r=curRoom(); return STREAM_LANGS.includes(r?.slang) ? r.slang : (STREAM_LANGS.includes(window.HudiniI18n?.lang) ? window.HudiniI18n.lang : 'ru'); }
 const sT=s=>DEFAULT_TXT[streamLang()]?.[s] ?? s;
@@ -1020,7 +995,7 @@ async function addFonts(files){
 }
 function fillFonts(){
   const want=(state.fonts||[]).map(f=>f.id+'|'+f.name).join(',');
-  for(const [id, withAdd] of [['iFont', true], ['iRFont', false], ['iRouFont', false]]){
+  for(const [id, withAdd] of [['iFont', true], ['gFont', false]]){
     const sel=I(id); let g=sel.querySelector('optgroup[data-own]');
     if(!g){ g=document.createElement('optgroup'); g.dataset.own=''; g.label='Свои шрифты'; sel.appendChild(g);
       if(withAdd){ const add=document.createElement('option'); add.value='__add'; add.textContent='＋ Добавить свой шрифт…'; sel.appendChild(add); } }
@@ -1100,7 +1075,7 @@ function renderAll(){
   syncSel(); syncEmx();
   stage.classList.toggle('all-hidden', allHiddenNow());
   const seen=new Set(), now=nowMs();
-  drawList(state).forEach((el,i)=>{
+  shownList().forEach((el,i)=>{
     seen.add(el.id);
     let node=nodes.get(el.id);
     if(node && node.dataset.type!==el.type){ window.chatUnbind?.(node); node.remove(); node=null; }   // лента чата сразу отписывается от канала
@@ -1125,7 +1100,7 @@ function renderAll(){
   for(const [id,n] of nodes) if(!seen.has(id)){ window.chatUnbind?.(n); n.remove(); nodes.delete(id); }
   stage.classList.toggle('multi', msel.size>1);
   updGrp();
-  renderLayers(); renderMixer(); renderRaffleTab(); renderRTabs(); renderInspector(); renderToolbar();
+  renderLayers(); renderMixer(); renderGive(); renderInspector(); renderToolbar();
   $('globalEye').textContent = hidAllActive() ? '👁 Показать всё' : '🙈 Скрыть всё';
   window.hudiniMarks?.();   // что стример выключил у себя (streamer.js)
   window.hudiniBroadcast?.refresh();   // нужные потоки подключаем, лишние отпускаем (broadcast.js)
@@ -1138,10 +1113,8 @@ function elIcon(el){
   if(el.type==='counter') return el.cmode==='chat'?'💬':'🔢';
   if(el.type==='web') return KIND_NAME[parseEmbed(el.url).kind].split(' ')[0];
   if(el.type==='poll') return '📊';
-  if(el.type==='raffle') return '🎁';
-  if(el.type==='case') return '📦';
+  if(isGive(el)) return GIVE_VIEW[viewOf(el)].ico;
   if(el.type==='draw') return '🎨';
-  if(el.type==='roulette') return el.view==='wheel' ? '🎡' : '🎰';
   if(el.type==='stream') return { cam:'📷', screen:'🖥', mic:'🎙' }[el.kind];
   if(el.type==='cs2') return '🎯';
   if(el.type==='msg' || el.type==='chat') return '💬';
@@ -1158,9 +1131,7 @@ function elName(el){
   if(el.type==='stream') return gT({ cam:'Камера', screen:'Экран', mic:'Микрофон' }[el.kind])+' · '+(el.owner===clientId || (el.owner==='streamer' && document.body.classList.contains('streamer-panel')) ? gT('я') : el.owner==='streamer' ? gT('стример') : window.Cursors?.nameOf(el.owner) || gT('Модератор'));
   if(el.type==='poll') return (el.title||'Голосование')+' · '+el.votes.reduce((a,b)=>a+b,0)+(el.running?' ▶':'');
   if(el.type==='draw') return 'Рисунок · '+el.strokes.length;
-  if(el.type==='case') return 'Кейс · '+el.name+(el.openAt && nowMs()<el.openAt+caseT(el).reveal ? ' · открывается' : '');
-  if(el.type==='roulette') return 'Рулетка · '+(el.title||(el.view==='wheel' ? 'колесо' : 'автомат'))+(rouBusy(el, nowMs()) ? ' · крутится' : '');
-  if(el.type==='raffle') return (el.title||'Розыгрыш')+' · '+({ idle:'ждёт', collect:'сбор', closed:'сбор закрыт', spin:el.winner||'крутим' }[el.phase])+' · 👥 '+el.n;
+  if(isGive(el)) return giveName(el);
   if(el.type==='web'){ try{ return new URL(el.url).hostname+new URL(el.url).pathname; }catch{ return el.url; } }
   if(assetId(el.src)) return el.type==='video' ? 'видео с компьютера' : 'картинка с компьютера';
   try{ const p=new URL(el.src).pathname.split('/').filter(Boolean).pop(); return decodeURIComponent(p||el.src); }catch{ return el.src; }
@@ -1169,7 +1140,7 @@ function elName(el){
 const muteMem=new Map();   // что было на ползунке до 🔇
 const hasSound = el => ['video','web','stream','case','raffle','roulette'].includes(el.type) || (el.type==='timer' && !!el.endSound);
 const mxRows = () => [{ key:'master', name:'Общая громкость' }, { key:'fx', name:'Звуковые эффекты (кнопка «Звук», сценарии)' },
-  ...drawList(state).filter(hasSound).map(el=>({ key:el.id, el, name:elIcon(el)+' '+elName(el).slice(0,40) }))];
+  ...shownList().filter(hasSound).map(el=>({ key:el.id, el, name:elIcon(el)+' '+elName(el).slice(0,40) }))];
 function mxGet(r){ return r.key==='master' ? num(state.vol,1,0,1) : r.key==='fx' ? num(state.fxVol,1,0,1) : num(r.el.vol,1,0,1); }
 function mxSet(r, v){ if(r.key==='master') state.vol=v; else if(r.key==='fx') state.fxVol=v; else r.el.vol=v; }
 // у видео и сайта звук включается галочкой, у остальных 🔇 — это нулевая громкость
@@ -1236,8 +1207,10 @@ const gT=t=>window.HudiniI18n ? window.HudiniI18n.t(t) : t;
 let selFolder=null, layerAnchor=null, layerDrag=null;
 const gfold=new Set((()=>{ const v=lsGet('overlay.gfold', []); return Array.isArray(v)?v.filter(x=>typeof x==='string'):[]; })());
 function saveFold(){ lsSet('overlay.gfold', [...gfold]); }
+// слои без отложенных видов розыгрыша
+const layerEls=()=>state.els.filter(e=>!isParked(e));
 function layerUnits(){   // сверху вниз: { el } или { g, name, els }
-  const rev=[...state.els].reverse(), cnt=new Map(), seen=new Set(), out=[];
+  const rev=layerEls().reverse(), cnt=new Map(), seen=new Set(), out=[];
   for(const e of rev) if(e.g) cnt.set(e.g, (cnt.get(e.g)||0)+1);
   for(const e of rev){
     if(e.g && cnt.get(e.g)>1){
@@ -1254,8 +1227,9 @@ function renderLayers(){
   // папку переименовывают: не перерисовываем, иначе поле ввода пропадёт (список обновится, когда имя сохранят)
   const ae=document.activeElement; if(ae?.classList.contains('folderName') && box.contains(ae)) return;
   box.replaceChildren();
-  if(!state.els.length){ const d=document.createElement('div'); d.className='hint'; d.textContent='Пока пусто'; box.appendChild(d); return; }
-  const li=new Map([...state.els].reverse().map((e,i)=>[e.id,i]));
+  const top=state.raffle && !isParked(state.raffle) ? state.raffle : null;
+  if(!state.els.length && !top){ const d=document.createElement('div'); d.className='hint'; d.textContent='Пока пусто'; box.appendChild(d); return; }
+  const li=new Map(layerEls().reverse().map((e,i)=>[e.id,i]));
   const units=layerUnits();
   for(const g of [...gfold]) if(!units.some(u=>u.g===g)) gfold.delete(g);
   const btnTo=(row, act, txt, title)=>{ const b=document.createElement('button'); b.dataset.act=act; b.textContent=txt; b.title=title; row.appendChild(b); };
@@ -1277,6 +1251,7 @@ function renderLayers(){
     if(layerDrag?.moved && layerDrag.id===el.id) row.classList.add('dragging');
     return row;
   };
+  if(top){ const row=elRow(top, false); row.classList.add('rfl'); box.appendChild(row); }   // лента всегда поверх слоёв: ни номера, ни перетаскивания
   for(const u of units){
     if(!u.g){ box.appendChild(elRow(u.el, false)); continue; }
     const folded=gfold.has(u.g), allHid=u.els.every(e=>e.hidden);
@@ -1332,7 +1307,8 @@ function renderInspector(){
   $('flashBtn').textContent=`⚡ Показать на ${flashSecs()} сек`;
   const sizeTxt = 'fs' in el;
   if(sizeTxt){
-    Object.assign(I('iSize'), { min:1, max:40, step:0.5 }); setField(I('iSize'), String(el.fs));
+    // у розыгрыша пределы те же, что принимает стрим
+    Object.assign(I('iSize'), isGive(el) ? { min:1, max:Math.max(12, el.fs), step:0.1 } : { min:1, max:40, step:0.5 }); setField(I('iSize'), String(el.fs));
     $('vSize').textContent=el.fs.toFixed(1)+'% высоты';
     fillFonts(); setField(I('iFont'), el.font); setField(I('iColor'), el.color);
     $('fontDel').hidden=!String(el.font).startsWith('u:');
@@ -1408,10 +1384,11 @@ function select(id, mode='replace'){
   else { if(mode!=='toggle' && mode!=='add') msel.clear(); ids.forEach(i=>msel.add(i)); selectedId=id; }
   renderAll();
 }
-function selList(){ return state.els.filter(e=>msel.has(e.id)); }
+function selList(){ return drawList(state).filter(e=>msel.has(e.id)); }
 function syncSel(){
-  for(const id of [...msel]) if(!byId(id)) msel.delete(id);
-  if(selectedId && !byId(selectedId)) selectedId=null;
+  const gone=id=>{ const e=byId(id); return !e || isParked(e); };
+  for(const id of [...msel]) if(gone(id)) msel.delete(id);
+  if(selectedId && gone(selectedId)) selectedId=null;
   if(!selectedId){ msel.clear(); return; }
   if(!msel.has(selectedId)){ msel.clear(); groupOf(selectedId).forEach(i=>msel.add(i)); }
 }
@@ -1426,7 +1403,9 @@ function fit(){
 }
 new ResizeObserver(fit).observe(stageBox);
 
-function scaleEl(el,k){ if('fs' in el) el.fs=num(el.fs*k,el.fs,0.5,100); else { el.w=num(el.w*k,el.w,1,200); if(el.hh) el.hh=num(el.hh*k,el.hh,0.5,300); } }
+// размер текста элемента: у розыгрыша пределы уже, как на стриме
+const fsLimit=(el, v)=>isGive(el) ? num(v, el.fs, 1, Math.max(12, el.fs)) : num(v, el.fs, 0.5, 100);
+function scaleEl(el,k){ if('fs' in el) el.fs=fsLimit(el, el.fs*k); else { el.w=num(el.w*k,el.w,1,200); if(el.hh) el.hh=num(el.hh*k,el.hh,0.5,300); } }
 let lastHandle={};   // для двойного клика по ручке рамки
 function centerPx(el){ const r=stage.getBoundingClientRect(); return { cx:r.left+el.x/100*r.width, cy:r.top+el.y/100*r.height, r }; }
 const angleOf=(e,cx,cy)=>Math.atan2(e.clientY-cy, e.clientX-cx)*180/Math.PI;
@@ -1435,7 +1414,7 @@ const angleOf=(e,cx,cy)=>Math.atan2(e.clientY-cy, e.clientX-cx)*180/Math.PI;
 const SNAP_THR = 0.8;
 function snapSetup(exclude){
   const r=stage.getBoundingClientRect(), xs=[], ys=[];
-  for(const el of state.els){
+  for(const el of drawList(state)){
     if(exclude.has(el.id) || el.hidden) continue;
     const b=boxOf(el.id); if(!b || b.r-b.l<0.05 || b.b-b.t<0.05) continue;
     xs.push({ v:b.l, id:el.id }, { v:(b.l+b.r)/2, id:el.id }, { v:b.r, id:el.id });
@@ -1571,7 +1550,7 @@ stage.addEventListener('pointerdown', e=>{
 });
 // масштаб всего выделения за рамку из восьми ручек: якорь — противоположная сторона, Ctrl — центр
 function startGroupScale(e, dir){
-  const list=selList().filter(x=>x.type!=='raffle'); if(list.length<2) return;
+  const list=selList(); if(list.length<2) return;
   e.preventDefault();
   const r=stage.getBoundingClientRect(), bb=selBounds(list.map(x=>x.id)); if(!bb) return;
   const opened=!changeOpen; beginChange();
@@ -1591,7 +1570,7 @@ stage.addEventListener('pointermove', e=>{
     if(x2-x1+y2-y1>6) drag.moved=true;
     Object.assign($('selRect').style, { display:'block', left:(x1-drag.r.left)+'px', top:(y1-drag.r.top)+'px', width:(x2-x1)+'px', height:(y2-y1)+'px' });
     msel.clear(); if(drag.add) drag.base.forEach(i=>msel.add(i));
-    for(const el of state.els){
+    for(const el of drawList(state)){
       const b=nodes.get(el.id)?.querySelector('.fx')?.getBoundingClientRect(); if(!b) continue;
       const cx=(b.left+b.right)/2, cy=(b.top+b.bottom)/2;
       if(cx>=x1 && cx<=x2 && cy>=y1 && cy<=y2) groupOf(el.id).forEach(i=>msel.add(i));
@@ -1642,7 +1621,7 @@ stage.addEventListener('pointermove', e=>{
     if(uni){
       const k=kx;
       if('fs' in el){
-        el.fs=num(d.f0.fs*k, 8, 0.5, 100); kx=ky=el.fs/d.f0.fs;
+        el.fs=isGive(el) ? num(d.f0.fs*k, d.f0.fs, 1, Math.max(12, d.f0.fs)) : num(d.f0.fs*k, 8, 0.5, 100); kx=ky=el.fs/d.f0.fs;
         if(box){ if(d.f0.bw>0) el.bw=num(d.f0.bw*kx, 10, 2, 100); if(d.f0.bh>0) el.bh=num(d.f0.bh*kx, 10, 2, 100); }
       } else {
         el.w=num(d.f0.w*k, 25, 1, 200); kx=ky=el.w/d.f0.w;
@@ -1668,7 +1647,7 @@ stage.addEventListener('pointermove', e=>{
       t.x=num((a.u+(it.x0/100*d.r.width-a.u)*k)/d.r.width*100, 50, 0, 100);
       t.y=num((a.v+(it.y0/100*d.r.height-a.v)*k)/d.r.height*100, 50, 0, 100);
       if(it.full) continue;
-      if('fs' in t) t.fs=num(it.fs*k, 8, 0.5, 100); else { t.w=num(it.w*k, 25, 1, 200); if(it.hh) t.hh=num(it.hh*k, 10, 0.5, 300); }
+      if('fs' in t) t.fs=isGive(t) ? num(it.fs*k, it.fs, 1, Math.max(12, it.fs)) : num(it.fs*k, 8, 0.5, 100); else { t.w=num(it.w*k, 25, 1, 200); if(it.hh) t.hh=num(it.hh*k, 10, 0.5, 300); }
       if(BOXABLE.has(t.type)){ if(it.bw) t.bw=num(it.bw*k, 10, 2, 100); if(it.bh) t.bh=num(it.bh*k, 10, 2, 100); }
     }
   } else {
@@ -1757,8 +1736,10 @@ $('calibBtn').onclick=()=>{ if(sendFx({ type:'calib' })) toast('У стриме�
 
 $('clearAll').onclick=()=>{
   if(!state.els.length && !state.raffle) return;
-  if(rafHasPeople() && !confirm('Очистить всё? Розыгрыш в чате с участниками тоже уберётся с экрана. Вернуть можно через Ctrl+Z.')) return;
-  beginChange(); state.els=[]; stashRaffle(); selectedId=null; msel.clear(); selFolder=null; commit(); toast('Очищено. Ctrl+Z, чтобы вернуть');
+  const go=()=>{ beginChange(); state.els=[]; stashRaffle(); selectedId=null; msel.clear(); selFolder=null; commit(); toast('Очищено. Ctrl+Z, чтобы вернуть'); };
+  if(!rafHasPeople()) return go();
+  const rm=room;
+  kitConfirm('Участники розыгрыша тоже уберутся с экрана. Вернуть можно через Ctrl+Z.', { title:'Очистить всё?', ok:'Очистить', danger:true }).then(ok=>{ if(ok && room===rm) go(); });
 };
 // «Скрыть всё» закрывает глазки у видимых элементов и запоминает их в state.hidAll; «Показать всё» открывает ровно их.
 // Открытое вручную в промежутке остаётся открытым, а то, что скрыли руками, «Показать всё» не трогает.
@@ -2090,7 +2071,7 @@ function pollNewRound(el){ el.vround=rid(8); el.vk=Object.create(null); el.votes
 // Зритель передумал: побеждает выбор, засчитанный позже, чем собран чужой экран (иначе тот экран его уже видел).
 function mergeChat(s, t=Infinity){
   const now=Date.now(); let added=false;
-  for(const r of s.els){
+  for(const r of drawList(s)){
     const l=byId(r.id); if(!l || l.type!==r.type) continue;
     const pend=chatPend.get(r.id);
     if(r.type==='poll'){
@@ -2103,7 +2084,7 @@ function mergeChat(s, t=Infinity){
         if(has ? fresh : n<VK_MAX){ if(!has) n++; r.vk[k]=i; added=true; }
       }
       if(added) r.votes=pollTally(r.vk, r.opts.length);
-    } else if(r.type==='roulette'){
+    } else if(isGive(r)){
       for(const [k, v] of Object.entries(l.vcnt||{})) if(v>(r.vcnt[k]||0)){ r.vcnt[k]=v; added=true; }   // счётчики зрителей: берём большее
       if(pend) for(const [k, t] of pend){
         if(t<now-PEND_MS){ pend.delete(k); continue; }
@@ -2122,233 +2103,6 @@ function mergeChat(s, t=Infinity){
     }
   }
   return added;
-}
-// ---- розыгрыш: участники живут в пульте (и в хранилище, чтобы пережить перезагрузку пульта) ----
-// Участники у каждой комнаты свои: при смене комнаты карты очищаются, в хранилище ключ с кодом комнаты
-const rafPool=new Map();     // id розыгрыша → Map(login → { user, color, sub })
-const rafSkip=new Map();     // id → Set(login) не ответивших победителей
-const rafKey=id=>`hudini.raf.${room}.${id}`;
-function rafEntries(id){
-  if(!rafPool.has(id)){
-    let list=lsGet(rafKey(id), null);
-    // раньше ключ был без комнаты: участников забирает комната, которая первой откроет розыгрыш
-    if(list==null){ list=lsGet('hudini.raf.'+id, null); if(list!=null){ HudiniStore.remove('hudini.raf.'+id); lsSet(rafKey(id), list); } }
-    let m; try{ m=new Map((Array.isArray(list) ? list : []).filter(p=>Array.isArray(p) && typeof p[0]==='string' && p[1] && typeof p[1]==='object' && typeof p[1].user==='string')); }catch{ m=new Map(); }
-    rafPool.set(id, m);
-  }
-  return rafPool.get(id);
-}
-let rafSaveT=null, rafSaveFn=null;
-function rafSave(id){
-  const k=rafKey(id), m=rafEntries(id);
-  clearTimeout(rafSaveT); rafSaveFn=()=>{ rafSaveT=rafSaveFn=null; lsSet(k, [...m].slice(-20000)); }; rafSaveT=setTimeout(rafSaveFn, 800);
-}
-function rafFlush(){ if(rafSaveFn){ clearTimeout(rafSaveT); rafSaveFn(); } }
-function rafWanted(el, text, msg){
-  if(el.subs && !(msg?.sub || msg?.badge==='broadcaster')) return false;
-  if(el.entry==='any') return true;
-  const kw=el.kw.toLowerCase(), low=text.trim().toLowerCase();
-  return low===kw || low.startsWith(kw+' ');
-}
-function rafOnChat(user, text, msg){
-  let any=false;
-  for(const el of [raf()].filter(Boolean)){
-    if(el.phase==='collect' && rafWanted(el, text, msg)){
-      const m=rafEntries(el.id); if(m.has(user)) continue;
-      m.set(user, { user:msg?.user||user, color:msg?.color||'#ffffff', sub:!!(msg?.sub || msg?.badge==='broadcaster') });
-      el.n=m.size; rafSave(el.id); any=true;
-    }
-    // победитель отвечает в чат
-    if(el.phase==='spin' && el.confirm && !el.ok && user===el.wlogin && nowMs() > el.spinAt+RAFFLE_OPEN+RAFFLE_SPIN && Date.now() < el.cUntil){
-      el.ok=true; if(!el.winners.includes(el.winner)) el.winners.push(el.winner); any=true; toast(`✅ ${el.winner} на связи`);
-    }
-  }
-  return any;
-}
-function rafPick(el){
-  const skip=rafSkip.get(el.id)||new Set(), won=new Set(el.winners.map(w=>w.toLowerCase()));
-  const pool=[...rafEntries(el.id)].filter(([login, e])=>!skip.has(login) && !won.has(String(e?.user||'').toLowerCase()));
-  if(!pool.length) return null;
-  const weight=e=>el.subx2 && e.sub ? 2 : 1;
-  const total=pool.reduce((a,[,e])=>a+weight(e),0);
-  const r=new Uint32Array(1); crypto.getRandomValues(r);
-  let x=r[0]/2**32*total;
-  for(const p of pool){ x-=weight(p[1]); if(x<0) return { pool, win:p }; }
-  return { pool, win:pool[pool.length-1] };
-}
-function rafSpin(el){
-  const got=rafPick(el);
-  if(!got){ toast(rafEntries(el.id).size ? 'Все участники уже выиграли или не ответили' : 'Участников пока нет'); return false; }
-  const { pool, win } = got;
-  const rar=()=>{ const x=Math.random(); return x<.6?0:x<.82?1:x<.92?2:x<.98?3:4; };
-  el.reel=Array.from({ length:RAFFLE_REEL }, (_, i)=>{
-    if(i===RAFFLE_WIN) return [win[1].user, Math.random()<.5?4:3];
-    const p=pool[Math.random()*pool.length|0][1]; return [p.user, rar()];
-  });
-  el.phase='spin'; el.spinAt=Date.now()+400; el.jit=(Math.random()-0.5)*0.8;
-  el.winner=win[1].user; el.wlogin=win[0]; el.ok=false;
-  el.cUntil = el.confirm ? el.spinAt+RAFFLE_OPEN+RAFFLE_SPIN+700+el.confirm*1000 : 0;
-  if(!el.confirm && !el.winners.includes(el.winner)) el.winners.push(el.winner);
-  el.hidden=false;
-  return true;
-}
-function rafTick(){
-  let any=false; const now=Date.now();
-  try{
-  for(const el of [raf()].filter(Boolean)){
-    if(el.phase==='collect' && el.closeAt && now>=el.closeAt){ el.closeAt=0; el.phase='closed'; any=true; if(el.auto) rafSpin(el); }
-    // победитель не ответил: крутим снова без него
-    if(el.phase==='spin' && el.confirm && !el.ok && el.cUntil && now>=el.cUntil+1500){
-      let sk=rafSkip.get(el.id); if(!sk){ sk=new Set(); rafSkip.set(el.id, sk); } sk.add(el.wlogin);
-      toast(`⌛ ${el.winner} не ответил, перекручиваем`);
-      if(!rafSpin(el)){ el.phase='closed'; el.cUntil=0; }
-      any=true;
-    }
-  }
-  }catch(e){ console.warn('raffle tick', e); return; }
-  if(any){ renderAll(); publishNow(1); }
-}
-function renderRaffle(el){
-  setField(I('iRTitle'), el.title); setField(I('iRPrize'), el.prize); setField(I('iREntry'), el.entry); I('iRKw').placeholder=cmdWord('!участвую', streamLang()); setField(I('iRKw'), el.kw);
-  $('iRKw').hidden = el.entry!=='word';
-  I('iRSubs').checked=el.subs; I('iRSubx2').checked=el.subx2; I('iRAuto').checked=el.auto;
-  setField(I('iRConfirm'), String(el.confirm)); I('iRKey').checked=el.key; setField(I('iRKc'), el.kc); setField(I('iRKsim'), String(el.ksim));
-  I('iRFxc').checked=el.fxc; I('iRTicks').checked=el.ticks; setField(I('iRAccent'), el.accent); setField(I('iRCard'), el.card);
-  $('rPimgDel').hidden=!el.pimg; $('rSndDel').hidden=!el.snd; $('rVfxDel').hidden=!el.vfx; $('rKeyRow').hidden=!el.key;
-  $('rSnd').textContent = el.snd ? '🔊 Звук выбран ✓' : '🔊 Свой звук'; $('rVfx').textContent = el.vfx ? '🎞 Видео выбрано ✓' : '🎞 Своё видео-эффект';
-  $('rStart').disabled = el.phase==='collect'; $('rStop').disabled = el.phase!=='collect';
-  $('rSpin').textContent = el.phase==='spin' ? '🎰 Ещё победитель' : '🎰 Крутить';
-  const m=rafEntries(el.id);
-  $('rInfo').textContent = `Участников: ${m.size}` + (el.winners.length ? ` · победители: ${el.winners.join(', ')}` : '') + (chatWs ? '' : ' · чат Twitch не подключён');
-  const list=$('rList'); list.dataset.i18nSkip=''; list.textContent=[...m.values()].slice(-300).map(e=>(e.sub?'★ ':'')+e.user).join(', ') || '—';
-}
-// ---- кейс ----
-const CASE_SND=[['in','Подлёт и посадка'],['tense','Нарастание'],['lock','Защёлки'],['open','Открытие'],['tick','Щелчок ленты'],['win','Выпадение']];
-function casePick(el, spOk){
-  const pool=el.items.map((it,i)=>[i,it.p]).filter(([i,p])=>p>0 && (spOk || !el.items[i].sp)); if(!pool.length) return -1;
-  const total=pool.reduce((a,[,p])=>a+p,0), r=new Uint32Array(1); crypto.getRandomValues(r);
-  let x=r[0]/2**32*total; for(const [i,p] of pool){ x-=p; if(x<0) return i; } return pool[pool.length-1][0];
-}
-const cryptoUnit=()=>{ const r=new Uint32Array(1); crypto.getRandomValues(r); return r[0]/2**32; };
-function caseOpen(el, donor, amount){
-  if(!el.items.some(it=>it.p>0 && !it.sp)) return toast('Добавь предметы с шансом больше 0'), false;
-  // вид этого открытия: у рандомного решается здесь, сильной случайностью, и зрители про него не знают
-  const kind = el.kind==='random' ? (cryptoUnit()<0.5 ? 'bait' : 'normal') : el.kind;
-  el.kindNow = el.kind==='random' ? kind : '';
-  const spOk = kind==='second';   // карточка «Перекрут» выпадает только во втором шансе
-  const win=casePick(el, spOk);
-  const all=el.items.map((_, i)=>i).filter(i=>spOk || !el.items[i].sp);
-  const rndFrom=idxs=>{ const pool=idxs.map(i=>[i,el.items[i].p]).filter(([,p])=>p>0); const tot=pool.reduce((a,[,p])=>a+p,0); let x=Math.random()*tot; for(const [i,p] of pool){ x-=p; if(x<0) return i; } return pool[0][0]; };
-  const rnd=()=>rndFrom(all);
-  const reel=Array.from({ length:CASE_REEL }, ()=> Math.random()<0.18 ? all[Math.random()*all.length|0] : rnd());
-  reel[CASE_WIN]=win; reel[CASE_WIN-1]=rnd(); reel[CASE_WIN+1]=rnd();
-  el.bmode='under';
-  if(kind==='bait'){
-    // «почти-почти»: рядом с выигрышем стоит самый редкий предмет (если выпало не самое редкое). Лента недокручивает и дотягивает
-    // или проскакивает на него и откатывается назад
-    const rarest=all.reduce((b,i)=> el.items[i].r>el.items[b].r ? i : b, all[0]);
-    const near = el.items[win].r < el.items[rarest].r ? rarest : rnd();
-    el.bmode = cryptoUnit()<0.5 ? 'over' : 'under';
-    reel[el.bmode==='over' ? CASE_WIN+1 : CASE_WIN-1] = near;
-    el.jit=(Math.random()-0.5)*0.6;
-  } else el.jit=(Math.random()-0.5)*0.8;   // обычная: точка остановки где угодно внутри карточки
-  el.reel=reel; el.win=win;
-  // второй шанс: выпала карточка «Перекрут» — вторая лента из обычных предметов по их шансам
-  el.reel2=[]; el.win2=-1; el.jit2=0;
-  if(kind==='second' && el.items[win].sp){
-    const plain=all.filter(i=>!el.items[i].sp && el.items[i].p>0);
-    if(plain.length){
-      const w2=rndFrom(plain);
-      el.reel2=Array.from({ length:CASE_REEL }, ()=>rndFrom(plain)); el.reel2[CASE_WIN]=w2; el.win2=w2; el.jit2=(Math.random()-0.5)*0.8;
-    }
-  }
-  const fin=caseWinIdx(el);
-  el.donor=String(donor||'').slice(0,40); el.amount=String(amount||'').slice(0,24);
-  el.openAt=Date.now()+500; el.hidden=false; el.ttl=el.openAt+caseT(el).reveal+el.hideAfter*1000;
-  const h=lsGet('hudini.caseHist', []); h.unshift({ t:Date.now(), d:el.donor, n:el.items[fin].n, r:el.items[fin].r, c:el.name }); lsSet('hudini.caseHist', h.slice(0,100));
-  return true;
-}
-function renderCase(el){
-  setField(I('iKName'), el.name); setField(I('iKColor'), el.cc); setField(I('iKVol'), String(el.vol)); setField(I('iKHide'), String(el.hideAfter)); I('iKLow').checked=el.q==='low'; setField(I('iKUhh'), el.uhhText); setField(I('iKUpT'), el.upText);
-  $('kLogoDel').hidden=!el.logo;
-  const used=it=>!it.sp || el.kind==='second', sum=el.items.reduce((a,it)=>a+(used(it)?it.p:0),0);
-  $('kSum').textContent=`· ${el.items.length} · шансы: ${+sum.toFixed(2)}%`; $('kSum').style.color = Math.abs(sum-100)<0.01 ? '' : 'var(--warn)';
-  $('kFix').hidden = Math.abs(sum-100)<0.01 || !sum;
-  const busy = el.openAt && nowMs() < el.openAt+caseT(el).reveal;
-  for(const r of document.querySelectorAll('#kKinds input')) r.checked = r.value===el.kind;
-  $('kSp').hidden = el.kind!=='second' || el.items.some(it=>it.sp);
-  $('kOpen').disabled=!!busy; $('kTest').disabled=!!busy;
-  $('kInfo').textContent = busy ? 'Кейс открывается на стриме…' : Math.abs(sum-100)>=0.01 && sum ? 'Шансы в сумме не 100%: при открытии они считаются пропорционально.' : '';
-  const box=$('kItems');
-  if(document.activeElement?.closest('#kItems')) return;   // не перерисовывать, пока печатают
-  box.replaceChildren(...el.items.map((it,i)=>{
-    const r=document.createElement('div'); r.className='row kit'; r.dataset.i=i; r.style.borderLeft=`3px solid ${it.sp ? '#35d0ff' : RARITY7[it.r]}`; if(it.sp && el.kind!=='second') r.style.opacity='.45'; r.style.paddingLeft='6px';
-    const pic=document.createElement('button'); pic.className='kpic'; pic.title='Картинка предмета'; pic.dataset.act='img';
-    if(it.img){ const im=document.createElement('img'); im.src=resolveSrc(it.img); im.style.cssText='width:26px;height:20px;object-fit:contain'; pic.appendChild(im); } else pic.textContent='🖼';
-    const nm=document.createElement('input'); nm.type='text'; nm.className='grow'; nm.value=it.n; nm.placeholder=it.sp ? 'Перекрут' : 'Предмет'; if(it.sp) nm.title='Карточка «Перекрут»: выпала — лента крутится ещё раз'; nm.dataset.f='n'; nm.style.minWidth='60px';
-    const rr=document.createElement('select'); rr.dataset.f='r'; rr.style.width='84px'; RARITY_NAME.forEach((n,k)=>{ const o=new Option(n,k); o.style.color=RARITY7[k]; rr.appendChild(o); }); rr.value=String(it.r); if(it.sp) rr.hidden=true;
-    const pp=document.createElement('input'); pp.type='number'; pp.min='0'; pp.max='100'; pp.step='0.1'; pp.value=String(it.p); pp.dataset.f='p'; pp.style.width='58px'; pp.title='Шанс, %';
-    const del=document.createElement('button'); del.textContent='✕'; del.title='Убрать предмет'; del.dataset.act='del';
-    r.append(pic, nm, rr, pp, del); return r;
-  }));
-  const sb=$('kSnd'); if(!sb.children.length) sb.append(...CASE_SND.map(([k,n])=>{ const r=document.createElement('div'); r.className='row'; r.dataset.k=k;
-    const l=document.createElement('span'); l.className='hint grow'; l.textContent=n; const b=document.createElement('button'); b.dataset.act='snd'; const d=document.createElement('button'); d.dataset.act='sdel'; d.textContent='🗑'; d.title='Вернуть встроенный звук';
-    r.append(l,b,d); return r; }));
-  for(const r of sb.children){ const k=r.dataset.k; r.querySelector('[data-act=snd]').textContent = el.snd[k] ? '🔊 ✓' : '📁'; r.querySelector('[data-act=sdel]').hidden=!el.snd[k]; }
-  const h=lsGet('hudini.caseHist', []); const hb=$('kHist'); hb.dataset.i18nSkip='';
-  hb.textContent = h.length ? h.slice(0,30).map(x=>`${new Date(x.t).toLocaleTimeString(uiLocale(),{hour:'2-digit',minute:'2-digit'})} ${x.d||'тест'} → ${x.n}`).join('\n') : '—'; hb.style.whiteSpace='pre-line';
-}
-// Кейс и рулетка живут на вкладке «Розыгрыши»: управляем выбранным, а если выбран не кейс, то первым на экране
-const caseEl=()=>{ const s=byId(selectedId); return s?.type==='case' ? s : state.els.find(e=>e.type==='case')||null; };
-function actC(fn){ const el=caseEl(); if(el) act1(el, fn); }
-function bindCase(id, apply, evt='input'){
-  const f=$(id);
-  f.addEventListener(evt, ()=>{ const el=caseEl(); if(!el) return; beginChange(); apply(el, f); changed(); });
-  f.addEventListener('change', ()=>{ if(caseEl()) commit(); });
-}
-let kFileFor=null;
-function caseUpload(target, accept){ kFileFor=target; $('kFile').accept=accept||'image/*'; $('kFile').click(); }
-async function caseSetFile(f, target){
-  if(!f) return; const el=caseEl(); if(!el) return;
-  try{ showUpload(`Загрузка ${f.name}…`, 0); const blob = f.type.startsWith('image/') ? await shrinkImage(f) : f; const src=await uploadBlob(blob, f.name);
-    actC(e=>{ if(target.kind==='logo') e.logo=src; else if(target.kind==='snd') e.snd[target.k]=src; else if(e.items[target.i]) e.items[target.i].img=src; }); }
-  catch(err){ if(!err.shown) toast('Не загрузилось: '+(err.message||err)); }
-  hideUpload();
-}
-$('kFile').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; caseSetFile(f, kFileFor); };
-bindCase('iKName', (el,f)=>el.name=f.value.slice(0,40)||'HUDINI CASE');
-for(const r of document.querySelectorAll('#kKinds input')) r.addEventListener('change', ()=>{ if(r.checked) actC(el=>{ el.kind=r.value; if(el.kind==='second') addRespin(el); }); });
-function addRespin(el){ if(el.items.length<40 && !el.items.some(it=>it.sp)) el.items.push({ n:sT('Перекрут'), r:2, p:10, img:'', sp:1 }); }
-$('kSp').onclick=()=>actC(addRespin);
-bindCase('iKUhh', (el,f)=>el.uhhText=f.value.slice(0,24));
-bindCase('iKUpT', (el,f)=>el.upText=f.value.slice(0,24));
-bindCase('iKColor', (el,f)=>el.cc=f.value);
-bindCase('iKVol', (el,f)=>el.vol=Number(f.value));
-bindCase('iKHide', (el,f)=>el.hideAfter=num(f.value,12,3,120));
-bindCase('iKLow', (el,f)=>el.q=f.checked?'low':'high', 'change');
-$('kLogo').onclick=()=>caseUpload({ kind:'logo' }); $('kLogoDel').onclick=()=>actC(el=>el.logo='');
-$('kAdd').onclick=()=>actC(el=>{ if(el.items.length<40) el.items.push({ n:sT('Предмет'), r:2, p:0, img:'' }); });
-$('kFix').onclick=()=>actC(el=>{ const used=it=>!it.sp || el.kind==='second', s=el.items.reduce((a,it)=>a+(used(it)?it.p:0),0); if(s>0) el.items.forEach(it=>{ if(used(it)) it.p=Math.round(it.p/s*10000)/100; }); });
-$('kOpen').onclick=()=>{ const el=caseEl(); if(!el) return; if(!$('kDonor').value.trim()) return toast('Впиши ник зрителя'); beginChange(); if(caseOpen(el, $('kDonor').value.trim(), $('kAmount').value.trim())){ commit(); $('kDonor').value=''; $('kAmount').value=''; } };
-$('kTest').onclick=()=>{ const el=caseEl(); if(!el) return; beginChange(); if(caseOpen(el, '', '')) commit(); };
-$('kItems').addEventListener('change', e=>{
-  const row=e.target.closest('.kit'); if(!row) return; const i=+row.dataset.i, f=e.target.dataset.f; if(!f) return;
-  actC(el=>{ const it=el.items[i]; if(!it) return; if(f==='n') it.n=e.target.value.slice(0,40); else if(f==='r') it.r=Math.round(num(e.target.value,2,0,6)); else if(f==='p') it.p=num(e.target.value,0,0,100); });
-  e.target.blur?.();
-});
-$('kItems').addEventListener('click', e=>{
-  const b=e.target.closest('button'); const row=e.target.closest('.kit'); if(!b || !row) return; const i=+row.dataset.i;
-  if(b.dataset.act==='del') actC(el=>el.items.splice(i,1));
-  if(b.dataset.act==='img') caseUpload({ kind:'item', i });
-});
-$('kItems').addEventListener('dragover', e=>{ if(e.target.closest('.kit')) e.preventDefault(); });
-$('kItems').addEventListener('drop', e=>{ const row=e.target.closest('.kit'); const f=e.dataTransfer?.files?.[0]; if(!row || !f || !f.type.startsWith('image/')) return; e.preventDefault(); caseSetFile(f, { kind:'item', i:+row.dataset.i }); });
-$('kSnd').addEventListener('click', e=>{ const b=e.target.closest('button'); const r=e.target.closest('[data-k]'); if(!b || !r) return; const k=r.dataset.k;
-  if(b.dataset.act==='snd') caseUpload({ kind:'snd', k }, 'audio/*'); else if(b.dataset.act==='sdel') actC(el=>{ delete el.snd[k]; }); });
-let rafFileFor='';
-function rafUpload(kind){
-  rafFileFor=kind; const f=$('rFile');
-  f.accept = kind==='snd' ? 'audio/*' : kind==='vfx' ? 'video/*' : 'image/*'; f.click();
 }
 // ---- команды в чате для доверенных: !опрос, !таймер ----
 let cmdCfg=lsGet('overlay.cmd', null); if(!cmdCfg || typeof cmdCfg!=='object') cmdCfg={ mode:'mods', list:'' };
@@ -2376,15 +2130,7 @@ function chatCommand(text, msg){
   const m=text.trim().match(/^!(опрос|poll|голосование|таймер|timer|розыгрыш|giveaway)(?:\s+(.*))?$/i); if(!m || !trusted(msg)) return false;
   const cmd=m[1].toLowerCase(), arg=(m[2]||'').trim().toLowerCase();
   const STOP=/^(стоп|stop|конец|end)$/, START=/^(старт|start|go)?$/, RESET=/^(сброс|reset)$/;
-  if(cmd==='розыгрыш' || cmd==='giveaway'){
-    const el=raf(); if(!el) return true;
-    if(STOP.test(arg)){ if(el.phase==='collect'){ el.phase='closed'; el.closeAt=0; } }
-    else if(/^(крути|крутить|spin|roll)$/.test(arg)){ rafSpin(el); }
-    else if(RESET.test(arg)){ rafReset(el); }
-    else if(START.test(arg)){ el.phase='collect'; el.closeAt=0; el.hidden=false; }
-    else { const d=parseDur(arg, 1000); if(d==null || d<10000 || d>7200000) return true; el.phase='collect'; el.closeAt=Date.now()+d; el.hidden=false; }
-    renderAll(); publishNow(1); return true;
-  }
+  if(cmd==='розыгрыш' || cmd==='giveaway') return giveCommand(arg, msg);
   if(cmd==='опрос' || cmd==='poll' || cmd==='голосование'){
     const el=state.els.find(e=>e.type==='poll' && !e.hidden) || state.els.find(e=>e.type==='poll'); if(!el) return true;
     if(STOP.test(arg)){ el.running=false; el.closeAt=0; }
@@ -2410,15 +2156,15 @@ function onChat(user, text, msg){
   const rafAny=rafOnChat(user, text, msg);
   if(msg){
     if(msg.reward) noteReward(msg, text);
-    const rEl=state.els.find(e=>e.type==='roulette'), rk=rouKind(rEl, text, msg);
+    const rk=giveListener(text, msg)?.[1];
     const scnIds=$('scnRun').checked ? scnList().filter(sc=>sc.on && sc.trig?.type==='chat' && matchTrig(sc.trig, { msg:text, chatMsg:msg })).map(sc=>String(sc.id)) : [];
     const mid=MSGID_RE.test(msg.id||'') ? msg.id : null;
-    // Рулетка и сценарии заявляются отдельно: пульт без нужного сценария не должен перебивать пульт, у которого он есть.
+    // Розыгрыш и сценарии заявляются отдельно: пульт без нужного сценария не должен перебивать пульт, у которого он есть.
     // Каждый сценарий заявляется отдельно (ключ сообщения + хеш id сценария, длина в пределах MSGID_RE): при пересекающихся наборах у двух пультов
     // общий сценарий выполняет один из них, а сценарий, которого нет у другого пульта, выполняет его владелец.
     if(rk) claimChat(mid, ()=>{   // одно сообщение в нескольких пультах: действие у одного
-      const el=state.els.find(e=>e.type==='roulette');
-      if(el && rouKind(el, text, msg)===rk && rouFromChat(el, rk, text, msg)){ renderAll(); publishNow(1); }
+      const hit=giveListener(text, msg);
+      if(hit && hit[1]===rk && rouFromChat(hit[0], rk, text, msg)){ renderAll(); publishNow(1); }
     });
     for(const id of new Set(scnIds)) claimChat(mid && mid.slice(0, 48)+'-s'+[...id].reduce((h,ch)=>(h*31+ch.charCodeAt(0))>>>0, 7).toString(36), ()=>fire('chat', { user:msg.user, msg:text, chatMsg:msg }, id));
   }
@@ -2451,11 +2197,11 @@ function onChat(user, text, msg){
 // ================== СЛОИ ==================
 function flashSecs(){ return num($('flashSecs').value, 5, 1, 600); }
 function toggleHidden(el){ beginChange(); el.hidden=!el.hidden; delete el.ttl; commit(); }
-function flash(el){ beginChange(); el.hidden=false; el.ttl=Date.now()+flashSecs()*1000; if(el.type==='video'||el.type==='web') el.restart=Date.now(); if(el.kf){ el.kf.playing=true; el.kf.start=Date.now(); } commit(); }
+function flash(el){ beginChange(); el.hidden=false; if(el.parked) el.parked=false; el.ttl=Date.now()+flashSecs()*1000; if(el.type==='video'||el.type==='web') el.restart=Date.now(); if(el.kf){ el.kf.playing=true; el.kf.start=Date.now(); } commit(); }
 $('flashSecs').addEventListener('input', renderInspector);
 // --- массовое скрытие: 👁 строки, папки, выделения; протяжка по глазкам ---
 function eyeTargets(row){   // что скрывает глазок этой строки
-  if(row.dataset.g) return state.els.filter(e=>e.g===row.dataset.g);
+  if(row.dataset.g) return layerEls().filter(e=>e.g===row.dataset.g);
   const el=byId(row.dataset.id); if(!el) return [];
   return msel.has(el.id) && msel.size>1 ? selList() : [el];
 }
@@ -2475,7 +2221,7 @@ $('layers').addEventListener('pointerdown', e=>{
     const r=document.elementFromPoint(ev.clientX, ev.clientY)?.closest('#layers .layer'); if(!r) return;
     const key=r.dataset.g||r.dataset.id; if(eyeDrag.done.has(key)) return;
     eyeDrag.done.add(key);
-    apply(r.dataset.g ? state.els.filter(x=>x.g===r.dataset.g) : [byId(r.dataset.id)].filter(Boolean)); changed();
+    apply(r.dataset.g ? layerEls().filter(x=>x.g===r.dataset.g) : [byId(r.dataset.id)].filter(Boolean)); changed();
   };
   const up=()=>{ if(!eyeDrag) return; removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); removeEventListener('blur', up); eyeDrag=null; commit(); };
   addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up); addEventListener('blur', up);
@@ -2486,7 +2232,7 @@ const ldUnit=row=>{   // единица списка, которой прина�
   const g=row.dataset.g || (row.classList.contains('in') ? byId(row.dataset.id)?.g : null);
   return g ? { g, key:'g:'+g } : { id:row.dataset.id, key:'e:'+row.dataset.id };
 };
-const ldRows=()=>[...$('layers').querySelectorAll('.layer')];
+const ldRows=()=>[...$('layers').querySelectorAll('.layer:not(.rfl)')];
 const ldUnitRows=u=>ldRows().filter(r=>ldUnit(r).key===u.key);
 function layerDropTarget(x, y, dg){
   const rows=ldRows(); if(!rows.length) return null;
@@ -2539,7 +2285,7 @@ function layerDrop(dg, t){
 }
 $('layers').addEventListener('pointerdown', e=>{
   if(e.button!==0 || e.shiftKey || e.ctrlKey || e.metaKey || e.target.closest('button,input,select')) return;
-  const row=e.target.closest('.layer'); if(!row) return;
+  const row=e.target.closest('.layer'); if(!row || row.classList.contains('rfl')) return;
   const dg={ x0:e.clientX, y0:e.clientY, x:e.clientX, y:e.clientY, moved:false, g:row.dataset.g||null, id:row.dataset.g?null:row.dataset.id, t:null };
   if(dg.id && !byId(dg.id)) return;
   const scroller=$('layers').closest('aside');
@@ -2592,7 +2338,7 @@ $('layers').addEventListener('click', e=>{
   if(act==='eye' && e.detail!==0) return;   // мышь уже обработана в pointerdown
   const mod=e.shiftKey?'range':(e.ctrlKey||e.metaKey)?'toggle':'replace';
   if(row.dataset.g){
-    const g=row.dataset.g, members=state.els.filter(x=>x.g===g);
+    const g=row.dataset.g, members=layerEls().filter(x=>x.g===g);
     if(e.detail>=2 && !act && e.target.closest('.name,.ico')){ renameFolder(g); return; }   // двойной клик: первый клик уже перерисовал список, поэтому ловим по click, а не dblclick
     if(act==='del') removeIds(members.map(x=>x.id));
     else if(act==='eye'){ const hide=members.some(x=>!x.hidden); beginChange(); members.forEach(x=>{ x.hidden=hide; delete x.ttl; }); commit(); }
@@ -2878,286 +2624,15 @@ document.querySelectorAll('[data-tadd]').forEach(b=>b.onclick=()=>act(el=>timerA
 $('tNY').onclick=()=>act(el=>{ el.target=nextNewYear(); if(!el.label) el.label=sT('До Нового года'); });
 $('tHour').onclick=()=>act(el=>el.target=Date.now()+3600000);
 $('cPlus').onclick=()=>act(el=>el.value+=el.step);
-// ---- вкладка «Розыгрыши»: переключатель инструментов, кейс и рулетка ----
-let rTool=lsGet('hudini.rtool','raffle');
-function showRTool(t, save){
-  if(!['raffle','case','roulette'].includes(t)) t='raffle';
-  rTool=t; if(save) lsSet('hudini.rtool', t);
-  document.querySelectorAll('[data-rtool]').forEach(b=>b.classList.toggle('on', b.dataset.rtool===t));
-  document.querySelectorAll('[data-rtp]').forEach(p=>p.hidden=p.dataset.rtp!==t);
-}
-document.querySelectorAll('[data-rtool]').forEach(b=>b.onclick=()=>showRTool(b.dataset.rtool, true));
-$('toRaffles').onclick=()=>{ const el=byId(selectedId); showTab('raffle'); showRTool(el?.type==='roulette' ? 'roulette' : 'case', true); };
-$('caseCreate').onclick=()=>{ if(!caseEl()) addCase(); };
-function renderCaseTab(){
-  const el=caseEl();
-  $('caseEmpty').hidden=!!el; $('caseBody').hidden=!el;
-  if(el) renderCase(el);
-}
-
-// ---- рулетка (капсульный автомат и колесо) ----
-const rouEl=()=>{ const s=byId(selectedId); return s?.type==='roulette' ? s : state.els.find(e=>e.type==='roulette')||null; };
-function actU(fn){ const el=rouEl(); if(el) act1(el, fn); }
-function bindU(id, apply, evt='input'){
-  const f=$(id);
-  f.addEventListener(evt, ()=>{ const el=rouEl(); if(!el) return; beginChange(); apply(el, f); changed(); });
-  f.addEventListener('change', ()=>{ if(rouEl()) commit(); });
-}
-function addRoulette(){
-  if(rouEl()) return;
-  const prizes=[['Скин на пистолет',5],['Заказ песни',30],['Привет в чате',35],['Бан в чате на 10 минут',15],['Ещё одна попытка',15]].map(([n,w],i)=>({ n:sT(n), w, c:ROU_COLORS[i], note:'' }));
-  addEl({ type:'roulette', view:'capsule', x:50, y:46, fs:4, font:'montserrat', color:'#ffffff', accent:'#a970ff', title:'', prizes, people:[], hideAfter:10, vol:0.8, cWord:cmdWord('!крутить', streamLang()) });
-}
-// Крутить: приз по весам, ник из поля или из списка участников. Всё решается здесь, на стриме только показ
-function rouSpin(el, who, test){
-  if(rouBusy(el, nowMs())) return toast('Рулетка ещё крутится'), false;
-  const pi=roulettePrize(el, cryptoUnit());
-  if(pi<0) return toast('Добавь призы с весом больше 0'), false;
-  let viewer=String(who||'').trim().slice(0,40);
-  if(!test){
-    let pj = viewer ? el.people.findIndex(p=>p.n.toLowerCase()===viewer.toLowerCase()) : roulettePerson(el, cryptoUnit());
-    if(!viewer && pj>=0) viewer=el.people[pj].n;
-    if(!viewer && !test && !el.people.length) return toast('Впиши ник зрителя или добавь участников'), false;
-    if(pj>=0 && el.once){ const [p]=el.people.splice(pj, 1); el.used=[...(el.used||[]), p].slice(-ROU_PEOPLE); }
-  }
-  const was = el.spinAt && el.win>=0 ? rouTarget(el).rest : 0;
-  el.from=was; el.segs=el.prizes.map(x=>({ ...x })); el.win=pi; el.jit=(cryptoUnit()-0.5)*0.8; el.viewer=viewer;
-  el.spinAt=Date.now()+400; el.hidden=false;
-  const h=lsGet('hudini.rouHist', []); h.unshift({ t:Date.now(), v:viewer, n:el.segs[pi].n }); lsSet('hudini.rouHist', h.slice(0,100));
-  return true;
-}
-function rouReset(el){ if(el.spinAt && el.win>=0) el.from=rouTarget(el).rest; el.spinAt=0; el.win=-1; el.segs=[]; el.viewer=''; }
-const peopleText=list=>list.map(p=>p.w>1 ? `${p.n} x${p.w}` : p.n).join('\n');
-function parsePeople(text){
-  const seen=new Set(), out=[];
-  for(const raw of String(text).split('\n')){
-    const m=/^(.*?)\s*[x×*]\s*(\d{1,3})$/i.exec(raw.trim()), n=(m ? m[1] : raw).trim().slice(0,40), key=n.toLowerCase();
-    if(!n || seen.has(key)) continue; seen.add(key); out.push({ n, w:m ? Math.min(100, Math.max(1, +m[2])) : 1 });
-    if(out.length>=ROU_PEOPLE) break;
-  }
-  return out;
-}
-function rouLive(){
-  const c=caseEl(), r=rouEl(), now=nowMs();
-  $('rLiveCase').hidden=!(c && c.openAt && now<c.openAt+caseT(c).reveal);
-  $('rLiveRou').hidden=!(r && rouBusy(r, now));
-  if(r){ const busy=rouBusy(r, now); $('rouSpin').disabled=busy; $('rouTest').disabled=busy; }
-}
-setInterval(rouLive, 400);
-// ---- запуск рулетки зрителями: чат-команда и награда за баллы (без входа в Twitch) ----
-const rouSkipped=[], rouSeenRw=new Map(), rouLastRun={ c:0, r:0 }, rouRate={ c:[], r:[] }, ROU_PER_MIN=20;
-const trp=t=>window.HudiniI18n ? window.HudiniI18n.t(t) : t;
-function rouSkip(msg, text, why){
-  rouSkipped.unshift({ t:Date.now(), u:String(msg?.user||msg?.login||'?').slice(0,40), x:String(text||'').slice(0,60), why });
-  rouSkipped.length=Math.min(rouSkipped.length, 30);
-  if(!$('rouSkipLog').hidden) renderRouSkip();
-}
-function renderRouSkip(){
-  const b=$('rouSkipLog'); b.dataset.i18nSkip=''; b.style.whiteSpace='pre-line';
-  b.textContent = rouSkipped.length ? rouSkipped.map(x=>`${new Date(x.t).toLocaleTimeString(uiLocale(),{hour:'2-digit',minute:'2-digit',second:'2-digit'})} ${x.u}: «${x.x}» — ${trp(x.why)}`).join('\n') : '—';
-}
-// какая сторона рулетки ждёт это сообщение: 'r' награда, 'c' команда, null ничего
-function rouKind(el, text, msg){
-  if(!el || !msg) return null;
-  if(msg.reward) return el.rOn && el.rId && msg.reward===el.rId ? 'r' : null;
-  if(!el.cOn) return null;
-  const w=el.cWord.toLowerCase(), low=text.trim().toLowerCase();
-  return w && (low===w || low.startsWith(w+' ')) ? 'c' : null;
-}
-const rouNick=(msg)=>String(msg.user||msg.login||'').replace(/[\p{C}\p{Z}<>]+/gu, ' ').trim().slice(0,40);
-function rouFromChat(el, kind, text, msg){
-  const c=kind==='c', who=c ? el.cWho : 'all', mode=c ? el.cMode : el.rMode, cd=(c ? el.cCd : el.rCd)*1000, lim=c ? el.cLim : el.rLim;
-  const skip=why=>{ rouSkip(msg, text, why); return false; };
-  if(who==='mods' && !msg.mod) return skip('нет прав');
-  if(who==='subs' && !(msg.sub || msg.mod)) return skip('нет прав');
-  if(!c){
-    const words=text.trim().split(/\s+/).filter(Boolean);
-    if(el.rOne && words.length!==1) return skip('в тексте не одно слово');
-    if(el.rWord && (words[0]||'').toLowerCase()!==el.rWord.toLowerCase()) return skip('не то слово');
-  }
-  if(!el.vcnt) el.vcnt=Object.create(null);
-  const login=String(msg.login||'').toLowerCase(), nick=rouNick(msg);
-  if(!VOTER_RE.test(login) || !nick) return skip('странный ник');
-  const now=Date.now(), rate=rouRate[kind];
-  while(rate.length && now-rate[0]>=60000) rate.shift();
-  if(now-rouLastRun[kind]<cd) return skip('пауза');
-  if(rate.length>=ROU_PER_MIN) return skip('слишком часто');
-  if(lim>0 && (el.vcnt[login]||0)>=lim) return skip('лимит на зрителя');
-  if(mode==='add'){
-    const low=nick.toLowerCase(), has=l=>(l||[]).some(p=>p.n.toLowerCase()===low);
-    if(has(el.people) || has(el.used)) return skip('уже в списке');
-    if(el.people.length>=ROU_PEOPLE) return skip('список участников полон');
-    el.people=[...el.people, { n:nick, w:1 }]; pendMark(el.id, 'p:'+nick);
-  } else {
-    if(rouBusy(el, nowMs())) return skip('рулетка занята');
-    if(roulettePrize(el, 0.5)<0) return skip('нет призов');
-    if(!rouSpin(el, nick, false)) return skip('не получилось');
-  }
-  if(lim>0 || mode==='add') el.vcnt[login]=Math.min(999, (el.vcnt[login]||0)+1);
-  rouLastRun[kind]=now; rate.push(now);
-  return true;
-}
-function noteReward(msg, text){
-  rouSeenRw.delete(msg.reward); rouSeenRw.set(msg.reward, { u:rouNick(msg), x:String(text||'').slice(0,40), t:Date.now() });
-  while(rouSeenRw.size>8) rouSeenRw.delete(rouSeenRw.keys().next().value);
-  if(!$('rouRSeen').hidden) renderRouSeen();
-}
-function renderRouSeen(){
-  const box=$('rouRSeen'); box.dataset.i18nSkip=''; box.replaceChildren();
-  if(!rouSeenRw.size){ const d=document.createElement('div'); d.textContent=trp('Пока ни одной награды с вводом текста не было. Получи её сам (или попроси друга), потом нажми кнопку снова.'); box.appendChild(d); return; }
-  for(const [id, v] of [...rouSeenRw].reverse()){
-    const b=document.createElement('button'); b.className='grow'; b.dataset.rw=id; b.style.textAlign='left';
-    b.textContent=`${v.u}: «${v.x}» · ${id.slice(0,8)}…`; box.appendChild(b);
-  }
-}
-function renderRouTab(){
-  const el=rouEl();
-  $('rouEmpty').hidden=!!el; $('rouBody').hidden=!el;
-  if(!el) return;
-  fillFonts();
-  setField(I('iRouView'), el.view); setField(I('iRouTitle'), el.title); setField(I('iRouAccent'), el.accent); setField(I('iRouColor'), el.color); setField(I('iRouFont'), el.font);
-  setField(I('iRouVol'), String(el.vol)); setField(I('iRouHide'), String(el.hideAfter)); setField(I('iRouSize'), String(el.fs)); $('vRouSize').textContent=el.fs.toFixed(1);
-  I('iRouOnce').checked=el.once; I('iRouWhoOn').checked=el.who; I('iRouOdds').checked=el.odds; I('iRouShow').checked=!el.hidden;
-  setField($('iRouPeople'), peopleText(el.people));
-  I('iRouCOn').checked=el.cOn; I('iRouCWord').placeholder=cmdWord('!крутить', streamLang()); setField(I('iRouCWord'), el.cWord); setField(I('iRouCWho'), el.cWho); setField(I('iRouCMode'), el.cMode); setField(I('iRouCCd'), String(el.cCd)); setField(I('iRouCLim'), String(el.cLim));
-  I('iRouROn').checked=el.rOn; setField(I('iRouRId'), el.rId); $('rouRClear').hidden=!el.rId; I('iRouROne').checked=el.rOne; setField(I('iRouRWord'), el.rWord);
-  setField(I('iRouRMode'), el.rMode); setField(I('iRouRCd'), String(el.rCd)); setField(I('iRouRLim'), String(el.rLim));
-  if($('rouViewers').open) renderRouSkip();
-  $('rouPeopleN').textContent=`· ${el.people.length}` + (el.used?.length ? ` · выбыло ${el.used.length}` : '');
-  $('rouBack').hidden=!el.used?.length;
-  const total=el.prizes.reduce((a,x)=>a+x.w,0);
-  $('rouSum').textContent=`· ${el.prizes.length} · вес: ${+total.toFixed(2)}`;
-  $('rouInfo').textContent = rouBusy(el, nowMs()) ? 'Крутится на стриме…' : el.spinAt && el.win>=0 ? `Выпало: ${el.segs[el.win]?.n || '—'}${el.viewer ? ' · '+el.viewer : ''}` : '';
-  const box=$('rouPrizes'), sig=el.prizes.length+'|'+el.view;
-  if(!document.activeElement?.closest('#rouPrizes') && box._sig!==sig){
-    box._sig=sig;
-    box.replaceChildren(...el.prizes.map((p,i)=>{
-      const r=document.createElement('div'); r.className='rou-it'; r.dataset.i=i;
-      const c=document.createElement('input'); c.type='color'; c.dataset.f='c'; c.title='Цвет';
-      const n=document.createElement('input'); n.type='text'; n.className='grow'; n.maxLength=40; n.dataset.f='n'; n.placeholder='Приз';
-      const w=document.createElement('input'); w.type='number'; w.min='0'; w.max='1000'; w.step='any'; w.dataset.f='w'; w.title='Вес';
-      const pc=document.createElement('span'); pc.className='pc';
-      const d=document.createElement('button'); d.textContent='✕'; d.title='Убрать приз'; d.dataset.act='del';
-      r.append(c, n, w, pc, d); return r;
-    }));
-  }
-  [...box.children].forEach((r,i)=>{
-    const p=el.prizes[i]; if(!p) return;
-    setField(r.querySelector('[data-f=c]'), p.c); setField(r.querySelector('[data-f=n]'), p.n); setField(r.querySelector('[data-f=w]'), String(p.w));
-    r.querySelector('.pc').textContent = total>0 && p.w>0 ? (p.w/total*100).toFixed(p.w/total<0.1 ? 1 : 0)+'%' : '—';
-  });
-  const h=lsGet('hudini.rouHist', []), hb=$('rouHist'); hb.dataset.i18nSkip=''; hb.style.whiteSpace='pre-line';
-  hb.textContent = h.length ? h.slice(0,30).map(x=>`${new Date(x.t).toLocaleTimeString(uiLocale(),{hour:'2-digit',minute:'2-digit'})} ${x.v||'тест'} → ${x.n}`).join('\n') : '—';
-  rouLive();
-}
-function renderRTabs(){ showRTool(rTool); renderCaseTab(); renderRouTab(); }
-$('rouCreate').onclick=addRoulette;
-$('rouDel').onclick=()=>{ const el=rouEl(); if(el) removeIds([el.id]); };
-$('rouSpin').onclick=()=>{ const el=rouEl(); if(!el) return; beginChange(); if(rouSpin(el, $('iRouWho').value, false)){ commit(); $('iRouWho').value=''; } };
-$('rouTest').onclick=()=>{ const el=rouEl(); if(!el) return; beginChange(); if(rouSpin(el, '', true)) commit(); };
-$('rouReset').onclick=()=>actU(rouReset);
-$('rouCenter').onclick=()=>actU(el=>{ el.x=50; el.y=46; });
-$('rouAdd').onclick=()=>actU(el=>{ if(el.prizes.length<ROU_MAX) el.prizes.push({ n:sT('Приз')+' '+(el.prizes.length+1), w:10, c:ROU_COLORS[el.prizes.length%ROU_COLORS.length], note:'' }); });
-$('rouEven').onclick=()=>actU(el=>el.prizes.forEach(p=>p.w=1));
-$('rouBack').onclick=()=>actU(el=>{ el.people=[...el.people, ...(el.used||[])].slice(0,ROU_PEOPLE); el.used=[]; });
-$('rouPrizes').addEventListener('change', e=>{
-  const row=e.target.closest('.rou-it'), f=e.target.dataset.f; if(!row || !f) return; const i=+row.dataset.i, v=e.target.value;
-  actU(el=>{ const p=el.prizes[i]; if(!p) return; if(f==='n') p.n=v.slice(0,40); else if(f==='w') p.w=num(v,1,0,1000); else if(f==='c') p.c=hex(v, p.c); });
-});
-$('rouPrizes').addEventListener('click', e=>{ const b=e.target.closest('button'), row=e.target.closest('.rou-it'); if(b?.dataset.act==='del' && row) actU(el=>el.prizes.splice(+row.dataset.i, 1)); });
-bindU('iRouView', (el,f)=>el.view=ROU_VIEWS.includes(f.value) ? f.value : 'capsule', 'change');
-bindU('iRouTitle', (el,f)=>el.title=f.value.slice(0,30));
-bindU('iRouAccent', (el,f)=>el.accent=f.value);
-bindU('iRouColor', (el,f)=>el.color=f.value);
-bindU('iRouFont', (el,f)=>el.font=f.value, 'change');
-bindU('iRouVol', (el,f)=>el.vol=Number(f.value));
-bindU('iRouHide', (el,f)=>el.hideAfter=num(f.value,10,3,120));
-bindU('iRouSize', (el,f)=>el.fs=num(f.value,4,1,12));
-bindU('iRouOnce', (el,f)=>el.once=f.checked, 'change');
-bindU('iRouWhoOn', (el,f)=>el.who=f.checked, 'change');
-bindU('iRouOdds', (el,f)=>el.odds=f.checked, 'change');
-bindU('iRouShow', (el,f)=>el.hidden=!f.checked, 'change');
-bindU('iRouCOn', (el,f)=>el.cOn=f.checked, 'change');
-bindU('iRouCWord', (el,f)=>el.cWord=f.value.replace(/\s+/g,'').slice(0,24) || cmdWord('!крутить', streamLang()), 'change');
-bindU('iRouCWho', (el,f)=>el.cWho=['all','subs','mods'].includes(f.value) ? f.value : 'mods', 'change');
-bindU('iRouCMode', (el,f)=>el.cMode=f.value==='spin' ? 'spin' : 'add', 'change');
-bindU('iRouCCd', (el,f)=>el.cCd=Math.round(num(f.value,10,0,3600)));
-bindU('iRouCLim', (el,f)=>el.cLim=Math.round(num(f.value,1,0,99)));
-bindU('iRouROn', (el,f)=>el.rOn=f.checked, 'change');
-bindU('iRouROne', (el,f)=>el.rOne=f.checked, 'change');
-bindU('iRouRWord', (el,f)=>el.rWord=f.value.replace(/\s+/g,'').slice(0,24), 'change');
-bindU('iRouRMode', (el,f)=>el.rMode=f.value==='spin' ? 'spin' : 'add', 'change');
-bindU('iRouRCd', (el,f)=>el.rCd=Math.round(num(f.value,5,0,3600)));
-bindU('iRouRLim', (el,f)=>el.rLim=Math.round(num(f.value,0,0,99)));
-$('rouRDetect').onclick=()=>{ const b=$('rouRSeen'); b.hidden=!b.hidden; if(!b.hidden) renderRouSeen(); };
-$('rouRSeen').addEventListener('click', e=>{ const id=e.target.closest('button')?.dataset.rw; if(!id || !REWARD_RE.test(id)) return; actU(el=>{ el.rId=id; el.rOn=true; }); $('rouRSeen').hidden=true; });
-$('rouRClear').onclick=()=>actU(el=>{ el.rId=''; el.rOn=false; });
-$('rouViewers').addEventListener('toggle', ()=>{ if($('rouViewers').open) renderRouSkip(); });
-$('iRouPeople').addEventListener('change', e=>actU(el=>{ el.people=parsePeople(e.target.value); }));
+// ---- вкладка «Розыгрыш» (raffle.js) ----
+$('toRaffles').onclick=()=>{ const el=byId(selectedId); showTab('raffle'); if(el && isGive(el)) giveShow(giveTarget(el)); };
+giveInit();
 $('cMinus').onclick=()=>act(el=>el.value-=el.step);
 $('cReset').onclick=()=>act(el=>{ el.value=0; el.startAt=Date.now(); chatSeen.delete(el.id); });
 $('cToggle').onclick=()=>act(counterToggle);
 $('pToggle').onclick=()=>act(el=>{ pollToggle(el); el.closeAt=0; });
 $('pTimed').onclick=()=>act(el=>{ el.running=true; el.closeAt=Date.now()+num($('pSecs').value,60,5,3600)*1000; if(!chatWs) toast('Подключи чат Twitch слева, иначе голоса не придут', 4000); });
 $('pReset').onclick=()=>act(pollNewRound);
-// ---- вкладка «Розыгрыши» ----
-function actR(fn){ const el=raf(); if(el){ beginChange(); fn(el); commit(); } }
-function bindR(id, apply, evt='input'){
-  const f=$(id);
-  f.addEventListener(evt, ()=>{ const el=raf(); if(!el) return; beginChange(); apply(el, f); changed(); });
-  f.addEventListener('change', ()=>{ if(raf()) commit(); });
-}
-function renderRaffleTab(){
-  const el=raf();
-  $('rafEmpty').hidden=!!el; $('rafBody').hidden=!el;
-  if(!el) return;
-  renderRaffle(el); fillFonts();
-  setField(I('iRFont'), el.font); setField(I('iRColor'), el.color);
-  for(const [id, v, out, fmt] of [['iRX', el.x, 'vRX', x=>Math.round(x)+'%'], ['iRY', el.y, 'vRY', x=>Math.round(x)+'%'], ['iRSize', el.fs, 'vRSize', x=>x.toFixed(1)]]){
-    setField(I(id), String(v)); $(out).textContent=fmt(v);
-  }
-  I('iRShow').checked=!el.hidden;
-}
-bindR('iRFont', (el,f)=>el.font=f.value, 'change');
-bindR('iRColor', (el,f)=>el.color=f.value);
-bindR('iRX', (el,f)=>el.x=num(f.value,50,0,100));
-bindR('iRY', (el,f)=>el.y=num(f.value,45,0,100));
-bindR('iRSize', (el,f)=>el.fs=num(f.value,3,1,8));
-bindR('iRShow', (el,f)=>el.hidden=!f.checked, 'change');
-$('rCenter').onclick=()=>actR(el=>{ el.x=50; el.y=50; });
-$('rafCreate').onclick=addRaffle;
-$('rDelete').onclick=()=>{ const el=raf(); if(!el) return; if(el.n && !confirm('Удалить розыгрыш вместе с участниками?')) return;
-  beginChange(); rafReset(el); state.raffle=null; commit(); };
-function rafReset(el){ el.phase='idle'; el.closeAt=0; el.n=0; el.reel=[]; el.winner=''; el.wlogin=''; el.winners=[]; el.ok=false; el.cUntil=0;
-  clearTimeout(rafSaveT); rafSaveT=rafSaveFn=null;
-  rafPool.set(el.id, new Map()); rafSkip.delete(el.id); HudiniStore.remove(rafKey(el.id)); }
-bindR('iRTitle', (el,f)=>el.title=f.value.slice(0,80));
-bindR('iRPrize', (el,f)=>el.prize=f.value.slice(0,120));
-bindR('iREntry', (el,f)=>el.entry=f.value, 'change');
-bindR('iRKw', (el,f)=>el.kw=f.value.slice(0,30));
-bindR('iRSubs', (el,f)=>el.subs=f.checked, 'change');
-bindR('iRSubx2', (el,f)=>el.subx2=f.checked, 'change');
-bindR('iRAuto', (el,f)=>el.auto=f.checked, 'change');
-bindR('iRConfirm', (el,f)=>el.confirm=Math.round(num(f.value,0,0,600)));
-bindR('iRKey', (el,f)=>el.key=f.checked, 'change');
-bindR('iRKc', (el,f)=>el.kc=f.value);
-bindR('iRKsim', (el,f)=>el.ksim=Number(f.value));
-bindR('iRFxc', (el,f)=>el.fxc=f.checked, 'change');
-bindR('iRTicks', (el,f)=>el.ticks=f.checked, 'change');
-bindR('iRAccent', (el,f)=>el.accent=f.value);
-bindR('iRCard', (el,f)=>el.card=f.value);
-$('rStart').onclick=()=>actR(el=>{ el.phase='collect'; el.hidden=false; el.closeAt=Date.now()+num($('rSecs').value,120,10,7200)*1000; if(!chatWs) toast('Подключи чат Twitch слева, иначе участники не придут', 4000); });
-$('rStop').onclick=()=>actR(el=>{ if(el.phase==='collect'){ el.phase='closed'; el.closeAt=0; } });
-$('rSpin').onclick=()=>actR(el=>{ if(el.phase==='collect'){ el.closeAt=0; } rafSpin(el); });
-$('rReset').onclick=()=>{ const el=raf(); if(el && (!el.n || confirm('Начать новый розыгрыш? Участники и победители обнулятся.'))) actR(rafReset); };
-$('rPimg').onclick=()=>rafUpload('pimg'); $('rSnd').onclick=()=>rafUpload('snd'); $('rVfx').onclick=()=>rafUpload('vfx');
-$('rPimgDel').onclick=()=>actR(el=>el.pimg=''); $('rSndDel').onclick=()=>actR(el=>el.snd=''); $('rVfxDel').onclick=()=>actR(el=>el.vfx='');
-$('rFile').onchange=async e=>{
-  const f=e.target.files[0]; e.target.value=''; if(!f) return; const kind=rafFileFor;
-  try{ showUpload(`Загрузка ${f.name}…`, 0); const blob = kind==='pimg' ? await shrinkImage(f) : f; const src=await uploadBlob(blob, f.name); actR(el=>{ el[kind]=src; }); }
-  catch(err){ if(!err.shown) toast('Не загрузилось: '+(err.message||err)); }
-  hideUpload();
-};
 $('bCenter').onclick=()=>act(el=>{ el.x=50; el.y=50; });
 $('bRot0').onclick=()=>act(el=>el.rot=0);
 $('bRatio').onclick=()=>act(el=>el.hh=0);
@@ -3174,7 +2649,7 @@ function packGroups(){
   state.els=out;
 }
 function moveLayer(dir){
-  const sel=byId(selectedId); if(!sel) return;
+  const sel=byId(selectedId); if(!sel || sel.type==='raffle') return;
   const g=sel.g && state.els.filter(e=>e.g===sel.g).length>1 ? sel.g : null;
   const moveBlock=!!(g && selFolder===g);                  // выбрана папка: двигается блок целиком
   let block;
@@ -3196,37 +2671,38 @@ function moveLayer(dir){
 $('bUp').onclick=()=>moveLayer(1);
 $('bDown').onclick=()=>moveLayer(-1);
 function duplicate(){
-  const list=selList(); if(!list.length) return;
+  const list=selList().filter(x=>x.type!=='raffle'); if(!list.length) return;   // лента одна на экран
   if(state.els.length+list.length>MAX_ELS) return toast('Слишком много элементов: на экране максимум '+MAX_ELS);
   beginChange();
   const gmap=new Map(), ids=[];
-  for(const el of list){ const c=JSON.parse(JSON.stringify(el)); c.id=rid(10); c.x=num(el.x+3,50,0,100); c.y=num(el.y+3,50,0,100); delete c.ttl;
+  for(const el of list){ const c=giveLoose(JSON.parse(JSON.stringify(el))); c.id=rid(10); c.x=num(el.x+3,50,0,100); c.y=num(el.y+3,50,0,100); delete c.ttl;
     if(el.g){ if(!gmap.has(el.g)) gmap.set(el.g, rid(6)); c.g=gmap.get(el.g); } state.els.push(c); ids.push(c.id); }
   msel.clear(); ids.forEach(i=>msel.add(i)); selectedId=ids.at(-1); commit();
 }
-// У кейса и рулетки внутри призы и участники: перед удалением один вопрос, одинаковый на всех путях
-function removeAsk(list){
-  const heavy=list.filter(e=>e.type==='case' || e.type==='roulette');
-  if(!heavy.length) return true;
-  if(list.length>1) return confirm('Убрать выбранное с экрана? Призы и участники кейсов и рулеток пропадут.');
-  return confirm(heavy[0].type==='case' ? 'Убрать кейс с экрана? Предметы и настройки пропадут.' : 'Убрать рулетку с экрана? Призы и участники пропадут.');
-}
-// Удаление одним шагом отмены: и для выделения (Del, 🗑 на панели), и для строки или папки в списке слоёв, и из вкладки
+// Удаление одним шагом отмены: и для выделения (Del, 🗑 на панели), и для строки или папки в списке слоёв, и из вкладки.
+// У розыгрыша внутри призы и участники: перед удалением один вопрос, одинаковый на всех путях.
 // cut: элементы уже в буфере обмена, спрашивать не о чем
 function removeIds(ids, cut){
-  const set=new Set(ids); if(!set.size) return;
-  if(!cut && !removeAsk(state.els.filter(e=>set.has(e.id)))) return;
-  beginChange();
-  state.els=state.els.filter(e=>!set.has(e.id));
-  for(const id of set) msel.delete(id);
-  if(selectedId && set.has(selectedId)) selectedId=msel.size?[...msel][0]:null;
-  if(selFolder && !state.els.some(e=>e.g===selFolder)) selFolder=null;
-  commit();
+  const set=cut ? new Set(ids) : giveWithSibs(new Set(ids)); if(!set.size) return;
+  const go=()=>{
+    if(![...set].some(id=>byId(id))) return;
+    beginChange();
+    if(state.raffle && set.has(state.raffle.id)) stashRaffle();
+    state.els=state.els.filter(e=>!set.has(e.id));
+    for(const id of set) msel.delete(id);
+    if(selectedId && set.has(selectedId)) selectedId=msel.size?[...msel][0]:null;
+    if(selFolder && !state.els.some(e=>e.g===selFolder)) selFolder=null;
+    commit();
+  };
+  const heavy=[...set].map(byId).filter(isGive);
+  if(cut || !heavy.length) return go();
+  const rm=room;
+  giveAskRemove([...set].map(byId).filter(e=>e && !isParked(e))).then(ok=>{ if(ok && room===rm) go(); });
 }
 function remove(cut){ if(msel.size) removeIds([...msel], cut===true); }
 function hideSel(){ const list=selList(); if(!list.length) return; const hide=list.some(x=>!x.hidden); beginChange(); list.forEach(x=>{ x.hidden=hide; delete x.ttl; }); commit(); }
 function groupSel(){
-  const list=selList(); if(list.length<2) return toast('Выдели 2+ элемента (Shift+клик или рамкой)');
+  const list=selList().filter(x=>x.type!=='raffle'); if(list.length<2) return toast('Выдели 2+ элемента (Shift+клик или рамкой)');
   beginChange();
   const named=list.find(x=>x.gn)?.gn;
   const used=new Set(state.els.filter(x=>x.gn).map(x=>x.gn)), base=gT('Группа');
@@ -3327,9 +2803,9 @@ document.addEventListener('keydown', e=>{
   if(ctrl && e.code==='KeyZ'){ e.preventDefault(); undo(); return; }
   if(e.key==='Escape'){ setBgInteract(false); select(null); return; }
   if(/^Digit[1-9]$/.test(e.code) && !ctrl && !e.altKey){
-    const t=[...state.els].reverse()[+e.code.slice(5)-1]; if(t){ e.preventDefault(); flash(t); toast(`⚡ ${elName(t).slice(0,30)}`); } return;
+    const t=layerEls().reverse()[+e.code.slice(5)-1]; if(t){ e.preventDefault(); flash(t); toast(`⚡ ${elName(t).slice(0,30)}`); } return;
   }
-  if(ctrl && e.code==='KeyA'){ e.preventDefault(); msel.clear(); state.els.forEach(x=>msel.add(x.id)); selectedId=state.els.at(-1)?.id||null; renderAll(); return; }
+  if(ctrl && e.code==='KeyA'){ e.preventDefault(); msel.clear(); const all=shownList(); all.forEach(x=>msel.add(x.id)); selectedId=all.at(-1)?.id||null; renderAll(); return; }
   if(ctrl && e.code==='KeyG'){ e.preventDefault(); if(e.shiftKey) ungroupSel(); else groupSel(); return; }
   const el=byId(selectedId); if(!el) return;
   if(ctrl && e.code==='KeyD'){ e.preventDefault(); duplicate(); return; }
@@ -3356,11 +2832,11 @@ const CLIP_MARK='hudini-elements:';
 let pasteSeq={ key:'', n:0 };
 function copySel(e, cut){
   if(typing(e.target) || String(window.getSelection?.()||'')) return;
-  const list=selList(); if(!list.length) return;
+  const list=selList().filter(x=>x.type!=='raffle'); if(!list.length) return;   // лента одна на экран и не копируется
   e.preventDefault();
   e.clipboardData.setData('text/plain', CLIP_MARK+JSON.stringify({ v:1, room, els:list }));
   pasteSeq={ key:'', n:0 };
-  if(cut){ remove(true); toast(`✂ Вырезано: ${list.length}. Ctrl+V — вставить`); }
+  if(cut){ removeIds(list.map(x=>x.id), true); toast(`✂ Вырезано: ${list.length}. Ctrl+V — вставить`); }
   else toast(`📋 Скопировано: ${list.length}. Ctrl+V — вставить`);
 }
 document.addEventListener('copy', e=>copySel(e, false));
@@ -3375,7 +2851,8 @@ async function pasteEls(text){
   const d = same ? 3*pasteSeq.n : 0;
   const els=[];
   for(const raw of src){
-    const c=sanitizeEl(JSON.parse(JSON.stringify(raw))); if(!c) continue;
+    const c=sanitizeEl(JSON.parse(JSON.stringify(raw))); if(!c || c.type==='raffle') continue;
+    giveLoose(c);
     if(!same){
       for(const k of ['src','endSound']){
         const aid=assetId(c[k]); if(!aid) continue;
@@ -3433,7 +2910,7 @@ setInterval(()=>{ // подписи в слоях и инспекторе (ци�
 // «показать на N сек»
 setInterval(()=>{
   const now=Date.now(); let any=false;
-  for(const el of state.els) if(el.ttl && now>=el.ttl){ el.hidden=true; delete el.ttl; any=true; }
+  for(const el of drawList(state)) if(el.ttl && now>=el.ttl){ el.hidden=true; delete el.ttl; any=true; }
   if(any){ renderAll(); publishNow(1); }
 }, 200);
 // сверка часов с виджетом
@@ -3584,7 +3061,7 @@ $('kfSave').onclick=()=>{
 // Отрисовка анимаций 60 раз в секунду
 function animLoop(){
   const now=Date.now();
-  state.els.forEach((el,i)=>{
+  drawList(state).forEach((el,i)=>{
     const n=nodes.get(el.id); if(!n) return;
     if(drag && drag.id===el.id){ if(n._animOn){ n._animOn=false; n.classList.remove('animating'); paintNode(n, el, i+1); n.style.opacity=el.op; } return; }
     if(animApply(n, el, now)==='reset'){ paintNode(n, el, i+1); n.style.opacity=el.op; }
@@ -3595,7 +3072,7 @@ requestAnimationFrame(animLoop);
 // Конец анимации «один раз»: исчезнуть / вернуться
 setInterval(()=>{
   const now=Date.now(); let any=false;
-  for(const el of state.els){
+  for(const el of drawList(state)){
     const k=el.kf; if(!k?.playing || k.mode!=='once' || now-k.start < kfRealDuration(el)) continue;
     if(k.end==='hide'){ el.hidden=true; k.playing=false; any=true; }
     else if(k.end==='back'){ k.playing=false; any=true; }
@@ -3608,7 +3085,7 @@ setInterval(()=>{
 function cleanLibItem(it){
   if(!it || typeof it!=='object' || !validCode(it.room) || !it.el || typeof it.el!=='object' || it.el.type==='raffle') return null;
   const el=sanitizeEl({ ...it.el, id:'x' }); if(!el) return null;
-  delete el.id;
+  giveLoose(el); delete el.id;
   return { name:String(it.name||'Элемент').slice(0,60), room:it.room, el };
 }
 let library=[];
@@ -3628,6 +3105,7 @@ function renderLib(){
 }
 $('bLib').onclick=()=>{
   const el=byId(selectedId); if(!el) return;
+  if(el.type==='raffle') return toast('Лента в библиотеку не сохраняется');
   const name=prompt('Название в библиотеке:', elName(el).slice(0,40)); if(!name) return;
   const copy=JSON.parse(JSON.stringify(el)); delete copy.ttl; delete copy.id;
   if(copy.kf && copy.kf.mode==='once') copy.kf.playing=false;
@@ -3711,12 +3189,12 @@ function cleanScnStore(v){
 function loadScn(){ scnStore=cleanScnStore(lsGet('overlay.scn', null)); }
 loadScn();
 function fillTpl(t, ctx){ return String(t).replace(/\{(user|args|msg|name|n)\}/g, (_,k)=>String(ctx[k]??'')); }
-function flashFor(el, secs){ beginChange(); el.hidden=false; el.ttl=Date.now()+secs*1000; if(el.type==='video'||el.type==='web') el.restart=Date.now(); if(el.kf){ el.kf.playing=true; el.kf.start=Date.now(); } commit(); }
+function flashFor(el, secs){ beginChange(); el.hidden=false; if(el.parked) el.parked=false; el.ttl=Date.now()+secs*1000; if(el.type==='video'||el.type==='web') el.restart=Date.now(); if(el.kf){ el.kf.playing=true; el.kf.start=Date.now(); } commit(); }
 async function runAction(a, ctx){
   const el=a.el ? byId(a.el) : null;
   switch(a.t){
     case 'flash': if(el) flashFor(el, num(a.secs,5,0.5,600)); break;
-    case 'show': if(el) act1(el, x=>{ x.hidden=false; delete x.ttl; if(x.kf){ x.kf.playing=true; x.kf.start=Date.now(); } if(x.type==='video'||x.type==='web') x.restart=Date.now(); }); break;
+    case 'show': if(el) act1(el, x=>{ x.hidden=false; if(x.parked) x.parked=false; delete x.ttl; if(x.kf){ x.kf.playing=true; x.kf.start=Date.now(); } if(x.type==='video'||x.type==='web') x.restart=Date.now(); }); break;
     case 'hide': if(el) act1(el, x=>{ x.hidden=true; delete x.ttl; }); break;
     case 'toggle': if(el) toggleHidden(el); break;
     case 'anim': if(el?.kf) act1(el, x=>{ x.kf.playing=true; x.kf.start=Date.now(); x.hidden=false; }); break;
@@ -3959,7 +3437,12 @@ function renderScenes(){
     row.append(name, up, del); box.appendChild(row);
   });
 }
-function snapshotEls(){ return JSON.parse(JSON.stringify(state.els)).map(e=>{ delete e.ttl; return e; }); }
+// Ленты в сценах нет, поэтому отложенный вид, пока на экране её карточка сбора, сохраняется как обычный элемент,
+// а отложенный ради самой ленты не сохраняется: без неё он остался бы скрытым двойником
+function snapshotEls(){
+  const kept=state.els.filter(e=>!isParked(e) || state.raffle?.to===e.id || giveSibs(e).some(x=>x.type!=='raffle' && !isParked(x)));
+  return JSON.parse(JSON.stringify(kept)).map((e, i)=>{ delete e.ttl; if(state.raffle?.to===e.id){ e.parked=false; e.hidden=state.raffle.hidden; } return e; });
+}
 $('sceneSave').onclick=()=>{
   if(!state.els.length) return toast('Экран пустой');
   const name=prompt('Название сцены:', 'Сцена '+((scenes[room]||[]).length+1)); if(!name) return;
@@ -3972,19 +3455,27 @@ $('sceneList').addEventListener('click', e=>{
   const a=e.target.closest('[data-a]')?.dataset.a;   // клик приходит на иконку внутри кнопки
   if(a==='del'){ if(confirm(`Удалить сцену «${sc.name}»?`)){ list.splice(i,1); saveScenes(); renderScenes(); } return; }
   if(a==='upd'){ if(confirm(`Перезаписать «${sc.name}» текущим экраном?`)){ sc.els=snapshotEls(); saveScenes(); renderScenes(); } return; }
-  if(applyScene(sc, e.shiftKey)) toast(`🎞 ${sc.name}${e.shiftKey?' (поверх)':''}`);
+  const add=e.shiftKey;
+  Promise.resolve(applyScene(sc, add)).then(ok=>{ if(ok) toast(`🎞 ${sc.name}${add?' (поверх)':''}`); });
 });
 // id элементов сохраняем: так сценарии продолжают работать после смены сцены.
 // Замена экрана убирает и розыгрыш в чате. auto: сцену ставит сценарий, спросить некого, и розыгрыш с участниками остаётся.
 function applyScene(sc, add, auto){
   const keep=add || auto && rafHasPeople();
-  if(!keep && rafHasPeople() && !confirm('Заменить экран сценой? Розыгрыш в чате с участниками тоже уберётся с экрана. Вернуть можно через Ctrl+Z.')) return false;
+  if(keep || !rafHasPeople()) return putScene(sc, add, keep);
+  const rm=room;
+  return kitConfirm('Участники розыгрыша тоже уберутся с экрана. Вернуть можно через Ctrl+Z.', { title:'Заменить экран сценой?', ok:'Заменить', danger:true })
+    .then(ok=>ok && room===rm && putScene(sc, add, false));
+}
+function putScene(sc, add, keep){
   beginChange();
   if(!keep) stashRaffle();
-  const now=Date.now(), ids=new Set(add ? state.els.map(x=>x.id) : []), gmap=new Map();
+  const now=Date.now(), ids=new Set(add ? state.els.map(x=>x.id) : []), gmap=new Map(), wmap=new Map();
+  const gws=new Set(add ? drawList(state).map(x=>x.gw).filter(Boolean) : []);   // связи видов, занятые на экране
   const els=JSON.parse(JSON.stringify(sc.els)).map(x=>{ if(!x.id || ids.has(x.id)) x.id=rid(10); ids.add(x.id); if(x.kf) x.kf.start=now;
     // поверх экрана: группы сцены становятся новыми, иначе они слились бы с такими же группами на экране
     if(add && x.g){ if(!gmap.has(x.g)) gmap.set(x.g, rid(6)); x.g=gmap.get(x.g); }
+    if(x.gw && gws.has(x.gw)){ if(!wmap.has(x.gw)) wmap.set(x.gw, rid(8)); x.gw=wmap.get(x.gw); }
     return x.type==='raffle' ? null : sanitizeEl(x); }).filter(Boolean);
   state.els = add ? [...state.els, ...els].slice(0, MAX_ELS) : els;
   if(add) packGroups();

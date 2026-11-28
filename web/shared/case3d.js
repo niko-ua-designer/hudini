@@ -617,7 +617,7 @@
     // ступица и название
     const hub = R * 0.26, hg = ctx.createRadialGradient(cx, cx - hub * 0.3, hub * 0.2, cx, cx, hub); hg.addColorStop(0, '#2b2740'); hg.addColorStop(1, '#100e18');
     ctx.beginPath(); ctx.arc(cx, cx, hub, 0, TAU); ctx.fillStyle = hg; ctx.fill(); ctx.lineWidth = Math.max(2, R * 0.012); ctx.strokeStyle = rRgba(accent, 0.8); ctx.stroke();
-    const title = el.title || rTx('РУЛЕТКА');
+    const title = el.title || rTx('РОЗЫГРЫШ');
     let size = Math.max(10, Math.round(hub * 0.34)), lines = [];
     for(let k = 0; k < 14; k++){
       ctx.font = `800 ${size}px ${font}`; lines = []; let line = '';
@@ -727,7 +727,7 @@
     else if(S.done) phase = 'result';
     if(c.dataset.ph !== phase) c.dataset.ph = phase;
     if(res) r.machine.style.setProperty('--re', res.c);
-    r.title.textContent = el.title || rTx('РУЛЕТКА');
+    r.title.textContent = el.title || rTx('РОЗЫГРЫШ');
     if(!c._balls || Math.abs(c._gw - r.glass.offsetWidth) > 1) if(!initBalls(c)) return;
     // корпус
     let mx = 0, my = 0, mr = 0, inten = 0;
@@ -867,6 +867,7 @@
     const x = ac(el.vol); if(!x) return;
     const sn = c._snd && c._snd.key === el.spinAt ? c._snd : (c._snd = { key:el.spinAt, done:new Set() });
     for(const [k, at, extra] of rEvents(el)){
+      if(k === 'win' && el.wsnd) continue;   // свой звук победы играет виджет вместо встроенного
       if(S.t >= at - 30 && !sn.done.has(k)){ sn.done.add(k); if(S.t - at < 350) RS[k](x.currentTime + Math.max(0, (at - S.t) / 1000), extra); }
     }
   }
@@ -904,7 +905,7 @@
         const S = rState(e);
         rAudio(c, e, S);
         if(e.view === 'wheel') wheelFrame(c, e, S); else capFrame(c, e, S, dt);
-      }catch(err){ console.warn('рулетка', err); }
+      }catch(err){ console.warn('wheel', err); }
       requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);
