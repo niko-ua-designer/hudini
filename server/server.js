@@ -24,6 +24,8 @@ import UI_HTML from './ui.html' with { type: 'text' };
 import DOCK_HTML from './dock.html' with { type: 'text' };
 import I18N_JS from '../web/shared/i18n.js' with { type: 'text' };
 import ICONS_JS from '../web/shared/icons.js' with { type: 'text' };
+import KIT_JS from '../web/shared/kit.js' with { type: 'text' };
+import KIT_CSS from '../web/shared/kit.css' with { type: 'text' };
 import CS2_MAPS_JS from '../web/shared/cs2-maps.js' with { type: 'text' };
 import CASE3D_JS from '../web/shared/case3d.js' with { type: 'text' };
 import MEDIA_JS from '../web/shared/media.js' with { type: 'text' };
@@ -2632,6 +2634,8 @@ const local = http.createServer(async (req, res) => {
     if(p==='/shared/vendor/three.module.min.js') return send(res, 200, THREE_JS, 'application/javascript; charset=utf-8', { 'cache-control':'max-age=604800' });
     if(p==='/shared/i18n.js') return send(res, 200, I18N_JS, 'application/javascript; charset=utf-8');
     if(p==='/shared/icons.js') return send(res, 200, ICONS_JS, 'application/javascript; charset=utf-8');
+    if(p==='/shared/kit.js') return send(res, 200, KIT_JS, 'application/javascript; charset=utf-8');
+    if(p==='/shared/kit.css') return send(res, 200, KIT_CSS, 'text/css; charset=utf-8');   // the components of the Host window and the dock
     if(p==='/shared/sounds.js') return send(res, 200, SOUNDS_JS, 'application/javascript; charset=utf-8');
     if(p.startsWith('/shared/sounds/') && p.endsWith('.wav') && Object.hasOwn(SOUND_FILES, p.slice(15, -4)))
       return send(res, 200, Buffer.from(await Bun.file(SOUND_FILES[p.slice(15, -4)]).arrayBuffer()), 'audio/wav', { 'cache-control':'max-age=3600' });

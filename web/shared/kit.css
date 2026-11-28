@@ -1,0 +1,230 @@
+/* Hudini UI kit: one set of components for every window (panel, Host window, OBS dock, app screens, dialogs).
+   Classes only, all with the k- prefix, and --k-* variables: loading this file changes nothing by itself.
+   Rules start with :root, so they beat a window's tag rules (button:hover, input[type=text], select). Load kit.css before the
+   window's own styles: a window's class rule of the same weight then places a component (margin, flex, width) and wins.
+   The OBS dock may run an old Chromium: no :has() and no nesting in rules it needs. */
+:root{
+  --k-bg:#0f1115;--k-panel:#171a21;--k-panel2:#1d212a;--k-line:#2a2f3a;--k-line-soft:#252a34;
+  --k-text:#e6e8ee;--k-soft:#c3c8d6;--k-muted:#8b91a1;
+  --k-acc:#7c5cff;--k-acc2:#a78bfa;--k-acc-btn:#6d4dff;--k-ok:#2ecc71;--k-warn:#f5a623;--k-bad:#ff4d5e;
+  --k-sel-bg:#7c5cff2e;--k-sel-line:#7c5cff99;--k-track:#3a3f4c;
+  --k-r:8px;--k-r-sm:6px;--k-r-card:12px;--k-h:32px;--k-h-sm:26px;--k-h-lg:38px;--k-s1:4px;--k-s2:8px;--k-s3:12px;
+  --k-font:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;
+  --k-chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238b91a1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+/* ---------- text and rows ---------- */
+:root .k-root{font:13px/1.4 var(--k-font);color:var(--k-text)}
+:root .k-title{margin:0;color:var(--k-text);font-size:16px;font-weight:700;line-height:1.3;text-transform:none;letter-spacing:0}
+:root .k-h{margin:0;color:var(--k-text);font-size:14px;font-weight:700;line-height:1.35;text-transform:none;letter-spacing:0}
+:root .k-text{margin:0;line-height:1.4}
+:root .k-hint{margin:0;color:var(--k-muted);font-size:12px;line-height:1.4}
+:root .k-row{display:flex;align-items:center;gap:var(--k-s2);min-width:0;margin:0}
+:root .k-row.k-wrap{flex-wrap:wrap}
+:root .k-row.k-end{justify-content:flex-end}
+:root .k-col{display:flex;flex-direction:column;gap:var(--k-s2);min-width:0;margin:0}
+
+/* ---------- buttons: plain, primary (one per block), danger, confirm (danger solid), small, large, icon ---------- */
+:root .k-btn{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;width:auto;min-width:0;max-width:100%;height:var(--k-h);margin:0;padding:0 var(--k-s3);
+  border:1px solid var(--k-line);border-radius:var(--k-r);background:var(--k-panel2);color:var(--k-text);font:inherit;font-size:13px;font-weight:400;line-height:1.2;text-align:center;text-decoration:none;
+  white-space:nowrap;cursor:pointer;touch-action:manipulation;transition:border-color .15s,background-color .15s,filter .15s,transform .08s}
+:root .k-btn>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+:root .k-btn>.ic,:root .k-btn>span>.ic{vertical-align:-.2em}
+:root .k-btn:hover{border-color:var(--k-acc)}
+:root .k-btn:active{transform:scale(.97)}
+:root .k-btn:focus-visible{outline:2px solid var(--k-acc2);outline-offset:2px}
+:root .k-btn.k-primary{border-color:var(--k-acc-btn);background:var(--k-acc-btn);color:#fff;font-weight:600}
+:root .k-btn.k-primary:hover{border-color:var(--k-acc2);filter:brightness(1.1)}
+:root .k-btn.k-danger{border-color:#8a2f40;background:transparent;color:#ff9aa6}
+:root .k-btn.k-danger:hover{border-color:var(--k-bad)}
+:root .k-btn.k-danger.k-solid{border-color:#8f2437;background:#8f2437;color:#fff;font-weight:600}
+:root .k-btn.k-danger.k-solid:hover{border-color:var(--k-bad);filter:brightness(1.1)}
+:root .k-btn.k-sm{height:var(--k-h-sm);padding:0 10px;font-size:12px}
+:root .k-btn.k-lg{height:var(--k-h-lg);font-size:14px}
+:root .k-btn.k-icon{width:var(--k-h);padding:0}
+:root .k-btn.k-icon.k-lg{width:var(--k-h-lg)}
+:root .k-btn.k-icon.k-sm{width:var(--k-h-sm)}
+/* a label too long for one line (narrow window, long translation) */
+:root .k-btn.k-multi{height:auto;min-height:var(--k-h);padding-top:5px;padding-bottom:5px;white-space:normal}
+
+/* ---------- field, list (select), code ---------- */
+:root .k-inp{box-sizing:border-box;flex:0 1 auto;width:100%;min-width:0;height:var(--k-h);margin:0;padding:0 10px;border:1px solid var(--k-line);border-radius:var(--k-r);background:var(--k-panel2);
+  color:var(--k-text);color-scheme:dark;font:inherit;font-size:13px;line-height:1.2;text-overflow:ellipsis;outline:none}
+:root .k-inp:focus,:root .k-inp:focus-within{border-color:var(--k-acc);box-shadow:0 0 0 2px #7c5cff55}
+:root .k-inp[readonly]{color:#c9cdd8}
+:root .k-inp[aria-invalid=true]{border-color:var(--k-bad)}
+/* a box around an input: <label class="k-inp"><input><em class="k-suf">…</em></label> */
+:root .k-inp:not(input,select,textarea){display:flex;align-items:center;gap:6px;white-space:nowrap}
+:root .k-inp>input{box-sizing:border-box;flex:1;width:100%;min-width:0;height:100%;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:inherit;font:inherit;text-overflow:ellipsis;outline:none}
+:root .k-inp>input:focus-visible{outline:none!important}
+:root .k-val-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+:root .k-suf{flex:none;color:var(--k-muted);font-size:12px;font-style:normal}
+:root .k-inp.k-num{width:90px}
+:root .k-inp.k-tiny{width:44px;height:var(--k-h-sm);padding:0 8px;font-size:12px}
+:root input.k-inp[type=number],:root .k-inp>input[type=number]{-moz-appearance:textfield;appearance:textfield}
+:root input.k-inp[type=number]::-webkit-inner-spin-button,:root .k-inp>input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+:root textarea.k-inp{height:auto;min-height:54px;padding:6px 10px;line-height:1.4;resize:vertical}
+:root select.k-inp{-webkit-appearance:none;appearance:none;padding:0 28px 0 10px;background:var(--k-panel2) var(--k-chevron) no-repeat right 8px center/14px 14px;cursor:pointer}
+:root select.k-inp option,:root select.k-inp optgroup{background:var(--k-panel2);color:var(--k-text)}
+:root .k-inp:disabled{opacity:.4;cursor:default}
+:root .k-codebox{box-sizing:border-box;min-width:0;margin:0;padding:6px 10px;border:1px solid var(--k-line);border-radius:var(--k-r);background:var(--k-panel2);color:var(--k-muted);font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;word-break:break-all}
+:root .k-codebox>*{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-height:2.8em}
+
+/* ---------- switch and toggle row ---------- */
+:root .k-sw{box-sizing:border-box;-webkit-appearance:none;appearance:none;display:inline-block;flex:none;width:38px;height:22px;min-width:38px;min-height:22px;margin:0;padding:0;border:0;border-radius:99px;
+  background:radial-gradient(circle closest-side,#fff 94%,#fff0) 3px 50%/16px 16px no-repeat var(--k-track);cursor:pointer;transition:background-color .15s,background-position .15s}
+:root .k-sw:checked,:root .k-sw.k-on,:root .k-sw[aria-checked=true],:root .k-sw[aria-pressed=true]{background-color:var(--k-acc);background-position:19px 50%}
+:root .k-sw:hover{filter:brightness(1.12)}
+:root .k-sw:focus-visible{outline:2px solid var(--k-acc2);outline-offset:2px}
+:root .k-tg{display:flex;align-items:center;gap:var(--k-s3);min-width:0;min-height:var(--k-h-sm);margin:0;cursor:pointer}
+:root .k-tl{flex:1;min-width:0;color:var(--k-soft);line-height:1.25}
+:root .k-togs{display:flex;flex-direction:column;min-width:0}
+:root .k-togs>.k-tg{min-height:30px;border-bottom:1px solid var(--k-line-soft)}
+:root .k-togs>.k-tg:last-child{border-bottom:0}
+
+/* ---------- segment: a choice of 2-4; buttons, or labels with a radio inside ---------- */
+:root .k-seg{box-sizing:border-box;display:flex;gap:2px;min-width:0;margin:0;padding:2px;border:1px solid var(--k-line);border-radius:var(--k-r)}
+:root .k-seg>*{box-sizing:border-box;position:relative;display:flex;flex:1 1 auto;align-items:center;justify-content:center;gap:var(--k-s1);width:auto;min-width:0;height:auto;min-height:26px;margin:0;padding:0 var(--k-s1);
+  border:1px solid transparent;border-radius:var(--k-r-sm);background:none;color:var(--k-soft);font:inherit;font-size:12.5px;font-weight:400;line-height:1.2;text-align:center;white-space:normal;overflow-wrap:break-word;cursor:pointer}
+:root .k-seg>*:hover{border-color:var(--k-line);color:var(--k-text)}
+:root .k-seg>*:focus-visible{outline:2px solid var(--k-acc2);outline-offset:0}
+:root .k-seg>label>input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
+
+/* ---------- tiles «icon + caption» ---------- */
+:root .k-tiles{display:grid;grid-template-columns:repeat(var(--k-cols,4),minmax(0,1fr));gap:var(--k-s1);margin:0}
+:root .k-tile{box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:var(--k-s1);width:auto;min-width:0;height:auto;min-height:56px;margin:0;padding:8px 1px 6px;
+  border:1px solid var(--k-line);border-radius:var(--k-r);background:var(--k-panel2);color:var(--k-soft);font:inherit;font-weight:400;text-align:center;white-space:normal;cursor:pointer;touch-action:manipulation;transition:border-color .15s,background-color .15s,transform .08s}
+:root .k-tile>span{max-width:100%;font-size:11px;line-height:1.15;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
+:root .k-tile>.k-ti{display:flex;align-items:center;justify-content:center;height:19px;font-size:19px;line-height:1}
+:root .k-tile .ic{width:19px;height:19px;stroke-width:1.8;vertical-align:0}
+:root .k-tile:hover{border-color:var(--k-acc)}
+:root .k-tile:active{transform:scale(.97)}
+:root .k-tile:focus-visible{outline:2px solid var(--k-acc2);outline-offset:2px}
+
+/* ---------- selectable row: menu item, list row, layer ---------- */
+:root .k-item{box-sizing:border-box;display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;min-width:0;height:auto;min-height:var(--k-h);margin:0;padding:0 10px;border:1px solid transparent;border-radius:var(--k-r);
+  background:none;color:var(--k-soft);font:inherit;font-size:13px;font-weight:400;line-height:1.25;text-align:left;text-decoration:none;white-space:normal;cursor:pointer}
+:root .k-item:hover{border-color:transparent;background:var(--k-panel2);color:var(--k-text)}
+:root .k-item:focus-visible{outline:2px solid var(--k-acc2);outline-offset:-2px}
+:root .k-item.k-sm{gap:6px;min-height:28px;padding:0 4px;border-radius:var(--k-r-sm);font-size:12.5px}
+
+/* ---------- «selected» looks the same everywhere (violet tint and border); solid violet is only the primary button ---------- */
+:root .k-btn.k-on,:root .k-btn[aria-pressed=true],:root .k-tile.k-on,:root .k-tile[aria-pressed=true],:root .k-tile[aria-checked=true],:root .k-tile[aria-selected=true],
+:root .k-item.k-on,:root .k-item[aria-selected=true],:root .k-item[aria-current],
+:root .k-seg>.k-on,:root .k-seg>[aria-pressed=true],:root .k-seg>[aria-checked=true],:root .k-seg>[aria-selected=true],:root .k-selected{border-color:var(--k-sel-line);background-color:var(--k-sel-bg);color:#fff}
+:root .k-seg>:has(>input:checked){border-color:var(--k-sel-line);background-color:var(--k-sel-bg);color:#fff}
+:root .k-seg>:has(>input:focus-visible){outline:2px solid var(--k-acc2)}
+
+/* disabled: after the states, so a disabled control never lights up */
+:root .k-btn:disabled,:root .k-btn.k-off,:root .k-tile:disabled,:root .k-tile.k-off,:root .k-item:disabled,:root .k-seg>:disabled,:root .k-sw:disabled{opacity:.4;filter:none;transform:none;cursor:default}
+:root .k-btn:not(.k-primary,.k-danger,.k-on):disabled,:root .k-tile:not(.k-on,[aria-pressed=true],[aria-checked=true],[aria-selected=true]):disabled{border-color:var(--k-line)}
+
+/* ---------- row «label / value»: the value sits at the right edge; when it does not fit it takes its own full row ---------- */
+:root .k-fld{display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--k-s2);row-gap:var(--k-s1);min-width:0;min-height:var(--k-h);margin:0}
+:root .k-fl{display:flex;flex:999 0 auto;align-items:center;gap:6px;max-width:100%;margin:0;color:var(--k-soft);line-height:1.25}
+:root .k-fc{display:flex;flex:1 0 136px;align-items:center;gap:6px;max-width:100%}
+:root .k-fld.k-num>.k-fc{flex:0 0 90px;margin-left:auto}
+:root .k-fc>.k-inp{flex:1 1 0;width:0;min-width:128px}
+:root .k-fld.k-num>.k-fc>.k-inp{min-width:0}
+:root .k-fc>select.k-inp{flex:1 1 auto;width:auto}
+:root .k-fc>.k-seg,:root .k-fc>.k-sl,:root .k-sl>.k-rng{flex:1}
+:root .k-fc>.k-sws{flex:0 0 auto;width:max-content;max-width:100%;margin-left:auto}
+:root .k-fc>.k-sw{margin-left:auto}
+
+/* ---------- card; foldable: <details class="k-card"> with the summary of the closed section in its header ---------- */
+:root .k-card{box-sizing:border-box;display:block;flex:none;min-width:0;margin:0;padding:0;border:1px solid var(--k-line);border-radius:var(--k-r-card);background:var(--k-panel)}
+:root .k-card.k-accent{border-color:var(--k-acc);box-shadow:0 0 0 1px var(--k-acc)}
+:root .k-ch{box-sizing:border-box;display:flex;align-items:flex-start;gap:var(--k-s2);min-height:38px;margin:0;padding:8px var(--k-s3);border-radius:var(--k-r-card);list-style:none}
+:root summary.k-ch{cursor:pointer}
+:root summary.k-ch::-webkit-details-marker,:root .k-more>summary::-webkit-details-marker{display:none}
+:root summary.k-ch::before,:root .k-more>summary::before{content:"";box-sizing:border-box;flex:none;width:6px;height:6px;margin:6px 4px 0 3px;border:solid var(--k-muted);border-width:0 1.8px 1.8px 0;transform:rotate(-45deg);transition:transform .15s}
+:root details[open]>summary.k-ch::before,:root details.k-more[open]>summary::before{margin-top:5px;transform:rotate(45deg)}
+:root summary.k-ch:hover::before,:root .k-more>summary:hover::before{border-color:var(--k-text)}
+:root summary.k-ch:focus-visible{outline:2px solid var(--k-acc2);outline-offset:-2px}
+:root .k-ch>.ic,:root .k-hic{flex:none;margin-top:3px;color:var(--k-acc2);line-height:1}
+:root .k-hic>.ic{display:block}
+:root .k-chw{display:flex;flex:1;flex-wrap:wrap;align-items:center;column-gap:var(--k-s2);row-gap:2px;min-width:0;min-height:21px}
+:root .k-chw>.k-h{flex:999 0 auto;max-width:100%}
+:root .k-sum{flex:0 0 auto;max-width:100%;color:var(--k-muted);font-size:12px;font-weight:400}
+:root details[open]>summary .k-sum{display:none}
+:root .k-aside{display:flex;flex:0 0 auto;align-items:center;gap:5px;max-width:100%;color:var(--k-muted);font-size:11.5px;font-weight:400}
+:root .k-cb{display:flex;flex-direction:column;gap:var(--k-s2);min-width:0;margin:0;padding:0 var(--k-s3) 10px}
+:root .k-cb:first-child{padding-top:10px}
+/* «more»: the last block of a card body, with the rarely used settings */
+:root .k-more{min-width:0;margin:0 calc(-1 * var(--k-s3)) -10px;border-top:1px solid var(--k-line);color:var(--k-muted);font-size:12px;line-height:1.35}
+:root .k-more>summary{display:flex;align-items:flex-start;gap:6px;margin:0;padding:7px var(--k-s3);list-style:none;cursor:pointer}
+:root .k-more>summary::before{margin-top:5px}
+:root details.k-more[open]>summary::before{margin-top:3px}
+:root .k-more>summary b{margin-right:2px;color:var(--k-soft);font-weight:600}
+:root .k-more>summary:focus-visible{outline:2px solid var(--k-acc2);outline-offset:-2px}
+:root .k-more-body{display:flex;flex-direction:column;gap:var(--k-s2);padding:var(--k-s1) var(--k-s3) 10px;color:var(--k-text);font-size:13px}
+
+/* ---------- «?» and its popover (kit.js helpTip) ---------- */
+:root [data-tip].k-help{display:none}
+:root .k-help{display:inline-flex;flex:none;vertical-align:middle;margin:0;font-weight:400;text-transform:none;letter-spacing:0}
+:root .k-q{box-sizing:border-box;position:relative;display:inline-grid;place-items:center;flex:none;width:16px;height:16px;min-width:16px;min-height:16px;margin:0;padding:0;border:1.5px solid #646b7e;border-radius:50%;
+  background:none;color:#aab0bf;font:700 10px/1 var(--k-font);cursor:help}
+:root .k-q::before{content:"";position:absolute;inset:-6px}
+:root .k-q:hover,:root .k-q:focus-visible,:root .k-q[aria-expanded=true]{border-color:var(--k-acc);background:var(--k-acc);color:#fff}
+:root .k-pop{box-sizing:border-box;margin:0;padding:var(--k-s2) var(--k-s3);border:1px solid #565d73;border-radius:var(--k-r);background:#2a2f3d;box-shadow:0 14px 40px #000c;color:#dfe2ea;font-size:12.5px;line-height:1.45;text-align:left}
+:root .k-pop b{display:block;margin-bottom:3px;color:#fff}
+#tipPop.k-pop{position:fixed;z-index:100030;width:max-content;max-width:min(290px,calc(100vw - 16px));padding:var(--k-s2) var(--k-s3);border-color:#565d73;border-radius:var(--k-r);background:#2a2f3d;box-shadow:0 14px 40px #000c;color:#dfe2ea}
+#tipPop.k-pop>span{display:block}
+#tipPop.k-pop>span+span{margin-top:6px}
+
+/* ---------- tags and count badge ---------- */
+:root .k-tag{box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;flex:none;max-width:100%;margin:0;padding:0 var(--k-s2);border:1px solid var(--k-line);border-radius:999px;color:var(--k-soft);font-size:12px;font-style:normal;font-weight:400;line-height:18px;white-space:nowrap}
+:root .k-tag.k-dot::before,:root .k-tag.k-ok::before,:root .k-tag.k-warn::before,:root .k-tag.k-bad::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--k-muted)}
+:root .k-tag.k-ok{border-color:#2ecc7155;color:#7ee2a8}
+:root .k-tag.k-ok::before{background:var(--k-ok)}
+:root .k-tag.k-warn{border-color:#f5a62355;color:#f3c26b}
+:root .k-tag.k-warn::before{background:var(--k-warn)}
+:root .k-tag.k-bad{border-color:#ff4d5e55;color:#ff9aa6}
+:root .k-tag.k-bad::before{background:var(--k-bad)}
+:root .k-badge{display:inline-block;flex:none;margin:0;padding:0 6px;border-radius:99px;background:var(--k-acc);color:#fff;font-size:11px;font-style:normal;font-weight:400;line-height:17px;white-space:nowrap}
+
+/* ---------- banners: info, warning, error; .k-x is the bare icon button: close, remove, the buttons of a row ---------- */
+:root .k-banner{box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:10px;min-width:0;min-height:44px;margin:0;padding:6px 6px 6px var(--k-s3);border:1px solid var(--k-line);border-radius:var(--k-r-card);font-size:13px}
+:root .k-banner>.ic{flex:none}
+:root .k-banner>.k-txt{flex:1 1 160px;min-width:0;margin:0;line-height:1.35}
+:root .k-banner.k-info{border-color:#5b46b8;background:#241d47;color:#d6ccff}
+:root .k-banner.k-warn{border-color:#6b5420;background:#2b2210;color:#f3d28a}
+:root .k-banner.k-bad{border-color:#7d2a39;background:#321419;color:#ffb3bd}
+:root .k-x{box-sizing:border-box;display:inline-grid;place-items:center;flex:none;width:24px;min-width:24px;height:24px;min-height:24px;margin:0;padding:0;border:0;border-radius:var(--k-r-sm);background:none;color:var(--k-muted);font:inherit;font-size:12px;line-height:1;cursor:pointer}
+:root .k-x:hover{color:var(--k-text)}
+:root .k-x.k-del{color:#c98a93}
+:root .k-x.k-del:hover{color:var(--k-bad)}
+:root .k-x:focus-visible{outline:2px solid var(--k-acc2);outline-offset:0}
+
+/* ---------- slider (the filled part: kit.js) and colour swatches ---------- */
+:root .k-sl{display:flex;align-items:center;gap:10px;min-width:0;margin:0}
+:root .k-rng{-webkit-appearance:none;appearance:none;flex:0 1 auto;width:100%;min-width:0;height:16px;margin:0;padding:0;border:0;background:transparent;cursor:pointer}
+:root .k-rng::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,var(--k-acc) var(--k-fill,0%),var(--k-track) 0)}
+:root .k-rng::-webkit-slider-thumb{-webkit-appearance:none;box-sizing:border-box;width:14px;height:14px;margin-top:-5px;border:3px solid var(--k-acc);border-radius:50%;background:#fff}
+:root .k-rng::-moz-range-track{height:4px;border-radius:2px;background:var(--k-track)}
+:root .k-rng::-moz-range-progress{height:4px;border-radius:2px;background:var(--k-acc)}
+:root .k-rng::-moz-range-thumb{box-sizing:border-box;width:14px;height:14px;border:3px solid var(--k-acc);border-radius:50%;background:#fff}
+:root .k-rng:focus-visible{outline:2px solid var(--k-acc2);outline-offset:2px}
+:root .k-rng:disabled{opacity:.4;cursor:default}
+:root .k-val{flex:none;min-width:34px;color:var(--k-muted);font-size:12px;font-style:normal;font-variant-numeric:tabular-nums;text-align:right}
+:root .k-sws{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;min-width:0;margin:0}
+:root .k-swatch{box-sizing:border-box;display:grid;place-items:center;flex:none;width:20px;min-width:20px;height:20px;min-height:20px;margin:0;padding:0;border:1px solid #444b5c;border-radius:var(--k-r-sm);background:none;color:var(--k-muted);font:inherit;font-size:12px;line-height:1;cursor:pointer}
+:root .k-swatch::-webkit-color-swatch-wrapper{padding:0}
+:root .k-swatch::-webkit-color-swatch{border:0;border-radius:5px}
+:root .k-swatch.k-on,:root .k-swatch[aria-pressed=true]{outline:2px solid var(--k-acc);outline-offset:2px}
+:root .k-swatch:focus-visible{outline:2px solid var(--k-acc2);outline-offset:2px}
+
+/* ---------- dialog: <dialog class="k-dialog">, or <div class="k-overlay"><div class="k-dialog"> ---------- */
+:root .k-overlay{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;padding:var(--k-s3);background:#05060ab0}
+:root .k-dialog{box-sizing:border-box;display:flex;flex-direction:column;gap:10px;width:400px;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);overflow:auto;margin:0;padding:14px;
+  border:1px solid #3a4152;border-radius:var(--k-r-card);background:var(--k-panel);box-shadow:0 18px 50px #000c;color:var(--k-text);font-size:13px;line-height:1.4;text-align:left}
+:root .k-dialog>*{flex:none}
+:root .k-dialog>p{margin:0}
+:root dialog.k-dialog{position:fixed;inset:0;height:fit-content;margin:auto}
+:root dialog.k-dialog:not([open]){display:none}
+:root .k-dialog::backdrop{background:#05060ab0}
+
+/* ---------- placing helpers, last: they win over a component's own flex ---------- */
+:root .k-sp{flex:1}
+:root .k-grow{flex:1;min-width:0}
+:root [hidden]:is([class^="k-"],[class*=" k-"]){display:none!important}

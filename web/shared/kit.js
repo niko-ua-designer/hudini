@@ -1,0 +1,79 @@
+// Behaviour of the shared components (kit.css), for the panel, the Host window, the OBS dock and the app screens:
+// the «?» hint and the filled part of a slider. Loading this file does nothing until one of them is on the page.
+(function(){
+  'use strict';
+  const $ = id => document.getElementById(id);
+
+  // ---------- «?»: long explanations on demand ----------
+  // helpTip(text) is a round "?" button; the text shows while the pointer or the focus is on it, a click keeps it open.
+  // In the page: <span data-tip>text</span> (several <span>s inside are paragraphs), replaced by helpTips(); it is translated like any other text.
+  // The kit look: <span data-tip class="k-help">, or helpTip(text, { kit:true }). Without it the page styles .htip and #tipPop itself (panel/ui.css).
+  let tipOn = null, tipPinned = false, tipT = null, bound = false;
+  function helpTip(content, { kit = false } = {}){
+    const wrap = document.createElement('span'); wrap.className = kit ? 'k-help' : 'htip';
+    const q = document.createElement('button'); q.type = 'button'; q.className = kit ? 'k-q' : 'htip-q'; q.setAttribute('aria-label', 'Подсказка');
+    q.title = '';   // keeps the browser tooltip of a parent (a folding heading) from covering the hint
+    if(kit) q.textContent = '?';
+    else q.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>';
+    const text = document.createElement('span'); text.className = 'htip-text'; text.hidden = true;
+    text.append(...(typeof content === 'string' ? [content] : content));
+    wrap.append(q, text);
+    q.addEventListener('pointerenter', e => { if(e.pointerType === 'mouse') showTip(q); });
+    q.addEventListener('pointerleave', e => { if(e.pointerType === 'mouse') laterHide(); });
+    q.addEventListener('focus', () => { if(q.matches(':focus-visible')) showTip(q); });
+    q.addEventListener('blur', () => { if(tipOn === q) hideTip(); });
+    // inside a heading, a label or a summary the click must not fold, tick or open anything
+    q.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if(tipOn === q && tipPinned) hideTip(); else { showTip(q); tipPinned = true; } });
+    return wrap;
+  }
+  function showTip(q){
+    clearTimeout(tipT); bind();
+    if(tipOn === q) return;
+    hideTip(); tipOn = q;
+    const pop = document.createElement('div'); pop.id = 'tipPop'; pop.setAttribute('role', 'tooltip');
+    if(q.classList.contains('k-q')) pop.className = 'k-pop';
+    pop.setAttribute('data-i18n-skip', '');   // the copy is already translated
+    pop.append(...[...q.nextElementSibling.childNodes].map(n => n.cloneNode(true)));
+    pop.addEventListener('pointerenter', () => clearTimeout(tipT));
+    pop.addEventListener('pointerleave', e => { if(e.pointerType === 'mouse') laterHide(); });
+    // a modal <dialog> is above everything in the page: the hint of a button inside it has to be inside it too
+    ((q.classList.contains('k-q') && q.closest('dialog[open]')) || document.body).appendChild(pop); q.setAttribute('aria-expanded', 'true'); q.setAttribute('aria-describedby', 'tipPop');
+    const r = q.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+    pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
+    pop.style.top = Math.max(8, r.bottom + 6 + h > innerHeight - 8 ? r.top - h - 6 : r.bottom + 6) + 'px';
+  }
+  function hideTip(){
+    clearTimeout(tipT);
+    $('tipPop')?.remove(); tipOn?.setAttribute('aria-expanded', 'false'); tipOn?.removeAttribute('aria-describedby'); tipOn = null; tipPinned = false;
+  }
+  function laterHide(){ clearTimeout(tipT); if(!tipPinned) tipT = setTimeout(hideTip, 200); }
+  // what closes an open hint; added once, when the first page asks for hints
+  function bind(){
+    if(bound) return;
+    bound = true;
+    addEventListener('pointerdown', e => { if(tipOn && !tipOn.contains(e.target) && !$('tipPop')?.contains(e.target)) hideTip(); }, true);
+    // Escape closes the hint only: with preventDefault a <dialog> around a kit hint stays open
+    addEventListener('keydown', e => { if(e.key === 'Escape' && tipOn){ e.stopPropagation(); if(tipOn.classList.contains('k-q')) e.preventDefault(); hideTip(); } }, true);
+    addEventListener('scroll', e => { if(tipOn && e.target !== $('tipPop')) hideTip(); }, true);
+    addEventListener('resize', hideTip);
+  }
+  function helpTips(root = document){
+    for(const n of root.querySelectorAll('[data-tip]')) n.replaceWith(helpTip([...n.childNodes], { kit:n.classList.contains('k-help') }));
+    bind();
+  }
+
+  // ---------- slider: the part left of the thumb is filled ----------
+  // It follows the user by itself; after setting a value from code call HudiniKit.fill(input or any parent).
+  function fillOne(r){
+    const min = +r.min || 0, max = r.max === '' ? 100 : +r.max;
+    r.style.setProperty('--k-fill', (max > min ? (r.value - min) / (max - min) * 100 : 0) + '%');
+  }
+  function fill(root = document){
+    if(root.matches?.('.k-rng')) fillOne(root);
+    else root.querySelectorAll('.k-rng').forEach(fillOne);
+  }
+  addEventListener('input', e => { if(e.target.classList?.contains('k-rng')) fillOne(e.target); }, true);
+
+  window.helpTip = helpTip; window.helpTips = helpTips;
+  window.HudiniKit = { helpTip, helpTips, hideTip, fill };
+})();
