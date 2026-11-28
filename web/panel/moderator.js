@@ -3265,13 +3265,19 @@ $('gridStep').onchange=e=>{ gridStep=num(e.target.value,5,1,50); lsSet('overlay.
 applyGrid();
 document.querySelectorAll('[data-align]').forEach(b=>b.onclick=()=>alignSel(b.dataset.align));
 document.querySelectorAll('[data-dist]').forEach(b=>b.onclick=()=>distributeSel(b.dataset.dist));
-$('tGroup').onclick=groupSel; $('tUngroup').onclick=ungroupSel;
+// одна кнопка: выделена группа (или элементы из одной группы) — разгруппировать, иначе сгруппировать
+const oneGroup=list=>!!list[0]?.g && list.every(x=>x.g===list[0].g);
+$('tGroup').onclick=()=>{ if(oneGroup(selList())) ungroupSel(); else groupSel(); };
 $('tEye').onclick=hideSel; $('tDup').onclick=duplicate; $('tDel').onclick=remove;
 function renderToolbar(){
   const list=selList();
   $('toolbar').classList.toggle('none', !list.length);
   $('selInfo').textContent = !list.length ? 'Ничего не выбрано' : list.length===1 ? elIcon(list[0])+' '+elName(list[0]).slice(0,26) : `Выбрано: ${list.length}`;
-  $('tGroup').disabled = list.length<2; $('tUngroup').disabled = !list.some(x=>x.g);
+  const un=oneGroup(list), g=$('tGroup'), mode=un ? 'un' : 'group';
+  g.disabled = !un && list.length<2;
+  if(g.dataset.mode!==mode){   // по data-mode: значок заменяет эмодзи в тексте кнопки
+    g.dataset.mode=mode; g.textContent=un ? '⛓️‍💥' : '🔗'; g.title=un ? 'Разгруппировать (Ctrl+Shift+G)' : 'Сгруппировать (Ctrl+G)';
+  }
 }
 // ---- вкладки слева ----
 function showTab(t){
