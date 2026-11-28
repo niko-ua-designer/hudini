@@ -37,7 +37,15 @@ function showFight(f){
   clearTimeout(showFight.t); showFight.t=setTimeout(()=>{ bar.hidden=true; }, Math.max(500, Math.min(4000, Number(f.ttl)||4000)));
 }
 function toast(t, ms=2400){ const el=$('toast'); el.textContent=t; el.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('show'), ms); }
-function setPill(el, cls, text){ el.className='pill '+cls; el.textContent=text; }
+// a tag with a state dot (kit): '' | ok | warn | bad
+function setPill(el, cls, text){ el.className='k-tag '+(cls ? 'k-'+cls : 'k-dot'); el.textContent=text; }
+// a button of the shared kit
+function kitBtn(text, cls='', title){ const b=document.createElement('button'); b.type='button'; b.className='k-btn'+(cls ? ' '+cls : ''); b.textContent=text; if(title){ b.title=title; b.setAttribute('aria-label', title); } return b; }
+// a bare icon button of a row (kit .k-x); data-a / data-act names its action
+function rowBtn(text, title, data, cls=''){ const b=document.createElement('button'); b.type='button'; b.className='k-x'+(cls ? ' '+cls : ''); b.textContent=text; b.title=title; b.setAttribute('aria-label', title); Object.assign(b.dataset, data); return b; }
+// a tile «icon + caption»: the parts are rewritten only on a change, the icon script replaces the emoji in them
+function setTile(b, icon, label){ const sig=icon+'|'+label; if(b.dataset.sig===sig) return; b.dataset.sig=sig; b.children[0].textContent=icon; b.children[1].textContent=label; }
+const setText=(el, text)=>{ if(el.dataset.src!==text){ el.dataset.src=text; el.textContent=text; } };   // compared before translation
 // Данные пульта лежат в HudiniStore: в приложении это файл data/store.json на ПК, в тестах и браузере localStorage
 function lsGet(k, d){ return HudiniStore.get(k, d); }
 function lsSet(k, v){ HudiniStore.set(k, v); }
@@ -162,7 +170,7 @@ function statusModel(){
   const R=relayInfo, T=t=>window.HudiniI18n ? window.HudiniI18n.t(t) : t;
   if(client?.connected){
     const rtt=R?.rtt_ms, cls=rtt>=200 ? 'bad' : rtt>=80 ? 'warn' : 'ok', bars=rtt==null ? 4 : rtt<40 ? 4 : rtt<80 ? 3 : rtt<200 ? 2 : 1;
-    return { cls, bars, text:R?.net ? netName(R.net)+(rtt!=null ? ` · ${rtt} ms` : '') : 'онлайн · Hudini Host',
+    return { cls, bars, text:R?.net ? netName(R.net)+(rtt!=null ? ` · ${rtt} ${T('мс')}` : '') : 'онлайн · Hudini Host',
       title:'Подключено к программе стримера'+(R?.addr ? ': '+R.addr : ''), strip:null };
   }
   // пауза стримера важнее «нет связи» и «переподключение»
@@ -188,14 +196,14 @@ function statusModel(){
 // Таблетка «палочки сигнала + сеть + задержка» и полоса с пояснением под шапкой
 function setStatus(cls, text, bars=0, title=''){
   window.HudiniSounds?.link(!!client?.connected);
-  const el=$('status'); setPill(el, 'sig '+cls, text); el.title=title; el.dataset.bars=String(bars);
+  const el=$('status'); setPill(el, cls, text); el.classList.add('sig'); el.title=title; el.dataset.bars=String(bars);
   const b=document.createElement('span'); b.className='bars'; for(let i=1;i<=4;i++){ const x=document.createElement('i'); if(i<=bars) x.className='on'; b.appendChild(x); }
   el.prepend(b);
 }
 function hostStatus(){
   const m=statusModel();
   setStatus(m.cls, m.text, m.bars, m.title);
-  const strip=$('connStrip'); strip.hidden=!m.strip; strip.className=m.cls;
+  const strip=$('connStrip'); strip.hidden=!m.strip; strip.className='k-banner '+(m.cls==='bad' ? 'k-bad' : 'k-warn');
   if(m.strip){ $('csHead').textContent=m.strip.head; $('csWhy').textContent=m.strip.why; $('csWhy').style.whiteSpace=m.strip.multiline ? 'pre-line' : ''; $('csSess').hidden=!TAURI; $('csRetry').hidden=!session; }
   if(!$('connPop').hidden) renderConnPop();
 }
@@ -212,7 +220,7 @@ function streamerRows(){
 function renderConnPop(){
   const R=relayInfo, T=t=>window.HudiniI18n ? window.HudiniI18n.t(t) : t, pop=$('connPop'), m=statusModel();
   const own=document.body.classList.contains('streamer-panel');
-  const rows=own ? streamerRows() : [['Адрес', R?.addr||(homeInfo?.url||'—')], ['Сеть', R?.net ? netName(R.net) : '—'], ['Задержка', R?.rtt_ms!=null ? R.rtt_ms+' ms' : '—'],
+  const rows=own ? streamerRows() : [['Адрес', R?.addr||(homeInfo?.url||'—')], ['Сеть', R?.net ? netName(R.net) : '—'], ['Задержка', R?.rtt_ms!=null ? R.rtt_ms+' '+T('мс') : '—'],
     ['Подключён с', R?.state==='online' && R.since ? new Date(R.since).toLocaleTimeString(uiLocale(), { hour:'2-digit', minute:'2-digit' }) : '—'],
     ['Переподключений', String(R?.reconnects||0)], ['Последняя ошибка', R?.last_error || 'ошибок нет']];
   const h=document.createElement('h4'); h.textContent=m.text; const dl=document.createElement('dl');
@@ -921,7 +929,8 @@ async function refreshStorage(announce){
     const r=await fetch(`${h.base}/files?panel=${panelId()}`, { headers:{ authorization:h.auth } });
     const j=await r.json().catch(()=>({})); if(!r.ok) throw fileErr(r,j);
     setStorage(j.storage);
-    if(announce && !storageToast){ storageToast=true; toast(`Место для файлов: свободно ${fmtBytes(Math.max(0, storage.limitBytes-storage.used))}, ещё ${Math.max(0, storage.maxFiles-storage.files)} файлов`, 4000); }
+    // worth interrupting only when the room is nearly full
+    if(announce && !storageToast && (storage.used>storage.limitBytes*0.9 || storage.files>storage.maxFiles*0.9)){ storageToast=true; toast(`Место для файлов: свободно ${fmtBytes(Math.max(0, storage.limitBytes-storage.used))}, ещё ${Math.max(0, storage.maxFiles-storage.files)} файлов`, 4000); }
     return j;
   }catch(e){ console.warn('storage', e); }
 }
@@ -1032,7 +1041,7 @@ function fillFonts(){
 function removeFont(id){
   beginChange(); state.fonts=(state.fonts||[]).filter(f=>f.id!==id);
   for(const e of drawList(state)) if(e.font==='u:'+id) e.font='montserrat';
-  commit(); toast('Шрифт убран из списка. Файл удалит «Очистить файлы» в комнате.');
+  commit(); toast('Шрифт убран из списка. Файл удалит «Удалить неиспользуемые файлы» в настройках.');
 }
 
 async function uploadFiles(files, x, y){
@@ -1060,14 +1069,13 @@ async function cleanFiles(){
   const note=Array.isArray(j.held)
     ? 'Их нет на экране и в сценах, библиотеке и сценариях модераторов.\nФайлы, нужные только модераторам, которые не подключались после обновления, могут удалиться.'
     : 'Их нет ни на экране, ни в сценах, библиотеке и сценариях этого пульта.\nЕсли у другого модератора свои сцены с этими файлами, у него они пропадут.';   // программа старой версии списков не знает
-  if(!confirm(`Удалить ${unused.length} файлов (${fmtBytes(bytes)})?\n\n${note}`)) return;
+  if(!await kitConfirm(`${gT('Удалить')} ${unused.length} ${gT('файлов')} (${fmtBytes(bytes)})?\n\n${gT(note)}`, { title:gT('Удалить неиспользуемые файлы'), ok:gT('Удалить'), cancel:gT('Отмена'), danger:true, raw:true }) || h.base!==homeHttp()?.base) return;
   try{
     const r=await fetch(h.base+'/files/clean', { method:'POST', headers:{ authorization:h.auth, 'content-type':'application/json' }, body:JSON.stringify({ id:panelId(), keep:[...used] }) });
     const k=await r.json().catch(()=>({})); if(!r.ok) throw fileErr(r,k);
     setStorage(k.storage); toast(`🧹 Удалено файлов: ${k.deleted} (${fmtBytes(k.bytes)})`, 4000);
   }catch(e){ toast('Не удалилось: '+(e.message||e)); }
 }
-$('cleanFiles').onclick=cleanFiles;
 $('cleanFiles2').onclick=cleanFiles;
 
 // ================== ОТРИСОВКА ==================
@@ -1126,7 +1134,7 @@ function renderAll(){
   stage.classList.toggle('multi', msel.size>1);
   updGrp();
   renderLayers(); renderMixer(); renderRaffleTab(); renderRTabs(); renderInspector(); renderToolbar();
-  $('globalEye').textContent = hidAllActive() ? '👁 Показать всё' : '🙈 Скрыть всё';
+  { const show=hidAllActive(), b=$('globalEye'); setTile(b, show ? '👁' : '🙈', show ? 'Показать всё' : 'Скрыть всё'); }
   window.hudiniMarks?.();   // что стример выключил у себя (streamer.js)
   window.hudiniBroadcast?.refresh();   // нужные потоки подключаем, лишние отпускаем (broadcast.js)
 }
@@ -1168,7 +1176,7 @@ function elName(el){
 // ---- вкладка «Звук»: общая громкость, эффекты и каждый звучащий элемент ----
 const muteMem=new Map();   // что было на ползунке до 🔇
 const hasSound = el => ['video','web','stream','case','raffle','roulette'].includes(el.type) || (el.type==='timer' && !!el.endSound);
-const mxRows = () => [{ key:'master', name:'Общая громкость' }, { key:'fx', name:'Звуковые эффекты (кнопка «Звук», сценарии)' },
+const mxRows = () => [{ key:'master', name:'Общая громкость', hint:'Та же, что в шапке пульта.' }, { key:'fx', name:'Звуковые эффекты', hint:'Кнопка «Проиграть звук» и автодействия.' },
   ...drawList(state).filter(hasSound).map(el=>({ key:el.id, el, name:elIcon(el)+' '+elName(el).slice(0,40) }))];
 function mxGet(r){ return r.key==='master' ? num(state.vol,1,0,1) : r.key==='fx' ? num(state.fxVol,1,0,1) : num(r.el.vol,1,0,1); }
 function mxSet(r, v){ if(r.key==='master') state.vol=v; else if(r.key==='fx') state.fxVol=v; else r.el.vol=v; }
@@ -1179,8 +1187,16 @@ let mixSig='';
 function syncHdrVol(){
   const sl=$('hdrVol'), v=Math.round(num(state.vol,1,0,1)*100);
   if(document.activeElement!==sl) sl.value=v;
-  $('hdrVolV').textContent=v+'%'; $('hdrMute').textContent=v<1?'🔇':'🔊';
+  $('hdrVolV').textContent=v+'%'; setText($('hdrMute'), v<1?'🔇':'🔊');
 }
+// громкость эффектов у кнопки звука во вкладке «Добавить»: тот же state.fxVol, что и в микшере
+function syncFxVol(){
+  const sl=$('fxVolAdd'), v=Math.round(num(state.fxVol,1,0,1)*100);
+  if(document.activeElement!==sl) sl.value=v;
+  $('fxVolAddV').textContent=v+'%';
+}
+$('fxVolAdd').oninput=()=>{ beginChange(); state.fxVol=Number($('fxVolAdd').value)/100; changed(); };
+$('fxVolAdd').onchange=()=>commit();
 $('hdrVol').oninput=()=>{ beginChange(); state.vol=Number($('hdrVol').value)/100; changed(); };
 $('hdrVol').onchange=()=>commit();
 $('hdrMute').onclick=()=>{ beginChange(); if(num(state.vol,1,0,1)<0.005) state.vol=muteMem.get('master')||0.8; else { muteMem.set('master', num(state.vol,1,0,1)); state.vol=0; } commit(); };
@@ -1195,21 +1211,23 @@ $('moreBtn').onclick=()=>toggleMore();
 $('moreMenu').addEventListener('click', e=>{ if(e.target.closest('button')) setTimeout(()=>toggleMore(false), 0); });
 addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('moreMenu').hidden) toggleMore(false); });
 function renderMixer(){
-  syncHdrVol();
+  syncHdrVol(); syncFxVol();
   const box=$('mixer'); if(!box) return;
+  box.className='list k-card';
   const rows=mxRows(), sig=rows.map(r=>r.key).join('|');   // имена тикают (таймер), поэтому строки пересобираем только при смене состава
   $('mixerEmpty').hidden = rows.length>2;
   if(sig!==mixSig){
     mixSig=sig; box.replaceChildren();
     for(const r of rows){
       const d=document.createElement('div'); d.className='mx'+(r.key==='master'?' master':''); d.dataset.key=r.key;
-      const n=document.createElement('button'); n.className='mxn'; n.textContent=r.name; n.title=r.el ? 'Выделить на экране' : '';
-      if(r.el) n.onclick=()=>select(r.el.id); else n.style.cursor='default';
-      const s=document.createElement('div'); s.className='mxs';
-      const sl=document.createElement('input'); sl.type='range'; sl.min=0; sl.max=100; sl.step=1;
-      const v=document.createElement('span'); v.className='mxv';
+      const n=document.createElement(r.el ? 'button' : 'span'); n.className='mxn'+(r.el ? ' k-item k-sm' : ''); n.textContent=r.name;
+      if(r.el){ n.type='button'; n.title='Выделить на экране'; n.onclick=()=>select(r.el.id); }
+      const m=kitBtn('🔊', 'mxm k-icon k-sm');
+      const head=document.createElement('div'); head.className='mx-head'; head.append(n, m);
+      const s=document.createElement('div'); s.className='mxs k-sl';
+      const sl=document.createElement('input'); sl.type='range'; sl.className='k-rng'; sl.min=0; sl.max=100; sl.step=1; sl.setAttribute('aria-label', 'Громкость');
+      const v=document.createElement('em'); v.className='mxv k-val';
       s.append(sl, v);
-      const m=document.createElement('button'); m.className='mxm';
       const cur=()=>mxRows().find(x=>x.key===r.key);
       sl.oninput=()=>{ const x=cur(); if(!x) return; beginChange(); mxSet(x, Number(sl.value)/100); if(x.el && Number(sl.value)>0 && x.el.type!=='video' && x.el.type!=='web' && x.el.type!=='stream') muteMem.delete(x.key); changed(); };
       sl.onchange=()=>commit();
@@ -1218,7 +1236,9 @@ function renderMixer(){
         else if(mxGet(x)<0.005) mxSet(x, muteMem.get(x.key) || 0.8);
         else { muteMem.set(x.key, mxGet(x)); mxSet(x, 0); }
         commit(); };
-      d.append(n, s, m); box.appendChild(d);
+      d.append(head, s);
+      if(r.hint){ const h=document.createElement('p'); h.className='k-hint'; h.textContent=r.hint; d.appendChild(h); }
+      box.appendChild(d);
     }
   }
   for(const r of rows){
@@ -1228,7 +1248,7 @@ function renderMixer(){
     const nm=d.querySelector('.mxn'); if(nm.textContent!==r.name) nm.textContent=r.name;
     d.querySelector('.mxv').textContent=val+'%';
     d.classList.toggle('off', off);
-    const m=d.querySelector('.mxm'); m.textContent=off?'🔇':'🔊'; m.title=off?'Включить звук':'Заглушить';
+    const m=d.querySelector('.mxm'); setText(m, off?'🔇':'🔊'); m.title=off?'Включить звук':'Заглушить'; m.setAttribute('aria-label', m.title); m.classList.toggle('k-on', off);
   }
 }
 const gT=t=>window.HudiniI18n ? window.HudiniI18n.t(t) : t;
@@ -1254,14 +1274,14 @@ function renderLayers(){
   // папку переименовывают: не перерисовываем, иначе поле ввода пропадёт (список обновится, когда имя сохранят)
   const ae=document.activeElement; if(ae?.classList.contains('folderName') && box.contains(ae)) return;
   box.replaceChildren();
-  if(!state.els.length){ const d=document.createElement('div'); d.className='hint'; d.textContent='Пока пусто'; box.appendChild(d); return; }
+  if(!state.els.length){ const d=document.createElement('div'); d.className='k-hint'; d.textContent='Пока пусто'; box.appendChild(d); return; }
   const li=new Map([...state.els].reverse().map((e,i)=>[e.id,i]));
   const units=layerUnits();
   for(const g of [...gfold]) if(!units.some(u=>u.g===g)) gfold.delete(g);
-  const btnTo=(row, act, txt, title)=>{ const b=document.createElement('button'); b.dataset.act=act; b.textContent=txt; b.title=title; row.appendChild(b); };
+  const btnTo=(row, act, txt, title)=>row.appendChild(rowBtn(txt, title, { act }, act==='del' ? 'k-del' : ''));
   const elRow=(el, inside)=>{
     const row=document.createElement('div'), n=li.get(el.id);
-    row.className='layer'+(inside?' in':'')+(el.id===selectedId?' sel':msel.has(el.id)?' msel':'')+(el.hidden?' hid':'')+(el.ttl?' flashing':'');
+    row.className='layer k-item k-sm'+(inside?' in':'')+(el.id===selectedId?' sel k-on':msel.has(el.id)?' msel k-on':'')+(el.hidden?' hid':'')+(el.ttl?' flashing':'');
     row.dataset.id=el.id;
     const num=document.createElement('span'); num.className='num'; num.textContent=n<9?n+1:''; num.title=n<9?`Клавиша ${n+1}: показать на N сек`:'';
     const ico=document.createElement('span'); ico.className='ico'; ico.textContent=elIcon(el);
@@ -1281,7 +1301,7 @@ function renderLayers(){
     if(!u.g){ box.appendChild(elRow(u.el, false)); continue; }
     const folded=gfold.has(u.g), allHid=u.els.every(e=>e.hidden);
     const f=document.createElement('div');
-    f.className='layer folder'+(selFolder===u.g&&u.els.some(e=>msel.has(e.id))?' sel':u.els.every(e=>msel.has(e.id))?' msel':'')+(allHid?' hid':'')+(u.els.some(e=>e.ttl)?' flashing':'');
+    f.className='layer folder k-item k-sm'+(selFolder===u.g&&u.els.some(e=>msel.has(e.id))?' sel k-on':u.els.every(e=>msel.has(e.id))?' msel k-on':'')+(allHid?' hid':'')+(u.els.some(e=>e.ttl)?' flashing':'');
     f.dataset.g=u.g;
     btnTo(f, 'fold', folded?'▸':'▾', 'Свернуть / развернуть');
     const ico=document.createElement('span'); ico.className='ico'; ico.textContent='📁';
@@ -1299,7 +1319,7 @@ function renderLayers(){
 function renameFolder(g){
   const f=document.querySelector(`#layers .folder[data-g="${g}"]`); if(!f) return;
   const name=f.querySelector('.name'), cur=state.els.find(e=>e.g===g&&e.gn)?.gn||gT('Группа');
-  const inp=document.createElement('input'); inp.type='text'; inp.maxLength=40; inp.value=cur; inp.dataset.i18nSkip=''; inp.className='folderName';
+  const inp=document.createElement('input'); inp.type='text'; inp.maxLength=40; inp.value=cur; inp.dataset.i18nSkip=''; inp.className='folderName k-inp'; inp.setAttribute('aria-label', 'Переименовать');
   name.replaceWith(inp); inp.focus(); inp.select();
   let done=false;
   const end=save=>{
@@ -1317,19 +1337,25 @@ function setField(f, v, prop='value'){ if(document.activeElement!==f && f[prop]!
 function normRot(r){ return ((r+180)%360+360)%360-180; }
 function toLocalInput(ms){ if(!ms) return ''; const d=new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; }
 function showFor(attr, value){ document.querySelectorAll(`#insp [data-${attr}]`).forEach(n=>n.hidden=!n.dataset[attr].split(' ').includes(value)); }
+// what is selected, in one word: the tag beside «Выбранный элемент»
+const typeName=el=>({ text:'Текст', counter:'Счётчик', poll:'Голосование', raffle:'Розыгрыш', case:'Кейс', roulette:'Розыгрыш', draw:'Рисунок', cs2:'CS2', msg:'Сообщение', chat:'Чат', image:'Картинка', video:'Видео' }[el.type]
+  || (el.type==='timer' ? MODE_NAME[el.mode] : el.type==='web' ? 'Сайт' : el.type==='stream' ? 'Трансляция' : el.type));
 function renderInspector(){
   window.Draw?.sync();
   const el=byId(selectedId);
   $('insp').hidden=!el; $('insp-empty').hidden=!!el;
   for(const b of $('inspActs').querySelectorAll('button')) b.disabled=!el;
-  if(!el) return;
+  $('inspType').hidden=!el;
+  { const secs=flashSecs(); const l=$('flashBtn').children[1], t=gT('На {n} сек').replace('{n}', secs); if(l.textContent!==t) l.textContent=t; }
+  if(!el){ setTile($('bigEye'), '👁', 'На стриме'); $('bigEye').setAttribute('aria-pressed', 'false'); return; }
+  setText($('inspType'), typeName(el));
   $('multiBanner').hidden = msel.size<2;
   $('multiBanner').textContent = `Выбрано ${msel.size}. Ниже настройки «${elName(el).slice(0,20)}». Двигать, выравнивать, скрывать и удалять можно все сразу: панель над холстом.`;
   showFor('for', el.type);
   const eye=$('bigEye');
-  eye.className=el.hidden?'off':'on';
-  eye.textContent=el.hidden?'🙈 Скрыто: нажми, чтобы показать':'👁 На стриме: нажми, чтобы скрыть';
-  $('flashBtn').textContent=`⚡ Показать на ${flashSecs()} сек`;
+  setTile(eye, el.hidden ? '🙈' : '👁', el.hidden ? 'Скрыт' : 'На стриме');
+  eye.setAttribute('aria-pressed', String(!el.hidden));
+  eye.title=el.hidden ? 'Скрыто: нажми, чтобы показать (H)' : 'На стриме: нажми, чтобы скрыть (H)';
   const sizeTxt = 'fs' in el;
   if(sizeTxt){
     Object.assign(I('iSize'), { min:1, max:40, step:0.5 }); setField(I('iSize'), String(el.fs));
@@ -1350,8 +1376,8 @@ function renderInspector(){
   if(el.type==='timer'){
     setField(I('iMode'), el.mode); showFor('mode', el.mode);
     const tot=Math.round(el.dur/1000); setField(I('iMin'), String(Math.floor(tot/60))); setField(I('iSec'), String(tot%60));
-    $('tToggle').textContent = el.running ? '⏸ Пауза' : '▶ Старт';
-    $('tToggle').className = el.running ? 'grow' : 'go grow';
+    setText($('tToggle'), el.running ? '⏸ Пауза' : '▶ Старт');
+    $('tToggle').classList.toggle('k-primary', !el.running);
     setField(I('iTarget'), toLocalInput(el.target));
     setField(I('iSecs'), el.secs, 'checked'); setField(I('iTz'), el.tz);
     setField(I('iEndText'), el.endText); setField(I('iEndSound'), el.endSound);
@@ -1361,8 +1387,8 @@ function renderInspector(){
     setField(I('iValue'), String(counterValue(el, nowMs()))); setField(I('iStep'), String(el.step)); setField(I('iGoal'), el.goal?String(el.goal):'');
     setField(I('iCmode'), el.cmode); showFor('cmode', el.cmode);
     setField(I('iKw'), el.kw); setField(I('iUniq'), el.uniq, 'checked'); setField(I('iModsOnly'), el.modsOnly, 'checked'); setField(I('iEvery'), String(el.every));
-    $('cToggle').textContent = el.running ? '⏸ Остановить' : '▶ Считать';
-    $('cToggle').className = el.running ? 'grow' : 'go grow';
+    setText($('cToggle'), el.running ? '⏸ Остановить' : '▶ Считать');
+    $('cToggle').classList.toggle('k-primary', !el.running);
   }
   if(el.type==='video' || el.type==='stream'){ setField(I('iSound'), el.sound, 'checked'); setField(I('iVol'), String(el.vol)); $('vVol').textContent=Math.round(el.vol*100)+'%'; I('iVol').disabled=!el.sound; }
   if(el.type==='chat'){
@@ -1376,13 +1402,13 @@ function renderInspector(){
   if(el.type==='poll'){
     setField(I('iPTitle'), el.title); setField(I('iPOpts'), el.opts.join('\n'));
     setField(I('iAccent'), el.accent); setField(I('iPCard'), el.card);
-    $('pToggle').textContent = el.running ? '⏹ Закончить' : '▶ Начать'; $('pToggle').className = el.running ? 'grow' : 'go grow';
+    setText($('pToggle'), el.running ? '⏹ Закончить' : '▶ Начать'); $('pToggle').classList.toggle('k-primary', !el.running);
   }
   if(el.type==='web'){
     const k=parseEmbed(el.url).kind; showFor('kind', k);
-    $('webKind').textContent=KIND_NAME[k];
+    setText($('webKind'), KIND_NAME[k]);
     setField(I('iUrl'), el.url); setField(I('iWebSound'), el.sound, 'checked');
-    $('plToggle').textContent = el.paused ? '▶ Играть' : '⏸ Пауза'; $('plToggle').className = el.paused ? 'go grow' : 'grow';
+    setText($('plToggle'), el.paused ? '▶ Играть' : '⏸ Пауза'); $('plToggle').classList.toggle('k-primary', !!el.paused);
     { const p=parseEmbed(el.url); $('plSeek').hidden = p.kind==='twitch' && !!p.channel; }   // у прямого эфира перематывать некуда
     setField(I('iWebVol'), String(el.vol)); $('vWebVol').textContent=Math.round(el.vol*100)+'%'; I('iWebVol').disabled=!el.sound;
     setField(I('iAr'), el.ar); setField(I('iShape'), el.shape); setField(I('iBc'), el.bc); setField(I('iBw'), String(el.bw));
@@ -1745,19 +1771,19 @@ $('pickSound').onclick=()=>$('soundFile').click();
 $('soundFile').onchange=async e=>{
   const f=e.target.files[0]; e.target.value=''; if(!f) return;
   if(f.size>8*1048576) return toast('Звук больше 8 МБ, возьми покороче');
-  try{ showUpload('Загрузка звука…', 0); $('soundUrl').value=await uploadBlob(f, f.name); toast('Звук загружен, жми 🔊'); }
+  try{ showUpload('Загрузка звука…', 0); $('soundUrl').value=await uploadBlob(f, f.name); toast('Звук загружен, нажми «Проиграть звук»'); }
   catch(err){ if(!err.shown) toast('Не загрузилось: '+(err.message||err)); }
   hideUpload();
 };
-$('playSound').onclick=()=>{ const src=safeSrc($('soundUrl').value.trim()); if(!src) return toast('Вставь ссылку на звук или выбери файл'); if(sendFx({ type:'sound', src, vol:Number($('soundVol').value) })) toast('🔊 Звук отправлен'); };
+$('playSound').onclick=()=>{ const src=safeSrc($('soundUrl').value.trim()); if(!src) return toast('Вставь ссылку на звук или выбери файл'); if(sendFx({ type:'sound', src, vol:0.8 })) toast('🔊 Звук отправлен'); };   // громкость одна: «Громкость» эффектов (state.fxVol)
 $('stopSounds').onclick=()=>{ if(sendFx({ type:'stopsounds' })) toast('⏹ Звуки остановлены'); };
 $('confetti').onclick=()=>{ if(sendFx({ type:'confetti' })) toast('🎉'); };
 $('shake').onclick=()=>{ if(sendFx({ type:'shake' })) toast('💥'); };
 $('calibBtn').onclick=()=>{ if(sendFx({ type:'calib' })) toast('У стримера на 10 секунд появилась рамка по краям оверлея', 4000); };
 
-$('clearAll').onclick=()=>{
+$('clearAll').onclick=async()=>{
   if(!state.els.length && !state.raffle) return;
-  if(rafHasPeople() && !confirm('Очистить всё? Розыгрыш в чате с участниками тоже уберётся с экрана. Вернуть можно через Ctrl+Z.')) return;
+  if(rafHasPeople() && !await kitConfirm('Очистить всё? Розыгрыш в чате с участниками тоже уберётся с экрана. Вернуть можно через Ctrl+Z.', { title:'Очистить всё', ok:'Очистить всё', danger:true })) return;
   beginChange(); state.els=[]; stashRaffle(); selectedId=null; msel.clear(); selFolder=null; commit(); toast('Очищено. Ctrl+Z, чтобы вернуть');
 };
 // «Скрыть всё» закрывает глазки у видимых элементов и запоминает их в state.hidAll; «Показать всё» открывает ровно их.
@@ -1797,10 +1823,10 @@ async function acceptInvite(text){
   const ex=rooms.find(x=>x.code===r.code);
   // коды комнат уникальны: чужие ключи не перезаписывают уже сохранённую комнату
   if(ex && (ex.k!==r.k || ex.p!==r.p || JSON.stringify(ex.s)!==JSON.stringify(r.s))){
-    alert(`Комната с кодом ${r.code} уже есть, но с другими ключами.\nПриглашение не принято: твоя комната осталась как была.`);
+    await kitConfirm(`Комната с кодом ${r.code} уже есть, но с другими ключами.\nПриглашение не принято: твоя комната осталась как была.`, { title:'Приглашение не принято', ok:'Понятно', cancel:false });
     return false;
   }
-  if(!confirm(`Принять приглашение в комнату «${r.name}» (код ${r.code})?\nСсылка даёт полное управление экраном этой комнаты. Принимай только от модератора, которому доверяешь.`)) return false;
+  if(!await kitConfirm(`Принять приглашение в комнату «${r.name}» (код ${r.code})?\nСсылка даёт полное управление экраном этой комнаты. Принимай только от модератора, которому доверяешь.`, { title:'Приглашение в комнату', ok:'Принять' })) return false;
   if(!ex) rooms.push(r);
   await switchRoom(r.code); saveRooms(); renderRooms();
   toast(ex ? `Комната «${ex.name}» уже есть: переключаюсь` : `Комната «${r.name}» добавлена`); return true;
@@ -1811,31 +1837,32 @@ async function acceptInvite(text){
 function pwDialog({ title, note, fields, ok='Готово', check, sameAs }){
   return new Promise(res=>{
     $('pwDlg')?.remove();
-    const wrap=document.createElement('div'); wrap.id='pwDlg';
-    const form=document.createElement('form'); form.className='lockbox pwbox'; form.autocomplete='off';
-    const h=document.createElement('h3'); h.textContent=title; form.appendChild(h);
-    if(note){ const p=document.createElement('div'); p.className='hint'; p.textContent=note; form.appendChild(p); }
+    const wrap=document.createElement('div'); wrap.id='pwDlg'; wrap.className='k-overlay';
+    const form=document.createElement('form'); form.className='k-dialog lockbox pwbox'; form.autocomplete='off';
+    const h=document.createElement('h3'); h.className='k-title'; h.textContent=title; form.appendChild(h);
+    if(note){ const p=document.createElement('p'); p.className='k-hint'; p.textContent=note; form.appendChild(p); }
     const inputs=fields.map((f,i)=>{
       const lab=document.createElement('label'); lab.className='pwf';
       const sp=document.createElement('span'); sp.textContent=f.label;
       const row=document.createElement('div'); row.className='pwrow';
-      const inp=document.createElement('input'); inp.type='password'; inp.autocomplete='new-password'; inp.spellcheck=false; inp.dataset.i18nSkip='';
-      const eye=document.createElement('button'); eye.type='button'; eye.className='pweye'; eye.title='Показать / скрыть пароль'; eye.textContent='👁';
+      const inp=document.createElement('input'); inp.type='password'; inp.className='k-inp'; inp.autocomplete='new-password'; inp.spellcheck=false; inp.dataset.i18nSkip='';
+      const eye=kitBtn('👁', 'pweye k-icon', 'Показать / скрыть пароль');
       eye.onclick=()=>{ const show=inp.type==='password'; inp.type=show?'text':'password'; eye.textContent=show?'🙈':'👁'; inp.focus(); };
       row.append(inp, eye); lab.append(sp, row); form.appendChild(lab); return inp;
     });
     let same=null;
     if(sameAs){
-      const lab=document.createElement('label'); lab.className='chk';
-      same=document.createElement('input'); same.type='checkbox';
+      const lab=document.createElement('label'); lab.className='k-tg';
+      const tl=document.createElement('span'); tl.className='k-tl'; tl.textContent=gT('Тот же, что на пульт');
+      same=document.createElement('input'); same.type='checkbox'; same.className='k-sw';
       same.onchange=()=>{ inputs[0].disabled=same.checked; if(!same.checked) inputs[0].focus(); };
-      lab.append(same, document.createTextNode(' '), document.createTextNode(gT('Тот же, что на пульт'))); form.appendChild(lab);
+      lab.append(tl, same); form.appendChild(lab);
     }
-    const err=document.createElement('div'); err.className='hint pwerr'; form.appendChild(err);
-    const btns=document.createElement('div'); btns.className='row';
-    const go=document.createElement('button'); go.type='submit'; go.id='pwOk'; go.className='primary grow'; go.textContent=ok;
-    const no=document.createElement('button'); no.type='button'; no.id='pwCancel'; no.textContent='Отмена';
-    btns.append(go, no); form.appendChild(btns); wrap.appendChild(form); document.body.appendChild(wrap);
+    const err=document.createElement('div'); err.className='k-hint err pwerr'; err.setAttribute('role', 'status'); form.appendChild(err);
+    const btns=document.createElement('div'); btns.className='k-row k-end';
+    const go=kitBtn(ok, 'k-primary'); go.type='submit'; go.id='pwOk';
+    const no=kitBtn('Отмена'); no.id='pwCancel';
+    btns.append(no, go); form.appendChild(btns); wrap.appendChild(form); document.body.appendChild(wrap);
     const close=v=>{ wrap.remove(); res(v); };
     no.onclick=()=>close(null);
     wrap.addEventListener('keydown', e=>{ if(e.key==='Escape'){ e.stopPropagation(); close(null); } });
@@ -1874,7 +1901,7 @@ $('roomFile').onchange=async e=>{
     const r=await pwDialog({ title:'Пароль от файла бэкапа', fields:[{ label:'Пароль' }], check:async v=>{ opened=await unlockJSON(v[0], boxData); return opened && typeof opened==='object' ? null : 'Неверный пароль'; } });
     if(!r) return;
     data=opened;
-  } else if(!confirm('Файл бэкапа без пароля: добавить из него комнаты, сцены и сценарии? Открывай только файлы, которым доверяешь.')) return;
+  } else if(!await kitConfirm('Файл бэкапа без пароля: добавить из него комнаты, сцены и автодействия? Открывай только файлы, которым доверяешь.', { title:'Бэкап без пароля', ok:'Добавить' })) return;
   const arr=v=>Array.isArray(v) ? v : [];
   let added=0, libAdded=0, animAdded=0;
   for(const raw of arr(data.rooms)){ const r=cleanRoom(raw); if(r && !rooms.some(x=>x.code===r.code) && await roomKeysOk(r)){ rooms.push(r); added++; } }
@@ -1895,15 +1922,15 @@ const VAULT_SNOOZE='overlay.vaultWarn';
 function renderLockBtns(){
   // пульт стримера получает ключи от Host на этом ПК: пароль здесь не предлагаем. Уже поставленный можно сменить или снять
   const own=document.body.classList.contains('streamer-panel');
-  $('passBtn').textContent = vaultPass ? '🔒 Пароль ✓' : '⚠ Нет пароля'; $('lockBtn').hidden=!vaultPass;
-  $('passBtn').classList.toggle('warn', !vaultPass); $('passBtn').hidden = own && !vaultPass;
+  setText($('passBtn'), vaultPass ? '🔒 Пароль включён · сменить' : '🔒 Защитить паролем…'); $('lockBtn').hidden=!vaultPass;
+  $('passBtn').hidden = own && !vaultPass;
   // the first-run tour goes first: the warning appears after it ends
   $('vaultWarn').hidden = own || !!vaultPass || !rooms.length || Date.now() < Number(lsGet(VAULT_SNOOZE, 0)) || !!window.HudiniUI?.tourPending();
 }
 addEventListener('hudini:tourend', renderLockBtns);
 $('vaultWarnSet').onclick=()=>$('passBtn').click();
 $('vaultWarnLater').onclick=()=>{ lsSet(VAULT_SNOOZE, Date.now()+3*24*3600e3); renderLockBtns(); };
-// «Больше не показывать»: карточка не появится, но кнопка «⚠ Нет пароля» остаётся оранжевой
+// «Больше не показывать»: карточка не появится; поставить пароль всегда можно в меню «Ещё»
 $('vaultWarnNever').onclick=()=>{ lsSet(VAULT_SNOOZE, Number.MAX_SAFE_INTEGER); renderLockBtns(); };
 $('passBtn').onclick=async()=>{
   const NEW_CHECK=(v, i)=>v[i].length<6 ? 'Пароль хотя бы 6 символов' : v[i]!==v[i+1] ? 'Пароли не совпали' : null;
@@ -1934,8 +1961,8 @@ function askUnlock(box){
     };
     $('lockGo').onclick=tryIt;
     $('lockPass').onkeydown=e=>{ if(e.key==='Enter') tryIt(); };
-    $('lockReset').onclick=()=>{
-      if(!confirm('Стереть все комнаты в этом браузере? Вернуть их можно будет только из файла бэкапа.')) return;
+    $('lockReset').onclick=async()=>{
+      if(!await kitConfirm('Стереть все комнаты в этом браузере? Вернуть их можно будет только из файла бэкапа.', { title:'Забыл пароль', ok:'Стереть комнаты', danger:true })) return;
       lsSet('overlay.vault2', null); location.reload();
     };
   });
@@ -1956,7 +1983,10 @@ function refreshBg(){
 }
 function showBg(v){
   const bg=$('bgLayer'); bg.replaceChildren(); bg.style.backgroundImage=''; bgShown=v;
+  setBgInteract(false); $('bgClick').hidden=true;   // there is something to click only while a player is there
+  setText($('bgSum'), '');
   if(!v) return;
+  setText($('bgSum'), gT(safeUrl(v) ? 'картинка' : 'канал')+(safeUrl(v) ? '' : ' '+v.replace(/^.*twitch\.tv\//,'').slice(0,20)));
   const u=safeUrl(v);
   if(u){ bg.style.backgroundImage=`url("${u.replace(/"/g,'%22')}")`; return; }
   const ch=v.replace(/^.*twitch\.tv\//,'').replace(/[^a-zA-Z0-9_]/g,'');
@@ -1964,7 +1994,7 @@ function showBg(v){
   if(!location.hostname){ toast('Twitch-превью работает, только когда пульт открыт с сайта'); return; }
   const f=document.createElement('iframe');
   f.src=`https://player.twitch.tv/?channel=${ch}&parent=${location.hostname}&muted=true&autoplay=true`;
-  f.allow='autoplay'; bg.appendChild(f);
+  f.allow='autoplay'; bg.appendChild(f); $('bgClick').hidden=false;
 }
 $('bgInput').value=lsGet('overlay.bg','')||'';
 // своя картинка или ник, вписанные в поле (пустое — модератор убрал фон сам)
@@ -1972,8 +2002,8 @@ function applyBg(v){ v=String(v||'').trim(); lsSet('overlay.bg', v); lsSet('over
 $('bgInput').addEventListener('change', e=>{ e.target.blur(); applyBg(e.target.value); });
 function setBgInteract(on){
   stage.classList.toggle('bg-interact', on);
-  $('bgClick').classList.toggle('on', on);
-  $('bgClick').textContent = on ? '✅ Готово, вернуться к элементам' : '🖱 Нажать в плеере';
+  $('bgClick').classList.toggle('k-on', on);
+  setText($('bgClick'), on ? '✅ Готово, вернуться к элементам' : '🖱 Управлять плеером');
   if(on){ select(null); toast('Плеер кликабельный: нажми «Start Watching», громкость и т.д.'); }
 }
 $('bgClick').onclick=()=>setBgInteract(!stage.classList.contains('bg-interact'));
@@ -1988,7 +2018,7 @@ function chatConnect(ch){
   if(!ch) return;
   { const r=curRoom(); if(r && (r.chat!==ch || r.chatOff)){ const other=r.chat!==ch; r.chat=ch; delete r.chatOff; saveRooms(); if(other) window.__webChatRefresh?.(); } } $('chatChan').value=ch;
   const ws=new WebSocket('wss://irc-ws.chat.twitch.tv:443'); chatWs=ws; chatChanNow=ch;
-  setPill($('chatStatus'), 'warn', 'подключение…'); $('chatBtn').textContent='Отключить';
+  setPill($('chatStatus'), 'warn', 'подключение…'); setText($('chatBtn'), 'Отключить');
   ws.onopen=()=>{ ws.send('CAP REQ :twitch.tv/tags twitch.tv/commands'); ws.send('PASS SCHMOOPIIE'); ws.send('NICK justinfan'+(10000+Math.random()*80000|0)); ws.send('JOIN #'+ch); };
   ws.onmessage=ev=>{
     for(const line of String(ev.data).split('\r\n')){
@@ -2021,7 +2051,7 @@ function chatMatches(m){ const f=$('chatFilter').value.trim().toLowerCase(); ret
 function addChatRow(m){
   chatLog.push(m); if(chatLog.length>300) chatLog.shift();
   const feed=$('chatFeed');
-  if(feed.firstElementChild?.classList.contains('hint')) feed.replaceChildren();
+  if(feed.firstElementChild?.classList.contains('feedhint')) feed.replaceChildren();
   if(!chatMatches(m)) return;
   const atBottom=feed.scrollHeight-feed.scrollTop-feed.clientHeight<40;
   feed.appendChild(chatRowNode(m));
@@ -2038,8 +2068,14 @@ $('chatFeed').addEventListener('click', e=>{
   const m=chatLog.find(x=>x.id===row.dataset.id); if(!m) return;
   showChatMsg(m); row.classList.add('shown');
 });
-$('msgSecs').value=lsGet('overlay.msgSecs', 8); $('msgSecs').onchange=e=>lsSet('overlay.msgSecs', num(e.target.value,8,0,600));
-$('msgReplace').checked=lsGet('overlay.msgReplace', true)!==false; $('msgReplace').onchange=e=>lsSet('overlay.msgReplace', e.target.checked);
+// сводка свёрнутых разделов вкладки: видно настройку, не открывая
+function renderMsgSum(){ const n=num($('msgSecs').value,8,0,600); setText($('msgSum'), (n ? `${n} ${gT('сек')}` : gT('пока не скрою'))+($('msgReplace').checked ? ' · '+gT('заменяет') : '')); }
+$('msgSecs').value=lsGet('overlay.msgSecs', 8); $('msgSecs').onchange=e=>{ lsSet('overlay.msgSecs', num(e.target.value,8,0,600)); renderMsgSum(); };
+$('msgReplace').checked=lsGet('overlay.msgReplace', true)!==false; $('msgReplace').onchange=e=>{ lsSet('overlay.msgReplace', e.target.checked); renderMsgSum(); };
+renderMsgSum();
+// «Чат на стриме» из вкладки «Чат»: добавить ленту, а если она уже на экране, открыть её настройки
+const chatFeedEl=()=>[...state.els].reverse().find(e=>e.type==='chat');
+$('chatAddFeed').onclick=()=>{ const el=chatFeedEl(); if(el) select(el.id); else $('addChatFeed').click(); };
 // Показать сообщение на стриме. Вид и место берутся у прошлого сообщения: настроил один раз — дальше просто кликай.
 function showChatMsg(m){
   const secs=num($('msgSecs').value,8,0,600);
@@ -2066,12 +2102,14 @@ function syncEmx(){
   const x=emxNow(), r=curRoom();
   if(state.emx && r && JSON.stringify(r.emx)!==JSON.stringify(state.emx)){ r.emx={ ...state.emx }; saveRooms(); }   // другой пульт поменял
   for(const p of EMX_PROV){ const f=$('emx_'+p); if(f) f.checked=x[p]; }
+  setText($('emxSum'), EMX_PROV.filter(p=>x[p]).map(p=>({ stv:'7TV', bttv:'BTTV', ffz:'FFZ' })[p]).join(' · ') || gT('выкл'));
+  setText($('chatAddFeed'), chatFeedEl() ? '⚙ Настройки «Чат на стриме»' : '➕ Добавить «Чат на стриме»');
   if(JSON.stringify(ThirdEmotes.on)!==JSON.stringify(x)){ ThirdEmotes.setOn(x); if(chatLog.length) rebuildFeed(); }
 }
 for(const p of EMX_PROV) $('emx_'+p)?.addEventListener('change', e=>{ beginChange(); state.emx={ ...emxNow(), [p]:e.target.checked }; commit(); });
 let emxT=0;
 ThirdEmotes.onReady=()=>{ clearTimeout(emxT); emxT=setTimeout(()=>{ if(chatLog.length) rebuildFeed(); }, 300); };   // набор смайлов загрузился: перерисовать ленту
-function chatDisconnect(){ const ws=chatWs; chatWs=null; chatChanNow=''; ws?.close(); setPill($('chatStatus'), '', 'выкл'); $('chatBtn').textContent='Подключить'; }
+function chatDisconnect(){ const ws=chatWs; chatWs=null; chatChanNow=''; ws?.close(); setPill($('chatStatus'), '', 'выкл'); setText($('chatBtn'), 'Подключить'); }
 $('chatBtn').onclick=()=>{
   if(!chatWs) return chatConnect(hostChannel() || $('chatChan').value);
   chatDisconnect();
@@ -2401,7 +2439,8 @@ function chatCommand(text, msg){
   renderAll(); publishNow(1);
   return true;
 }
-function renderCmd(){ $('cmdMode').value=CMD_MODES.includes(cmdCfg.mode)?cmdCfg.mode:'mods'; $('cmdList').value=cmdCfg.list||''; $('cmdListRow').hidden=!['modslist','list'].includes($('cmdMode').value); }
+function renderCmd(){ $('cmdMode').value=CMD_MODES.includes(cmdCfg.mode)?cmdCfg.mode:'mods'; $('cmdList').value=cmdCfg.list||''; $('cmdListRow').hidden=!['modslist','list'].includes($('cmdMode').value);
+  setText($('cmdSum'), gT($('cmdMode').selectedOptions[0].dataset.sum || $('cmdMode').selectedOptions[0].textContent)); }
 $('cmdMode').onchange=e=>{ cmdCfg.mode=e.target.value; lsSet('overlay.cmd', cmdCfg); renderCmd(); };
 $('cmdList').onchange=e=>{ cmdCfg.list=e.target.value.slice(0,2000); lsSet('overlay.cmd', cmdCfg); };
 renderCmd();
@@ -2453,6 +2492,7 @@ function flashSecs(){ return num($('flashSecs').value, 5, 1, 600); }
 function toggleHidden(el){ beginChange(); el.hidden=!el.hidden; delete el.ttl; commit(); }
 function flash(el){ beginChange(); el.hidden=false; el.ttl=Date.now()+flashSecs()*1000; if(el.type==='video'||el.type==='web') el.restart=Date.now(); if(el.kf){ el.kf.playing=true; el.kf.start=Date.now(); } commit(); }
 $('flashSecs').addEventListener('input', renderInspector);
+$('flashSecs').addEventListener('click', e=>e.stopPropagation());   // the field sits in the header of the layers card
 // --- массовое скрытие: 👁 строки, папки, выделения; протяжка по глазкам ---
 function eyeTargets(row){   // что скрывает глазок этой строки
   if(row.dataset.g) return state.els.filter(e=>e.g===row.dataset.g);
@@ -2659,7 +2699,8 @@ function bindInput(id, apply, evt='input'){
 bindInput('iText',   (el,f)=>el.text=f.value.slice(0,500));
 bindInput('iFont',   (el,f)=>{ if(f.value==='__add'){ f.value=el.font; $('fontInput').click(); return; } el.font=f.value; });
 $('fontInput').onchange=e=>{ addFonts([...e.target.files]); e.target.value=''; };
-$('fontDel').onclick=()=>{ const el=byId(selectedId); const m=/^u:(.+)$/.exec(el?.font||''); if(m && confirm('Убрать этот шрифт из списка у всех элементов?')) removeFont(m[1]); };
+$('fontDel').onclick=async()=>{ const m=/^u:(.+)$/.exec(byId(selectedId)?.font||'');
+  if(m && await kitConfirm('Убрать этот шрифт из списка у всех элементов?', { title:'Убрать шрифт', ok:'Убрать', danger:true })) removeFont(m[1]); };
 bindInput('iColor',  (el,f)=>el.color=f.value);
 bindInput('iStroke', (el,f)=>el.stroke=f.value);
 bindInput('iSw',     (el,f)=>el.sw=Number(f.value));
@@ -2715,6 +2756,9 @@ function renderCsHud(el){
   const full=CS2_FULL.has(el.view);
   $('csFullBox').hidden=!full; $('csAvBox').hidden=!(full || el.view==='card');
   $('csPickRow').hidden=!['card','kda','hp','money','weapon'].includes(el.view);
+  // только то, что этот вид показывает: своё имя есть на карточке и K/D/A, флип-цифр нет у радара и всплывашки
+  $('csLabelRow').hidden=!['card','kda'].includes(el.view);
+  $('csFlipRow').hidden=['radar','streak'].includes(el.view);
   $('csCmpRow').hidden=el.view!=='compare';
   if(document.activeElement!==$('iCsPick')) fillSel($('iCsPick'), el.pick, 'Свой игрок / наблюдаемый');
   if(document.activeElement!==$('iCsPa')) fillSel($('iCsPa'), el.pa, 'Игрок 1');
@@ -2730,9 +2774,9 @@ function renderCsHud(el){
   const own=el.av||{}, av=n=>Object.hasOwn(own, n) ? own[n] : '';
   const names=[...new Set([...csNames().map(n=>n.toLowerCase()), ...Object.keys(own)])];
   for(const n of names){
-    const r=document.createElement('div'); r.className='row';
-    const nm=document.createElement('span'); nm.className='grow hint'; nm.textContent=(csNames().find(x=>x.toLowerCase()===n)||n)+(av(n)?' ✓':''); nm.dataset.i18nSkip='';
-    const b=document.createElement('button'); b.textContent=av(n)?'🗑':'📁'; b.title=av(n)?'Убрать аватарку':'Выбрать картинку';
+    const r=document.createElement('div'); r.className='row k-row';
+    const nm=document.createElement('span'); nm.className='k-grow k-hint'; nm.textContent=(csNames().find(x=>x.toLowerCase()===n)||n)+(av(n)?' ✓':''); nm.dataset.i18nSkip='';
+    const b=kitBtn(av(n)?'🗑':'📁', 'k-icon k-sm', av(n)?'Убрать аватарку':'Выбрать картинку');
     b.onclick=()=>{ if(av(n)) setAvatar(n, null); else { $('csAvName').value=n; $('csAvFile').click(); } };
     r.append(nm, b); list.appendChild(r);
   }
@@ -2762,14 +2806,14 @@ function renderNicks(el){
   const sig=JSON.stringify([ps.map(p=>[p.id,p.name,p.team,p.slot]), nk, CS2_NUM]); if(list._sig===sig) return; list._sig=sig;
   list.replaceChildren();
   const hudSl=CS2_NUM==='hud' ? cs2HudSlots(ps) : {};   // номер, как его видит зритель
-  if(!ps.length && !Object.keys(nk).length){ const e=document.createElement('div'); e.className='hint'; e.textContent='Игроков пока нет: нужна запущенная CS2 и Hudini Host'; list.appendChild(e); return; }
+  if(!ps.length && !Object.keys(nk).length){ const e=document.createElement('div'); e.className='k-hint'; e.textContent='Игроков пока нет: нужна запущенная CS2 и Hudini Host'; list.appendChild(e); return; }
   for(const p of [...ps, ...Object.keys(nk).filter(id=>!seen.has(id)).map(id=>({ id, name:'', offline:true }))]){
     const r=document.createElement('div'); r.className='row'; r.dataset.id=p.id;
-    const nm=document.createElement('span'); nm.className='hint'; nm.dataset.i18nSkip=''; nm.style.minWidth='7em';
+    const nm=document.createElement('span'); nm.className='k-hint'; nm.dataset.i18nSkip='';
     nm.textContent=(slotLabel(hudSl[p.id] ?? p.slot)?slotLabel(hudSl[p.id] ?? p.slot)+' · ':'')+(p.team||'')+(p.team?' · ':'')+(p.name||p.id);
-    const inp=document.createElement('input'); inp.type='text'; inp.className='grow'; inp.maxLength=24; inp.placeholder='Ник в HUD (пусто = игровой)'; inp.value=nk[p.id]||'';
+    const inp=document.createElement('input'); inp.type='text'; inp.className='k-inp'; inp.maxLength=24; inp.placeholder='Ник в HUD (пусто = игровой)'; inp.value=nk[p.id]||''; inp.setAttribute('aria-label', 'Ник в HUD (пусто = игровой)');
     inp.addEventListener('change', ()=>setNick(p.id, inp.value));
-    const b=document.createElement('button'); b.textContent='↺'; b.title='Сбросить ник'; b.disabled=!nk[p.id];
+    const b=kitBtn('↺', 'k-icon k-sm', 'Сбросить ник'); b.disabled=!nk[p.id];
     b.onclick=()=>setNick(p.id, '');
     r.append(nm, inp, b); list.appendChild(r);
   }
@@ -2790,7 +2834,8 @@ $('csAvFile').onchange=async e=>{
   catch(err){ if(!err.shown) toast('Не загрузилось: '+(err.message||err)); }
   hideUpload();
 };
-$('csAvUrl').onclick=()=>{ const n=$('csAvName').value; if(!n.trim()) return toast('Впиши ник игрока'); const u=safeUrl(prompt('Ссылка на картинку:', '')||''); if(u){ setAvatar(n, u); $('csAvName').value=''; } };
+$('csAvUrl').onclick=async()=>{ const n=$('csAvName').value; if(!n.trim()) return toast('Впиши ник игрока');
+  const u=safeUrl(await kitPrompt('Ссылка на картинку:', '', { ok:'Добавить' })||''); if(u){ setAvatar(n, u); $('csAvName').value=''; } };
 async function pickLogo(side){
   const inp=document.createElement('input'); inp.type='file'; inp.accept='image/*';
   inp.onchange=async()=>{ const f=inp.files[0]; if(!f) return;
@@ -3277,6 +3322,17 @@ function applyGrid(){ stage.classList.toggle('grid', gridOn); $('gridLayer').sty
 $('gridOn').onchange=e=>{ gridOn=e.target.checked; lsSet('overlay.grid', gridOn); applyGrid(); };
 $('gridStep').onchange=e=>{ gridStep=num(e.target.value,5,1,50); lsSet('overlay.gridStep', gridStep); applyGrid(); };
 applyGrid();
+// «Холст»: сетка и курсоры модераторов в одном меню
+function toggleView(force){
+  const m=$('viewMenu'), b=$('viewBtn'), open=force ?? m.hidden; m.hidden=!open; b.classList.toggle('k-on', open); b.setAttribute('aria-expanded', String(open));
+  if(!open) return;
+  const r=b.getBoundingClientRect(); m.style.top=(r.bottom+6)+'px'; m.style.left=Math.max(8, Math.min(innerWidth-m.offsetWidth-8, r.right-m.offsetWidth))+'px';
+  const away=e=>{ if(m.contains(e.target) || b.contains(e.target) || $('tipPop')?.contains(e.target)) return; toggleView(false); removeEventListener('pointerdown', away, true); };
+  setTimeout(()=>addEventListener('pointerdown', away, true), 0);
+}
+$('viewBtn').onclick=()=>toggleView();
+addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('viewMenu').hidden){ e.stopImmediatePropagation(); toggleView(false); } }, true);
+addEventListener('resize', ()=>{ if(!$('viewMenu').hidden) toggleView(false); });
 document.querySelectorAll('[data-align]').forEach(b=>b.onclick=()=>alignSel(b.dataset.align));
 document.querySelectorAll('[data-dist]').forEach(b=>b.onclick=()=>distributeSel(b.dataset.dist));
 // одна кнопка: выделена группа (или элементы из одной группы) — разгруппировать, иначе сгруппировать
@@ -3290,12 +3346,12 @@ function renderToolbar(){
   const un=oneGroup(list), g=$('tGroup'), mode=un ? 'un' : 'group';
   g.disabled = !un && list.length<2;
   if(g.dataset.mode!==mode){   // по data-mode: значок заменяет эмодзи в тексте кнопки
-    g.dataset.mode=mode; g.textContent=un ? '⛓️‍💥' : '🔗'; g.title=un ? 'Разгруппировать (Ctrl+Shift+G)' : 'Сгруппировать (Ctrl+G)';
+    g.dataset.mode=mode; g.textContent=un ? '⛓️‍💥' : '🔗'; g.title=un ? 'Разгруппировать (Ctrl+Shift+G)' : 'Сгруппировать (Ctrl+G)'; g.setAttribute('aria-label', g.title);
   }
 }
 // ---- вкладки слева ----
 function showTab(t){
-  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on', b.dataset.tab===t));
+  document.querySelectorAll('#tabs button').forEach(b=>{ const on=b.dataset.tab===t; b.classList.toggle('on', on); if(on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   document.querySelectorAll('section[data-pane]').forEach(p=>p.hidden = p.dataset.pane!==t);
   lsSet('overlay.tab', t);
 }
@@ -3316,13 +3372,13 @@ function openHashTab(){
 openAskedTab(qs.get('tab')||''); openHashTab();
 addEventListener('hashchange', openHashTab);
 $('bDup').onclick=duplicate;
-$('bDel').onclick=remove;
 
 // ================== КЛАВИАТУРА / ВСТАВКА ==================
 function typing(t){ return t && (t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable); }
 document.addEventListener('keydown', e=>{
   const ctrl=e.ctrlKey||e.metaKey;
   if(typing(e.target)) return;
+  if((e.code==='Space' || e.key==='Enter') && e.target.closest?.('summary')) return;   // they open and close the card
   if(ctrl && (e.code==='KeyY' || e.code==='KeyZ' && e.shiftKey)){ e.preventDefault(); redo(); return; }
   if(ctrl && e.code==='KeyZ'){ e.preventDefault(); undo(); return; }
   if(e.key==='Escape'){ setBgInteract(false); select(null); return; }
@@ -3488,7 +3544,8 @@ function renderKf(el){
   const nat=animNatural(el), tot=animTotal(el);
   $('iAs').disabled=$('iAd').disabled=!nat;
   setField(I('iAs'), String(tot ? idxOfDur(tot) : 0)); setField(I('iAd'), tot ? String(Math.round(tot*100)/100) : '');
-  $('vAs').textContent=nat ? 'исходно '+fmtSec(nat)+' сек' : '';
+  setText($('vAs'), nat ? '↺ исходно '+fmtSec(nat)+' сек' : ''); $('vAs').hidden=!nat;
+  setText($('kfSum'), has ? `${gT('кадры')}: ${el.kf.f.length}` : el.anim && el.anim!=='none' ? gT(EFFECT_NAME[el.anim]||el.anim) : gT('нет'));
   if(kfShownEl!==el.id){ kfShownEl=el.id; const sel=$('kfPreset'); sel.value=el.anim!=='none' ? 'e:'+el.anim : ''; $('kfDelSaved').hidden=true; }
   if(document.activeElement && list.contains(document.activeElement)) return;  // не мешаем вводу
   list.replaceChildren();
@@ -3501,15 +3558,15 @@ function renderKf(el){
     const n=document.createElement('span'); n.className='n'; n.textContent=i+1; n.title='Поставить элемент в положение этого кадра';
     row.appendChild(n);
     if(i!==last){
-      const d=document.createElement('input'); d.type='number'; d.min='0'; d.step='0.1'; d.value=+(f.d/1000).toFixed(2); d.dataset.k='d'; d.title='Секунд до следующего кадра';
-      const e=document.createElement('select'); e.dataset.k='e';
+      const d=document.createElement('input'); d.type='number'; d.className='k-inp'; d.min='0'; d.step='0.1'; d.value=+(f.d/1000).toFixed(2); d.dataset.k='d'; d.title='Секунд до следующего кадра';
+      const e=document.createElement('select'); e.className='k-inp'; e.dataset.k='e';
       for(const [k,t] of Object.entries(EASE_NAME)){ const o=document.createElement('option'); o.value=k; o.textContent=t; e.appendChild(o); }
       e.value=f.e;
       row.append(d, document.createTextNode('с'), e);
-    } else { const t=document.createElement('span'); t.className='hint'; t.textContent='последний'; t.style.flex='1'; row.appendChild(t); }
-    const sc=document.createElement('input'); sc.type='number'; sc.min='0'; sc.step='10'; sc.value=Math.round(f.s*100); sc.dataset.k='s'; sc.title='Масштаб, %';
-    const up=document.createElement('button'); up.textContent='📍'; up.dataset.a='set'; up.title='Записать сюда текущее положение элемента';
-    const del=document.createElement('button'); del.textContent='✕'; del.dataset.a='del'; del.title='Удалить кадр';
+    } else { const t=document.createElement('span'); t.className='k-hint'; t.textContent='последний'; row.appendChild(t); }
+    const sc=document.createElement('input'); sc.type='number'; sc.className='k-inp'; sc.min='0'; sc.step='10'; sc.value=Math.round(f.s*100); sc.dataset.k='s'; sc.title='Масштаб, %';
+    const up=rowBtn('📍', 'Записать сюда текущее положение элемента', { a:'set' });
+    const del=rowBtn('✕', 'Удалить кадр', { a:'del' }, 'k-del');
     row.append(sc, document.createTextNode('%'), up, del);
     list.appendChild(row);
   });
@@ -3565,18 +3622,20 @@ $('kfApply').onclick=()=>{
     kf={ mode:a.mode, end:a.end, f:a.f.map(f=>({ ...f, x:el.x+f.x, y:el.y+f.y, r:el.rot+f.r })) }; }
   act1(el, x=>{ x.kf=sanitizeKf({ ...kf, playing:true, start:Date.now() }); x.hidden=false; delete x.ttl; });
 };
-$('kfDelSaved').onclick=()=>{
+$('kfDelSaved').onclick=async()=>{
   const v=$('kfPreset').value; if(!v.startsWith('u:')) return;
-  const a=myAnims[+v.slice(2)]; if(!a || !confirm(`Удалить анимацию «${a.name}»?`)) return;
-  myAnims.splice(+v.slice(2),1); saveAnims(); $('kfPreset').value=''; renderKfPresets();
+  const a=myAnims[+v.slice(2)]; if(!a || !await kitConfirm(`Удалить анимацию «${a.name}»?`, { title:'Удалить анимацию', ok:'Удалить', danger:true })) return;
+  const i=myAnims.indexOf(a); if(i<0) return;
+  myAnims.splice(i,1); saveAnims(); $('kfPreset').value=''; renderKfPresets();
 };
 $('kfMode').onchange=e=>act(el=>{ if(el.kf){ el.kf.mode=e.target.value; el.kf.start=Date.now(); } });
 $('kfEnd').onchange=e=>act(el=>{ if(el.kf) el.kf.end=e.target.value; });
 $('kfPlay').onclick=()=>act(el=>{ if(el.kf){ el.kf.playing=true; el.kf.start=Date.now(); el.hidden=false; delete el.ttl; } });
 $('kfStop').onclick=()=>act(el=>{ if(el.kf) el.kf.playing=false; });
-$('kfSave').onclick=()=>{
-  const el=byId(selectedId); if(!el?.kf) return;
-  const name=prompt('Название анимации:', 'Моя анимация '+(myAnims.length+1)); if(!name) return;
+$('kfSave').onclick=async()=>{
+  const id=selectedId; if(!byId(id)?.kf) return;
+  const name=await kitPrompt('Название анимации:', gT('Моя анимация')+' '+(myAnims.length+1), { ok:'Сохранить' }); if(!name) return;
+  const el=byId(id); if(!el?.kf) return;
   myAnims.push({ name:name.trim().slice(0,40), mode:el.kf.mode, end:el.kf.end,
     f:el.kf.f.map(f=>({ ...f, x:f.x-el.x, y:f.y-el.y, r:f.r-el.rot })) });   // относительно элемента: подойдёт любому
   saveAnims(); renderKfPresets(); toast('Сохранено в «★ '+name+'»');
@@ -3617,27 +3676,32 @@ loadLib();
 function saveLib(){ lsSet('overlay.lib', library); }
 function renderLib(){
   const box=$('libList'); box.replaceChildren();
-  if(!library.length){ const d=document.createElement('div'); d.className='hint'; d.textContent='Пусто'; box.appendChild(d); return; }
+  setText($('libSum'), library.length ? String(library.length) : '');
+  if(!library.length){ const d=document.createElement('p'); d.className='k-hint'; d.textContent='Пусто'; box.appendChild(d); return; }
   library.forEach((it,i)=>{
-    const row=document.createElement('div'); row.className='lib'; row.dataset.i=i; row.title='Добавить на экран';
-    const ico=document.createElement('span'); ico.textContent=elIcon(it.el)+(it.el.kf?'🎬':'');
-    const name=document.createElement('span'); name.className='name'; name.textContent=it.name;
-    const del=document.createElement('button'); del.textContent='✕'; del.dataset.a='del'; del.title='Удалить из библиотеки';
+    const row=document.createElement('div'); row.className='lib k-item k-sm'; row.dataset.i=i; row.title='Добавить на экран'; row.tabIndex=0; row.setAttribute('role', 'button');
+    const ico=document.createElement('span'); ico.className='lico'; ico.textContent=elIcon(it.el)+(it.el.kf?'🎬':'');
+    const name=document.createElement('span'); name.className='name'; name.dataset.i18nSkip=''; name.textContent=it.name;
+    const del=rowBtn('🗑', 'Удалить из библиотеки', { a:'del' }, 'k-del');
     row.append(ico, name, del); box.appendChild(row);
   });
 }
-$('bLib').onclick=()=>{
-  const el=byId(selectedId); if(!el) return;
-  const name=prompt('Название в библиотеке:', elName(el).slice(0,40)); if(!name) return;
-  const copy=JSON.parse(JSON.stringify(el)); delete copy.ttl; delete copy.id;
+$('libList').addEventListener('keydown', e=>{ if((e.key==='Enter' || e.code==='Space') && e.target.classList.contains('lib')){ e.preventDefault(); e.stopPropagation(); e.target.click(); } });
+$('bLib').onclick=async()=>{
+  const sel=byId(selectedId); if(!sel) return;
+  const copy=JSON.parse(JSON.stringify(sel)), inRoom=room;   // taken at the click: the screen may change while the question is open
+  const name=await kitPrompt('Название в библиотеке:', elName(sel).slice(0,40), { ok:'Сохранить' }); if(!name) return;
+  delete copy.ttl; delete copy.id;
   if(copy.kf && copy.kf.mode==='once') copy.kf.playing=false;
-  library.push({ name:name.trim().slice(0,60), room, el:copy }); saveLib(); renderLib();
+  library.push({ name:name.trim().slice(0,60), room:inRoom, el:copy }); saveLib(); renderLib();
   toast('Сохранено в библиотеку 📚');
 };
 $('libList').addEventListener('click', async e=>{
   const row=e.target.closest('.lib'); if(!row) return;
   const it=library[+row.dataset.i]; if(!it) return;
-  if(e.target.closest('[data-a=del]')){ if(confirm(`Удалить «${it.name}» из библиотеки?`)){ library.splice(+row.dataset.i,1); saveLib(); renderLib(); } return; }
+  if(e.target.closest('[data-a=del]')){
+    if(await kitConfirm(`Удалить «${it.name}» из библиотеки?`, { title:'Удалить из библиотеки', ok:'Удалить', danger:true })){ const i=library.indexOf(it); if(i>=0){ library.splice(i,1); saveLib(); renderLib(); } }
+    return; }
   const el=JSON.parse(JSON.stringify(it.el)); delete el.hidden;
   const aid=assetId(el.src);
   if(aid && it.room!==room){
@@ -3805,7 +3869,7 @@ function checkTwTriggers(now){
 // ---- список и редактор ----
 function trigText(t){
   if(!t) return '';
-  if(t.type==='chat') return `чат: ${t.cmd||'?'}${t.who==='mods'?' (модеры)':t.who==='subs'?' (сабы)':''}`;
+  if(t.type==='chat') return `чат: ${t.cmd||'?'}${t.who==='mods'?' (модераторы)':t.who==='subs'?' (сабы)':''}`;
   if(t.type==='cs2') return 'CS2: '+(CS2EV[t.ev]||'').replace(' от N', t.ev==='multikill'?' от '+(t.n||2):'');
   if(t.type==='timer') return 'таймер: '+(t.el ? elName(byId(t.el)||{type:'text',text:'(удалён)'}) : 'любой');
   if(t.type==='counter') return 'цель счётчика: '+(t.el ? elName(byId(t.el)||{type:'text',text:'(удалён)'}) : 'любого');
@@ -3814,17 +3878,17 @@ function trigText(t){
 function renderScn(){
   const box=$('scnList'); box.replaceChildren();
   const list=scnList();
-  if(!list.length){ const d=document.createElement('div'); d.className='hint'; d.style.margin='8px 0'; d.textContent='Пока нет сценариев. Например: «!кринж» в чате → показать мем на 5 сек и звук; ACE в CS2 → конфетти.'; box.appendChild(d); return; }
+  if(!list.length){ const d=document.createElement('p'); d.className='k-hint'; d.textContent='Пока нет автодействий. Например: «!кринж» в чате → показать мем на 5 сек и звук; ACE в CS2 → конфетти.'; box.appendChild(d); return; }
   for(const sc of list){
     const row=document.createElement('div'); row.className='scn'+(sc.on?'':' off'); row.dataset.id=sc.id;
-    const on=document.createElement('input'); on.type='checkbox'; on.checked=sc.on; on.dataset.a='on'; on.title='Включён';
+    const on=document.createElement('input'); on.type='checkbox'; on.className='k-sw'; on.checked=sc.on; on.dataset.a='on'; on.title='Включено'; on.setAttribute('aria-label', 'Включено');
     const nm=document.createElement('div'); nm.className='nm';
     const b=document.createElement('b'); b.textContent=sc.name||'Без названия';
     const sp=document.createElement('span'); sp.textContent=`${trigText(sc.trig)} → ${(sc.acts||[]).map(a=>Object.hasOwn(ACTS, a.t) ? ACTS[a.t].n.split(' ')[0] : '?').join(' ')}`;
     nm.append(b, sp);
-    const run=document.createElement('button'); run.textContent='▶'; run.dataset.a='run'; run.title='Запустить сейчас';
-    const ed=document.createElement('button'); ed.textContent='✎'; ed.dataset.a='edit'; ed.title='Изменить';
-    const del=document.createElement('button'); del.textContent='✕'; del.dataset.a='del'; del.title='Удалить';
+    const run=rowBtn('▶', 'Запустить сейчас', { a:'run' });
+    const ed=rowBtn('✎', 'Изменить', { a:'edit' });
+    const del=rowBtn('🗑', 'Удалить', { a:'del' }, 'k-del');
     row.append(on, nm, run, ed, del); box.appendChild(row);
   }
 }
@@ -3835,80 +3899,92 @@ $('scnList').addEventListener('click', e=>{
   if(a==='on'){ sc.on=e.target.checked; saveScn(); renderScn(); }
   else if(a==='run') runScenario(sc, { user:'тест', msg:'', args:'', name:'тест', n:3 });
   else if(a==='edit') editScn(sc);
-  else if(a==='del'){ if(confirm(`Удалить сценарий «${sc.name}»?`)){ list.splice(list.indexOf(sc),1); saveScn(); renderScn(); } }
+  else if(a==='del') kitConfirm(`Удалить автодействие «${sc.name}»?`, { title:'Удалить автодействие', ok:'Удалить', danger:true }).then(yes=>{ const i=list.indexOf(sc); if(yes && i>=0){ list.splice(i,1); saveScn(); renderScn(); } });
 });
 $('scnNew').onclick=()=>editScn(null);
 function opt(sel, v, t){ const o=document.createElement('option'); o.value=v; o.textContent=t; sel.appendChild(o); return o; }
 function elSelect(kind, value){
   const s=document.createElement('select');
-  opt(s, '', kind==='trigger' ? '— любой —' : '— выбери элемент —');
+  opt(s, '', kind==='trigger' || kind==='trigger-timer' || kind==='trigger-counter' ? '— любой —' : '— выбери элемент —');
   const ok=el=> kind==='any'||kind==='trigger'||kind==='trigger-timer'||kind==='trigger-counter' ? (kind==='trigger-timer'?el.type==='timer':kind==='trigger-counter'?el.type==='counter':true) : el.type===kind;
   for(const el of [...state.els].reverse()) if(ok(el)) opt(s, el.id, `${elIcon(el)} ${elName(el).slice(0,30)}`);
   if(value && !byId(value)) opt(s, value, '(элемент удалён)');
   s.value=value||''; return s;
 }
-function field(label, node){ const w=document.createElement('div'); const l=document.createElement('div'); l.className='lbl'; l.textContent=label; w.append(l, node); return w; }
+// строка редактора «подпись / значение»
+function field(label, node){
+  const w=document.createElement('div'); w.className='k-fld';
+  const l=document.createElement('div'); l.className='k-fl'; const t=document.createElement('span'); t.textContent=label; l.appendChild(t);
+  const c=document.createElement('div'); c.className='k-fc';
+  if(node.matches('input[type=range]')){ node.className='k-rng'; node.setAttribute('aria-label', label); }
+  else if(node.matches('input,select,textarea')){ node.classList.add('k-inp'); node.setAttribute('aria-label', label); }
+  c.appendChild(node); w.append(l, c); return w;
+}
 function inp(type, value, ph){ const i=document.createElement('input'); i.type=type; i.value=value??''; if(ph) i.placeholder=ph; return i; }
 function editScn(orig){
   const sc = orig ? JSON.parse(JSON.stringify(orig)) : { id:rid(8), name:'', on:true, trig:{ type:'chat', cmd:'!', who:'all', cd:10 }, acts:[{ t:'flash', el:'', secs:5 }] };
   const box=$('scnEdit'); box.hidden=false; box.replaceChildren();
-  const name=inp('text', sc.name, 'Название, например: Кринж-мем');
+  const head=(text)=>{ const h=document.createElement('h3'); h.className='k-h'; h.textContent=text; box.appendChild(h); };
+  head(orig ? 'Изменить автодействие' : 'Новое автодействие');
+  const name=inp('text', sc.name, 'Например: Кринж-мем');
   box.append(field('Название', name));
-  const t1=document.createElement('div'); t1.className='t'; t1.textContent='Если…'; box.appendChild(t1);
-  const ttype=document.createElement('select'); for(const [k,v] of Object.entries(TRIGS)) opt(ttype, k, v); ttype.value=sc.trig.type;
-  const tbox=document.createElement('div');
+  head('Если…');
+  const ttype=document.createElement('select'); ttype.className='k-inp'; ttype.setAttribute('aria-label', 'Если…'); for(const [k,v] of Object.entries(TRIGS)) opt(ttype, k, v); ttype.value=sc.trig.type;
+  const tbox=document.createElement('div'); tbox.className='k-col';
   box.append(ttype, tbox);
   const tf={};
   function drawTrig(){
     tbox.replaceChildren(); const t=sc.trig; t.type=ttype.value;
     if(t.type==='chat'){
       tf.cmd=inp('text', t.cmd||'!', '!команда'); tf.who=document.createElement('select');
-      opt(tf.who,'all','все зрители'); opt(tf.who,'subs','сабы и модеры'); opt(tf.who,'mods','только модеры'); tf.who.value=t.who||'all';
-      tbox.append(field('Команда (сообщение начинается с неё)', tf.cmd), field('Кто может', tf.who));
+      opt(tf.who,'all','все зрители'); opt(tf.who,'subs','сабы и модераторы'); opt(tf.who,'mods','стример и модераторы'); tf.who.value=t.who||'all';
+      const c=field('Команда', tf.cmd); c.title='Сообщение начинается с неё';
+      tbox.append(c, field('Кто может', tf.who));
     }
     if(t.type==='cs2'){
       tf.ev=document.createElement('select'); for(const [k,v] of Object.entries(CS2EV)) opt(tf.ev,k,v); tf.ev.value=t.ev||'multikill';
       tf.n=inp('number', t.n||3); tf.n.min=2; tf.n.max=5;
-      const nWrap=field('Сколько убийств за раунд (от)', tf.n); nWrap.hidden=tf.ev.value!=='multikill';
+      const nWrap=field('Убийств за раунд (от)', tf.n); nWrap.hidden=tf.ev.value!=='multikill';
       tf.ev.onchange=()=>nWrap.hidden=tf.ev.value!=='multikill';
       tbox.append(field('Событие', tf.ev), nWrap);
     }
     if(t.type==='timer'){ tf.el=elSelect('trigger-timer', t.el); tbox.append(field('Какой таймер', tf.el)); }
-    if(t.type==='counter'){ tf.el=elSelect('trigger-counter', t.el); tbox.append(field('Какой счётчик (нужна цель в его настройках)', tf.el)); }
-    if(t.type!=='manual'){ tf.cd=inp('number', t.cd??10); tf.cd.min=0; tbox.append(field('Перезарядка, сек (чтобы не спамили)', tf.cd)); }
+    if(t.type==='counter'){ tf.el=elSelect('trigger-counter', t.el); const c=field('Какой счётчик', tf.el); c.title='Нужна цель в его настройках'; tbox.append(c); }
+    if(t.type!=='manual'){ tf.cd=inp('number', t.cd??10); tf.cd.min=0; const c=field('Пауза между срабатываниями, сек', tf.cd); c.title='Чтобы не спамили'; tbox.append(c); }
   }
   ttype.onchange=drawTrig; drawTrig();
-  const t2=document.createElement('div'); t2.className='t'; t2.textContent='…то сделать по порядку'; box.appendChild(t2);
+  head('…то сделать по порядку');
   const alist=document.createElement('div'); box.appendChild(alist);
   function drawActs(){
     alist.replaceChildren();
     sc.acts.forEach((a,i)=>{
       const row=document.createElement('div'); row.className='act';
+      const top=document.createElement('div'); top.className='act-head';
       const n=document.createElement('span'); n.className='n'; n.textContent=i+1;
-      const ts=document.createElement('select'); for(const [k,v] of Object.entries(ACTS)) opt(ts,k,v.n); ts.value=a.t;
+      const ts=document.createElement('select'); ts.className='k-inp k-grow'; ts.setAttribute('aria-label', 'Действие'); for(const [k,v] of Object.entries(ACTS)) opt(ts,k,v.n); ts.value=a.t;
       ts.onchange=()=>{ sc.acts[i]={ t:ts.value }; drawActs(); };
-      row.append(n, ts);
+      const up=rowBtn('⬆', 'Выше', {}); up.onclick=()=>{ if(i>0){ [sc.acts[i-1],sc.acts[i]]=[sc.acts[i],sc.acts[i-1]]; drawActs(); } };
+      const rm=rowBtn('✕', 'Убрать', {}, 'k-del'); rm.onclick=()=>{ sc.acts.splice(i,1); drawActs(); };
+      top.append(n, ts, up, rm); row.appendChild(top);
       const d=Object.hasOwn(ACTS, a.t) ? ACTS[a.t] : {};
-      if(d.el){ const s=elSelect(d.el, a.el); s.onchange=()=>a.el=s.value; row.appendChild(s); }
-      if(d.secs!=null){ const x=inp('number', a.secs??d.secs); x.step='0.5'; x.min='0'; x.title='секунд'; x.style.maxWidth='64px'; x.oninput=()=>a.secs=Number(x.value); row.appendChild(x); }
-      if(d.num!=null){ const x=inp('number', a.num??d.num); x.title='на сколько (можно минус)'; x.style.maxWidth='64px'; x.oninput=()=>a.num=Number(x.value); row.appendChild(x); }
-      if(d.url){ const x=inp('url', a.url, 'ссылка на звук'); x.oninput=()=>a.url=x.value; row.appendChild(x);
-        const v=inp('range', a.vol??0.8); v.min=0; v.max=1; v.step=0.05; v.title='громкость'; v.oninput=()=>a.vol=Number(v.value); row.appendChild(v); }
-      if(d.scene){ const s=document.createElement('select'); opt(s,'','— сцена —'); for(const x of (scenes[room]||[])) opt(s,x.name,x.name); s.value=a.scene||''; s.onchange=()=>a.scene=s.value; row.appendChild(s); }
-      if(d.tpl){ const x=inp('text', a.tpl, 'текст: {user} {args} {name} {n}'); x.oninput=()=>a.tpl=x.value; x.style.flexBasis='100%'; row.appendChild(x); }
-      const up=document.createElement('button'); up.textContent='↑'; up.title='Выше'; up.onclick=()=>{ if(i>0){ [sc.acts[i-1],sc.acts[i]]=[sc.acts[i],sc.acts[i-1]]; drawActs(); } };
-      const rm=document.createElement('button'); rm.textContent='✕'; rm.title='Убрать'; rm.onclick=()=>{ sc.acts.splice(i,1); drawActs(); };
-      row.append(up, rm); alist.appendChild(row);
+      if(d.el){ const s=elSelect(d.el, a.el); s.onchange=()=>a.el=s.value; row.appendChild(field('Элемент', s)); }
+      if(d.secs!=null){ const x=inp('number', a.secs??d.secs); x.step='0.5'; x.min='0'; x.oninput=()=>a.secs=Number(x.value); row.appendChild(field('Секунд', x)); }
+      if(d.num!=null){ const x=inp('number', a.num??d.num); x.title='на сколько (можно минус)'; x.oninput=()=>a.num=Number(x.value); row.appendChild(field('На сколько', x)); }
+      if(d.url){ const x=inp('url', a.url, 'ссылка на звук'); x.oninput=()=>a.url=x.value; row.appendChild(field('Звук', x));
+        const v=inp('range', a.vol??0.8); v.min=0; v.max=1; v.step=0.05; v.value=a.vol??0.8; v.oninput=()=>a.vol=Number(v.value); row.appendChild(field('Громкость', v)); }
+      if(d.scene){ const s=document.createElement('select'); opt(s,'','— сцена —'); for(const x of (scenes[room]||[])) opt(s,x.name,x.name); s.value=a.scene||''; s.onchange=()=>a.scene=s.value; row.appendChild(field('Сцена', s)); }
+      if(d.tpl){ const x=inp('text', a.tpl, 'текст: {user} {args} {name} {n}'); x.oninput=()=>a.tpl=x.value; row.appendChild(field('Новый текст', x)); }
+      alist.appendChild(row);
     });
   }
   drawActs();
-  const add=document.createElement('button'); add.textContent='＋ Действие'; add.style.width='100%'; add.onclick=()=>{ sc.acts.push({ t:'flash', el:'', secs:5 }); drawActs(); };
-  const hint=document.createElement('div'); hint.className='hint'; hint.textContent='В тексте можно писать {user} (кто написал), {args} (что после команды), {name} (игрок CS2), {n}.';
-  const bar=document.createElement('div'); bar.className='row';
-  const save=document.createElement('button'); save.className='primary grow'; save.textContent='💾 Сохранить';
-  const test=document.createElement('button'); test.textContent='▶ Тест';
-  const cancel=document.createElement('button'); cancel.textContent='Отмена';
-  bar.append(save, test, cancel);
+  const add=kitBtn('➕ Действие'); add.onclick=()=>{ sc.acts.push({ t:'flash', el:'', secs:5 }); drawActs(); };
+  const hint=document.createElement('p'); hint.className='k-hint'; hint.textContent='В тексте можно писать {user} (кто написал), {args} (что после команды), {name} (игрок CS2), {n}.';
+  const bar=document.createElement('div'); bar.className='pair';
+  const save=kitBtn('💾 Сохранить', 'k-primary');
+  const test=kitBtn('▶ Тест');
+  const cancel=kitBtn('Отмена');
+  bar.append(cancel, test, save);
   box.append(add, hint, bar);
   function collect(){
     sc.name=name.value.trim().slice(0,60) || TRIGS[ttype.value].replace(/^\S+ /,'');
@@ -3950,35 +4026,53 @@ function saveScenes(){ lsSet('overlay.scenes', scenes); }
 function renderScenes(){
   const box=$('sceneList'); box.replaceChildren();
   const list=scenes[room]||[];
-  if(!list.length){ const d=document.createElement('div'); d.className='hint'; d.textContent='Пока нет сцен в этой комнате'; box.appendChild(d); return; }
+  setText($('sceneSum'), list.length ? String(list.length) : '');
+  if(!list.length){ const d=document.createElement('p'); d.className='k-hint'; d.textContent='Пока нет сцен в этой комнате'; box.appendChild(d); return; }
   list.forEach((sc,i)=>{
-    const row=document.createElement('div'); row.className='scene'; row.dataset.i=i; row.title='Клик: заменить экран · Shift+клик: добавить поверх';
-    const name=document.createElement('span'); name.className='name'; name.textContent=`🎞 ${sc.name} (${sc.els.length})`;
-    const up=document.createElement('button'); up.textContent='💾'; up.dataset.a='upd'; up.title='Перезаписать текущим экраном';
-    const del=document.createElement('button'); del.textContent='✕'; del.dataset.a='del'; del.title='Удалить сцену';
-    row.append(name, up, del); box.appendChild(row);
+    const row=document.createElement('div'); row.className='scene'; row.dataset.i=i;
+    const head=document.createElement('div'); head.className='k-row';
+    const ico=document.createElement('span'); ico.textContent='🎞';
+    const name=document.createElement('span'); name.className='name'; name.dataset.i18nSkip=''; name.textContent=`${sc.name} (${sc.els.length})`; name.title=sc.name;
+    const more=rowBtn('⋯', 'Перезаписать или удалить', { a:'more' }); more.setAttribute('aria-expanded', 'false');
+    head.append(ico, name, more);
+    const acts=document.createElement('div'); acts.className='pair scene-acts';
+    const show=kitBtn('▶ Показать', 'k-sm'); show.dataset.a='show'; show.title='Заменить весь экран этой сценой';
+    const add=kitBtn('➕ Добавить', 'k-sm'); add.dataset.a='add'; add.title='Добавить элементы сцены поверх экрана';
+    acts.append(show, add);
+    const extra=document.createElement('div'); extra.className='pair scene-acts scene-more'; extra.hidden=true;
+    const upd=kitBtn('💾 Перезаписать', 'k-sm'); upd.dataset.a='upd'; upd.title='Перезаписать текущим экраном';
+    const del=kitBtn('🗑 Удалить', 'k-sm k-danger'); del.dataset.a='del'; del.title='Удалить сцену';
+    extra.append(upd, del);
+    row.append(head, acts, extra); box.appendChild(row);
   });
 }
 function snapshotEls(){ return JSON.parse(JSON.stringify(state.els)).map(e=>{ delete e.ttl; return e; }); }
-$('sceneSave').onclick=()=>{
+$('sceneSave').onclick=async()=>{
   if(!state.els.length) return toast('Экран пустой');
-  const name=prompt('Название сцены:', 'Сцена '+((scenes[room]||[]).length+1)); if(!name) return;
+  const inRoom=room, name=await kitPrompt('Название сцены:', gT('Сцена')+' '+((scenes[room]||[]).length+1), { ok:'Сохранить' }); if(!name) return;
+  if(room!==inRoom || !state.els.length) return;
   (scenes[room]=scenes[room]||[]).push({ name:name.trim().slice(0,40), els:snapshotEls() }); saveScenes(); renderScenes();
   toast('Сцена сохранена');
 };
-$('sceneList').addEventListener('click', e=>{
+// «Показать» заменяет экран (и спрашивает, если пропадёт розыгрыш с участниками), «Добавить» кладёт сцену поверх
+async function useScene(sc, add){
+  if(!add && rafHasPeople() && !await kitConfirm('Заменить экран сценой? Розыгрыш в чате с участниками тоже уберётся с экрана. Вернуть можно через Ctrl+Z.', { title:'Показать сцену', ok:'Заменить экран', danger:true })) return;
+  if(!(scenes[room]||[]).includes(sc)) return;
+  applyScene(sc, add); toast(`🎞 ${sc.name}${add?' '+gT('(поверх)'):''}`);
+}
+$('sceneList').addEventListener('click', async e=>{
   const row=e.target.closest('.scene'); if(!row) return;
-  const list=scenes[room]||[], i=+row.dataset.i, sc=list[i]; if(!sc) return;
-  const a=e.target.closest('[data-a]')?.dataset.a;   // клик приходит на иконку внутри кнопки
-  if(a==='del'){ if(confirm(`Удалить сцену «${sc.name}»?`)){ list.splice(i,1); saveScenes(); renderScenes(); } return; }
-  if(a==='upd'){ if(confirm(`Перезаписать «${sc.name}» текущим экраном?`)){ sc.els=snapshotEls(); saveScenes(); renderScenes(); } return; }
-  if(applyScene(sc, e.shiftKey)) toast(`🎞 ${sc.name}${e.shiftKey?' (поверх)':''}`);
+  const list=scenes[room]||[], sc=list[+row.dataset.i]; if(!sc) return;
+  const b=e.target.closest('[data-a]'), a=b?.dataset.a;   // клик приходит на иконку внутри кнопки
+  if(a==='more'){ const m=row.querySelector('.scene-more'); m.hidden=!m.hidden; b.setAttribute('aria-expanded', String(!m.hidden)); return; }
+  if(a==='show' || a==='add') return useScene(sc, a==='add');
+  if(a==='del'){ if(await kitConfirm(`Удалить сцену «${sc.name}»?`, { title:'Удалить сцену', ok:'Удалить', danger:true })){ const i=list.indexOf(sc); if(i>=0){ list.splice(i,1); saveScenes(); renderScenes(); } } return; }
+  if(a==='upd' && await kitConfirm(`Перезаписать «${sc.name}» текущим экраном?`, { title:'Перезаписать сцену', ok:'Перезаписать' }) && list.includes(sc)){ sc.els=snapshotEls(); saveScenes(); renderScenes(); toast('Сцена сохранена'); }
 });
-// id элементов сохраняем: так сценарии продолжают работать после смены сцены.
-// Замена экрана убирает и розыгрыш в чате. auto: сцену ставит сценарий, спросить некого, и розыгрыш с участниками остаётся.
+// id элементов сохраняем: так автодействия продолжают работать после смены сцены.
+// Замена экрана убирает и розыгрыш в чате. auto: сцену ставит автодействие, спросить некого, и розыгрыш с участниками остаётся.
 function applyScene(sc, add, auto){
   const keep=add || auto && rafHasPeople();
-  if(!keep && rafHasPeople() && !confirm('Заменить экран сценой? Розыгрыш в чате с участниками тоже уберётся с экрана. Вернуть можно через Ctrl+Z.')) return false;
   beginChange();
   if(!keep) stashRaffle();
   const now=Date.now(), ids=new Set(add ? state.els.map(x=>x.id) : []), gmap=new Map();
@@ -4048,12 +4142,12 @@ function webTabName(t){
 function webRenderTabs(){
   const box=$('webTabs'); box.replaceChildren();
   for(const t of [{ id:'chat' }, ...webCfg.tabs]){
-    const b=document.createElement('button'); b.dataset.id=t.id; b.className=t.id===webCfg.active?'on':'';
+    const b=kitBtn('', 'k-sm'+(t.id===webCfg.active?' k-on':'')); b.dataset.id=t.id; if(t.id===webCfg.active) b.setAttribute('aria-pressed', 'true');
     const l=document.createElement('span'); l.className='tl'; l.textContent=webTabName(t); if(t.id!=='chat') l.setAttribute('data-i18n-skip',''); b.appendChild(l);
     if(t.id!=='chat'){ const x=document.createElement('span'); x.className='x'; x.dataset.close=t.id; x.textContent='✕'; x.title='Закрыть вкладку'; b.appendChild(x); }
     box.appendChild(b);
   }
-  const add=document.createElement('button'); add.dataset.add='1'; add.textContent='+'; add.title='Новая вкладка'; box.appendChild(add);
+  const add=kitBtn('+', 'k-sm k-icon', 'Новая вкладка'); add.dataset.add='1'; box.appendChild(add);
 }
 function webRect(){ const r=$('webSlot').getBoundingClientRect(), d=window.devicePixelRatio||1; return { x:Math.round(r.left*d), y:Math.round(r.top*d), w:Math.round(r.width*d), h:Math.round(r.height*d) }; }
 function webPlace(force){
@@ -4065,8 +4159,9 @@ function webPlace(force){
 // то, что открыто поверх колонки (меню, справка, тур): нативный webview лежит выше страницы, поэтому его прячем
 function webBlocked(){
   const slot=$('webSlot').getBoundingClientRect();
-  return ['moreMenu','connPop','helpMenu','helpDrawer','tour','lock','hostTip','vaultWarn','pwDlg','lvlPop','upload','langPick','auModal','auConfirm'].some(id=>{
-    const el=$(id); if(!el || el.hidden) return false;
+  const asked=document.querySelector('dialog[open]');
+  return ['moreMenu','viewMenu','connPop','helpMenu','helpDrawer','tour','lock','hostTip','nameDlg','vaultWarn','pwDlg','lvlPop','upload','langPick','auModal','auConfirm',asked].some(id=>{
+    const el=typeof id==='string' ? $(id) : id; if(!el || el.hidden) return false;
     const cs=getComputedStyle(el); if(cs.display==='none' || cs.visibility==='hidden') return false;
     const r=el.getBoundingClientRect();
     return r.width>0 && r.height>0 && r.left<slot.right && r.right>slot.left && r.top<slot.bottom && r.bottom>slot.top;
@@ -4098,9 +4193,10 @@ async function webShow(){   // открыть активную вкладку
   if($('webFrame').getAttribute('src')!==src) $('webFrame').src=src;
   $('webFrame').hidden=false; $('webNote').hidden=false; webSync();
 }
+function webPressed(){ $('webBtn').classList.toggle('k-on', webCfg.open); $('webBtn').setAttribute('aria-pressed', String(webCfg.open)); }
 function setWebOpen(open){
   webCfg.open=!!open; webSave();
-  document.body.classList.toggle('web', webCfg.open); $('webBtn').classList.toggle('on', webCfg.open);
+  document.body.classList.toggle('web', webCfg.open); webPressed();
   if(webCfg.open) requestAnimationFrame(()=>requestAnimationFrame(()=>webShow()));
   else if(WEB_NATIVE && !webFallback){ webShown=false; TAURI.core.invoke('browser_visible', { visible:false }).catch(()=>{}); }
   window.dispatchEvent(new Event('resize'));
@@ -4154,14 +4250,14 @@ addEventListener('resize', ()=>webPlace());
 setInterval(()=>{ if(webCfg.open){ webPlace(); webSync(); } }, 400);   // колонку могли сдвинуть перетаскиванием окон, а меню открылись и закрылись
 let webSyncQ=0;
 new MutationObserver(()=>{ if(webCfg.open && !webSyncQ) webSyncQ=requestAnimationFrame(()=>{ webSyncQ=0; webSync(); }); }).observe(document.body, { subtree:true, attributes:true, attributeFilter:['hidden','class'], childList:true });
-document.body.classList.toggle('web', webCfg.open); $('webBtn').classList.toggle('on', webCfg.open);
+document.body.classList.toggle('web', webCfg.open); webPressed();
 webRenderTabs();
 if(webCfg.open) requestAnimationFrame(()=>requestAnimationFrame(()=>webShow()));
 
 if(TAURI?.core){
   const showAppUpdate=u=>{
     const on=!!(u && (u.state==='ready' || u.state==='available') && u.ver), b=$('updBanner');
-    b.hidden=!on; if(on){ b.textContent='🆕 Обновить Hudini'; b.title='Вышла версия '+u.ver; }
+    b.hidden=!on; if(on){ b.querySelector('.lb').textContent='Обновить Hudini'; b.title='Вышла версия '+u.ver; }
   };
   // роль модератора: сначала окно с предложением (updates.js); у стримера программа переспросит, пока идёт стрим
   $('updBanner').onclick=()=>{ if(drag) return; if(window.HudiniUpdates?.active()) HudiniUpdates.offer(); else window.HudiniUpdates?.install({ busy:()=>{}, error:t=>toast(t) }); };
@@ -4327,7 +4423,7 @@ async function boot(){
     if(!want) return sessionProblem('Этого стримера нет в списке сессий.');
     const { room:r, differs }=await roomFromSession(want);
     if(!r) return sessionProblem('В коде стримера нет ключей комнаты. Попроси стримера прислать код из программы Hudini Host ещё раз.');
-    if(differs) alert('Эта комната уже есть в пульте, но с другими ключами.\nПульт открыт с твоими прежними ключами. Если стример их сменил, попроси новый код.');
+    if(differs) await kitConfirm('Эта комната уже есть в пульте, но с другими ключами.\nПульт открыт с твоими прежними ключами. Если стример их сменил, попроси новый код.', { title:'Другие ключи комнаты', ok:'Понятно', cancel:false });
     if(!rooms.some(x=>x.code===r.code)) rooms.push(r);
     cur=r.code;
   }
@@ -4374,12 +4470,12 @@ const LEVELS={
   alpha:{ mark:'α', name:'Альфа', say:'Экспериментально: может ломаться и измениться без предупреждения.' },
 };
 const FEATURES=[
-  ['beta', 'Сценарии', '[data-tab="auto"]'],
+  ['beta', 'Автодействия', '[data-tab="auto"]'],
   ['alpha', 'Twitch: пауза и перемотка', '#plToggle', '.row'],
 ];
 function levelPop(anchor, lvl, name){
   $('lvlPop')?.remove();
-  const L=LEVELS[lvl], p=document.createElement('div'); p.id='lvlPop';
+  const L=LEVELS[lvl], p=document.createElement('div'); p.id='lvlPop'; p.className='k-pop';
   const b=document.createElement('b'); b.textContent=`${L.mark} ${L.name}: ${name}`;
   const d=document.createElement('div'); d.textContent=L.say; d.style.margin='4px 0';
   const a=document.createElement('a'); a.href=reportUrl(); a.target='_blank'; a.rel='noopener'; a.textContent='Предложить идею или сообщить о проблеме ↗';
@@ -4396,8 +4492,6 @@ function markLevels(){
     b.onclick=e=>{ e.stopPropagation(); e.preventDefault(); levelPop(b, lvl, name); };
     n.classList.add('lvl-host'); n.appendChild(b);
   }
-  // режим наблюдателя CS2: метка прямо в списке видов
-  for(const v of ['teams','scorebar','observed','hud_tour','table','duel','compare']){ const o=document.querySelector(`#iCsView option[value="${v}"]`); if(o) o.textContent='α '+o.textContent; }
 }
 // ================== ВКЛАДКА CS2: авто-таб и серия карт ==================
 // Настройки авто-таба едут в экране (state.cs2auto), виджет решает сам, когда таб выезжает.
@@ -4418,6 +4512,7 @@ function renderTa(){
   for(const [id, k] of [['taOn','on'],['taTimeout','timeout'],['taHalf','half'],['taEnd','end'],['taHideBottom','hideBottom'],['taHideTop','hideTop']]) setField($(id), a[k], 'checked');
   setField($('taStyle'), a.theme); setField($('taNum'), a.num); setField($('taStrip'), a.strip);
   $('taOffNote').hidden=!taOffNow();
+  setText($('taSum'), gT(taOffNow() ? 'выключен стримером' : a.on ? 'включён' : 'выкл'));
 }
 // превью во вкладке: «▶ Превью» на 6 с, а в игре — то же, что сейчас на стриме
 function taPlay(m){ taPrevM=m; taPrevUntil=Date.now()+6000; const b=$('taBox'); cs2TabRender(b, null); b._on=false; taTick(); }
@@ -4445,15 +4540,17 @@ function renderSeries(){
   setField($('serBo'), String(s?.bo || 3));
   if(!serDirty){ setField($('serNa'), s?.a.name || ''); setField($('serNb'), s?.b.name || ''); }
   $('serScore').textContent=`${s?.a.w ?? 0} : ${s?.b.w ?? 0}`;
-  $('serNote').textContent = !s ? 'Серия появится, когда программа стримера подключена.' : serDirty ? 'Есть несохранённые правки.' : '';
+  const note=!s ? 'Серия появится, когда программа стримера подключена.' : serDirty ? 'Есть несохранённые правки.' : '';
+  setText($('serNote'), note); $('serNote').hidden=!note; $('serSave').disabled=!serDirty;
+  setText($('serSum'), `BO${s?.bo || 3} · ${s?.a.w ?? 0} : ${s?.b.w ?? 0}`);
   const box=$('serMaps');
   if(box.contains(document.activeElement)) return;
   box.replaceChildren(...serMapsNow().map((m, i)=>{
     const r=document.createElement('div'); r.className='ser-map';
-    const nm=document.createElement('input'); nm.type='text'; nm.value=m.map; nm.placeholder='de_mirage';
-    const a=document.createElement('input'); a.type='number'; a.min=0; a.max=99; a.value=m.a;
-    const b=document.createElement('input'); b.type='number'; b.min=0; b.max=99; b.value=m.b;
-    const del=document.createElement('button'); del.textContent='🗑'; del.title='Убрать карту';
+    const nm=document.createElement('input'); nm.type='text'; nm.className='k-inp'; nm.value=m.map; nm.placeholder='de_mirage'; nm.setAttribute('aria-label', 'Карта');
+    const a=document.createElement('input'); a.type='number'; a.className='k-inp'; a.min=0; a.max=99; a.value=m.a; a.setAttribute('aria-label', 'Счёт первой команды');
+    const b=document.createElement('input'); b.type='number'; b.className='k-inp'; b.min=0; b.max=99; b.value=m.b; b.setAttribute('aria-label', 'Счёт второй команды');
+    const del=rowBtn('🗑', 'Убрать карту', {}, 'k-del');
     const edit=()=>{ serDraft=serMapsNow().map(x=>({ ...x })); serDirty=true; return serDraft; };
     nm.oninput=()=>{ edit()[i].map=nm.value.trim(); renderSeries(); };
     a.oninput=()=>{ edit()[i].a=Number(a.value)||0; renderSeries(); };
@@ -4468,7 +4565,7 @@ $('serSave').onclick=()=>{
   const maps=serMapsNow().map(m=>({ map:m.map, a:{ score:m.a }, b:{ score:m.b } }));
   if(serCmd({ op:'edit', bo:Number($('serBo').value), names:{ a:$('serNa').value.trim(), b:$('serNb').value.trim() }, maps })){ serDirty=false; serDraft=null; toast('🏆 Серия сохранена'); }
 };
-$('serReset').onclick=()=>{ if(confirm('Начать серию заново? Записанные карты пропадут.') && serCmd({ op:'reset' })){ serDirty=false; serDraft=null; toast('↺ Серия сброшена'); } };
+$('serReset').onclick=async()=>{ if(await kitConfirm('Начать серию заново? Записанные карты пропадут.', { title:'Сброс серии', ok:'Сбросить', danger:true }) && serCmd({ op:'reset' })){ serDirty=false; serDraft=null; toast('↺ Серия сброшена'); } };
 $('serBo').addEventListener('change', e=>{ serCmd({ op:'bo', bo:Number(e.target.value) }); });
 renderTa(); renderSeries();
 markLevels();

@@ -13,194 +13,261 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Comfortaa:wght@700&family=Montserrat:wght@900&family=Press+Start+2P&family=Russo+One&family=Noto+Color+Emoji&display=swap">
 <link rel="stylesheet" href="../shared/core.css?v=17">
-<link rel="stylesheet" href="../shared/kit.css?v=1">
+<link rel="stylesheet" href="../shared/kit.css?v=2">
 <script src="../shared/vendor/mqtt.min.js"></script>
 <script src="../app/store.js"></script>
 <script src="../app/sessions.js"></script>
 <script src="../app/updates.js"></script>
-<script src="../shared/i18n.js?v=15"></script>
+<script src="../shared/i18n.js?v=16"></script>
 <script src="../shared/icons.js?v=3"></script>
-<script src="../shared/kit.js?v=1"></script>
+<script src="../shared/kit.js?v=2"></script>
 <script src="../shared/sounds.js?v=1"></script>
 <script src="../shared/core.js?v=26"></script>
 <script src="../shared/media.js?v=5"></script>
 <script src="../shared/case3d.js?v=2"></script>
 <script src="../shared/cs2-maps.js?v=5"></script>
 <script src="../shared/presets/animations.js?v=1"></script>
-<link rel="stylesheet" href="panel.css?v=7">
-<link rel="stylesheet" href="ui.css?v=6">
+<link rel="stylesheet" href="panel.css?v=8">
+<link rel="stylesheet" href="ui.css?v=7">
 </head>
 <body>
 
 <header>
-  <button id="hideLBtn" class="ico pbtn" title="Левая панель: скрыть / показать" aria-pressed="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect class="pn" x="3" y="3" width="6" height="18"/><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg></button>
-  <h1>🎩 Hudini <span data-i18n-switch></span></h1>
-  <a id="toSessions" href="../app/start.html" hidden title="Вернуться к списку стримеров">← Сессии</a>
-  <div id="conn" class="conn"><span id="status" class="pill">подключение…</span><span class="sep"></span><span id="obsStatus" class="pill bad" title="Есть ли связь с виджетом в OBS стримера">OBS: не видно</span></div>
-  <button id="updBanner" class="primary" hidden title="На GitHub вышла новая версия пульта">🆕 Обновить пульт</button>
+  <button type="button" id="hideLBtn" class="k-btn k-icon pbtn" title="Левая панель: скрыть / показать" aria-pressed="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect class="pn" x="3" y="3" width="6" height="18"/><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg></button>
+  <h1><svg class="logo" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#7c5cff"/><g transform="translate(256 256) scale(1.16) translate(-256 -250.5)"><path d="M175 113h162a16 16 0 0 1 16 16v211H159V129a16 16 0 0 1 16-16z" fill="#fff"/><rect x="159" y="282" width="194" height="34" fill="#0f1115"/><rect x="93" y="338" width="326" height="50" rx="25" fill="#fff"/></g></svg><b>Hudini</b><span data-i18n-switch></span></h1>
+  <a id="toSessions" class="k-btn" href="../app/start.html" hidden title="Вернуться к списку стримеров">← <span class="lb">Сессии</span></a>
+  <div id="conn" class="conn"><span id="status" class="k-tag k-dot">подключение…</span><span id="obsStatus" class="k-tag k-bad" title="Есть ли связь с виджетом в OBS стримера">OBS: не видно</span></div>
+  <button type="button" id="updBanner" class="k-btn k-primary" hidden title="На GitHub вышла новая версия пульта">🆕 <span class="lb">Обновить пульт</span></button>
   <span class="spacer"></span>
-  <div class="hvol" title="Общая громкость"><button id="hdrMute" class="ico">🔊</button><input id="hdrVol" type="range" min="0" max="100" step="1" value="100"><span id="hdrVolV">100%</span></div>
-  <button id="webBtn" class="ico" title="Браузер справа: чат Twitch с кнопками модератора и любые сайты">🌐</button>
+  <div class="hvol k-sl" title="Общая громкость"><button type="button" id="hdrMute" class="k-btn k-icon">🔊</button><input id="hdrVol" class="k-rng" type="range" min="0" max="100" step="1" value="100" aria-label="Общая громкость"><em class="k-val" id="hdrVolV">100%</em></div>
+  <button type="button" id="webBtn" class="k-btn" title="Браузер справа: чат Twitch с кнопками модератора и любые сайты"><span class="k-ti">💬</span><span class="lb">Чат и сайты</span></button>
   <span class="ugrp">
-    <button id="undoBtn" class="ico" title="Отменить (Ctrl+Z)" aria-label="Отменить (Ctrl+Z)" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button id="redoBtn" class="ico" title="Вернуть (Ctrl+Y)" aria-label="Вернуть (Ctrl+Y)" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
+    <button type="button" id="undoBtn" class="k-btn k-icon" title="Отменить (Ctrl+Z)" aria-label="Отменить (Ctrl+Z)" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button type="button" id="redoBtn" class="k-btn k-icon" title="Вернуть (Ctrl+Y)" aria-label="Вернуть (Ctrl+Y)" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
   </span>
-  <button id="globalEye">🙈 Скрыть всё</button>
-  <button id="lockBtn" hidden>🔐</button>
-  <button id="moreBtn" title="Рамка, пароль, имя, очистка">⋯ Ещё</button>
-  <button id="hideRBtn" class="ico pbtn" title="Правая панель: скрыть / показать" aria-pressed="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect class="pn" x="15" y="3" width="6" height="18"/><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/></svg></button>
-  <div id="moreMenu" hidden>
-    <button id="calibBtn" title="Показать у стримера рамку по краям экрана на 10 секунд">📐 Рамка</button>
-    <button id="passBtn" title="Пароль на пульт: ключи комнат хранятся зашифрованными">🔓 Пароль</button>
-    <button id="nameBtn" title="Имя, которое видят стример и другие модераторы">👤 Моё имя<span id="nameNow" data-i18n-skip></span></button>
+  <button type="button" id="globalEye" class="k-btn" title="Скрыть все элементы со стрима или вернуть их"><span class="k-ti">🙈</span><span class="lb">Скрыть всё</span></button>
+  <button type="button" id="moreBtn" class="k-btn" title="Рамка, пароль, имя, очистка" aria-haspopup="true">⋯ <span class="lb">Ещё</span></button>
+  <button type="button" id="hideRBtn" class="k-btn k-icon pbtn" title="Правая панель: скрыть / показать" aria-pressed="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect class="pn" x="15" y="3" width="6" height="18"/><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/></svg></button>
+  <div id="moreMenu" class="k-card" hidden>
+    <button type="button" id="calibBtn" class="k-item" title="Показать у стримера рамку по краям экрана на 10 секунд">📐 Проверить края (10 с)</button>
+    <button type="button" id="passBtn" class="k-item" title="Пароль на пульт: ключи комнат хранятся зашифрованными">🔒 Защитить паролем…</button>
+    <button type="button" id="lockBtn" class="k-item" title="Спрятать пульт за паролем" hidden>🔐 Заблокировать</button>
+    <button type="button" id="nameBtn" class="k-item" title="Имя, которое видят стример и другие модераторы"><span>👤 Моё имя</span><span id="nameNow" data-i18n-skip></span></button>
     <hr>
-    <button id="clearAll" class="danger">🗑 Очистить всё</button>
+    <button type="button" id="clearAll" class="k-item danger">🗑 Очистить всё</button>
   </div>
-  <div id="connStrip" hidden><b id="csHead"></b><span id="csWhy"></span><span class="spacer"></span><button id="csRetry">Повторить</button><a id="csSess" href="../app/start.html" hidden>← Сессии</a></div>
-  <div id="verStrip" class="note" role="status" hidden><span id="verText" data-i18n-skip></span><span class="spacer"></span><button id="verUpdate" hidden></button><button id="verClose" class="x" title="Закрыть" aria-label="Закрыть">✕</button></div>
-  <div id="betaStrip" class="note" hidden><span><b>Бета-версия: возможны ошибки.</b> <a href="https://t.me/Hudini_DEV" target="_blank" rel="noopener">Сообщи о проблеме</a></span><span class="spacer"></span><button id="betaClose">Закрыть</button><button id="betaNever" title="До следующей версии">Больше не показывать</button></div>
+  <div id="connStrip" class="k-banner k-bad" hidden><span class="k-txt"><b id="csHead"></b> <span id="csWhy"></span></span><button type="button" id="csRetry" class="k-btn k-sm">Повторить</button><a id="csSess" class="k-btn k-sm" href="../app/start.html" hidden>← Сессии</a></div>
+  <div id="verStrip" class="k-banner k-warn note" role="status" hidden><span id="verText" class="k-txt" data-i18n-skip></span><button type="button" id="verUpdate" class="k-btn k-sm" hidden></button><button type="button" id="verClose" class="k-x" title="Закрыть" aria-label="Закрыть">✕</button></div>
+  <div id="betaStrip" class="k-banner k-info note" hidden><span class="k-txt"><b>Бета-версия: возможны ошибки.</b> <a href="https://t.me/Hudini_DEV" target="_blank" rel="noopener">Сообщи о проблеме</a></span><button type="button" id="betaClose" class="k-btn k-sm">Закрыть</button><button type="button" id="betaNever" class="k-btn k-sm" title="До следующей версии">Больше не показывать</button></div>
 </header>
 
 <aside id="left">
   <nav id="tabs">
-    <button data-tab="add" class="on" title="Добавить на экран">➕<span>Добавить</span></button>
-    <button data-tab="scenes" title="Сцены и библиотека">🎞<span>Сцены</span></button>
-    <button data-tab="chat" title="Чат Twitch">💬<span>Чат</span></button>
-    <button data-tab="auto" title="Сценарии: если… то…">⚡<span>Сценарии</span></button>
-    <button data-tab="raffle" title="Розыгрыш с рулеткой">🎁<span>Розыгрыши</span></button>
-    <button data-tab="cs2" title="CS2: авто-таб и серия карт">🎯<span>CS2</span></button>
-    <button data-tab="sound" title="Громкость оверлея и каждого звука">🔊<span>Звук</span></button>
-    <button data-tab="room" title="Настройки пульта и стрима">⚙<span>Комната</span></button>
+    <button type="button" data-tab="add" class="k-item on" aria-current="page" title="Добавить на экран">➕<span>Добавить</span></button>
+    <button type="button" data-tab="scenes" class="k-item" title="Сцены и библиотека">🎞<span>Сцены</span></button>
+    <button type="button" data-tab="chat" class="k-item" title="Чат Twitch">💬<span>Чат</span></button>
+    <button type="button" data-tab="auto" class="k-item" title="Автодействия: если… то…">⚡<span>Автодействия</span></button>
+    <button type="button" data-tab="raffle" class="k-item" title="Розыгрыш">🎁<span>Розыгрыш</span></button>
+    <button type="button" data-tab="cs2" class="k-item" title="CS2: авто-таб и серия карт">🎯<span>CS2</span></button>
+    <button type="button" data-tab="sound" class="k-item" title="Громкость оверлея и каждого звука">🔊<span>Звук</span></button>
+    <button type="button" data-tab="room" class="k-item" title="Настройки пульта и стрима">⚙<span>Настройки</span></button>
   </nav>
 
   <div id="panes">
-  <section data-pane="add">
-    <h2>Текст</h2>
-    <textarea id="newText" placeholder="Текст на экран… (Ctrl+Enter — добавить)"></textarea>
-    <div class="row"><button id="addText" class="primary grow">➕ Добавить текст</button></div>
+  <section data-pane="add" class="pane">
+    <div class="phead"><h2 class="k-title">Добавить</h2><span class="k-sp"></span><span data-tip class="k-help">Файлы и картинки можно перетащить на холст или вставить через Ctrl+V.</span></div>
+    <label class="k-tg" id="addHiddenRow"><span class="k-tl">Новые элементы скрытыми</span><span data-tip class="k-help">Чтобы подготовить заранее: элемент появится в слоях, а на стриме его не будет, пока не откроешь глазиком.</span><input type="checkbox" id="addHidden" class="k-sw"></label>
 
-    <h2>Картинки, видео, сайты</h2>
-    <input id="newUrl" type="url" placeholder="Ссылка: картинка, GIF, видео, YouTube, Twitch, сайт">
-    <div class="row"><button id="addUrl" class="primary grow">➕ По ссылке</button><button id="pickFile">📁 Файл</button></div>
-    <input type="file" id="fileInput" accept="image/*,video/*,.ttf,.otf,.woff,.woff2" multiple hidden>
-    <div class="hint">Файлы и картинки можно перетащить на холст или вставить через Ctrl+V.</div>
-    <div class="row" id="storageRow" hidden><span id="storageInfo" class="hint grow u-margin-0"></span><button id="cleanFiles" title="Удалить неиспользуемые файлы">🧹</button></div>
-    <label class="chk u-margin-top-8px"><input type="checkbox" id="addHidden"> Добавлять скрытым (подготовить заранее)</label>
-
-    <h2>Виджеты</h2>
-    <div class="grid2 tiles">
-      <button data-add="countdown">⏱ Таймер</button>
-      <button data-add="stopwatch">⏲ Секундомер</button>
-      <button data-add="until">📅 Отсчёт до</button>
-      <button data-add="clock">🕐 Часы</button>
-      <button data-add="counter">🔢 Счётчик</button>
-      <button data-add="poll">📊 Голосование</button>
-      <button data-add="cs2" class="wide u-grid-column-span-2">🎯 CS2</button>
-      <button id="addChatFeed" class="wide u-grid-column-span-2" title="Лента всех сообщений чата канала на стриме, с темами оформления">💬 Чат на стриме</button>
-      <button id="addDraw" class="wide u-grid-column-span-2" title="Рисовать прямо на холсте: кисти, фигуры, фото">🎨 Рисунок</button>
-    </div>
-
-    <h2>Трансляция</h2>
-    <div class="grid2 tiles" id="bcTiles">
-      <button id="bcCam" title="Камера на стрим">📷 Камера</button>
-      <button id="bcScreen" title="Экран или окно на стрим">🖥 Экран</button>
-      <button id="bcMic" class="wide u-grid-column-span-2" title="Микрофон на стрим">🎙 Микрофон</button>
-    </div>
-    <div id="bcList"></div>
-    <div id="bcBack" hidden>
-      <div class="row"><span class="hint">Фон для модераторов</span><span data-tip><span>Что модераторы видят под холстом, чтобы ставить элементы по месту. На стрим эта картинка не идёт.</span><span>Для камеры OBS сначала нажми в OBS «Запустить виртуальную камеру».</span></span><select id="bcBgSrc" class="grow" title="Что модераторы видят под холстом"><option value="screen">Мой экран</option><option value="cam">Камера OBS</option></select></div>
-      <div id="bcBgCamBox" hidden>
-        <div class="row"><select id="bcBgCam" class="grow" title="Камера для фона"></select></div>
-        <div class="row"><button id="bcBgCamGo" class="grow">▶ Показать модераторам</button></div>
-        <div class="hint" id="bcBgCamState" data-i18n-skip></div>
+    <details class="k-card" data-fold="add.text" open>
+      <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Текст</h3></span></summary>
+      <div class="k-cb">
+        <textarea id="newText" class="k-inp" placeholder="Текст на экран… (Ctrl+Enter — добавить)"></textarea>
+        <button type="button" id="addText" class="k-btn k-primary k-multi">➕ Добавить текст</button>
       </div>
-    </div>
-    <label class="chk" id="bcBgShareRow" hidden><input type="checkbox" id="bcBgShare"> Показывать мой экран модераторам как фон</label>
-    <label class="chk" id="bcBgViewRow"><input type="checkbox" id="bcBgView"> Показывать фон от стримера под холстом<span data-tip>Живая картинка от стримера под холстом, чтобы ставить элементы по месту. Включает её стример; галочка действует только в твоём пульте.</span></label>
-    <div class="hint" id="bcHint"></div>
+    </details>
 
-    <h2>Эффекты на весь экран</h2>
-    <div class="row"><input id="soundUrl" type="url" class="grow" placeholder="Звук .mp3 / .ogg / .wav"><button id="pickSound" title="Звук с компьютера">📁</button></div>
-    <input type="file" id="soundFile" accept="audio/*" hidden>
-    <div class="row"><span class="hint">Громк.</span><input id="soundVol" type="range" min="0" max="1" step="0.05" value="0.7" class="grow"></div>
-    <div class="grid2">
-      <button id="playSound">🔊 Звук</button><button id="stopSounds">⏹ Стоп звуки</button>
-      <button id="confetti">🎉 Конфетти</button><button id="shake">💥 Тряска</button>
-    </div>
+    <details class="k-card" data-fold="add.media" open>
+      <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Картинки, видео, сайты</h3></span></summary>
+      <div class="k-cb">
+        <input id="newUrl" class="k-inp" type="url" placeholder="Ссылка: картинка, GIF, видео, YouTube, Twitch, сайт">
+        <div class="pair"><button type="button" id="addUrl" class="k-btn k-multi">➕ По ссылке</button><button type="button" id="pickFile" class="k-btn k-multi">📁 Из файла</button></div>
+        <input type="file" id="fileInput" accept="image/*,video/*,.ttf,.otf,.woff,.woff2" multiple hidden>
+        <p class="k-hint" id="storageRow" hidden><span id="storageInfo"></span></p>
+      </div>
+    </details>
+
+    <details class="k-card" data-fold="add.widgets" open>
+      <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Виджеты</h3></span></summary>
+      <div class="k-cb">
+        <div class="k-tiles tiles3 widgets">
+          <button type="button" class="k-tile" data-add="countdown"><span class="k-ti">⏱</span><span>Таймер</span></button>
+          <button type="button" class="k-tile" data-add="stopwatch"><span class="k-ti">⏲</span><span>Секундомер</span></button>
+          <button type="button" class="k-tile" data-add="until"><span class="k-ti">📅</span><span>Отсчёт до</span></button>
+          <button type="button" class="k-tile" data-add="clock"><span class="k-ti">🕐</span><span>Часы</span></button>
+          <button type="button" class="k-tile" data-add="counter"><span class="k-ti">🔢</span><span>Счётчик</span></button>
+          <button type="button" class="k-tile" data-add="poll"><span class="k-ti">📊</span><span>Голосование</span></button>
+          <button type="button" class="k-tile" data-add="cs2"><span class="k-ti">🎯</span><span>CS2</span></button>
+          <button type="button" class="k-tile" id="addChatFeed" title="Лента всех сообщений чата канала на стриме, с темами оформления"><span class="k-ti">💬</span><span>Чат на стриме</span></button>
+          <button type="button" class="k-tile" id="addDraw" title="Рисовать прямо на холсте: кисти, фигуры, фото"><span class="k-ti">🎨</span><span>Рисунок</span></button>
+        </div>
+      </div>
+    </details>
+
+    <details class="k-card" data-fold="add.bc" open>
+      <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Трансляция</h3></span></summary>
+      <div class="k-cb">
+        <div class="k-tiles tiles3" id="bcTiles">
+          <button type="button" class="k-tile" id="bcCam" aria-pressed="false" title="Камера на стрим"><span class="k-ti">📷</span><span>Камера</span></button>
+          <button type="button" class="k-tile" id="bcScreen" aria-pressed="false" title="Экран или окно на стрим"><span class="k-ti">🖥</span><span>Экран</span></button>
+          <button type="button" class="k-tile" id="bcMic" aria-pressed="false" title="Микрофон на стрим"><span class="k-ti">🎙</span><span>Микрофон</span></button>
+        </div>
+        <div id="bcList"></div>
+        <p class="k-hint" id="bcHint" hidden></p>
+      </div>
+    </details>
+
+    <!-- what moderators see under the canvas: the streamer starts it, it never goes to the stream -->
+    <details class="k-card" id="bcBack" data-fold="add.show" open hidden>
+      <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Показать модераторам</h3><span class="k-sum" id="bcBackSum" data-i18n-skip></span><span data-tip class="k-help"><span>Это фон под холстом у модераторов, чтобы они ставили элементы по месту. На стрим эта картинка не идёт.</span><span>Для камеры OBS сначала нажми в OBS «Запустить виртуальную камеру».</span></span></span></summary>
+      <div class="k-cb">
+        <div class="k-tiles tiles2" role="radiogroup" aria-label="Что показывать модераторам">
+          <button type="button" class="k-tile" id="bcSrcScreen" data-src="screen" role="radio" aria-checked="true"><span class="k-ti">🖥</span><span>Мой экран</span></button>
+          <button type="button" class="k-tile" id="bcSrcCam" data-src="cam" role="radio" aria-checked="false"><span class="k-ti">📷</span><span>Камера OBS</span></button>
+        </div>
+        <div id="bcBgCamBox" hidden><select id="bcBgCam" class="k-inp" title="Камера для фона" aria-label="Камера для фона"></select></div>
+        <button type="button" id="bcBgCamGo" class="k-btn k-primary k-multi">▶ Начать показ</button>
+        <p class="k-hint" id="bcBgCamState" role="status" data-i18n-skip></p>
+      </div>
+    </details>
+
+    <details class="k-card" id="bgCard" data-fold="add.bg">
+      <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Фон под холстом</h3><span class="k-sum" id="bgSum" data-i18n-skip></span><span data-tip class="k-help"><span>Чтобы видеть, куда ставить элементы. Видно только в твоём пульте, на стрим не идёт.</span><span>Стрим на Twitch отстаёт на несколько секунд.</span></span></span></summary>
+      <div class="k-cb">
+        <label class="k-tg" id="bcBgViewRow"><span class="k-tl">Экран от стримера</span><span data-tip class="k-help">Живая картинка от стримера под холстом. Включает её стример, переключатель действует только в твоём пульте. Пока она идёт, канал и картинка ниже спрятаны.</span><input type="checkbox" id="bcBgView" class="k-sw"></label>
+        <input id="bgInput" class="k-inp" type="text" placeholder="Ник на Twitch или ссылка на скриншот" aria-label="Ник на Twitch или ссылка на скриншот">
+        <div class="k-hint hostnote" id="bgInputNote" hidden></div>
+        <button type="button" id="bgClick" class="k-btn k-multi" title="Временно сделать плеер кликабельным" hidden>🖱 Управлять плеером</button>
+      </div>
+    </details>
+
+    <details class="k-card" data-fold="add.fx" open>
+      <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Эффекты и звуки</h3></span></summary>
+      <div class="k-cb">
+        <div class="k-row" data-permrow><input id="soundUrl" type="url" class="k-inp k-grow" placeholder="Звук .mp3 / .ogg / .wav" aria-label="Звук .mp3 / .ogg / .wav"><button type="button" id="pickSound" class="k-btn k-icon" title="Звук с компьютера" aria-label="Звук с компьютера">📁</button></div>
+        <input type="file" id="soundFile" accept="audio/*" hidden>
+        <button type="button" id="playSound" class="k-btn k-multi">🔊 Проиграть звук</button>
+        <div class="k-fld"><div class="k-fl"><span>Громкость</span><span data-tip class="k-help">Громкость всех звуковых эффектов: этой кнопки и автодействий. Тот же ползунок есть во вкладке «Звук».</span></div>
+          <div class="k-fc"><div class="k-sl k-grow"><input id="fxVolAdd" class="k-rng" type="range" min="0" max="100" step="1" aria-label="Громкость эффектов"><em class="k-val" id="fxVolAddV"></em></div><button type="button" id="stopSounds" class="k-btn k-icon" title="Стоп звуки" aria-label="Стоп звуки">⏹</button></div></div>
+        <div class="pair"><button type="button" id="confetti" class="k-btn">🎉 Конфетти</button><button type="button" id="shake" class="k-btn">💥 Тряска</button></div>
+      </div>
+    </details>
   </section>
 
-  <section data-pane="scenes" hidden>
-    <h2>🎞 Сцены</h2>
-    <div id="sceneList"></div>
-    <div class="row"><button id="sceneSave" class="grow">＋ Запомнить экран как сцену</button></div>
-    <div class="hint">Клик заменяет весь экран, Shift+клик добавляет поверх.</div>
-
-    <h2>📚 Библиотека</h2>
-    <div id="libList"></div>
-    <div class="hint">Сохраняй элементы кнопкой «📚» в разделе «Выбранный элемент», потом добавляй их в любую комнату в один клик.</div>
+  <section data-pane="scenes" class="pane" hidden>
+    <div class="phead"><h2 class="k-title">Сцены</h2><span class="k-sp"></span><span data-tip class="k-help"><span>Сцена: набор всего, что сейчас на экране. «Показать» заменяет экран сценой, «Добавить» кладёт её поверх.</span><span>Библиотека: отдельные элементы. Сохраняй их кнопкой «В библиотеку» в «Выбранном элементе» и добавляй в любую комнату в один клик.</span></span></div>
+    <details class="k-card" data-fold="scenes.list" open>
+      <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Сцены</h3><span class="k-sum" id="sceneSum" data-i18n-skip></span></span></summary>
+      <div class="k-cb">
+        <div id="sceneList" class="list"></div>
+        <button type="button" id="sceneSave" class="k-btn k-primary k-multi">➕ Запомнить экран как сцену</button>
+      </div>
+    </details>
+    <details class="k-card" data-fold="scenes.lib" open>
+      <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Библиотека</h3><span class="k-sum" id="libSum" data-i18n-skip></span></span></summary>
+      <div class="k-cb"><div id="libList" class="list"></div></div>
+    </details>
   </section>
 
-  <section data-pane="chat" hidden>
-    <h2>Чат Twitch <span id="chatStatus" class="pill u-text-transform-none-letter-spacing-0">выкл</span><span data-tip><span>Только читает чат, без входа в аккаунт. Нужен для ленты, счётчиков, голосований и сценариев.</span><span>Чат привязан к комнате: у каждой комнаты свой канал и своя лента. При смене комнаты чат переключается сам.</span></span></h2>
-    <div class="row"><input id="chatChan" type="text" class="grow" placeholder="ник канала"><button id="chatBtn">Подключить</button></div>
-    <div class="hint hostnote" id="chatChanNote" hidden></div>
-    <h2>Смайлы 7TV, BTTV, FFZ<span data-tip>Смайлы грузятся с внешних серверов 7TV, BetterTTV и FrankerFaceZ. Включается для этой комнаты: в ленте пульта, в чате и сообщениях на стриме.</span></h2>
-    <div class="row"><label class="chk"><input type="checkbox" id="emx_stv"> 7TV</label><label class="chk"><input type="checkbox" id="emx_bttv"> BTTV</label><label class="chk"><input type="checkbox" id="emx_ffz"> FFZ</label></div>
-    <h2>Команды в чате</h2>
-    <div class="row"><span class="hint">Кто может</span><select id="cmdMode" class="grow">
-      <option value="off">Никто (выключено)</option><option value="broadcaster">Только стример</option><option value="mods">Стример и модеры чата</option>
-      <option value="modslist">Стример, модеры и мой список</option><option value="list">Только мой список</option></select></div>
-    <div class="row" id="cmdListRow"><input type="text" id="cmdList" class="grow" placeholder="Ники через запятую"></div>
-    <div class="hint"><code>!опрос</code> начать · <code>!опрос 60</code> закрыть через 60 с · <code>!опрос стоп</code><br><code>!таймер 5м</code> запустить на 5 минут · <code>!таймер стоп</code> / <code>старт</code> / <code>сброс</code><br>Работает в пульте, где подключён чат. От остальных зрителей команды не действуют.</div>
-
-    <h2>Показ сообщений</h2>
-    <div class="row"><span class="hint">Держать</span><input class="u-width-60px" type="number" id="msgSecs" min="0" max="600" value="8"><span class="hint">сек (0 = пока не скрою)</span></div>
-    <label class="chk"><input type="checkbox" id="msgReplace" checked> Новое сообщение заменяет предыдущее</label>
-    <div class="row"><input id="chatFilter" type="text" class="grow" placeholder="🔍 фильтр: ник или слово"><button id="chatClear" title="Очистить ленту">🧹</button></div>
-    <div id="chatFeed"><div class="hint u-padding-10px">Подключи чат, и сообщения появятся здесь. Клик по сообщению покажет его на стриме.</div></div>
-    <button type="button" id="chatMore" hidden>⬇ новые сообщения</button>
+  <section data-pane="chat" class="pane" hidden>
+    <div class="phead"><h2 class="k-title">Чат Twitch</h2><span id="chatStatus" class="k-tag k-dot">выкл</span><span class="k-sp"></span><span data-tip class="k-help"><span>Только читает чат, без входа в аккаунт. Нужен для ленты, счётчиков, голосований и автодействий. Клик по сообщению покажет его на стриме.</span><span>Чат привязан к комнате: у каждой комнаты свой канал и своя лента. При смене комнаты чат переключается сам.</span></span></div>
+    <div class="k-row k-wrap chanrow"><input id="chatChan" type="text" class="k-inp k-grow" placeholder="ник канала" aria-label="ник канала"><button type="button" id="chatBtn" class="k-btn">Подключить</button></div>
+    <div class="k-hint hostnote" id="chatChanNote" hidden></div>
+    <div class="k-row"><input id="chatFilter" type="search" class="k-inp k-grow" placeholder="🔍 фильтр: ник или слово" aria-label="🔍 фильтр: ник или слово"><button type="button" id="chatClear" class="k-btn k-icon" title="Очистить ленту" aria-label="Очистить ленту">🧹</button></div>
+    <div id="chatFeed"><div class="k-hint feedhint">Подключи чат, и сообщения появятся здесь. Клик по сообщению покажет его на стриме.</div></div>
+    <button type="button" id="chatMore" class="k-btn k-primary k-sm" hidden>⬇ новые сообщения</button>
+    <button type="button" id="chatAddFeed" class="k-btn k-multi" title="Лента всех сообщений чата канала на стриме, с темами оформления">➕ Добавить «Чат на стриме»</button>
+    <details class="k-card" data-fold="chat.msg">
+      <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Сообщение по клику</h3><span class="k-sum" id="msgSum" data-i18n-skip></span></span></summary>
+      <div class="k-cb">
+        <div class="k-fld k-num"><div class="k-fl"><span>Держать</span><span data-tip class="k-help">0: пока не скроешь сам.</span></div><div class="k-fc"><label class="k-inp"><input type="number" id="msgSecs" min="0" max="600" value="8"><em class="k-suf">сек</em></label></div></div>
+        <label class="k-tg"><span class="k-tl">Новое сообщение заменяет предыдущее</span><input type="checkbox" id="msgReplace" class="k-sw" checked></label>
+      </div>
+    </details>
+    <details class="k-card" data-fold="chat.emotes">
+      <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Смайлы 7TV, BTTV, FFZ</h3><span class="k-sum" id="emxSum" data-i18n-skip></span><span data-tip class="k-help">Смайлы грузятся с внешних серверов 7TV, BetterTTV и FrankerFaceZ. Включается для этой комнаты: в ленте пульта, в чате и сообщениях на стриме.</span></span></summary>
+      <div class="k-cb"><div class="k-togs">
+        <label class="k-tg"><span class="k-tl">7TV</span><input type="checkbox" id="emx_stv" class="k-sw"></label>
+        <label class="k-tg"><span class="k-tl">BTTV</span><input type="checkbox" id="emx_bttv" class="k-sw"></label>
+        <label class="k-tg"><span class="k-tl">FFZ</span><input type="checkbox" id="emx_ffz" class="k-sw"></label>
+      </div></div>
+    </details>
+    <details class="k-card" data-fold="chat.cmd">
+      <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Команды в чате</h3><span class="k-sum" id="cmdSum" data-i18n-skip></span><span data-tip class="k-help">Работает в пульте, где подключён чат. От остальных зрителей команды не действуют.</span></span></summary>
+      <div class="k-cb">
+        <div class="k-fld"><div class="k-fl"><span>Кто может</span></div><div class="k-fc"><select id="cmdMode" class="k-inp">
+          <option value="off">Никто (выключено)</option><option value="broadcaster">Только стример</option><option value="mods">стример и модераторы</option>
+          <option value="modslist">Стример, модераторы и мой список</option><option value="list">Только мой список</option></select></div></div>
+        <div id="cmdListRow"><input type="text" id="cmdList" class="k-inp" placeholder="Ники через запятую" aria-label="Ники через запятую"></div>
+        <dl class="cmds">
+          <dt><code>!опрос</code> <code>!опрос 60</code> <code>!опрос стоп</code></dt><dd>голосование: начать, закрыть через 60 с, закончить</dd>
+          <dt><code>!таймер 5м</code> <code>стоп</code> <code>старт</code> <code>сброс</code></dt><dd>таймер: запустить на 5 минут, остановить, продолжить, сбросить</dd>
+          <dt><code>!розыгрыш</code> <code>стоп</code> <code>крути</code> <code>сброс</code> <code>120</code></dt><dd>розыгрыш из чата: начать сбор, закрыть, крутить, начать заново, сбор на 120 с</dd>
+        </dl>
+      </div>
+    </details>
   </section>
 
-  <section data-pane="auto" hidden>
-    <h2>⚡ Сценарии <span class="hint u-text-transform-none-letter-spacing-0">если… → то…</span></h2>
-    <label class="chk"><input type="checkbox" id="scnRun"> Выполнять сценарии в этом пульте</label>
-    <div class="hint">Если пульт открыт у двух модераторов, включи это только у одного.</div>
-    <div id="scnList"></div>
-    <div class="row"><button id="scnNew" class="primary grow">＋ Новый сценарий</button></div>
-    <div id="scnEdit" hidden></div>
+  <section data-pane="auto" class="pane" hidden>
+    <div class="phead"><h2 class="k-title">Автодействия</h2><span class="k-sp"></span><span data-tip class="k-help">Если что-то случилось (команда в чате, событие CS2, таймер), пульт сам выполнит действия по порядку.</span></div>
+    <label class="k-tg"><span class="k-tl">Выполнять в этом пульте</span><span data-tip class="k-help">Если пульт открыт у двух модераторов, включи это только у одного.</span><input type="checkbox" id="scnRun" class="k-sw"></label>
+    <div id="scnList" class="list"></div>
+    <button type="button" id="scnNew" class="k-btn k-primary k-multi">➕ Новое автодействие</button>
+    <div id="scnEdit" class="k-card k-accent" hidden></div>
   </section>
 
-  <section data-pane="cs2" hidden>
-    <h2>🎯 Авто-таб CS2</h2>
-    <div class="hint">Таблица всех игроков сама выезжает поверх стрима и сама уезжает. Элемент добавлять не нужно. Красится под стиль CS2-элемента (без него «стекло»).</div>
-    <label class="tgl u-margin-top-6px"><input type="checkbox" id="taOn"><span class="tgl-k"></span><span>Авто-таб включён</span></label>
-    <div class="hint">Когда показывать:</div>
-    <label class="chk"><input type="checkbox" id="taTimeout"> Таймаут и пауза</label>
-    <label class="chk"><input type="checkbox" id="taHalf"> Смена сторон</label>
-    <label class="chk"><input type="checkbox" id="taEnd"> Конец карты: итог и MVP (15 с)</label>
-    <div class="row"><span class="hint">Вид</span><select id="taStyle" class="grow"><option value="A">A · турнирный</option><option value="B">B · стекло</option><option value="C">C · неон-лента</option><option value="D">D · карточки</option></select></div>
-    <label class="chk"><input type="checkbox" id="taHideBottom"> Карточки игроков внизу уезжают</label>
-    <label class="chk"><input type="checkbox" id="taHideTop"> Счёт сверху уезжает</label>
-    <div class="row"><span class="hint">Номера игроков</span><select id="taNum" class="grow"><option value="game">как в игре</option><option value="hud">по порядку в худе (слева 1–5, справа 6–0)</option></select></div>
-    <div class="row"><span class="hint">Убрать из ников</span><input id="taStrip" class="grow" maxlength="200" placeholder="Lite, Premium" title="Слова через запятую, по умолчанию Lite, Premium. Убираются из ников игроков на экране; пусто — ничего не убирать"></div>
-    <div id="taPrev" class="ta-prev" data-i18n-skip><div id="taBox" class="ctab" hidden></div></div>
-    <div class="row"><select id="taMoment" class="grow"><option value="timeout">Таймаут</option><option value="half">Смена сторон</option><option value="end">Конец карты</option></select><button id="taPreview" title="Проиграть появление в превью">▶ Превью</button></div>
-    <div class="row"><button id="taShow" class="primary grow" title="Показать на стриме на 8 секунд: с данными игры или с примером">📺 Показать сейчас</button></div>
-    <div class="hint" id="taOffNote" hidden>Стример выключил авто-таб в доке OBS.</div>
+  <section data-pane="cs2" class="pane" hidden>
+    <div class="phead"><h2 class="k-title">CS2</h2></div>
+    <button type="button" class="k-btn k-multi" data-add="cs2">➕ Добавить CS2 на экран</button>
+    <details class="k-card" data-fold="cs2.tab" open>
+      <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Авто-таб</h3><span class="k-sum" id="taSum" data-i18n-skip></span><span data-tip class="k-help">Таблица всех игроков сама выезжает поверх стрима и сама уезжает. Элемент добавлять не нужно. Красится под стиль CS2-элемента (без него «стекло»).</span></span></summary>
+      <div class="k-cb">
+        <div class="k-banner k-warn" id="taOffNote" hidden><span class="k-txt">Стример выключил авто-таб в доке OBS.</span></div>
+        <label class="k-tg"><span class="k-tl">Авто-таб включён</span><input type="checkbox" id="taOn" class="k-sw"></label>
+        <p class="k-hint">Когда показывать:</p>
+        <div class="k-togs">
+          <label class="k-tg"><span class="k-tl">Таймаут и пауза</span><input type="checkbox" id="taTimeout" class="k-sw"></label>
+          <label class="k-tg"><span class="k-tl">Смена сторон</span><input type="checkbox" id="taHalf" class="k-sw"></label>
+          <label class="k-tg"><span class="k-tl">Конец карты: итог и MVP (15 с)</span><input type="checkbox" id="taEnd" class="k-sw"></label>
+        </div>
+        <div class="k-fld"><div class="k-fl"><span>Вид</span></div><div class="k-fc"><select id="taStyle" class="k-inp"><option value="A">A · турнирный</option><option value="B">B · стекло</option><option value="C">C · неон-лента</option><option value="D">D · карточки</option></select></div></div>
+        <div class="k-togs">
+          <label class="k-tg"><span class="k-tl">Карточки игроков внизу уезжают</span><input type="checkbox" id="taHideBottom" class="k-sw"></label>
+          <label class="k-tg"><span class="k-tl">Счёт сверху уезжает</span><input type="checkbox" id="taHideTop" class="k-sw"></label>
+        </div>
+        <div class="k-fld"><div class="k-fl"><span>Номера игроков</span></div><div class="k-fc"><select id="taNum" class="k-inp"><option value="game">как в игре</option><option value="hud">по порядку в худе (слева 1–5, справа 6–0)</option></select></div></div>
+        <div class="k-fld"><div class="k-fl"><span>Убрать из ников</span><span data-tip class="k-help">Слова через запятую, по умолчанию Lite, Premium. Убираются из ников игроков на экране; пусто: ничего не убирать.</span></div><div class="k-fc"><input id="taStrip" class="k-inp" maxlength="200" placeholder="Lite, Premium" aria-label="Убрать из ников"></div></div>
+        <div id="taPrev" class="ta-prev" data-i18n-skip><div id="taBox" class="ctab" hidden></div></div>
+        <div class="k-fld"><div class="k-fl"><span>Момент</span></div><div class="k-fc"><select id="taMoment" class="k-inp"><option value="timeout">Таймаут</option><option value="half">Смена сторон</option><option value="end">Конец карты</option></select></div></div>
+        <div class="pair"><button type="button" id="taPreview" class="k-btn k-multi" title="Проиграть появление в превью">▶ Превью</button><button type="button" id="taShow" class="k-btn k-primary k-multi" title="Показать на стриме на 8 секунд: с данными игры или с примером">📺 Показать сейчас</button></div>
+      </div>
+    </details>
 
-    <h2>🏆 Серия карт</h2>
-    <div class="hint">Программа стримера сама записывает итог каждой карты. Команды узнаются по именам, без имён: «Команда 1» начала карту за CT.</div>
-    <div class="row"><span class="hint">Формат</span><select id="serBo" class="grow"><option value="1">BO1</option><option value="3">BO3</option><option value="5">BO5</option></select></div>
-    <div class="row"><input type="text" id="serNa" class="grow" placeholder="Команда 1"><b id="serScore" class="ser-score">0 : 0</b><input type="text" id="serNb" class="grow" placeholder="Команда 2"></div>
-    <div id="serMaps"></div>
-    <div class="row"><button id="serAdd" class="grow">＋ Карта</button><button id="serSave" class="primary grow">✓ Сохранить</button><button id="serReset" class="danger" title="Начать серию заново">↺ Сброс</button></div>
-    <div class="hint" id="serNote"></div>
+    <details class="k-card" data-fold="cs2.series" open>
+      <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Серия карт</h3><span class="k-sum" id="serSum" data-i18n-skip></span><span data-tip class="k-help">Программа стримера сама записывает итог каждой карты. Команды узнаются по именам, без имён: «Команда 1» начала карту за CT.</span></span></summary>
+      <div class="k-cb">
+        <div class="k-fld k-num"><div class="k-fl"><span>Формат</span></div><div class="k-fc"><select id="serBo" class="k-inp"><option value="1">BO1</option><option value="3">BO3</option><option value="5">BO5</option></select></div></div>
+        <div class="ser-names"><input type="text" id="serNa" class="k-inp" placeholder="Команда 1" aria-label="Команда 1"><b id="serScore" class="ser-score">0 : 0</b><input type="text" id="serNb" class="k-inp" placeholder="Команда 2" aria-label="Команда 2"></div>
+        <div id="serMaps"></div>
+        <div class="pair"><button type="button" id="serAdd" class="k-btn">➕ Карта</button><button type="button" id="serSave" class="k-btn k-primary" disabled>✓ Сохранить</button></div>
+        <button type="button" id="serReset" class="k-btn k-danger" title="Начать серию заново">↺ Сброс серии</button>
+        <p class="k-hint" id="serNote" hidden></p>
+      </div>
+    </details>
   </section>
 
-  <section data-pane="sound" hidden>
-    <h2>🔊 Звук</h2>
-    <div class="hint">Итоговая громкость на стриме = общая × громкость звука. 🔇 заглушает звук, не трогая ползунок.</div>
-    <div id="mixer"></div>
-    <div class="hint" id="mixerEmpty" hidden>Звуки появятся здесь, когда на экране будет видео, сайт, кейс, розыгрыш или таймер со звуком.</div>
+  <section data-pane="sound" class="pane" hidden>
+    <div class="phead"><h2 class="k-title">Звук</h2><span class="k-sp"></span><span data-tip class="k-help">Итоговая громкость на стриме = общая × громкость звука. 🔇 заглушает звук, не трогая ползунок.</span></div>
+    <div id="mixer" class="list"></div>
+    <p class="k-hint" id="mixerEmpty" hidden>Звуки появятся здесь, когда на экране будет видео, сайт, кейс, розыгрыш или таймер со звуком.</p>
   </section>
 
   <section data-pane="raffle" hidden>
@@ -349,98 +416,142 @@
     </div>
   </section>
 
-  <section data-pane="room" hidden>
+  <section data-pane="room" class="pane" hidden>
+    <div class="phead"><h2 class="k-title">Настройки</h2></div>
     <!-- комнаты и ключи — в Hudini Host, список стримеров — на экране «Сессии»; выбор виден, только если есть комнаты вне этого списка -->
-    <div id="roomBox" hidden>
-      <h2>Сохранённые комнаты</h2>
-      <select id="roomSel"></select>
-      <div class="hint u-margin-top-4px">Здесь есть комнаты, которых нет в списке сессий (старые или из бэкапа). Открой такую, чтобы забрать из неё сцены и сценарии.</div>
-    </div>
+    <details class="k-card" id="roomBox" data-fold="room.saved" open hidden>
+      <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Сохранённые комнаты</h3><span data-tip class="k-help">Здесь есть комнаты, которых нет в списке сессий (старые или из бэкапа). Открой такую, чтобы забрать из неё сцены и автодействия.</span></span></summary>
+      <div class="k-cb"><select id="roomSel" class="k-inp" aria-label="Сохранённые комнаты"></select></div>
+    </details>
 
-    <h2>Надписи на стриме</h2>
-    <div class="row"><span class="hint">Язык</span><select id="slang" class="grow"><option value="">Как в пульте</option><option value="en">English</option><option value="ru">Русский</option><option value="uk">Українська</option><option value="de">Deutsch</option></select></div>
-    <div class="hint">На этом языке зрители видят служебные надписи: голосование, CS2, таймеры. Твои тексты не переводятся.</div>
+    <details class="k-card" data-fold="room.stream" open>
+      <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Стрим</h3></span></summary>
+      <div class="k-cb">
+        <div class="k-fld"><div class="k-fl"><span>Надписи на стриме</span><span data-tip class="k-help">На этом языке зрители видят служебные надписи: голосование, CS2, таймеры. Твои тексты не переводятся.</span></div><div class="k-fc"><select id="slang" class="k-inp"><option value="">Как в пульте</option><option value="en">English</option><option value="ru">Русский</option><option value="uk">Українська</option><option value="de">Deutsch</option></select></div></div>
+        <button type="button" id="cleanFiles2" class="k-btn k-multi" title="Удалить из Hudini Host файлы, которых нет на экране, в сценах, библиотеке и автодействиях">🧹 Удалить неиспользуемые файлы</button>
+      </div>
+    </details>
 
-    <h2>Файлы у стримера</h2>
-    <div class="row"><button id="cleanFiles2" class="grow" title="Удалить из Hudini Host файлы, которых нет на экране, в сценах, библиотеке и сценариях">🧹 Удалить неиспользуемые файлы</button></div>
+    <details class="k-card" id="uiCard" data-fold="room.view" open>
+      <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Вид пульта</h3><span data-tip class="k-help">Колонки можно тянуть за край, вкладки перетаскивать, разделы сворачивать кликом по заголовку. Вид хранится только в этом браузере.</span></span></summary>
+      <div class="k-cb">
+        <p class="k-hint">Раскладка</p>
+        <div class="k-tiles tiles2" id="uiPresets"></div>
+        <div class="k-fld"><div class="k-fl"><span>Размер текста</span></div><div class="k-fc"><select id="uiFs" class="k-inp"><option value="12">Мелкий</option><option value="13">Компактный</option><option value="14">Обычный</option><option value="15">Крупный</option><option value="16">Очень крупный</option></select></div></div>
+        <div class="k-fld"><div class="k-fl"><span>Анимации</span></div><div class="k-fc"><select id="uiMotion" class="k-inp"><option value="auto">Как в системе</option><option value="bright">Яркие</option><option value="soft">Мягкие</option><option value="min">Почти без</option></select></div></div>
+        <div class="k-togs">
+          <label class="k-tg"><span class="k-tl">Поменять колонки местами</span><input type="checkbox" id="uiSwap" class="k-sw"></label>
+          <label class="k-tg"><span class="k-tl">Компактный режим (меньше отступов)</span><input type="checkbox" id="uiCompact" class="k-sw"></label>
+          <label class="k-tg mod-only"><span class="k-tl">Звуки программы</span><input type="checkbox" id="uiSounds" class="k-sw"></label>
+        </div>
+        <button type="button" id="uiTour" class="k-btn k-multi">🎓 Показать обучение ещё раз</button>
+        <button type="button" id="uiUpdates" class="k-btn k-multi mod-only" hidden>🔄 Обновления приложения</button>
+        <details class="k-more"><summary><span><b>Ещё</b> <span>сохранить, загрузить, сбросить вид</span></span></summary><div class="k-more-body">
+          <button type="button" id="uiExport" class="k-btn k-multi" title="Файл с видом пульта: можно перенести в другой браузер">⬇ Сохранить вид</button>
+          <button type="button" id="uiImport" class="k-btn k-multi">⬆ Загрузить вид</button>
+          <button type="button" id="uiReset" class="k-btn k-multi">↺ Стандартный вид</button>
+          <input type="file" id="uiFile" accept=".json,application/json" hidden>
+        </div></details>
+      </div>
+    </details>
 
-    <h2>Фон превью (только у тебя)</h2>
-    <input id="bgInput" type="text" placeholder="Ник на Twitch или ссылка на скриншот">
-    <div class="hint hostnote" id="bgInputNote" hidden></div>
-    <div class="row"><button id="bgClick" class="grow" title="Временно сделать плеер кликабельным">🖱 Нажать в плеере</button></div>
-    <div class="hint">Чтобы видеть, куда ставить элементы. Стрим на Twitch отстаёт на несколько секунд.</div>
+    <details class="k-card" data-fold="room.backup" open>
+      <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Бэкап</h3><span data-tip class="k-help">«Сделать бэкап» сохраняет всё (комнаты, сцены, библиотеку, анимации, автодействия) в файл под паролем.</span></span></summary>
+      <div class="k-cb">
+        <div class="pair"><button type="button" id="roomExport" class="k-btn k-multi">⬇ Сделать бэкап</button><button type="button" id="roomImport" class="k-btn k-multi">⬆ Из бэкапа</button></div>
+        <button type="button" id="dataDir" class="k-btn k-multi" hidden title="Открыть папку, где пульт хранит ключи комнат, сцены и настройки. Файл store.json в ней — копия всего">📂 Папка с данными</button>
+        <input type="file" id="roomFile" accept=".json,application/json" hidden>
+      </div>
+    </details>
 
-    <h2>Копия данных</h2>
-    <div class="grid2">
-      <button id="roomExport">⬇ Бэкап</button>
-      <button id="roomImport">⬆ Из бэкапа</button>
-      <button id="dataDir" class="u-grid-column-span-2" hidden title="Открыть папку, где пульт хранит ключи комнат, сцены и настройки. Файл store.json в ней — копия всего">📂 Папка с данными</button>
-    </div>
-    <input type="file" id="roomFile" accept=".json,application/json" hidden>
-    <div class="hint u-margin-top-4px">«Бэкап» сохраняет всё (комнаты, сцены, библиотеку, анимации, сценарии) в файл под паролем.</div>
-
-    <h2>Клавиши</h2>
-    <div class="keys">
-      Тащить — двигать · уголок — размер · кружок — поворот<br>
-      <kbd>Shift</kbd>/<kbd>Ctrl</kbd>+клик — добавить к выделению · рамкой по пустому месту — выделить несколько<br>
-      <kbd>Ctrl+A</kbd> выделить всё · <kbd>Ctrl+G</kbd> группа · <kbd>Ctrl+Shift+G</kbd> разгруппировать<br>
-      Любой край или уголок — размер от противоположной стороны · <kbd>Shift</kbd> — с пропорциями · <kbd>Ctrl</kbd> — от центра<br>
-      <kbd>Alt</kbd>+край — обрезать · <kbd>Alt</kbd>+двойной клик по краю — сбросить обрезку<br>
-      <kbd>Колёсико</kbd> размер · <kbd>Shift</kbd>/<kbd>Alt</kbd>+колёсико поворот · <kbd>Alt</kbd>+тащить поворот<br>
-      <kbd>Ctrl</kbd> при перетаскивании — за край и без магнита<br>
-      <kbd>Стрелки</kbd> сдвиг (<kbd>Shift</kbd> сильнее) · <kbd>H</kbd> скрыть/показать<br>
-      <kbd>F</kbd> показать на N сек · <kbd>1</kbd>…<kbd>9</kbd> слой с этим номером<br>
-      <kbd>Ctrl+C</kbd>/<kbd>Ctrl+V</kbd> копировать и вставить (и в другую комнату) · <kbd>Ctrl+X</kbd> вырезать · <kbd>Ctrl+D</kbd> копия рядом<br><kbd>Del</kbd> удалить · <kbd>Ctrl+Z</kbd> отменить · <kbd>Ctrl+Y</kbd> вернуть · <kbd>Esc</kbd> снять выделение<br>
-      <kbd>Пробел</kbd> таймер · <kbd>+</kbd>/<kbd>−</kbd> счётчик · <kbd>P</kbd> анимация
-    </div>
+    <details class="k-card" id="keysCard" data-fold="room.keys">
+      <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Клавиши</h3></span></summary>
+      <div class="k-cb"><dl class="keys">
+        <dt>Тащить</dt><dd>двигать</dd>
+        <dt>Уголок или край</dt><dd>размер от противоположной стороны</dd>
+        <dt>Кружок</dt><dd>поворот</dd>
+        <dt><kbd>Shift</kbd> / <kbd>Ctrl</kbd> + клик</dt><dd>добавить к выделению</dd>
+        <dt>Рамка по пустому месту</dt><dd>выделить несколько</dd>
+        <dt><kbd>Ctrl+A</kbd></dt><dd>выделить всё</dd>
+        <dt><kbd>Ctrl+G</kbd></dt><dd>группа</dd>
+        <dt><kbd>Ctrl+Shift+G</kbd></dt><dd>разгруппировать</dd>
+        <dt><kbd>Shift</kbd> + край</dt><dd>с пропорциями</dd>
+        <dt><kbd>Ctrl</kbd> + край</dt><dd>от центра</dd>
+        <dt><kbd>Alt</kbd> + край</dt><dd>обрезать</dd>
+        <dt><kbd>Alt</kbd> + двойной клик по краю</dt><dd>сбросить обрезку</dd>
+        <dt>Колёсико</dt><dd>размер</dd>
+        <dt><kbd>Shift</kbd> / <kbd>Alt</kbd> + колёсико</dt><dd>поворот</dd>
+        <dt><kbd>Alt</kbd> + тащить</dt><dd>поворот</dd>
+        <dt><kbd>Ctrl</kbd> при перетаскивании</dt><dd>за край и без магнита</dd>
+        <dt>Стрелки</dt><dd>сдвиг (с <kbd>Shift</kbd> сильнее)</dd>
+        <dt><kbd>H</kbd></dt><dd>скрыть или показать</dd>
+        <dt><kbd>F</kbd></dt><dd>показать на N секунд</dd>
+        <dt><kbd>1</kbd>…<kbd>9</kbd></dt><dd>слой с этим номером</dd>
+        <dt><kbd>Ctrl+C</kbd> / <kbd>Ctrl+V</kbd></dt><dd>копировать и вставить (и в другую комнату)</dd>
+        <dt><kbd>Ctrl+X</kbd></dt><dd>вырезать</dd>
+        <dt><kbd>Ctrl+D</kbd></dt><dd>копия рядом</dd>
+        <dt><kbd>Del</kbd></dt><dd>удалить</dd>
+        <dt><kbd>Ctrl+Z</kbd></dt><dd>отменить</dd>
+        <dt><kbd>Ctrl+Y</kbd></dt><dd>вернуть</dd>
+        <dt><kbd>Esc</kbd></dt><dd>снять выделение</dd>
+        <dt>Пробел</dt><dd>таймер</dd>
+        <dt><kbd>+</kbd> / <kbd>−</kbd></dt><dd>счётчик</dd>
+        <dt><kbd>P</kbd></dt><dd>анимация</dd>
+      </dl></div>
+    </details>
   </section>
   </div>
 </aside>
 
 <main id="wrap">
-  <div id="toolbar">
-    <span id="selInfo" class="hint">Ничего не выбрано</span>
-    <span class="tsep"></span>
+  <div id="toolbar" class="none">
+    <span id="selInfo" class="k-hint">Ничего не выбрано</span>
     <span class="tgrp" title="Выровнять (один элемент — по экрану)">
-      <button data-align="l" title="По левому краю">⇤</button><button data-align="ch" title="По центру горизонтально">⇹</button><button data-align="r" title="По правому краю">⇥</button>
-      <button data-align="t" title="По верху">⤒</button><button data-align="cv" title="По центру вертикально">⇳</button><button data-align="b" title="По низу">⤓</button>
+      <button type="button" class="k-btn k-icon" data-align="l" title="По левому краю">⇤</button><button type="button" class="k-btn k-icon" data-align="ch" title="По центру горизонтально">⇹</button><button type="button" class="k-btn k-icon" data-align="r" title="По правому краю">⇥</button>
+      <button type="button" class="k-btn k-icon" data-align="t" title="По верху">⤒</button><button type="button" class="k-btn k-icon" data-align="cv" title="По центру вертикально">⇳</button><button type="button" class="k-btn k-icon" data-align="b" title="По низу">⤓</button>
     </span>
-    <span class="tgrp"><button data-dist="h" title="Распределить по горизонтали (3+)">↔</button><button data-dist="v" title="Распределить по вертикали (3+)">↕</button></span>
-    <span class="tgrp"><button id="tGroup" data-mode="group" title="Сгруппировать (Ctrl+G)">🔗</button></span>
-    <span class="tgrp"><button id="tEye" title="Скрыть / показать выбранное (H)">👁</button><button id="tDup" title="Копия (Ctrl+D)">⧉</button><button id="tDel" title="Удалить (Del)">🗑</button></span>
+    <span class="tgrp dist"><button type="button" class="k-btn k-icon" data-dist="h" title="Распределить по горизонтали (3+)">↔</button><button type="button" class="k-btn k-icon" data-dist="v" title="Распределить по вертикали (3+)">↕</button></span>
+    <span class="tgrp"><button type="button" id="tGroup" class="k-btn k-icon" data-mode="group" title="Сгруппировать (Ctrl+G)">🔗</button></span>
+    <span class="tgrp"><button type="button" id="tEye" class="k-btn k-icon" title="Скрыть / показать выбранное (H)">👁</button><button type="button" id="tDup" class="k-btn k-icon" title="Копия (Ctrl+D)">🗐</button><button type="button" id="tDel" class="k-btn k-icon k-danger" title="Удалить (Del)">🗑</button></span>
     <span class="spacer"></span>
-    <label class="chk" title="Показать сетку и примагничивать к ней"><input type="checkbox" id="gridOn"> Сетка</label>
-    <select id="gridStep" title="Шаг сетки"><option value="2.5">2.5%</option><option value="5" selected>5%</option><option value="10">10%</option><option value="12.5">⅛</option><option value="25">¼</option></select>
-    <label class="chk" title="Курсоры модераторов: видеть чужие и показывать свой. На стрим не идут"><input type="checkbox" id="curOn"> Курсоры</label>
+    <button type="button" id="viewBtn" class="k-btn" aria-haspopup="true" aria-expanded="false" title="Сетка и курсоры модераторов"><span class="k-ti">🎛</span><span class="lb">Вид</span></button>
+  </div>
+  <div id="viewMenu" class="k-card" hidden>
+    <label class="k-tg" title="Показать сетку и примагничивать к ней"><span class="k-tl">Сетка</span><input type="checkbox" id="gridOn" class="k-sw"></label>
+    <div class="k-fld k-num"><div class="k-fl"><span>Шаг сетки</span></div><div class="k-fc"><select id="gridStep" class="k-inp" aria-label="Шаг сетки"><option value="2.5">2.5%</option><option value="5" selected>5%</option><option value="10">10%</option><option value="12.5">⅛</option><option value="25">¼</option></select></div></div>
+    <label class="k-tg"><span class="k-tl">Курсоры модераторов</span><span data-tip class="k-help">Видеть курсоры других модераторов и показывать свой. На стрим они не идут.</span><input type="checkbox" id="curOn" class="k-sw"></label>
   </div>
   <!-- рисование: полоса над холстом, видна, пока рисуешь -->
   <div id="drawBar" hidden>
+    <div class="dscroll">
     <span class="tgrp">
-      <button data-dt="pen" title="Ручка"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></svg></button><button data-dt="marker" title="Маркер: широкий и полупрозрачный"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg></button><button data-dt="neon" title="Неон: светящаяся линия"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17c3-6 6-9 9-5s6 2 9-5"/><path d="M3 17c3-6 6-9 9-5s6 2 9-5" opacity=".35" stroke-width="5"/></svg></button>
+      <button type="button" class="k-btn k-icon" data-dt="pen" title="Ручка"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></svg></button><button type="button" class="k-btn k-icon" data-dt="marker" title="Маркер: широкий и полупрозрачный"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg></button><button type="button" class="k-btn k-icon" data-dt="neon" title="Неон: светящаяся линия"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17c3-6 6-9 9-5s6 2 9-5"/><path d="M3 17c3-6 6-9 9-5s6 2 9-5" opacity=".35" stroke-width="5"/></svg></button>
     </span>
     <span class="tgrp">
-      <button data-dt="line" title="Прямая (Shift: ровно)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5"/></svg></button><button data-dt="arrow" title="Стрелка (Shift: ровно)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6"/><path d="M9 6h9v9"/></svg></button><button data-dt="circle" title="Круг (Shift: ровный)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/></svg></button><button data-dt="rect" title="Прямоугольник (Shift: квадрат)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/></svg></button>
+      <button type="button" class="k-btn k-icon" data-dt="line" title="Прямая (Shift: ровно)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5"/></svg></button><button type="button" class="k-btn k-icon" data-dt="arrow" title="Стрелка (Shift: ровно)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6"/><path d="M9 6h9v9"/></svg></button><button type="button" class="k-btn k-icon" data-dt="circle" title="Круг (Shift: ровный)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/></svg></button><button type="button" class="k-btn k-icon" data-dt="rect" title="Прямоугольник (Shift: квадрат)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/></svg></button>
     </span>
     <span class="tgrp">
-      <button data-dt="eraser" title="Ластик: стирает штрих целиком"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg></button><button id="dPick" title="Пипетка: взять цвет с холста"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/></svg></button>
+      <button type="button" class="k-btn k-icon" data-dt="eraser" title="Ластик: стирает штрих целиком"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg></button><button type="button" id="dPick" class="k-btn k-icon" title="Пипетка: взять цвет с холста"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/></svg></button>
     </span>
     <span id="dSw" class="dsw"></span>
-    <input type="color" id="dColor" title="Свой цвет">
-    <span class="dsize" title="Толщина"><i id="dDot"></i><input type="range" id="dSize" min="2" max="40" step="1"></span>
+    <input type="color" id="dColor" class="k-swatch" title="Свой цвет" aria-label="Свой цвет">
+    <span class="dsize" title="Толщина"><i id="dDot"></i><input type="range" id="dSize" class="k-rng" min="2" max="40" step="1" aria-label="Толщина"></span>
     <span class="tgrp">
-      <button id="dPhoto" title="Фото: палитра, пипетка и кисть из картинки">🖼</button><button data-dt="stamp" title="Кисть из фото: штамп (копии картинки вдоль линии)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 22h14"/><path d="M19.27 13.73A2.5 2.5 0 0 0 17.5 13h-11A2.5 2.5 0 0 0 4 15.5V17a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1.5c0-.66-.26-1.3-.73-1.77Z"/><path d="M14 13V8.5C14 7 15 7 15 5a3 3 0 0 0-3-3c-1.69 0-3 1-3 3 0 2 1 2 1 3.5V13"/></svg></button><button data-dt="tex" title="Кисть из фото: текстура (фото внутри линии)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.6 10.4 6-6a2 2 0 0 0-2.8-2.8l-6 6"/><path d="M9.5 9.8c-1.9-.3-3.6.9-4 2.8-.3 1.5-1.4 2.6-3 3 2.4 2.6 6.3 3 9 1 1.5-1.2 2-3.1 1.1-4.8a2.9 2.9 0 0 0-2.1-2Z"/></svg></button>
+      <button type="button" id="dPhoto" class="k-btn k-icon" title="Фото: палитра, пипетка и кисть из картинки">🖼</button><button type="button" class="k-btn k-icon" data-dt="stamp" title="Кисть из фото: штамп (копии картинки вдоль линии)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 22h14"/><path d="M19.27 13.73A2.5 2.5 0 0 0 17.5 13h-11A2.5 2.5 0 0 0 4 15.5V17a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1.5c0-.66-.26-1.3-.73-1.77Z"/><path d="M14 13V8.5C14 7 15 7 15 5a3 3 0 0 0-3-3c-1.69 0-3 1-3 3 0 2 1 2 1 3.5V13"/></svg></button><button type="button" class="k-btn k-icon" data-dt="tex" title="Кисть из фото: текстура (фото внутри линии)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.6 10.4 6-6a2 2 0 0 0-2.8-2.8l-6 6"/><path d="M9.5 9.8c-1.9-.3-3.6.9-4 2.8-.3 1.5-1.4 2.6-3 3 2.4 2.6 6.3 3 9 1 1.5-1.2 2-3.1 1.1-4.8a2.9 2.9 0 0 0-2.1-2Z"/></svg></button>
     </span>
-    <span class="dfade" title="Штрихи сами исчезают через заданное время"><label class="chk"><input type="checkbox" id="dFadeOn"> Тают</label><input type="range" id="dFade" min="1" max="60" step="1"><b id="vFade"></b><span>сек</span></span>
-    <span class="dseg"><button id="dLive" title="Штрих виден на стриме сразу, пока его рисуешь">Вживую</button><button id="dHold" title="Стрим увидит рисунок после кнопки «Показать»">По кнопке</button></span>
-    <button id="dShow" class="go" hidden>▶ Показать на стриме <b id="dHeld"></b></button>
-    <span class="spacer"></span>
-    <button id="dClear" title="Стереть весь рисунок">🗑</button>
-    <button id="dDone" class="primary" title="Закончить рисовать (Esc)">✓ Готово</button>
-    <div id="dPhotoPop" hidden>
+    <span class="dfade" title="Штрихи сами исчезают через заданное время"><label class="k-tg"><span class="k-tl">Тают</span><input type="checkbox" id="dFadeOn" class="k-sw"></label><input type="range" id="dFade" class="k-rng" min="1" max="60" step="1" aria-label="Тают"><b id="vFade"></b><span>сек</span></span>
+    <span class="k-seg dseg" role="group"><button type="button" id="dLive" title="Штрих виден на стриме сразу, пока его рисуешь">Вживую</button><button type="button" id="dHold" title="Стрим увидит рисунок после кнопки «Показать»">По кнопке</button></span>
+    <button type="button" id="dShow" class="k-btn k-primary" hidden>▶ Показать на стриме <b id="dHeld"></b></button>
+    </div>
+    <div class="dend">
+    <button type="button" id="dClear" class="k-btn k-icon k-danger" title="Стереть весь рисунок">🗑</button>
+    <button type="button" id="dDone" class="k-btn" title="Закончить рисовать (Esc)"><span class="k-ti">✓</span><span class="lb">Готово</span></button>
+    </div>
+    <div id="dPhotoPop" class="k-card" hidden>
       <canvas id="dPhotoCv" width="240" height="150" title="Клик по фото: взять цвет"></canvas>
-      <div class="hint">Клик по фото: взять цвет. Палитра из фото:</div>
+      <p class="k-hint">Клик по фото: взять цвет. Палитра из фото:</p>
       <div id="dPhotoPal" class="dsw"></div>
-      <div class="row"><button id="dPhotoNew" class="grow">📁 Другое фото</button><button id="dPhotoDel" title="Убрать фото">✕</button></div>
+      <div class="k-row"><button type="button" id="dPhotoNew" class="k-btn k-grow">📁 Другое фото</button><button type="button" id="dPhotoDel" class="k-btn k-icon" title="Убрать фото">✕</button></div>
     </div>
     <input type="file" id="dFile" accept="image/*" hidden>
   </div>
@@ -460,199 +571,203 @@
 </main>
 
 <aside id="right">
-  <h2>Слои <span class="hint u-text-transform-none-letter-spacing-0">(⚡ — показать на</span>
-    <input class="u-x14" id="flashSecs" type="number" min="1" max="600" value="5"> <span class="hint u-text-transform-none-letter-spacing-0">сек)</span></h2>
-  <div id="layers"></div>
+  <details class="k-card lsec" id="layersCard" data-fold="right.layers" open>
+    <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Слои</h3><span class="k-aside flashset" title="Кнопка ⚡ в строке слоя: показать на столько секунд">⚡ <span class="lb">показать на</span><input class="k-inp k-tiny" id="flashSecs" type="number" min="1" max="600" value="5" aria-label="показать на"><span>сек</span></span></span></summary>
+    <div class="k-cb"><div id="layers"></div></div>
+  </details>
 
-  <h2>Выбранный элемент</h2>
+  <div class="ititle"><h2 class="k-title">Выбранный элемент</h2><span class="k-tag" id="inspType" hidden></span></div>
   <!-- действия всегда на одном месте, под заголовком; без выбора неактивны -->
-  <div id="inspActs">
-    <div class="grid2">
-      <button id="bCenter" disabled>⊕ По центру</button>
-      <button id="bRot0" disabled>↺ Поворот 0°</button>
-      <button id="bUp" disabled>⬆ Выше</button>
-      <button id="bDown" disabled>⬇ Ниже</button>
-      <button id="bDup" disabled>⧉ Копия</button>
-      <button id="bDel" class="danger" disabled>✕ Удалить</button>
-    </div>
-    <div class="row"><button id="bLib" class="grow" disabled>📚 Сохранить в библиотеку</button></div>
+  <div id="inspActs" class="k-tiles">
+    <button type="button" class="k-tile" id="bigEye" aria-pressed="false" disabled><span class="k-ti">👁</span><span>На стриме</span></button>
+    <button type="button" class="k-tile" id="flashBtn" title="Показать на N секунд (F)" disabled><span class="k-ti">⚡</span><span data-i18n-skip>5</span></button>
+    <button type="button" class="k-tile" id="bCenter" disabled><span class="k-ti">⊡</span><span>По центру</span></button>
+    <button type="button" class="k-tile" id="bRot0" disabled><span class="k-ti">↺</span><span>Поворот 0°</span></button>
+    <button type="button" class="k-tile" id="bUp" disabled><span class="k-ti">⬆</span><span>Выше</span></button>
+    <button type="button" class="k-tile" id="bDown" disabled><span class="k-ti">⬇</span><span>Ниже</span></button>
+    <button type="button" class="k-tile" id="bDup" title="Копия (Ctrl+D)" disabled><span class="k-ti">🗐</span><span>Копия</span></button>
+    <button type="button" class="k-tile" id="bLib" title="Сохранить элемент в библиотеку" disabled><span class="k-ti">📚</span><span>В библиотеку</span></button>
   </div>
-  <div id="insp-empty">Кликни по элементу на холсте</div>
+  <p id="insp-empty" class="k-hint">Кликни по элементу на холсте</p>
   <div id="insp" hidden>
-    <div id="multiBanner" hidden></div>
-    <button id="bigEye">👁 На стриме</button>
-    <div class="row"><button id="flashBtn" class="grow">⚡ Показать на N сек</button></div>
+    <div id="multiBanner" class="k-banner k-info" hidden></div>
 
-    <!-- текст -->
-    <div data-for="text">
-      <div class="lbl">Текст</div>
-      <textarea id="iText"></textarea>
-    </div>
+    <!-- ===== своё ===== -->
+    <details class="k-card" data-for="text" data-fold="insp.text" open>
+      <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Текст</h3></span></summary>
+      <div class="k-cb"><textarea id="iText" class="k-inp" rows="3" aria-label="Текст"></textarea></div>
+    </details>
 
-    <!-- таймер -->
-    <div data-for="timer" class="box">
-      <div class="t">Таймер</div>
-      <select id="iMode">
-        <option value="countdown">⏱ Таймер (обратный отсчёт)</option>
-        <option value="stopwatch">⏲ Секундомер</option>
-        <option value="until">📅 Отсчёт до даты</option>
-        <option value="clock">🕐 Часы</option>
-      </select>
-      <div data-mode="countdown">
-        <div class="row"><input type="number" id="iMin" min="0" max="9999" class="grow"><span class="hint">мин</span><input type="number" id="iSec" min="0" max="59" class="grow"><span class="hint">сек</span></div>
-      </div>
-      <div data-mode="countdown stopwatch">
-        <div class="row"><button id="tToggle" class="go grow">▶ Старт</button><button id="tReset">↺ Сброс</button></div>
-      </div>
-      <div data-mode="countdown">
-        <div class="grid3"><button data-tadd="-60000">−1 мин</button><button data-tadd="60000">+1 мин</button><button data-tadd="10000">+10 сек</button></div>
-      </div>
-      <div data-mode="until">
-        <div class="lbl">До какого момента</div>
-        <input type="datetime-local" id="iTarget">
-        <div class="grid2"><button id="tNY">🎄 Новый год</button><button id="tHour">+1 час от сейчас</button></div>
-      </div>
-      <div data-mode="clock">
-        <label class="chk u-margin-top-6px"><input type="checkbox" id="iSecs"> Показывать секунды</label>
-        <div class="lbl">Часовой пояс (пусто = время стримера)</div>
-        <input type="text" id="iTz" list="tzList" placeholder="например Europe/Moscow">
-        <datalist id="tzList">
-          <option value="Europe/Berlin"><option value="Europe/Moscow"><option value="Europe/Kyiv"><option value="Europe/Minsk">
-          <option value="Asia/Almaty"><option value="Asia/Yekaterinburg"><option value="Asia/Novosibirsk"><option value="Asia/Vladivostok">
-          <option value="America/New_York"><option value="Asia/Tokyo"><option value="UTC">
-        </datalist>
-      </div>
-      <div data-mode="countdown until">
-        <div class="lbl">Когда время вышло</div>
-        <input type="text" id="iEndText" placeholder="Текст вместо 00:00, например ВРЕМЯ!">
-        <input class="u-margin-top-6px" type="url" id="iEndSound" placeholder="Звук по ссылке (необязательно)">
-        <div class="row"><label class="chk"><input type="checkbox" id="iEndConfetti"> 🎉 Конфетти</label><label class="chk"><input type="checkbox" id="iEndBlink"> Мигать</label></div>
-      </div>
-    </div>
-
-    <!-- счётчик -->
-    <div data-for="counter" class="box">
-      <div class="t">Счётчик</div>
-      <div class="cnt"><button id="cMinus">−</button><input type="number" id="iValue" class="grow"><button id="cPlus">+</button></div>
-      <div class="row"><span class="hint">Шаг</span><input class="u-width-70px" type="number" id="iStep" min="1"><span class="hint">Цель</span><input type="number" id="iGoal" min="0" class="grow" placeholder="0 = без полосы"></div>
-      <div class="row"><button id="cReset" class="grow">↺ Обнулить</button></div>
-      <div class="lbl">Как считает</div>
-      <select id="iCmode">
-        <option value="manual">✋ Вручную (кнопки, + и −)</option>
-        <option value="chat">💬 По сообщениям в чате</option>
-        <option value="interval">⏲ Сам, каждые N секунд</option>
-      </select>
-      <div data-cmode="chat">
-        <div class="lbl">Слова (через запятую, * = любое сообщение)</div>
-        <input type="text" id="iKw" placeholder="F, KEKW, +">
-        <label class="chk u-margin-top-6px"><input type="checkbox" id="iUniq"> Один раз на зрителя</label>
-        <label class="chk u-margin-top-6px"><input type="checkbox" id="iModsOnly"> Считать только модераторов</label>
-      </div>
-      <div data-cmode="interval">
-        <div class="row"><span class="hint">+1 каждые</span><input type="number" id="iEvery" min="1" class="grow"><span class="hint">сек</span></div>
-      </div>
-      <div data-cmode="chat interval">
-        <div class="row"><button id="cToggle" class="go grow">▶ Считать</button></div>
-      </div>
-    </div>
-
-    <!-- сообщение из чата -->
-    <div data-for="msg" class="box">
-      <div class="t">💬 Сообщение из чата</div>
-      <div class="hint">Новые сообщения из вкладки «💬 Чат» появляются в этом же месте и с этим же видом.</div>
-      <div class="lbl"><span>Ширина строки</span><span id="vMaxw"></span></div>
-      <input type="range" id="iMaxw" min="15" max="90" step="1">
-      <div class="row"><span class="hint">Полоска</span><input type="color" id="iMsgAccent"><span class="hint">Фон</span><input type="color" id="iMsgCard"></div>
-    </div>
-
-    <!-- чат на стриме -->
-    <div data-for="chat" class="box">
-      <div class="t">💬 Чат на стриме<span data-tip>Лента всех сообщений канала. Размер меняют ручки на рамке на холсте. Сообщение по одному показывается кликом в «💬 Чат».</span></div>
-      <div class="lbl">Канал Twitch</div>
-      <input type="text" id="iChChan" placeholder="имя канала" maxlength="40" autocomplete="off">
-      <div class="hint hostnote" id="iChChanNote" hidden></div>
-      <div class="lbl">Тема</div>
-      <select id="iChTheme">
-        <option value="glass">Стекло</option>
-        <option value="bubbles">Пузыри</option>
-        <option value="minimal">Минимализм</option>
-        <option value="neon">Неон</option>
-        <option value="panel">Панель</option>
-        <option value="accent">Карточки с полоской</option>
-      </select>
-      <div class="row"><span class="hint">Фон</span><input type="color" id="iChCard"><span class="hint">Акцент</span><input type="color" id="iChAccent"></div>
-      <div class="lbl"><span>Сообщение исчезает через</span><span id="vChFade"></span></div>
-      <input type="range" id="iChFade" min="0" max="120" step="1">
-      <div class="lbl">Новые сообщения</div>
-      <div class="row u-margin-0"><select id="iChDir" class="grow"><option value="down">Снизу</option><option value="up">Сверху</option></select>
-        <select id="iChAlign" class="grow"><option value="left">Слева</option><option value="right">Справа</option></select></div>
-      <label class="chk u-margin-top-6px"><input type="checkbox" id="iChBadges"> Значки (модератор, VIP, подписчик)</label>
-      <div class="lbl"><span>Сколько сообщений держать</span><span id="vChMax"></span></div>
-      <input type="range" id="iChMax" min="3" max="50" step="1">
-    </div>
-
-    <!-- CS2 -->
-    <div data-for="cs2" class="box">
-      <div class="t">🎯 CS2</div>
-      <select id="iCsView">
-        <option value="card">Карточка игрока (всё сразу)</option>
-        <option value="kda">K / D / A</option>
-        <option value="hp">Здоровье и броня</option>
-        <option value="score">Счёт карты</option>
-        <option value="money">Деньги</option>
-        <option value="weapon">Оружие и патроны</option>
-        <option value="streak">Всплывашка DOUBLE / TRIPLE / ACE</option>
-        <option value="teams">👁 Наблюдатель: панели команд</option>
-        <option value="scorebar">👁 Наблюдатель: счёт-бар с таймером</option>
-        <option value="observed">👁 Наблюдатель: за кем смотрим</option>
-        <option value="hud_solo">🖥 HUD: соло (весь экран)</option>
-        <option value="hud_tour">🏆 HUD: турнир, кастинг (весь экран)</option>
-        <option value="table">📋 Таблица всех игроков (весь экран)</option>
-        <option value="duel">⚔ Дуэль после килла (весь экран)</option>
-        <option value="compare">⚖ Сравнение двух игроков (весь экран)</option>
-        <option value="radar">👁 Наблюдатель: радар с игроками</option>
-      </select>
-      <div class="row" id="csStreakRow"><span class="hint">Показывать</span><select id="iCsMinK" class="grow"><option value="2">от DOUBLE</option><option value="3">от TRIPLE</option><option value="4">от QUAD</option><option value="5">только ACE</option></select><button id="csTest" title="Показать пример на стриме, чтобы поставить на место">▶ Пример</button></div>
-      <div class="row" id="csSideRow"><span class="hint">Команды</span><select id="iCsSide" class="grow"><option value="both">Обе</option><option value="ct">Только CT</option><option value="t">Только T</option></select></div>
-      <input class="u-margin-top-6px" type="text" id="iCsLabel" placeholder="Своё имя игрока (необязательно)">
-      <div class="row"><span class="hint">Акцент</span><input type="color" id="iCsAccent"><span class="hint">Фон</span><input type="color" id="iCsCard"></div>
-      <div class="row"><span class="hint">Стиль</span><select id="iCsTheme" class="grow"><option value="classic">Классика</option><option value="glass">Киберспорт стекло</option><option value="ko">KO: фирменный сине-фиолетовый</option></select></div>
-      <div id="csRadarBox">
-        <label class="tgl u-margin-top-6px"><input type="checkbox" id="iCsRbg"><span class="tgl-k"></span><span>Фон карточки <span class="hint">(рамка, плашка и сетка за картой)</span></span></label>
-        <label class="tgl u-margin-top-6px"><input type="checkbox" id="iCsRmap"><span class="tgl-k"></span><span>Подложка карты <span class="hint">(выкл.: только точки)</span></span></label>
-        <div class="row"><span class="hint">Значки игроков</span><input type="range" id="iCsRds" min="0.5" max="2.5" step="0.05" class="grow"><span class="hint u-width-36px-text-align-right" id="vCsRds"></span></div>
-        <label class="tgl u-margin-top-6px"><input type="checkbox" id="iCsRgr"><span class="tgl-k"></span><span>Гранаты на радаре <span class="hint">(полёт и зона действия)</span></span></label>
-        <div id="csGrBox">
-          <div class="row"><label class="chk"><input type="checkbox" id="iCsRgm"> Молотов</label><label class="chk"><input type="checkbox" id="iCsRgh"> HE</label><label class="chk"><input type="checkbox" id="iCsRgf"> Флешка</label><label class="chk"><input type="checkbox" id="iCsRgs"> Дым</label></div>
-          <div class="row"><span class="hint">Вид гранат</span><select id="iCsGrenStyle" class="grow"><option value="A">Значки со следом</option><option value="B">Минимализм: точки</option></select></div>
+    <details class="k-card" data-for="timer counter" data-fold="insp.timer" open>
+      <summary class="k-ch"><span class="k-chw"><h3 class="k-h"><span data-for="timer">Таймер</span><span data-for="counter">Счётчик</span></h3></span></summary>
+      <div class="k-cb">
+        <div class="k-col" data-for="timer">
+          <select id="iMode" class="k-inp" aria-label="Режим">
+            <option value="countdown">⏱ Таймер (обратный отсчёт)</option>
+            <option value="stopwatch">⏲ Секундомер</option>
+            <option value="until">📅 Отсчёт до даты</option>
+            <option value="clock">🕐 Часы</option>
+          </select>
+          <div class="k-col" data-mode="countdown">
+            <div class="k-fld"><div class="k-fl"><span>Время</span></div><div class="k-fc timefc"><label class="k-inp"><input type="number" id="iMin" min="0" max="9999"><em class="k-suf">мин</em></label><label class="k-inp"><input type="number" id="iSec" min="0" max="59"><em class="k-suf">сек</em></label></div></div>
+          </div>
+          <div class="pair" data-mode="countdown stopwatch"><button type="button" id="tToggle" class="k-btn">▶ Старт</button><button type="button" id="tReset" class="k-btn">↺ Сброс</button></div>
+          <div class="trio" data-mode="countdown"><button type="button" class="k-btn k-sm" data-tadd="-60000">−1 мин</button><button type="button" class="k-btn k-sm" data-tadd="60000">+1 мин</button><button type="button" class="k-btn k-sm" data-tadd="10000">+10 сек</button></div>
+          <div class="k-col" data-mode="until">
+            <p class="k-hint">До какого момента</p>
+            <input type="datetime-local" id="iTarget" class="k-inp" aria-label="До какого момента">
+            <div class="pair"><button type="button" id="tNY" class="k-btn k-multi">🎄 Новый год</button><button type="button" id="tHour" class="k-btn k-multi">+1 час от сейчас</button></div>
+          </div>
+          <div class="k-col" data-mode="clock">
+            <label class="k-tg"><span class="k-tl">Показывать секунды</span><input type="checkbox" id="iSecs" class="k-sw"></label>
+            <div class="k-fld"><div class="k-fl"><span>Часовой пояс</span><span data-tip class="k-help">Пусто: время стримера. Например Europe/Moscow.</span></div><div class="k-fc"><input type="text" id="iTz" class="k-inp" list="tzList" placeholder="как у стримера" aria-label="Часовой пояс"></div></div>
+            <datalist id="tzList">
+              <option value="Europe/Berlin"><option value="Europe/Moscow"><option value="Europe/Kyiv"><option value="Europe/Minsk">
+              <option value="Asia/Almaty"><option value="Asia/Yekaterinburg"><option value="Asia/Novosibirsk"><option value="Asia/Vladivostok">
+              <option value="America/New_York"><option value="Asia/Tokyo"><option value="UTC">
+            </datalist>
+          </div>
+          <div class="k-col" data-mode="countdown until">
+            <p class="k-hint">Когда время вышло</p>
+            <input type="text" id="iEndText" class="k-inp" placeholder="Текст вместо 00:00, например ВРЕМЯ!" aria-label="Текст вместо 00:00, например ВРЕМЯ!">
+            <input type="url" id="iEndSound" class="k-inp" placeholder="Звук по ссылке (необязательно)" aria-label="Звук по ссылке (необязательно)">
+            <div class="k-togs">
+              <label class="k-tg"><span class="k-tl">Конфетти</span><input type="checkbox" id="iEndConfetti" class="k-sw"></label>
+              <label class="k-tg"><span class="k-tl">Мигать</span><input type="checkbox" id="iEndBlink" class="k-sw"></label>
+            </div>
+          </div>
         </div>
-      </div>
-      <label class="tgl u-margin-top-6px"><input type="checkbox" id="iCsFlip"><span class="tgl-k"></span><span>Флип-цифры в стате <span class="hint">(кроме HP)</span></span></label>
-      <div id="csHud">
-        <div class="row" id="csPickRow"><span class="hint">Игрок</span><select id="iCsPick" class="grow"></select></div>
-        <div class="row" id="csCmpRow"><select id="iCsPa" class="grow"></select><span class="hint">vs</span><select id="iCsPb" class="grow"></select></div>
-        <div id="csFullBox">
-          <div class="row"><span class="hint">CT</span><input type="color" id="iCsCt"><span class="hint">T</span><input type="color" id="iCsT"><label class="chk"><input type="checkbox" id="iCsGlow"> Свечение</label></div>
-          <div id="csKfRow"><label class="tgl u-margin-top-6px"><input type="checkbox" id="iCsKf"><span class="tgl-k"></span><span>Киллфид Hudini <span class="hint">(свой список киллов поверх игры)</span></span></label></div>
-          <div class="row"><span class="hint">Эффекты</span><select id="iCsFx" class="grow"><option value="soft">Мягкие</option><option value="bright">Яркие</option><option value="none">Без анимаций</option></select></div>
-          <div class="row"><input type="text" id="iCsTnCT" class="grow" placeholder="Команда CT"><input type="text" id="iCsTnT" class="grow" placeholder="Команда T"></div>
-          <div class="row"><button id="csLgCT" class="grow">🖼 Лого CT</button><button id="csLgT" class="grow">🖼 Лого T</button></div>
-          <input class="u-margin-top-6px" type="text" id="iCsSeries" placeholder="Серия, например: Dust2 13:9 · Train · Mirage">
-          <div class="hint u-margin-top-6px">HUD на весь экран стоит на месте сам: его не двигают, чтобы ничего не съехало. Выбирай его в слоях.</div>
+        <div class="k-col" data-for="counter">
+          <div class="cnt"><button type="button" id="cMinus" class="k-btn k-lg k-icon" aria-label="−шаг">−</button><input type="number" id="iValue" class="k-inp" aria-label="Значение"><button type="button" id="cPlus" class="k-btn k-lg k-icon" aria-label="+шаг">+</button></div>
+          <div class="k-fld k-num"><div class="k-fl"><span>Шаг</span></div><div class="k-fc"><input type="number" id="iStep" class="k-inp" min="1" aria-label="Шаг"></div></div>
+          <div class="k-fld k-num"><div class="k-fl"><span>Цель</span><span data-tip class="k-help">0: без полосы.</span></div><div class="k-fc"><input type="number" id="iGoal" class="k-inp" min="0" placeholder="0" aria-label="Цель"></div></div>
+          <button type="button" id="cReset" class="k-btn">↺ Обнулить</button>
+          <div class="k-fld"><div class="k-fl"><span>Как считает</span></div><div class="k-fc"><select id="iCmode" class="k-inp" aria-label="Как считает">
+            <option value="manual">✋ Вручную (кнопки, + и −)</option>
+            <option value="chat">💬 По сообщениям в чате</option>
+            <option value="interval">⏲ Сам, каждые N секунд</option>
+          </select></div></div>
+          <div class="k-col" data-cmode="chat">
+            <p class="k-hint">Слова (через запятую, * = любое сообщение)</p>
+            <input type="text" id="iKw" class="k-inp" placeholder="F, KEKW, +" aria-label="Слова (через запятую, * = любое сообщение)">
+            <div class="k-togs">
+              <label class="k-tg"><span class="k-tl">Один раз на зрителя</span><input type="checkbox" id="iUniq" class="k-sw"></label>
+              <label class="k-tg"><span class="k-tl">Считать только модераторов</span><input type="checkbox" id="iModsOnly" class="k-sw"></label>
+            </div>
+          </div>
+          <div class="k-fld k-num" data-cmode="interval"><div class="k-fl"><span>+1 каждые</span></div><div class="k-fc"><label class="k-inp"><input type="number" id="iEvery" min="1"><em class="k-suf">сек</em></label></div></div>
+          <div class="k-col" data-cmode="chat interval"><button type="button" id="cToggle" class="k-btn">▶ Считать</button></div>
         </div>
-        <details id="csAvBox"><summary>🖼 Аватарки игроков</summary>
-          <div id="csAvList"></div>
-          <div class="row"><input type="text" id="csAvName" class="grow" placeholder="Ник игрока"><button id="csAvAdd" title="Картинка с компьютера">📁</button><button id="csAvUrl" title="Ссылка на картинку">🔗</button></div>
-          <div class="hint">Аватарка ставится всем CS2-элементам. Без неё будут инициалы в цвет команды.</div>
-        </details>
-        <details id="csNickBox"><summary>🏷 Ники игроков</summary>
-          <div id="csNickList"></div>
-          <div class="hint">Ники ставятся всем CS2-элементам. Меняется только то, что видно на стриме, в игре ник прежний.</div>
-        </details>
-        <input type="file" id="csAvFile" accept="image/*" hidden>
+        <div class="k-fld"><div class="k-fl"><span>Подпись сверху</span></div><div class="k-fc"><input type="text" id="iLabel" class="k-inp" placeholder="например: Смертей / До конца стрима" aria-label="Подпись сверху"></div></div>
       </div>
-      <div class="hint" id="csStatus"></div>
-    </div>
+    </details>
+
+    <details class="k-card" data-for="msg" data-fold="insp.msg" open>
+      <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Сообщение из чата</h3><span data-tip class="k-help">Новые сообщения из вкладки «Чат» появляются в этом же месте и с этим же видом.</span></span></summary>
+      <div class="k-cb">
+        <div class="k-fld"><div class="k-fl"><span>Ширина строки</span></div><div class="k-fc"><div class="k-sl k-grow"><input type="range" id="iMaxw" class="k-rng" min="15" max="90" step="1" aria-label="Ширина строки"><em class="k-val" id="vMaxw"></em></div></div></div>
+      </div>
+    </details>
+
+    <details class="k-card" data-for="chat" data-fold="insp.chat" open>
+      <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Чат на стриме</h3><span data-tip class="k-help">Лента всех сообщений канала. Размер меняют ручки на рамке на холсте. Сообщение по одному показывается кликом во вкладке «Чат».</span></span></summary>
+      <div class="k-cb">
+        <div class="k-fld"><div class="k-fl"><span>Канал Twitch</span></div><div class="k-fc"><input type="text" id="iChChan" class="k-inp" placeholder="имя канала" maxlength="40" autocomplete="off" aria-label="Канал Twitch"></div></div>
+        <div class="k-hint hostnote" id="iChChanNote" hidden></div>
+        <div class="k-fld"><div class="k-fl"><span>Тема</span></div><div class="k-fc"><select id="iChTheme" class="k-inp" aria-label="Тема">
+          <option value="glass">Стекло</option>
+          <option value="bubbles">Пузыри</option>
+          <option value="minimal">Минимализм</option>
+          <option value="neon">Неон</option>
+          <option value="panel">Панель</option>
+          <option value="accent">Карточки с полоской</option>
+        </select></div></div>
+        <div class="k-fld"><div class="k-fl"><span>Исчезает через</span></div><div class="k-fc"><div class="k-sl k-grow"><input type="range" id="iChFade" class="k-rng" min="0" max="120" step="1" aria-label="Исчезает через"><em class="k-val" id="vChFade"></em></div></div></div>
+        <div class="k-fld"><div class="k-fl"><span>Новые сообщения</span></div><div class="k-fc"><select id="iChDir" class="k-inp" aria-label="Новые сообщения"><option value="down">Снизу</option><option value="up">Сверху</option></select></div></div>
+        <div class="k-fld"><div class="k-fl"><span>Выравнивание</span></div><div class="k-fc"><select id="iChAlign" class="k-inp" aria-label="Выравнивание"><option value="left">Слева</option><option value="right">Справа</option></select></div></div>
+        <label class="k-tg"><span class="k-tl">Значки (модератор, VIP, подписчик)</span><input type="checkbox" id="iChBadges" class="k-sw"></label>
+        <div class="k-fld"><div class="k-fl"><span>Сколько держать</span></div><div class="k-fc"><div class="k-sl k-grow"><input type="range" id="iChMax" class="k-rng" min="3" max="50" step="1" aria-label="Сколько держать"><em class="k-val" id="vChMax"></em></div></div></div>
+      </div>
+    </details>
+
+    <details class="k-card" data-for="cs2" data-fold="insp.cs2" open>
+      <summary class="k-ch"><span class="k-chw"><h3 class="k-h">CS2</h3></span></summary>
+      <div class="k-cb">
+        <select id="iCsView" class="k-inp" aria-label="Что показывать">
+          <optgroup label="Игрок">
+            <option value="card">Карточка игрока (всё сразу)</option>
+            <option value="kda">K / D / A</option>
+            <option value="hp">Здоровье и броня</option>
+            <option value="money">Деньги</option>
+            <option value="weapon">Оружие и патроны</option>
+            <option value="streak">Всплывашка DOUBLE / TRIPLE / ACE</option>
+            <option value="score">Счёт карты</option>
+          </optgroup>
+          <optgroup label="Наблюдатель">
+            <option value="teams">Панели команд</option>
+            <option value="scorebar">Счёт-бар с таймером</option>
+            <option value="observed">За кем смотрим</option>
+            <option value="radar">Радар с игроками</option>
+          </optgroup>
+          <optgroup label="Весь экран">
+            <option value="hud_solo">HUD: соло</option>
+            <option value="hud_tour">HUD: турнир, кастинг</option>
+            <option value="table">Таблица всех игроков</option>
+            <option value="duel">Дуэль после килла</option>
+            <option value="compare">Сравнение двух игроков</option>
+          </optgroup>
+        </select>
+        <div class="k-fld" id="csStreakRow"><div class="k-fl"><span>Показывать</span></div><div class="k-fc"><select id="iCsMinK" class="k-inp" aria-label="Показывать"><option value="2">от DOUBLE</option><option value="3">от TRIPLE</option><option value="4">от QUAD</option><option value="5">только ACE</option></select><button type="button" id="csTest" class="k-btn k-icon" title="Показать пример на стриме, чтобы поставить на место" aria-label="Пример">▶</button></div></div>
+        <div class="k-fld" id="csSideRow"><div class="k-fl"><span>Команды</span></div><div class="k-fc"><select id="iCsSide" class="k-inp" aria-label="Команды"><option value="both">Обе</option><option value="ct">Только CT</option><option value="t">Только T</option></select></div></div>
+        <div id="csLabelRow"><input type="text" id="iCsLabel" class="k-inp" placeholder="Своё имя игрока (необязательно)" aria-label="Своё имя игрока (необязательно)"></div>
+        <div class="k-col" id="csRadarBox">
+          <div class="k-togs">
+            <label class="k-tg"><span class="k-tl">Фон карточки</span><span data-tip class="k-help">Рамка, плашка и сетка за картой.</span><input type="checkbox" id="iCsRbg" class="k-sw"></label>
+            <label class="k-tg"><span class="k-tl">Подложка карты</span><span data-tip class="k-help">Выключено: только точки.</span><input type="checkbox" id="iCsRmap" class="k-sw"></label>
+          </div>
+          <div class="k-fld"><div class="k-fl"><span>Значки игроков</span></div><div class="k-fc"><div class="k-sl k-grow"><input type="range" id="iCsRds" class="k-rng" min="0.5" max="2.5" step="0.05" aria-label="Значки игроков"><em class="k-val" id="vCsRds"></em></div></div></div>
+          <label class="k-tg"><span class="k-tl">Гранаты на радаре</span><span data-tip class="k-help">Полёт и зона действия.</span><input type="checkbox" id="iCsRgr" class="k-sw"></label>
+          <div class="k-col" id="csGrBox">
+            <div class="grens">
+              <label class="k-tg"><span class="k-tl">Молотов</span><input type="checkbox" id="iCsRgm" class="k-sw"></label>
+              <label class="k-tg"><span class="k-tl">HE</span><input type="checkbox" id="iCsRgh" class="k-sw"></label>
+              <label class="k-tg"><span class="k-tl">Флешка</span><input type="checkbox" id="iCsRgf" class="k-sw"></label>
+              <label class="k-tg"><span class="k-tl">Дым</span><input type="checkbox" id="iCsRgs" class="k-sw"></label>
+            </div>
+            <div class="k-fld"><div class="k-fl"><span>Вид гранат</span></div><div class="k-fc"><select id="iCsGrenStyle" class="k-inp" aria-label="Вид гранат"><option value="A">Значки со следом</option><option value="B">Минимализм: точки</option></select></div></div>
+          </div>
+        </div>
+        <div class="k-col" id="csHud">
+          <div class="k-fld" id="csPickRow"><div class="k-fl"><span>Игрок</span></div><div class="k-fc"><select id="iCsPick" class="k-inp" aria-label="Игрок"></select></div></div>
+          <div class="ser-names" id="csCmpRow"><select id="iCsPa" class="k-inp" aria-label="Игрок 1"></select><span>vs</span><select id="iCsPb" class="k-inp" aria-label="Игрок 2"></select></div>
+          <div class="k-col" id="csFullBox">
+            <div class="k-fld"><div class="k-fl"><span>Цвета CT и T</span></div><div class="k-fc"><div class="k-sws"><input type="color" id="iCsCt" class="k-swatch" aria-label="CT" title="CT"><input type="color" id="iCsT" class="k-swatch" aria-label="T" title="T"></div></div></div>
+            <label class="k-tg"><span class="k-tl">Свечение</span><input type="checkbox" id="iCsGlow" class="k-sw"></label>
+            <div id="csKfRow"><label class="k-tg"><span class="k-tl">Киллфид Hudini</span><span data-tip class="k-help">Свой список киллов поверх игры.</span><input type="checkbox" id="iCsKf" class="k-sw"></label></div>
+            <div class="k-fld"><div class="k-fl"><span>Эффекты</span></div><div class="k-fc"><select id="iCsFx" class="k-inp" aria-label="Эффекты"><option value="soft">Мягкие</option><option value="bright">Яркие</option><option value="none">Без анимаций</option></select></div></div>
+            <div class="pair"><input type="text" id="iCsTnCT" class="k-inp" placeholder="Команда CT" aria-label="Команда CT"><input type="text" id="iCsTnT" class="k-inp" placeholder="Команда T" aria-label="Команда T"></div>
+            <div class="pair"><button type="button" id="csLgCT" class="k-btn k-multi">🖼 Лого CT</button><button type="button" id="csLgT" class="k-btn k-multi">🖼 Лого T</button></div>
+            <input type="text" id="iCsSeries" class="k-inp" placeholder="Серия, например: Dust2 13:9 · Train · Mirage" aria-label="Серия, например: Dust2 13:9 · Train · Mirage">
+            <p class="k-hint">HUD на весь экран стоит на месте сам: его не двигают, чтобы ничего не съехало. Выбирай его в слоях.</p>
+          </div>
+          <details class="k-more" id="csAvBox"><summary><span><b>🖼 Аватарки игроков</b></span></summary>
+            <div class="k-more-body">
+              <div id="csAvList"></div>
+              <div class="k-row"><input type="text" id="csAvName" class="k-inp k-grow" placeholder="Ник игрока" aria-label="Ник игрока"><button type="button" id="csAvAdd" class="k-btn k-icon" title="Картинка с компьютера">📁</button><button type="button" id="csAvUrl" class="k-btn k-icon" title="Ссылка на картинку">🔗</button></div>
+              <p class="k-hint">Аватарка ставится всем CS2-элементам. Без неё будут инициалы в цвет команды.</p>
+            </div>
+          </details>
+          <details class="k-more" id="csNickBox"><summary><span><b>🏷 Ники игроков</b></span></summary>
+            <div class="k-more-body">
+              <div id="csNickList"></div>
+              <p class="k-hint">Ники ставятся всем CS2-элементам. Меняется только то, что видно на стриме, в игре ник прежний.</p>
+            </div>
+          </details>
+          <input type="file" id="csAvFile" accept="image/*" hidden>
+        </div>
+        <p class="k-hint" id="csStatus"></p>
+      </div>
+    </details>
 
     <!-- кейс и рулетка: настройки во вкладке «Розыгрыши» -->
     <div data-for="case roulette" class="box">
@@ -660,135 +775,126 @@
       <div class="row"><button id="toRaffles" class="grow">🎁 Открыть вкладку «Розыгрыши»</button></div>
     </div>
 
-    <!-- рисунок -->
-    <div data-for="draw" class="box">
-      <div class="t">🎨 Рисунок</div>
-      <div class="hint" id="dInfo"></div>
-      <div class="row"><button id="dStart" class="go grow">✏ Рисовать на холсте</button><button id="dClear2" title="Стереть весь рисунок">🗑</button></div>
-      <div class="hint">Рисуют все модераторы сразу. Инструменты появляются над холстом.</div>
-    </div>
-
-    <!-- розыгрыш -->
-
-    <!-- голосование -->
-    <div data-for="poll" class="box">
-      <div class="t">📊 Голосование</div>
-      <input type="text" id="iPTitle" placeholder="Вопрос, например: Что играем дальше?">
-      <div class="lbl">Варианты (каждый с новой строки, до 6)</div>
-      <textarea id="iPOpts" rows="4"></textarea>
-      <div class="row"><button id="pToggle" class="go grow">▶ Начать</button><button id="pReset">↺ Обнулить</button></div>
-      <div class="row wrap"><span class="hint">Закрыть само через</span><input class="u-width-64px" type="number" id="pSecs" min="5" max="3600" value="60"><span class="hint">сек</span><button class="u-flex-1-0-100" id="pTimed" title="Начать и закрыть через N секунд, на стриме идёт обратный отсчёт">▶ С отсчётом</button></div>
-      <div class="row"><span class="hint">Акцент</span><input type="color" id="iAccent"><span class="hint">Фон</span><input type="color" id="iPCard"></div>
-      <div class="hint">Зрители пишут в чат цифру (1, 2…) или !1, !2. Один голос на зрителя, передумать можно. Нужен подключённый чат Twitch.</div>
-    </div>
-
-    <!-- общий вид таймеров/счётчиков -->
-    <div data-for="timer counter">
-      <div class="lbl">Подпись сверху</div>
-      <input type="text" id="iLabel" placeholder="например: Смертей / До конца стрима">
-      <div class="lbl">Стиль</div>
-      <select id="iStyle">
-        <option value="flip">🃏 Флип-карточки</option>
-        <option value="neon">💡 Неон</option>
-        <option value="plain">🔤 Простой текст</option>
-      </select>
-    </div>
-
-    <!-- шрифт и цвет -->
-    <div data-for="text timer counter poll cs2 msg chat case">
-      <div class="lbl">Шрифт</div>
-      <div class="row u-margin-0"><select id="iFont" class="grow">
-        <option value="montserrat">Montserrat (жирный)</option>
-        <option value="russo">Russo One</option>
-        <option value="impact">Impact (мемный)</option>
-        <option value="pixel">Press Start 2P (пиксели)</option>
-        <option value="comfortaa">Comfortaa</option>
-        <option value="caveat">Caveat (рукописный)</option>
-      </select><button id="fontDel" title="Убрать свой шрифт из списка" hidden>🗑</button></div>
-      <input type="file" id="fontInput" accept=".ttf,.otf,.woff,.woff2" multiple hidden>
-      <div class="hint u-margin-top-4px">Свой шрифт: перетащи .ttf / .otf / .woff на экран. Размер подгоняется сам, чтобы рамка не поехала.</div>
-      <div class="row u-margin-top-8px">
-        <span class="hint">Цвет</span><input type="color" id="iColor">
-        <span data-for="timer counter" class="row u-margin-0"><span class="hint">Карточки</span><input type="color" id="iCard"></span>
+    <details class="k-card" data-for="draw" data-fold="insp.draw" open>
+      <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Рисунок</h3><span data-tip class="k-help">Рисуют все модераторы сразу. Инструменты появляются над холстом.</span></span></summary>
+      <div class="k-cb">
+        <p class="k-hint" id="dInfo"></p>
+        <div class="k-row"><button type="button" id="dStart" class="k-btn k-primary k-grow">✏ Рисовать на холсте</button><button type="button" id="dClear2" class="k-btn k-icon" title="Стереть весь рисунок">🗑</button></div>
       </div>
-    </div>
-    <div data-for="text">
-      <div class="row">
-        <span class="hint">Обводка</span><input type="color" id="iStroke">
-        <input type="range" id="iSw" min="0" max="10" step="0.5" class="grow" title="Толщина обводки">
-      </div>
-      <div class="row">
-        <label class="chk"><input type="checkbox" id="iBg"> Плашка</label>
-        <input type="color" id="iBgColor">
-        <input type="range" id="iBgA" min="0" max="1" step="0.05" class="grow" title="Прозрачность плашки">
-      </div>
-    </div>
+    </details>
 
-    <!-- видео-файл -->
-    <div data-for="video stream">
-      <label class="chk u-margin-top-8px"><input type="checkbox" id="iSound"> 🔊 Звук на стриме</label>
-      <div class="row"><span class="hint">Громк.</span><input id="iVol" type="range" min="0" max="1" step="0.05" class="grow"><span class="hint" id="vVol"></span></div>
-      <div class="row" data-for="video"><button id="restartVideo" class="grow">⏮ С начала</button></div>
-    </div>
+    <details class="k-card" data-for="poll" data-fold="insp.poll" open>
+      <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Голосование</h3><span data-tip class="k-help">Зрители пишут в чат цифру (1, 2…) или !1, !2. Один голос на зрителя, передумать можно. Нужен подключённый чат Twitch.</span></span></summary>
+      <div class="k-cb">
+        <input type="text" id="iPTitle" class="k-inp" placeholder="Вопрос, например: Что играем дальше?" aria-label="Вопрос, например: Что играем дальше?">
+        <p class="k-hint">Варианты (каждый с новой строки, до 6)</p>
+        <textarea id="iPOpts" class="k-inp" rows="4" aria-label="Варианты (каждый с новой строки, до 6)"></textarea>
+        <div class="pair"><button type="button" id="pToggle" class="k-btn">▶ Начать</button><button type="button" id="pReset" class="k-btn">↺ Обнулить</button></div>
+        <div class="k-fld k-num"><div class="k-fl"><span>Закрыть само через</span></div><div class="k-fc"><label class="k-inp"><input type="number" id="pSecs" min="5" max="3600" value="60"><em class="k-suf">сек</em></label></div></div>
+        <button type="button" id="pTimed" class="k-btn k-multi" title="Начать и закрыть через N секунд, на стриме идёт обратный отсчёт">▶ С отсчётом</button>
+      </div>
+    </details>
 
-    <!-- сайт / YouTube / Twitch / вебка -->
-    <div data-for="web" class="box">
-      <div class="t" id="webKind">Сайт</div>
-      <input type="url" id="iUrl">
-      <label class="chk u-margin-top-6px"><input type="checkbox" id="iWebSound"> 🔊 Звук на стриме</label>
-      <div class="row" data-kind="youtube"><span class="hint">Громк.</span><input id="iWebVol" type="range" min="0" max="1" step="0.05" class="grow"><span class="hint" id="vWebVol"></span></div>
-      <div class="row" data-kind="youtube twitch"><button id="plToggle" class="grow" title="Пауза / продолжить на стриме">⏸ Пауза</button><span class="u-display-contents" id="plSeek"><button id="plBack" title="Назад на 10 секунд">⏪ 10 с</button><button id="plFwd" title="Вперёд на 10 секунд">10 с ⏩</button></span></div>
-      <div class="row"><button id="restartWeb" class="grow">⏮ Перезапустить</button></div>
-      <div class="row"><span class="hint">Формат</span>
-        <select id="iAr" class="grow"><option value="16:9">16:9</option><option value="4:3">4:3</option><option value="1:1">1:1</option><option value="9:16">9:16 (вертикально)</option><option value="21:9">21:9</option></select>
+    <details class="k-card" data-for="video stream" data-fold="insp.video" open>
+      <summary class="k-ch"><span class="k-chw"><h3 class="k-h"><span data-for="video">Видео</span><span data-for="stream">Трансляция</span></h3></span></summary>
+      <div class="k-cb">
+        <label class="k-tg"><span class="k-tl">Звук на стриме</span><input type="checkbox" id="iSound" class="k-sw"></label>
+        <div class="k-fld"><div class="k-fl"><span>Громкость</span></div><div class="k-fc"><div class="k-sl k-grow"><input id="iVol" class="k-rng" type="range" min="0" max="1" step="0.05" aria-label="Громкость"><em class="k-val" id="vVol"></em></div></div></div>
+        <div class="k-col" data-for="video"><button type="button" id="restartVideo" class="k-btn">⏮ С начала</button></div>
       </div>
-      <div class="row"><span class="hint">Форма</span>
-        <select id="iShape" class="grow"><option value="rect">Прямоугольник</option><option value="round">Скруглённая</option><option value="circle">Круг</option></select>
-      </div>
-      <div class="row"><span class="hint">Рамка</span><input type="color" id="iBc"><input type="range" id="iBw" min="0" max="3" step="0.1" class="grow"></div>
-      <div data-kind="site">
-        <div class="lbl"><span>Масштаб страницы</span><span id="vZoom"></span></div>
-        <input type="range" id="iZoom" min="0.2" max="2" step="0.05">
-        <div class="hint">Некоторые сайты (Google, X, VK…) запрещают показывать себя внутри других страниц: тогда будет пусто.</div>
-      </div>
-    </div>
+    </details>
 
+    <details class="k-card" data-for="web" data-fold="insp.web" open>
+      <summary class="k-ch"><span class="k-chw"><h3 class="k-h" id="webKind">Сайт</h3></span></summary>
+      <div class="k-cb">
+        <input type="url" id="iUrl" class="k-inp" aria-label="Адрес сайта">
+        <label class="k-tg"><span class="k-tl">Звук на стриме</span><input type="checkbox" id="iWebSound" class="k-sw"></label>
+        <div class="k-fld" data-kind="youtube"><div class="k-fl"><span>Громкость</span></div><div class="k-fc"><div class="k-sl k-grow"><input id="iWebVol" class="k-rng" type="range" min="0" max="1" step="0.05" aria-label="Громкость"><em class="k-val" id="vWebVol"></em></div></div></div>
+        <div class="k-col" data-kind="youtube twitch"><button type="button" id="plToggle" class="k-btn" title="Пауза / продолжить на стриме">⏸ Пауза</button><div class="pair" id="plSeek"><button type="button" id="plBack" class="k-btn" title="Назад на 10 секунд">⏪ 10 с</button><button type="button" id="plFwd" class="k-btn" title="Вперёд на 10 секунд">10 с ⏩</button></div></div>
+        <button type="button" id="restartWeb" class="k-btn">⏮ Перезапустить</button>
+        <div class="k-col" data-kind="site">
+          <div class="k-fld"><div class="k-fl"><span>Масштаб страницы</span><span data-tip class="k-help">Некоторые сайты (Google, X, VK…) запрещают показывать себя внутри других страниц: тогда будет пусто.</span></div><div class="k-fc"><div class="k-sl k-grow"><input type="range" id="iZoom" class="k-rng" min="0.2" max="2" step="0.05" aria-label="Масштаб страницы"><em class="k-val" id="vZoom"></em></div></div></div>
+        </div>
+      </div>
+    </details>
 
-    <!-- анимация: готовые эффекты, движение по кадрам, общая скорость -->
-    <div class="box" id="kfBox">
-      <div class="t">🎬 Анимация</div>
-      <div class="row"><select id="kfPreset" class="grow"></select><button id="kfApply">Применить</button><button id="kfDelSaved" title="Удалить сохранённую анимацию" hidden>🗑</button></div>
-      <div class="row kfbar">
-        <button id="kfPlay" class="go" title="Проиграть с начала (P)">▶</button>
-        <button id="kfStop" title="Стоп">⏹</button>
-        <button id="kfAdd" title="Добавить кадр: запомнить текущее положение, поворот, прозрачность элемента">＋</button>
-        <button id="kfDelLast" title="Удалить последний кадр">✕</button>
-        <button id="kfClear" title="Удалить все кадры">🗑</button>
-        <button id="kfSave" title="Сохранить анимацию в готовые">💾</button>
+    <!-- ===== размер и поворот ===== -->
+    <details class="k-card" id="sizeCard" data-fold="insp.size" open>
+      <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Размер и поворот</h3></span></summary>
+      <div class="k-cb">
+        <div class="k-fld" id="sizeRow"><div class="k-fl"><span>Размер</span></div><div class="k-fc"><div class="k-sl k-grow"><input type="range" id="iSize" class="k-rng" aria-label="Размер"><em class="k-val" id="vSize"></em></div></div></div>
+        <div class="k-col" data-for="image video stream">
+          <div class="k-fld"><div class="k-fl"><span>Высота (растянуть)</span></div><div class="k-fc"><div class="k-sl k-grow"><input type="range" id="iHh" class="k-rng" min="0" max="150" step="0.5" aria-label="Высота (растянуть)"><em class="k-val" id="vHh"></em></div></div></div>
+          <button type="button" id="bRatio" class="k-btn" title="Убрать растяжение">↺ Вернуть пропорции</button>
+        </div>
+        <div class="k-col" data-for="image video stream web text timer counter poll msg chat"><button type="button" id="bCrop" class="k-btn" title="Alt + тянуть край — обрезать">✂ Сбросить обрезку</button></div>
+        <div class="k-fld" id="rotRow"><div class="k-fl"><span>Поворот</span></div><div class="k-fc"><div class="k-sl k-grow"><input type="range" id="iRot" class="k-rng" min="-180" max="180" step="1" aria-label="Поворот"><em class="k-val" id="vRot"></em></div></div></div>
       </div>
-      <div class="lbl"><span>Длительность, сек</span><span id="vAs" title="Вернуть исходную длительность"></span></div>
-      <div class="row"><input type="range" id="iAs" class="grow" min="0" max="86" step="1"><input class="u-width-64px" type="number" id="iAd" min="0.1" max="60" step="0.1"></div>
-      <div id="kfOpts">
-        <div class="row"><select id="kfMode" class="grow"><option value="loop">🔁 По кругу</option><option value="once">1️⃣ Один раз</option><option value="pingpong">↔ Туда-обратно</option></select>
-          <select id="kfEnd" class="grow"><option value="stay">в конце остаться</option><option value="hide">в конце исчезнуть</option><option value="back">в конце вернуться</option></select></div>
+    </details>
+
+    <!-- ===== вид ===== -->
+    <details class="k-card" data-fold="insp.look" open>
+      <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Вид</h3><span data-for="text timer counter poll cs2 msg chat case"><span data-tip class="k-help"><span>Свой шрифт: перетащи .ttf / .otf / .woff на экран или выбери «Добавить свой шрифт» в списке.</span><span>Размер подгоняется сам, чтобы рамка не поехала.</span></span></span></span></summary>
+      <div class="k-cb">
+        <div class="k-fld" data-for="timer counter"><div class="k-fl"><span>Стиль</span></div><div class="k-fc"><select id="iStyle" class="k-inp" aria-label="Стиль">
+          <option value="flip">🃏 Флип-карточки</option>
+          <option value="neon">💡 Неон</option>
+          <option value="plain">🔤 Простой текст</option>
+        </select></div></div>
+        <div class="k-fld" data-for="cs2"><div class="k-fl"><span>Стиль</span></div><div class="k-fc"><select id="iCsTheme" class="k-inp" aria-label="Стиль"><option value="classic">Классика</option><option value="glass">Киберспорт стекло</option><option value="ko">KO: фирменный сине-фиолетовый</option></select></div></div>
+        <div class="k-fld" data-for="text timer counter poll cs2 msg chat case"><div class="k-fl"><span>Шрифт</span></div><div class="k-fc"><select id="iFont" class="k-inp" aria-label="Шрифт">
+          <option value="montserrat">Montserrat (жирный)</option>
+          <option value="russo">Russo One</option>
+          <option value="impact">Impact (мемный)</option>
+          <option value="pixel">Press Start 2P (пиксели)</option>
+          <option value="comfortaa">Comfortaa</option>
+          <option value="caveat">Caveat (рукописный)</option>
+        </select><button type="button" id="fontDel" class="k-btn k-icon" title="Убрать свой шрифт из списка" hidden>🗑</button></div></div>
+        <input type="file" id="fontInput" accept=".ttf,.otf,.woff,.woff2" multiple hidden>
+        <div class="k-fld" data-for="text timer counter poll cs2 msg chat case"><div class="k-fl"><span>Цвет</span></div><div class="k-fc"><div class="k-sws"><input type="color" id="iColor" class="k-swatch" aria-label="Цвет"></div></div></div>
+        <div class="k-fld" data-for="timer counter"><div class="k-fl"><span>Карточки</span></div><div class="k-fc"><div class="k-sws"><input type="color" id="iCard" class="k-swatch" aria-label="Карточки"></div></div></div>
+        <div class="k-fld" data-for="text"><div class="k-fl"><span>Обводка</span></div><div class="k-fc"><input type="color" id="iStroke" class="k-swatch" aria-label="Обводка"><div class="k-sl k-grow"><input type="range" id="iSw" class="k-rng" min="0" max="10" step="0.5" title="Толщина обводки" aria-label="Толщина обводки"></div></div></div>
+        <div class="k-col" data-for="text">
+          <label class="k-tg"><span class="k-tl">Плашка</span><input type="checkbox" id="iBg" class="k-sw"></label>
+          <div class="k-fld"><div class="k-fl"><span>Цвет плашки</span></div><div class="k-fc"><input type="color" id="iBgColor" class="k-swatch" aria-label="Цвет плашки"><div class="k-sl k-grow"><input type="range" id="iBgA" class="k-rng" min="0" max="1" step="0.05" title="Прозрачность плашки" aria-label="Прозрачность плашки"></div></div></div>
+        </div>
+        <div class="k-fld" data-for="msg"><div class="k-fl"><span>Полоска и фон</span></div><div class="k-fc"><div class="k-sws"><input type="color" id="iMsgAccent" class="k-swatch" aria-label="Полоска" title="Полоска"><input type="color" id="iMsgCard" class="k-swatch" aria-label="Фон" title="Фон"></div></div></div>
+        <div class="k-fld" data-for="chat"><div class="k-fl"><span>Фон и акцент</span></div><div class="k-fc"><div class="k-sws"><input type="color" id="iChCard" class="k-swatch" aria-label="Фон" title="Фон"><input type="color" id="iChAccent" class="k-swatch" aria-label="Акцент" title="Акцент"></div></div></div>
+        <div class="k-fld" data-for="poll"><div class="k-fl"><span>Акцент и фон</span></div><div class="k-fc"><div class="k-sws"><input type="color" id="iAccent" class="k-swatch" aria-label="Акцент" title="Акцент"><input type="color" id="iPCard" class="k-swatch" aria-label="Фон" title="Фон"></div></div></div>
+        <div class="k-fld" data-for="cs2"><div class="k-fl"><span>Акцент и фон</span></div><div class="k-fc"><div class="k-sws"><input type="color" id="iCsAccent" class="k-swatch" aria-label="Акцент" title="Акцент"><input type="color" id="iCsCard" class="k-swatch" aria-label="Фон" title="Фон"></div></div></div>
+        <div data-for="cs2" id="csFlipRow"><label class="k-tg"><span class="k-tl">Флип-цифры в стате</span><span data-tip class="k-help">Кроме HP.</span><input type="checkbox" id="iCsFlip" class="k-sw"></label></div>
+        <div class="k-col" data-for="web">
+          <div class="k-fld k-num"><div class="k-fl"><span>Формат</span></div><div class="k-fc"><select id="iAr" class="k-inp" aria-label="Формат"><option value="16:9">16:9</option><option value="4:3">4:3</option><option value="1:1">1:1</option><option value="9:16">9:16</option><option value="21:9">21:9</option></select></div></div>
+          <div class="k-fld"><div class="k-fl"><span>Форма</span></div><div class="k-fc"><select id="iShape" class="k-inp" aria-label="Форма"><option value="rect">Прямоугольник</option><option value="round">Скруглённая</option><option value="circle">Круг</option></select></div></div>
+          <div class="k-fld"><div class="k-fl"><span>Рамка</span></div><div class="k-fc"><input type="color" id="iBc" class="k-swatch" aria-label="Цвет рамки"><div class="k-sl k-grow"><input type="range" id="iBw" class="k-rng" min="0" max="3" step="0.1" aria-label="Толщина рамки"></div></div></div>
+        </div>
+        <div class="k-fld"><div class="k-fl"><span>Видимость</span></div><div class="k-fc"><div class="k-sl k-grow"><input type="range" id="iOp" class="k-rng" min="0.05" max="1" step="0.05" aria-label="Видимость"><em class="k-val" id="vOp"></em></div></div></div>
       </div>
-      <div id="kfList"></div>
-      <div class="hint">Свои кадры: поставь элемент → «＋», передвинь/поверни → ещё «＋». Клик по номеру кадра ставит элемент в его положение. Длительность растягивает или сжимает и готовые эффекты, и все кадры равномерно.</div>
-    </div>
-    <div class="lbl"><span>Размер</span><span id="vSize"></span></div>
-    <input type="range" id="iSize">
-    <div data-for="image video stream">
-      <div class="lbl"><span>Высота (растянуть)</span><span id="vHh"></span></div>
-      <input type="range" id="iHh" min="0" max="150" step="0.5">
-      <div class="row"><button id="bRatio" class="grow" title="Убрать растяжение">↺ Вернуть пропорции</button></div>
-    </div>
-    <div data-for="image video stream web text timer counter poll msg chat">
-      <div class="row"><button id="bCrop" class="grow" title="Alt + тянуть край — обрезать">✂ Сбросить обрезку</button></div>
-    </div>
-    <div class="lbl"><span>Поворот</span><span id="vRot"></span></div>
-    <input type="range" id="iRot" min="-180" max="180" step="1">
-    <div class="lbl"><span>Непрозрачность</span><span id="vOp"></span></div>
-    <input type="range" id="iOp" min="0.05" max="1" step="0.05">
+    </details>
+
+    <!-- ===== анимация: готовые эффекты, движение по кадрам, общая скорость ===== -->
+    <details class="k-card" id="kfBox" data-fold="insp.anim">
+      <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Анимация</h3><span class="k-sum" id="kfSum" data-i18n-skip></span><span data-tip class="k-help"><span>Свои кадры: поставь элемент, нажми «Кадр», передвинь или поверни и нажми «Кадр» ещё раз. Клик по номеру кадра ставит элемент в его положение.</span><span>Длительность растягивает или сжимает и готовые эффекты, и все кадры равномерно.</span></span></span></summary>
+      <div class="k-cb">
+        <div class="k-row"><select id="kfPreset" class="k-inp k-grow" aria-label="Готовая анимация"></select><button type="button" id="kfDelSaved" class="k-btn k-icon" title="Удалить сохранённую анимацию" hidden>🗑</button></div>
+        <button type="button" id="kfApply" class="k-btn">✓ Применить</button>
+        <div class="k-tiles tiles3 kfbar">
+          <button type="button" id="kfPlay" class="k-tile" title="Проиграть с начала (P)"><span class="k-ti">▶</span><span>Играть</span></button>
+          <button type="button" id="kfStop" class="k-tile" title="Стоп"><span class="k-ti">⏹</span><span>Стоп</span></button>
+          <button type="button" id="kfAdd" class="k-tile" title="Добавить кадр: запомнить текущее положение, поворот, прозрачность элемента"><span class="k-ti">➕</span><span>Кадр</span></button>
+          <button type="button" id="kfDelLast" class="k-tile" title="Удалить последний кадр"><span class="k-ti">✕</span><span>Убрать кадр</span></button>
+          <button type="button" id="kfClear" class="k-tile" title="Удалить все кадры"><span class="k-ti">🗑</span><span>Все кадры</span></button>
+          <button type="button" id="kfSave" class="k-tile" title="Сохранить анимацию в готовые"><span class="k-ti">💾</span><span>Сохранить</span></button>
+        </div>
+        <div class="k-fld"><div class="k-fl"><span>Длительность, сек</span></div><div class="k-fc durfc"><input type="range" id="iAs" class="k-rng" min="0" max="86" step="1" aria-label="Длительность, сек"><input type="number" id="iAd" class="k-inp durnum" min="0.1" max="60" step="0.1" aria-label="Длительность, сек"></div></div>
+        <button type="button" id="vAs" class="k-btn k-sm k-multi" title="Вернуть исходную длительность" hidden></button>
+        <div class="k-col" id="kfOpts">
+          <select id="kfMode" class="k-inp" aria-label="Повтор"><option value="loop">🔁 По кругу</option><option value="once">Один раз</option><option value="pingpong">↔ Туда-обратно</option></select>
+          <select id="kfEnd" class="k-inp" aria-label="В конце"><option value="stay">в конце остаться</option><option value="hide">в конце исчезнуть</option><option value="back">в конце вернуться</option></select>
+        </div>
+        <div id="kfList"></div>
+      </div>
+    </details>
   </div>
 </aside>
 
@@ -796,77 +902,77 @@
 <aside id="web">
   <div id="webTabs"></div>
   <div id="webBar">
-    <button id="webBack" title="Назад">←</button>
-    <button id="webFwd" title="Вперёд">→</button>
-    <button id="webReload" title="Обновить">⟳</button>
-    <input id="webUrl" type="text" placeholder="Адрес сайта" autocomplete="off" spellcheck="false">
-    <button id="webExt" title="Открыть в системном браузере">↗</button>
+    <button type="button" id="webBack" class="k-btn k-icon k-sm" title="Назад">←</button>
+    <button type="button" id="webFwd" class="k-btn k-icon k-sm" title="Вперёд">→</button>
+    <button type="button" id="webReload" class="k-btn k-icon k-sm" title="Обновить">⟳</button>
+    <input id="webUrl" class="k-inp" type="text" placeholder="Адрес сайта" aria-label="Адрес сайта" autocomplete="off" spellcheck="false">
+    <button type="button" id="webExt" class="k-btn k-icon k-sm" title="Открыть в системном браузере">↗</button>
   </div>
   <div id="webSlot">
     <iframe id="webFrame" hidden referrerpolicy="strict-origin-when-cross-origin" allow="clipboard-write" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-storage-access-by-user-activation" title="Браузер"></iframe>
     <div id="webEmpty">
-      <div id="webEmptyChat">
-        <div class="hint">Укажи канал Twitch, и здесь откроется его чат. Войди в свой аккаунт Twitch один раз: кнопки модератора заработают как в обычном браузере.</div>
-        <div class="row"><input id="webChan" type="text" class="grow" placeholder="имя канала" autocomplete="off"><button id="webChanGo" class="go">Открыть</button></div>
-        <div class="hint hostnote" id="webChanNote" hidden></div>
+      <div id="webEmptyChat" class="k-col">
+        <p class="k-hint">Укажи канал Twitch, и здесь откроется его чат. Войди в свой аккаунт Twitch один раз: кнопки модератора заработают как в обычном браузере.</p>
+        <div class="k-row"><input id="webChan" type="text" class="k-inp k-grow" placeholder="имя канала" aria-label="имя канала" autocomplete="off"><button type="button" id="webChanGo" class="k-btn k-primary">Открыть</button></div>
+        <div class="k-hint hostnote" id="webChanNote" hidden></div>
       </div>
-      <div id="webEmptyNew" class="hint">Введи адрес сайта в строке выше и нажми Enter.</div>
+      <p id="webEmptyNew" class="k-hint">Введи адрес сайта в строке выше и нажми Enter.</p>
     </div>
-    <div id="webNote" class="hint" hidden>Если окно пустое, сайт запрещает встраивание. В приложении Hudini открывается любой сайт.</div>
+    <div id="webNote" class="k-hint" hidden>Если окно пустое, сайт запрещает встраивание. В приложении Hudini открывается любой сайт.</div>
   </div>
 </aside>
 
-<div id="lock" hidden>
-  <div class="lockbox">
-    <div class="u-font-size-40px">🔒</div>
-    <h3>Пульт заблокирован</h3>
-    <input type="password" id="lockPass" placeholder="Пароль" autocomplete="current-password">
-    <button id="lockGo" class="primary">Открыть</button>
-    <div id="lockErr" class="hint u-min-height-18px"></div>
-    <button id="lockReset" class="danger u-margin-top-14px-font-size-12px">Забыл пароль: стереть комнаты (вернуть из бэкапа)</button>
+<div id="lock" class="k-overlay" hidden>
+  <div class="k-dialog lockbox">
+    <div class="dico">🔒</div>
+    <h3 class="k-title">Пульт заблокирован</h3>
+    <input type="password" id="lockPass" class="k-inp" placeholder="Пароль" aria-label="Пароль" autocomplete="current-password">
+    <button type="button" id="lockGo" class="k-btn k-primary">Открыть</button>
+    <div id="lockErr" class="k-hint err" role="status"></div>
+    <button type="button" id="lockReset" class="k-btn k-danger k-multi">Забыл пароль: стереть комнаты (вернуть из бэкапа)</button>
   </div>
 </div>
-<div id="connPop" hidden></div>
-<div id="nameDlg" role="dialog" aria-modal="true" hidden>
-  <form class="lockbox" id="nameForm" autocomplete="off">
-    <div class="u-font-size-36px-text-align-center">👋</div>
-    <h3>Как тебя назвать?</h3>
-    <div class="hint">Имя увидят стример и другие модераторы.</div>
-    <input type="text" id="nameIn" maxlength="24" placeholder="Твоё имя" spellcheck="false">
-    <div class="row"><button type="submit" id="nameOk" class="primary grow">Сохранить</button><button type="button" id="nameSkip">Позже</button></div>
+<div id="connPop" class="k-card" hidden></div>
+<div id="nameDlg" class="k-overlay" role="dialog" aria-modal="true" hidden>
+  <form class="k-dialog lockbox" id="nameForm" autocomplete="off">
+    <div class="dico">👋</div>
+    <h3 class="k-title">Как тебя назвать?</h3>
+    <p class="k-hint">Имя увидят стример и другие модераторы.</p>
+    <input type="text" id="nameIn" class="k-inp" maxlength="24" placeholder="Твоё имя" aria-label="Твоё имя" spellcheck="false">
+    <div class="k-row k-end"><button type="button" id="nameSkip" class="k-btn">Позже</button><button type="submit" id="nameOk" class="k-btn k-primary">Сохранить</button></div>
   </form>
 </div>
-<div id="hostTip" hidden>
-  <div class="lockbox">
-    <div class="u-font-size-36px-text-align-center">🎩</div>
-    <div class="u-font-weight-600-text-align-center" id="hostTipWhy"></div>
-    <div id="hostTipNoHost">
-      <ol class="hint u-margin-8px-0-0-18px-padding-0">
+<div id="hostTip" class="k-overlay" hidden>
+  <div class="k-dialog lockbox">
+    <svg class="logo dlogo" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#7c5cff"/><g transform="translate(256 256) scale(1.16) translate(-256 -250.5)"><path d="M175 113h162a16 16 0 0 1 16 16v211H159V129a16 16 0 0 1 16-16z" fill="#fff"/><rect x="159" y="282" width="194" height="34" fill="#0f1115"/><rect x="93" y="338" width="326" height="50" rx="25" fill="#fff"/></g></svg>
+    <h3 class="k-title" id="hostTipWhy"></h3>
+    <div class="k-col" id="hostTipNoHost">
+      <ol class="steps">
         <li>Стример запускает Hudini Host у себя на ПК и ставит ссылку из него в OBS (http://localhost:7777/…).</li>
         <li>Там же он жмёт «Скопировать код» в карточке «Код для модератора» и присылает код тебе.</li>
         <li>Ты вставляешь код на экране «Сессии», жмёшь «Добавить», потом «Войти». Пульт подключится сам.</li>
       </ol>
-      <div class="hint">Пока программы нет, можно готовить экран: всё уйдёт стримеру при подключении.</div>
-      <a class="primary u-margin-top-8px" href="https://github.com/niko-ua-designer/hudini/releases/latest" target="_blank" rel="noopener">⬇ Скачать Hudini Host</a>
-      <a class="hint u-text-align-center-display-block" href="https://github.com/niko-ua-designer/hudini/blob/main/server/README.md" target="_blank" rel="noopener">Инструкция для стримера</a>
+      <p class="k-hint">Пока программы нет, можно готовить экран: всё уйдёт стримеру при подключении.</p>
+      <a class="k-btn k-primary" href="https://github.com/niko-ua-designer/hudini/releases/latest" target="_blank" rel="noopener">⬇ Скачать Hudini Host</a>
+      <a class="k-btn guide-link" href="https://github.com/niko-ua-designer/hudini/blob/main/server/README.md" target="_blank" rel="noopener">Инструкция для стримера</a>
     </div>
-    <div id="hostTipFull" hidden>
-      <div class="hint">Программа стримера ничего не удаляет сама. Убери ненужные файлы или попроси стримера увеличить лимиты на странице Hudini Host.</div>
-      <button id="hostTipClean" class="primary u-width-100-margin-top-8px">🧹 Удалить неиспользуемые файлы</button>
+    <div class="k-col" id="hostTipFull" hidden>
+      <p class="k-hint">Программа стримера ничего не удаляет сама. Убери ненужные файлы или попроси стримера увеличить лимиты на странице Hudini Host.</p>
+      <button type="button" id="hostTipClean" class="k-btn k-primary k-multi">🧹 Удалить неиспользуемые файлы</button>
     </div>
-    <button class="u-width-100-margin-top-8px" id="hostTipOk">Понятно</button>
+    <button type="button" class="k-btn" id="hostTipOk">Понятно</button>
   </div>
 </div>
-<div id="vaultWarn" role="alert" hidden>
-  <b>⚠ Ключи комнат не защищены паролем</b>
+<div id="vaultWarn" class="k-card" role="alert" hidden>
+  <div class="k-banner k-warn">⚠ <p class="k-txt"><b>Ключи комнат не защищены паролем</b></p></div>
   <p>Ключи лежат в этом браузере открытым текстом. Если на этот компьютер попадёт вирус или вредный скрипт, он сможет забрать твои комнаты и управлять оверлеем стримера. Поставь пароль: тогда ключи хранятся зашифрованными.</p>
-  <button id="vaultWarnSet" class="vw-main">🔒 Поставить пароль</button>
-  <div class="vw-alt"><button id="vaultWarnLater">Позже</button><button id="vaultWarnNever">Больше не показывать</button></div>
+  <button type="button" id="vaultWarnSet" class="k-btn k-primary">🔒 Поставить пароль</button>
+  <div class="pair"><button type="button" id="vaultWarnLater" class="k-btn k-multi">Позже</button><button type="button" id="vaultWarnNever" class="k-btn k-multi">Больше не показывать</button></div>
 </div>
-<div id="toast"></div>
+<div id="toast" role="status"></div>
 <div id="fatal"></div>
 
 <script src="hostinfo.js?v=2"></script>
-<script src="boot.js?v=10"></script>
+<script src="boot.js?v=11"></script>
 </body>
 </html>

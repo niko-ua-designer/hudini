@@ -16,6 +16,14 @@
     laptop:{ name:'Ноутбук', lw:240, rw:255, compact:true, fs:12, free:false },
     free:{ name:'Свободные окна', compact:true, fs:13, free:true },
   };
+  const PRESET_ICO = { classic:'🎛', stage:'🖥', laptop:'💻', free:'🪟' };
+  // a layout as a tile «icon + caption»
+  function presetTile(key){
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'k-tile'; b.dataset.preset = key;
+    const i = document.createElement('span'); i.className = 'k-ti'; i.textContent = PRESET_ICO[key];
+    const t = document.createElement('span'); t.textContent = PRESETS[key].name;
+    b.append(i, t); return b;
+  }
 
   // ---------- settings: load with fallback ----------
   // Anything odd in storage is rejected field by field; if parsing fails we fall back to the last good copy, then to defaults.
@@ -25,7 +33,7 @@
     const tabs = Array.isArray(o.tabs) ? o.tabs.filter(t => TABS.includes(t)) : [];
     for(const t of TABS) if(!tabs.includes(t)) tabs.push(t);
     const fold = {};
-    if(o.fold && typeof o.fold === 'object') for(const [k, v] of Object.entries(o.fold).slice(0, 80)) if(/^[a-z]+:\d{1,2}$/.test(k) && v === true) fold[k] = true;
+    if(o.fold && typeof o.fold === 'object') for(const [k, v] of Object.entries(o.fold).slice(0, 80)) if(/^[a-z]+\.[a-z0-9]+$/.test(k) && typeof v === 'boolean') fold[k] = v;
     const win = {};
     for(const k of ['left', 'right']){ const w = o.win?.[k]; if(w && typeof w === 'object') win[k] = { x:n(w.x, 0, 8000, 0), y:n(w.y, 0, 8000, 0), w:n(w.w, 220, 1400, 300), h:n(w.h, 200, 3000, 600) }; }
     return { v:1, lw:n(o.lw, 220, 560, DEF.lw), rw:n(o.rw, 240, 600, DEF.rw), bw:n(o.bw, 260, 720, DEF.bw), swap:o.swap === true, compact:o.compact === true,
@@ -59,7 +67,7 @@
     b.classList.toggle('swap', ui.swap); b.classList.toggle('compact', ui.compact);
     // the header buttons mean the physical sides; with swapped columns the left side is the #right panel
     b.classList.toggle('hide-left', ui.swap ? ui.hideR : ui.hideL); b.classList.toggle('hide-right', ui.swap ? ui.hideL : ui.hideR);
-    for(const [id, hidden] of [['hideLBtn', ui.hideL], ['hideRBtn', ui.hideR]]){ const btn = $(id); if(btn){ btn.classList.toggle('on', !hidden); btn.setAttribute('aria-pressed', String(!hidden)); } }
+    panelState();
     // motion: "auto" follows the system setting (reduced motion → almost none), otherwise soft
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const m = ui.motion === 'auto' ? (reduce ? 'min' : 'soft') : ui.motion;
@@ -68,13 +76,14 @@
     placeWindows();
     const nav = $('tabs');
     for(const t of ui.tabs){ const btn = nav.querySelector(`[data-tab="${t}"]`); if(btn) nav.appendChild(btn); }
-    document.querySelectorAll('aside section h2.fold').forEach(h => setFold(h, !!ui.fold[h.dataset.fold]));
+    for(const d of foldable()){
+      if(d.dataset.openByDefault === undefined) continue;
+      const open = d.dataset.fold in ui.fold ? !ui.fold[d.dataset.fold] : d.dataset.openByDefault === '1';
+      if(d.open !== open) d.open = open;
+    }
     window.dispatchEvent(new Event('resize'));   // the stage re-fits to the new column widths
   }
-  function setFold(h, closed){
-    h.classList.toggle('closed', closed);
-    for(let n = h.nextElementSibling; n && n.tagName !== 'H2'; n = n.nextElementSibling) n.classList.toggle('sec-hide', closed);
-  }
+  const foldable = () => document.querySelectorAll('details[data-fold]');
 
   // ---------- free windows: the side panels float over the canvas ----------
   const WIN = { left:'Инструменты', right:'Слои и настройки' };
@@ -93,7 +102,7 @@
     for(const k of ['left', 'right']){
       const el = $(k);
       const bar = document.createElement('div'); bar.className = 'winbar'; bar.title = 'Потяни, чтобы передвинуть окно';
-      bar.innerHTML = `<span>⠿ ${WIN[k]}</span><button title="Вернуть панели на место (раскладка «Классика»)">📌</button>`;
+      bar.innerHTML = `<span>⠿ ${WIN[k]}</span><button type="button" class="k-x" title="Вернуть панели на место (раскладка «Классика»)">📌</button>`;
       el.prepend(bar);
       bar.querySelector('button').onclick = () => usePreset('classic');
       bar.addEventListener('pointerdown', e => {
@@ -153,8 +162,30 @@
   }
 
   // ---------- header buttons: hide the left / right panel ----------
+  // On a window too narrow for the canvas, both panels and the browser column, the open browser column stands in
+  // for the right panel (body.web-auto, ui.css). The panel's own button brings it back until the column is closed.
+  const NARROW = matchMedia('(max-width:1700px)');
+  const sideBtn = () => ui.swap ? 'hideLBtn' : 'hideRBtn';   // the button that stands for the #right element
+  const covered = () => NARROW.matches && !ui.free && document.body.classList.contains('web') && document.body.classList.contains('web-auto');
+  function panelState(){
+    for(const [id, hidden] of [['hideLBtn', ui.hideL], ['hideRBtn', ui.hideR]]){
+      const btn = $(id), on = !hidden && !(id === sideBtn() && covered()); if(!btn) continue;
+      btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', String(on));
+    }
+  }
   function panelButtons(){
-    for(const [id, key] of [['hideLBtn', 'hideL'], ['hideRBtn', 'hideR']]) $(id).onclick = () => { ui[key] = !ui[key]; apply(); save(); };
+    for(const [id, key] of [['hideLBtn', 'hideL'], ['hideRBtn', 'hideR']]) $(id).onclick = () => {
+      if(id === sideBtn() && covered()){ document.body.classList.remove('web-auto'); ui[key] = false; } else ui[key] = !ui[key];
+      apply(); save();
+    };
+    let web = false;
+    const follow = () => {
+      const now = document.body.classList.contains('web'); if(now === web) return; web = now;
+      document.body.classList.toggle('web-auto', now); panelState(); window.dispatchEvent(new Event('resize'));
+    };
+    new MutationObserver(follow).observe(document.body, { attributes:true, attributeFilter:['class'] });
+    NARROW.addEventListener('change', panelState);
+    follow();
   }
 
   // ---------- tabs: drag to reorder ----------
@@ -176,53 +207,31 @@
     });
   }
 
-  // ---------- foldable sections ----------
+  // ---------- foldable sections: which cards are open is remembered, only where it differs from the page ----------
   function folds(){
-    document.querySelectorAll('aside section[data-pane]').forEach(sec => {
-      [...sec.children].filter(c => c.tagName === 'H2').forEach((h, i) => {
-        h.classList.add('fold'); h.dataset.fold = sec.dataset.pane + ':' + i; h.title = 'Свернуть / развернуть';
-        h.addEventListener('click', e => {
-          if(e.target.closest('button,input,select,a,.pill')) return;
-          const closed = !h.classList.contains('closed'); setFold(h, closed);
-          if(closed) ui.fold[h.dataset.fold] = true; else delete ui.fold[h.dataset.fold];
-          save();
-        });
-      });
-    });
+    for(const d of foldable()) d.dataset.openByDefault = d.open ? '1' : '';
+    addEventListener('toggle', e => {
+      const d = e.target; if(!d.matches?.('details[data-fold]') || d.dataset.openByDefault === undefined) return;
+      const same = d.open === (d.dataset.openByDefault === '1'), key = d.dataset.fold;
+      if(same ? !(key in ui.fold) : ui.fold[key] === !d.open) return;
+      if(same) delete ui.fold[key]; else ui.fold[key] = !d.open;
+      save();
+    }, true);
+    // a click on a field in a card header must not fold the card
+    document.addEventListener('click', e => { if(e.target.closest?.('summary .flashset')) e.preventDefault(); });
   }
 
-  // ---------- settings section (Комната) ----------
+  // ---------- settings section (Настройки → Вид пульта) ----------
   function settingsSection(){
-    const box = document.createElement('div'); box.className = 'uiset';
-    box.innerHTML = `
-      <h2>🎛 Вид пульта</h2>
-      <div class="hint">Колонки можно тянуть за край, вкладки перетаскивать, разделы сворачивать кликом по заголовку. Вид хранится только в этом браузере.</div>
-      <div class="row"><label class="hint">Размер текста</label><select id="uiFs"><option value="12">Мелкий</option><option value="13">Компактный</option><option value="14">Обычный</option><option value="15">Крупный</option><option value="16">Очень крупный</option></select></div>
-      <div class="hint u-margin-top-6px">Раскладка</div>
-      <div class="grid2" id="uiPresets">${Object.entries(PRESETS).map(([k, p]) => `<button data-preset="${k}">${p.name}</button>`).join('')}</div>
-      <div class="row"><label class="hint">Анимации</label><select id="uiMotion"><option value="auto">Как в системе</option><option value="bright">Яркие</option><option value="soft">Мягкие</option><option value="min">Почти без</option></select></div>
-      <label class="chk"><input type="checkbox" id="uiSwap"> Поменять колонки местами</label>
-      <label class="chk"><input type="checkbox" id="uiCompact"> Компактный режим (меньше отступов)</label>
-      <div class="grid2">
-        <button id="uiExport" title="Файл с видом пульта: можно перенести в другой браузер">⬇ Сохранить вид</button>
-        <button id="uiImport">⬆ Загрузить вид</button>
-        <button class="u-grid-column-span-2" id="uiReset">↺ Стандартный вид</button>
-      </div>
-      <input type="file" id="uiFile" accept=".json,application/json" hidden>
-      <label class="chk mod-only"><input type="checkbox" id="uiSounds"> Звуки программы</label>
-      <button id="uiTour">🎓 Показать обучение ещё раз</button>
-      <button class="mod-only" id="uiUpdates" hidden>🔄 Обновления приложения</button>`;
-    const keys = [...document.querySelectorAll('section[data-pane="room"] h2')].find(h => /Клавиши/.test(h.textContent));
-    (keys ? keys.parentNode.insertBefore(box, keys) : document.querySelector('section[data-pane="room"]').appendChild(box));
-    box.replaceWith(...box.childNodes);   // the heading becomes a normal section heading that folds like the others
+    $('uiPresets').replaceChildren(...Object.keys(PRESETS).map(presetTile));
     const sync = () => { $('uiFs').value = String(ui.fs); $('uiMotion').value = ui.motion; $('uiSwap').checked = ui.swap; $('uiCompact').checked = ui.compact; $('uiSounds').checked = window.HudiniSounds?.answer() === true;
-      document.querySelectorAll('#uiPresets button').forEach(b => b.classList.toggle('on', presetNow() === b.dataset.preset)); };
+      document.querySelectorAll('#uiPresets button').forEach(b => b.setAttribute('aria-pressed', String(presetNow() === b.dataset.preset))); };
     syncSettings = sync; sync();
     document.querySelectorAll('#uiPresets button').forEach(b => b.onclick = () => usePreset(b.dataset.preset));
-    $('uiFs').onchange = e => { ui.fs = +e.target.value; apply(); save(); };
+    $('uiFs').onchange = e => { ui.fs = +e.target.value; apply(); save(); sync(); };
     $('uiMotion').onchange = e => { ui.motion = e.target.value; apply(); save(); };
     $('uiSwap').onchange = e => { ui.swap = e.target.checked; apply(); save(); };
-    $('uiCompact').onchange = e => { ui.compact = e.target.checked; apply(); save(); };
+    $('uiCompact').onchange = e => { ui.compact = e.target.checked; apply(); save(); sync(); };
     $('uiSounds').onchange = e => window.HudiniSounds?.setOn(e.target.checked);
     $('uiTour').onclick = () => tour(0);
     // only in the app's moderator role: its updates have no other page
@@ -255,29 +264,29 @@
 
   // ---------- help menu ----------
   function helpButton(){
-    const b = document.createElement('button'); b.id = 'helpBtn'; b.textContent = '❓'; b.title = 'Гайд и справка';
+    const b = document.createElement('button'); b.type = 'button'; b.id = 'helpBtn'; b.className = 'k-btn k-icon'; b.textContent = '❓'; b.title = 'Гайд и справка';
     $('moreBtn').before(b);
     b.onclick = e => {
       e.stopPropagation();
       if($('helpMenu')){ $('helpMenu').remove(); return; }
-      const m = document.createElement('div'); m.id = 'helpMenu';
+      const m = document.createElement('div'); m.id = 'helpMenu'; m.className = 'k-card';
       const lang = window.HudiniI18n?.lang || 'ru';
       const items = [
         ['🎓 Показать обучение ещё раз', () => tour(0)],
         ['📖 Справка по программе', () => openHelp()],
-        ['⌨ Клавиши', () => { showTab('room'); const h = [...document.querySelectorAll('section[data-pane="room"] h2')].find(x => /Клавиши/.test(x.textContent)); if(h){ setFold(h, false); h.scrollIntoView({ behavior:'smooth', block:'start' }); } }],
+        ['⌨ Клавиши', () => { showTab('room'); revealTabs(); const d = $('keysCard'); d.open = true; d.scrollIntoView({ behavior:'smooth', block:'start' }); }],
         ...(ownPanel() ? [] : [['🎩 Как подключить стримера', () => showHostTip()]]),
         ['🐞 Предложить идею или сообщить о проблеме', reportUrl()],
       ];
       for(const [label, act] of items){
         const it = document.createElement(typeof act === 'string' ? 'a' : 'button');
-        it.textContent = label;
+        it.textContent = label; it.className = 'k-item';
         if(typeof act === 'string'){ it.href = act; it.target = '_blank'; it.rel = 'noopener'; }
-        else it.onclick = () => { m.remove(); act(); };
+        else { it.type = 'button'; it.onclick = () => { m.remove(); act(); }; }
         m.appendChild(it);
       }
       document.body.appendChild(m);
-      const r = b.getBoundingClientRect(); m.style.top = (r.bottom + 6) + 'px'; m.style.left = Math.min(innerWidth - 250, r.left) + 'px';
+      const r = b.getBoundingClientRect(); m.style.top = (r.bottom + 6) + 'px'; m.style.left = Math.max(8, Math.min(innerWidth - m.offsetWidth - 8, r.left)) + 'px';
       setTimeout(() => addEventListener('pointerdown', ev => { if(!m.contains(ev.target)) m.remove(); }, { once:true }), 0);
     };
   }
@@ -291,14 +300,17 @@
     if(!H){ window.open(HELP_URL, '_blank', 'noopener'); return; }
     $('helpDrawer')?.remove();
     const d = document.createElement('div'); d.id = 'helpDrawer';
-    d.innerHTML = `<div class="help-bar"><b>📖</b><input type="search" id="hdQ"><a id="hdSite" target="_blank" rel="noopener" title="Открыть справку на сайте">↗</a><button id="hdClose" title="Закрыть">✕</button></div><div class="hd-body" data-i18n-skip></div>`;
+    d.innerHTML = `<div class="help-bar"><b>📖</b><input type="search" id="hdQ" class="k-inp"><a id="hdSite" class="k-btn k-icon" target="_blank" rel="noopener" title="Открыть справку на сайте">↗</a><button type="button" id="hdClose" class="k-btn k-icon" title="Закрыть">✕</button></div><div class="hd-body" data-i18n-skip></div>`;
     document.body.appendChild(d);
-    $('hdQ').placeholder = H.search; $('hdSite').href = `${HELP_URL}?lang=${lang}${id ? '#' + id : ''}`;
+    $('hdQ').placeholder = H.search; $('hdQ').setAttribute('aria-label', H.search); $('hdSite').href = `${HELP_URL}?lang=${lang}${id ? '#' + id : ''}`;
     const body = d.querySelector('.hd-body');
     for(const [sid, title, html] of H.sections){
-      const sec = document.createElement('details'); sec.id = 'hd-' + sid; sec.open = !id || sid === id;
-      const sum = document.createElement('summary'); sum.textContent = title; sec.appendChild(sum);
-      const c = document.createElement('div'); c.innerHTML = html; sec.appendChild(c);   // trusted text from help-content.js
+      const sec = document.createElement('details'); sec.className = 'k-card'; sec.id = 'hd-' + sid; sec.open = !id || sid === id;
+      const sum = document.createElement('summary'); sum.className = 'k-ch';
+      const w = document.createElement('span'); w.className = 'k-chw';
+      const h = document.createElement('h3'); h.className = 'k-h'; h.textContent = title;
+      w.appendChild(h); sum.appendChild(w); sec.appendChild(sum);
+      const c = document.createElement('div'); c.className = 'k-cb'; c.innerHTML = html; sec.appendChild(c);   // trusted text from help-content.js
       body.appendChild(sec);
     }
     $('hdQ').oninput = e => { const w = e.target.value.trim().toLowerCase(); body.querySelectorAll('details').forEach(x => { const ok = !w || x.textContent.toLowerCase().includes(w); x.hidden = !ok; if(w && ok) x.open = true; }); };
@@ -317,12 +329,12 @@
       own:{ title:'Это экран твоего стрима' } },
     { sel:'#right', title:'Слои и настройки', text:'Кликни по элементу, и здесь появятся цвет, шрифт и анимации. Глазик 👁 прячет элемент со стрима, не удаляя его.' },
     { sel:'#toSessions', mod:true, title:'Связь со стримером', text:'Стример присылает тебе код из Hudini Host. Вставь его на экране «Сессии» и нажми «Войти»: пульт подключится сам.' },
-    { sel:'#status', title:'Всё ли на связи', text:'Полоски и миллисекунды: связь с программой стримера и её задержка. Рядом видно, работает ли виджет в OBS. Если что-то не так, нажми на плашку.',
+    { sel:'#conn', title:'Всё ли на связи', text:'Полоски и миллисекунды: связь с программой стримера и её задержка. Рядом видно, работает ли виджет в OBS. Если что-то не так, нажми на плашку.',
       own:{ text:'Здесь видно связь пульта с Hudini Host на этом компьютере и работает ли виджет в OBS. Если что-то не так, нажми на плашку.' } },
-    { sel:'.lvl', title:'Метки β и α', text:'β: работает, но ещё обкатывается. α: эксперимент. Нажми на метку, чтобы узнать больше или сообщить о проблеме.' },
+    { sel:'#tabs', tab:'add', title:'Где что', text:'Сцены, чат, автодействия, розыгрыш, CS2 и звук: у каждого своя вкладка. Внизу «Настройки»: вид пульта, бэкап и клавиши.' },
     { sel:'#helpBtn', title:'Гайд всегда здесь', text:'Кнопка ❓ покажет обучение ещё раз и откроет справку прямо в пульте.' },
-    { sel:null, title:'🔊 Звуки программы', text:'Короткие тихие сигналы: связь со стримером, ответ на запрос показа и новая версия. На стриме их не слышно. Включить? Поменять можно потом: Комната → Вид пульта.', sound:true },
-    { sel:null, title:'🎛 Настроим под тебя', text:'Выбери, как пульт будет выглядеть. Всё это можно поменять потом: Комната → Вид пульта.', setup:true },
+    { sel:null, title:'🔊 Звуки программы', text:'Короткие тихие сигналы: связь со стримером, ответ на запрос показа и новая версия. На стриме их не слышно. Включить? Поменять можно потом: Настройки → Вид пульта.', sound:true },
+    { sel:null, title:'🎛 Настроим под тебя', text:'Выбери, как пульт будет выглядеть. Всё это можно поменять потом: Настройки → Вид пульта.', setup:true },
   ];
   // The question about sounds is asked while it has no answer; the streamer's panel window has no sounds of its own
   let steps = STEPS, skipped = false;
@@ -335,7 +347,7 @@
     const s = steps[i]; if(!s){ endTour(); return; }
     if(s.tab) showTab(s.tab);
     const t = document.createElement('div'); t.id = 'tour';
-    t.innerHTML = '<div id="tourHole"></div><div id="tourBox"><h3></h3><p></p><div class="extra"></div><div class="foot"><div class="dots"></div><button id="tourSkip">Пропустить</button><button id="tourBack">Назад</button><button id="tourNext" class="primary"></button></div></div>';
+    t.innerHTML = '<div id="tourHole"></div><div id="tourBox" class="k-dialog" role="dialog" aria-modal="true"><h3 class="k-title"></h3><p></p><div class="extra"></div><div class="foot"><div class="dots"></div><button type="button" id="tourSkip" class="k-btn">Пропустить</button><button type="button" id="tourBack" class="k-btn">Назад</button><button type="button" id="tourNext" class="k-btn k-primary"></button></div></div>';
     document.body.appendChild(t);
     t.querySelector('h3').textContent = s.title; t.querySelector('p').textContent = s.text;
     const dots = t.querySelector('.dots'); steps.forEach((_, k) => { const d = document.createElement('i'); if(k === i) d.className = 'on'; dots.appendChild(d); });
@@ -346,26 +358,30 @@
     // skipping still asks about sounds when that was never answered
     $('tourSkip').onclick = () => { const k = steps.findIndex(x => x.sound); if(k >= 0 && soundsOpen()){ skipped = true; tour(k); } else endTour(); };
     if(s.sound) for(const [id, on, label] of [['tourMute', false, '🔇 Без звуков'], ['tourSoundOn', true, '🔊 Включить звуки']]){
-      const b = document.createElement('button'); b.id = id; b.textContent = label; if(on) b.className = 'go';
+      const b = document.createElement('button'); b.type = 'button'; b.id = id; b.textContent = label; b.className = on ? 'k-btn k-primary k-multi' : 'k-btn k-multi';
       b.onclick = () => { window.HudiniSounds.setOn(on); syncSettings(); if(skipped) endTour(); else tour(i + 1); };
       t.querySelector('.extra').appendChild(b);
     }
     if(s.setup){
       const ex = t.querySelector('.extra');
-      const group = (label, items, get, set) => {
+      const group = (label, kind, items, get, set) => {
         const g = document.createElement('div'); g.className = 'tset';
-        const l = document.createElement('div'); l.className = 'hint'; l.textContent = label; g.appendChild(l);
-        const row = document.createElement('div'); row.className = 'tchips'; g.appendChild(row);
-        const draw = () => row.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === String(get())));
-        for(const [v, name] of items){ const b = document.createElement('button'); b.dataset.v = v; b.textContent = name; b.onclick = () => { set(v); apply(); save(); syncSettings(); draw(); place(); }; row.appendChild(b); }
+        const l = document.createElement('div'); l.className = 'k-hint'; l.textContent = label; g.appendChild(l);
+        const row = document.createElement('div'); row.className = kind; g.appendChild(row);
+        const draw = () => row.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === String(get()))));
+        for(const [v, name] of items){
+          let b;
+          if(kind === 'k-tiles') b = presetTile(v); else { b = document.createElement('button'); b.type = 'button'; b.textContent = name; }
+          b.dataset.v = v; b.onclick = () => { set(v); apply(); save(); syncSettings(); draw(); place(); }; row.appendChild(b);
+        }
         draw(); ex.appendChild(g);
       };
-      group('Анимации', [['bright', '✨ Яркие'], ['soft', '🌊 Мягкие'], ['min', '· Почти без']], () => ui.motion === 'auto' ? (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'min' : 'soft') : ui.motion, v => { ui.motion = v; });
-      group('Раскладка', Object.entries(PRESETS).map(([k, p]) => [k, p.name]), presetNow, v => { const { name, ...vals } = PRESETS[v]; void name; ui = { ...ui, ...vals }; });
-      group('Размер текста', [['12', 'A−'], ['14', 'A'], ['16', 'A+']], () => String(ui.fs), v => { ui.fs = +v; });
+      group('Раскладка', 'k-tiles', Object.keys(PRESETS).map(k => [k]), presetNow, v => { const { name, ...vals } = PRESETS[v]; void name; ui = { ...ui, ...vals }; });
+      group('Анимации', 'k-seg', [['bright', '✨ Яркие'], ['soft', '🌊 Мягкие'], ['min', '· Почти без']], () => ui.motion === 'auto' ? (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'min' : 'soft') : ui.motion, v => { ui.motion = v; });
+      group('Размер текста', 'k-seg', [['12', 'A−'], ['14', 'A'], ['16', 'A+']], () => String(ui.fs), v => { ui.fs = +v; });
     }
     if(s.sample){
-      const b = document.createElement('button'); b.textContent = '➕ Добавить «Привет, чат! 👋»'; b.className = 'go';
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'k-btn k-multi'; b.textContent = '➕ Добавить «Привет, чат! 👋»';
       b.onclick = () => { addText(window.HudiniI18n?.t('Привет, чат! 👋') || 'Привет, чат! 👋'); b.disabled = true; b.textContent = '✓ Добавлено на холст'; };
       t.querySelector('.extra').appendChild(b);
     }
@@ -442,8 +458,18 @@
     })();
   }
 
+  // ---------- «?» and the language list of the header in the shared look ----------
+  function kitLook(){
+    document.querySelectorAll('[data-tip]').forEach(n => n.classList.add('k-help'));
+    helpTips();
+    const lang = document.querySelector('header [data-i18n-switch] select');
+    if(lang){ lang.removeAttribute('style'); lang.className = 'k-inp'; lang.setAttribute('aria-label', 'Language'); }
+    // the filled part of a slider follows the values the panel sets itself
+    setInterval(() => window.HudiniKit?.fill(), 250);
+  }
+
   // ---------- start ----------
-  settingsSection(); helpTips(); folds(); windows(); panelButtons(); apply(); resizers(); dragTabs(); helpButton(); emptyHint(); motionHooks();
+  folds(); settingsSection(); kitLook(); windows(); panelButtons(); apply(); resizers(); dragTabs(); helpButton(); emptyHint(); motionHooks();
   if(loadNote) setTimeout(() => toast(loadNote, 5000), 800);
   if(window.hudiniAskedTab) revealTabs();
   function whenReady(){
@@ -454,6 +480,6 @@
   }
   whenReady();
   // the "instructions for the streamer" link in the connection dialog opens the right help section
-  document.querySelector('#hostTipNoHost a.hint')?.addEventListener('click', e => { e.preventDefault(); $('hostTip').hidden = true; openHelp('streamer'); });
+  document.querySelector('#hostTipNoHost .guide-link')?.addEventListener('click', e => { e.preventDefault(); $('hostTip').hidden = true; openHelp('streamer'); });
   window.HudiniUI = { tour, tourPending:() => !!$('tour') || tourDue(), openHelp, reset:() => $('uiReset').click(), settings:() => ({ ...ui }) };
 })();

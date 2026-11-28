@@ -10,7 +10,7 @@
   const PERM_OF = { video:'av', web:'web', image:'web', chat:'fx', msg:'fx', draw:'fx', case:'games', raffle:'games', poll:'games', roulette:'games', cs2:'games' };
   // Что прятать в пульте. Кнопку можно отдать праву и разметкой: data-perm="fx".
   const PERM_UI = {
-    av:['#playSound', '#soundUrl', '#pickSound', '#soundVol'],
+    av:['#playSound', '#soundUrl', '#pickSound'],
     web:['#newUrl', '#addUrl', '#pickFile'],
     fx:['#confetti', '#shake', '#addChatFeed', '[data-add="draw"]'],
     games:['[data-add="poll"]', '[data-add="cs2"]', '[data-add="case"]', '[data-tab="raffle"]'],
@@ -29,20 +29,21 @@
   const permOff = el => { /* свой поток стримера права не спрашивает */ if(el?.type === 'stream') return el.owner !== 'streamer' && !mediaOk(el.kind); const p = PERM_OF[el?.type]; return !!p && cur()[p] === false; };
 
   // стили отдельным файлом: CSP окна приложения не пускает <style>, созданный скриптом
-  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'streamer.css?v=1';
+  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'streamer.css?v=2';
   document.head.appendChild(css);
 
   function applyUi(){
     const p = cur(), off = Object.keys(PERM_NAME).filter(k => p[k] === false);
     for(const [k, sels] of Object.entries(PERM_UI)) for(const sel of sels) for(const n of document.querySelectorAll(sel)){
-      const row = n.parentElement?.classList.contains('row') ? n.parentElement : n;
+      // вся строка кнопки с полем прячется вместе с ней
+      const row = n.parentElement?.matches('.row,[data-permrow]') ? n.parentElement : n;
       row.classList.toggle('perm-off', p[k] === false);
     }
     for(const n of document.querySelectorAll('[data-perm]')) n.classList.toggle('perm-off', p[n.dataset.perm] === false);
     const sw = Object.keys(OFF_NAME).filter(k => offNow()[k] === true);
     let note = document.getElementById('permNote');
     if(!off.length && !sw.length){ note?.remove(); return; }
-    if(!note){ note = document.createElement('div'); note.id = 'permNote'; document.querySelector('[data-pane="add"]')?.prepend(note); }
+    if(!note){ note = document.createElement('div'); note.id = 'permNote'; note.className = 'k-banner k-warn'; document.querySelector('[data-pane="add"] .phead')?.after(note); }
     const lines = [];
     if(off.length) lines.push(tr('🔒 Стример выключил для модераторов:') + ' ' + off.map(k => tr(PERM_NAME[k])).join(', ') + '. ' + tr('На стрим это не попадёт.'));
     if(sw.length) lines.push(tr('⏸ Стример выключил на стриме:') + ' ' + sw.map(k => tr(OFF_NAME[k])).join(', ') + '.');

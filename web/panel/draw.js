@@ -58,31 +58,33 @@ window.Draw = (function(){
       $('dStart').hidden = D.on;
     }
     // у рисунка на весь экран нет размера и поворота
-    for(const id of ['iSize', 'iRot']){ const f = $(id), d = sel?.type==='draw' ? 'none' : ''; f.style.display = d; f.previousElementSibling.style.display = d; }
+    $('sizeCard').hidden = sel?.type==='draw';
     if(D.on) paintBar(el);
   }
 
   // ---------- полоса инструментов ----------
-  const swatch = (c, box) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.c = c; b.title = c; b.style.background = c; box.appendChild(b); return b; };
+  const swatch = (c, box) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'k-swatch'; b.dataset.c = c; b.title = c; b.setAttribute('aria-label', c); b.style.background = c; box.appendChild(b); return b; };
+  // выбранное в полосе: класс для кода и aria-pressed для вида набора
+  const press = (b, on) => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); };
   function paintBar(el){
-    for(const b of bar.querySelectorAll('[data-dt]')) b.classList.toggle('on', b.dataset.dt===P.tool);
+    for(const b of bar.querySelectorAll('[data-dt]')) press(b, b.dataset.dt===P.tool);
     const sw = $('dSw'), pal = D.photo?.pal || [], sig = pal.join();
     if(sw._sig!==sig){
       sw._sig = sig; sw.replaceChildren();
       (pal.length ? BASE.slice(0, 2) : BASE).forEach(c => swatch(c, sw));   // с фото: белый, чёрный и цвета фото
       if(pal.length){ sw.appendChild(document.createElement('i')); pal.forEach(c => swatch(c, sw)); }
     }
-    for(const b of bar.querySelectorAll('.dsw button')) b.classList.toggle('on', b.dataset.c===P.color);
+    for(const b of bar.querySelectorAll('.dsw button')) press(b, b.dataset.c===P.color);
     setField($('dColor'), P.color); setField($('dSize'), String(P.size));
     const dot = $('dDot'), d = Math.max(3, Math.min(26, P.size*0.6));
     dot.style.width = dot.style.height = d+'px'; dot.style.background = P.color;
     setField($('dFadeOn'), P.fadeOn, 'checked'); setField($('dFade'), String(P.fade)); $('dFade').disabled = !P.fadeOn;
     $('vFade').textContent = String(P.fade);
-    $('dLive').classList.toggle('on', P.mode==='live'); $('dHold').classList.toggle('on', P.mode==='btn');
+    press($('dLive'), P.mode==='live'); press($('dHold'), P.mode==='btn');
     const held = el ? el.strokes.filter(k=>k.hold).length : 0;
     $('dShow').hidden = !held; $('dHeld').textContent = String(held);
-    $('dPick').classList.toggle('on', D.picking);
-    $('dPhoto').classList.toggle('on', !!D.photo);
+    press($('dPick'), D.picking);
+    press($('dPhoto'), !!D.photo);
   }
   function setTool(t){
     if((t==='stamp' || t==='tex') && !D.photo){ D.wantTool = t; $('dFile').click(); return; }

@@ -85,17 +85,25 @@
   function bgState(live){
     const row = $('bcBgViewRow'); if(!row) return;
     let p = $('bcBgViewState');
-    if(!p){ p = document.createElement('p'); p.id = 'bcBgViewState'; p.className = 'hint'; p.setAttribute('data-i18n-skip', ''); row.after(p); }
+    if(!p){ p = document.createElement('p'); p.id = 'bcBgViewState'; p.className = 'k-hint'; p.setAttribute('data-i18n-skip', ''); row.after(p); }
     const info = !isStreamer() && pref('bgView', true) ? hub?.bgInfo() : null;
     const text = info ? infoText(!live && (info.path === 'direct' || info.path === 'host') ? { path:'wait' } : info, false) : '';
     p.hidden = !text;
     if(p.textContent !== text) p.textContent = text;
   }
 
-  // ---------- фон для модераторов: экран или камера (OBS Virtual Camera), только в пульте стримера ----------
+  // ---------- «Показать модераторам»: фон под холстом из экрана или камеры OBS, только в пульте стримера ----------
+  // На стрим эта картинка не идёт: источник только для фона (hub.shareBackdrop). Если экран уже идёт на стрим слоем,
+  // фоном становится он же (второй раз система экран не спрашивает).
   const bgSource = () => lsGet('overlay.bgSource', 'screen') === 'cam' ? 'cam' : 'screen';
   const savedCam = () => { const c = lsGet('overlay.bgCam', null); return c && typeof c === 'object' ? c : null; };
-  let cams = null, camBusy = false;   // cams: ответ M.cameras(), пока не спрашивали: null
+  let cams = null, bgBusy = false, bgErr = '';   // cams: ответ M.cameras(), пока не спрашивали: null
+  // что сейчас видят модераторы: 'screen' | 'cam' | ''
+  function shown(){
+    if(!hub) return '';
+    const b = hub.backdrop(); if(b) return b.what || 'cam';
+    return hub.local('screen')?.bg ? 'screen' : '';
+  }
   async function loadCams(ask){
     try{ cams = await M.cameras({ ask }); }
     catch(e){ cams = { list:[], hidden:false, error:e }; }
@@ -107,46 +115,76 @@
     sel.replaceChildren(...(pick ? [] : [opt('', (!list.length && savedCam()?.label) || tr('Выбери камеру'))]), ...list.map(d => opt(d.id, d.label)));
     sel.value = pick?.id || '';
   }
-  async function startBackdrop(){
-    if(!isStreamer() || camBusy) return;
-    const h = ensureHub(); if(!h){ toast('Нет связи с Hudini Host'); return; }
-    camBusy = true; ui();
+  async function startShow(){
+    if(!isStreamer() || bgBusy) return;
+    bgErr = '';
+    const h = ensureHub(); if(!h){ bgErr = 'Нет связи с Hudini Host'; ui(); return; }
+    const what = bgSource();
+    if(what === 'screen'){
+      const live = h.local('screen'); if(live){ h.setBg(live.sid, true); ui(); return; }
+    }
+    bgBusy = true; ui();
     try{
-      await loadCams(true);
-      const d = cams.list.find(x => x.id === $('bcBgCam').value);
-      if(!d){ toast(cams.error ? errText(cams.error) : 'Камера не выбрана', 4500); return; }
-      const stream = await M.capture('cam', { deviceId:d.id, quality:M.QUALITY.obs });
-      // пока камера открывалась, могли смениться комната или источник
-      if(h !== hub || bgSource() !== 'cam'){ stream.getTracks().forEach(t => t.stop()); return; }
-      lsSet('overlay.bgCam', { id:d.id, label:d.label });
-      h.shareBackdrop(stream);
-    }catch(e){ toast(errText(e), 4500); }
-    finally{ camBusy = false; ui(); }
+      let stream, cam = null;
+      // экран спрашиваем сразу в ответ на щелчок: без этого система отказывает
+      if(what === 'screen') stream = await M.capture('screen');
+      else{
+        await loadCams(true);
+        cam = cams.list.find(x => x.id === $('bcBgCam').value);
+        if(!cam){ bgErr = cams.error ? errText(cams.error) : 'Камера не выбрана'; return; }
+        stream = await M.capture('cam', { deviceId:cam.id, quality:M.QUALITY.obs });
+      }
+      // пока захват открывался, могли смениться комната или источник
+      if(h !== hub || bgSource() !== what){ stream.getTracks().forEach(t => t.stop()); return; }
+      if(cam) lsSet('overlay.bgCam', { id:cam.id, label:cam.label });
+      h.shareBackdrop(stream).what = what;
+    }catch(e){
+      bgErr = what === 'screen' && (e?.name === 'AbortError' || e?.name === 'NotAllowedError') ? 'Экран не выбран, или система не разрешила захват' : errText(e);
+    }
+    finally{ bgBusy = false; ui(); }
   }
+  function stopShow(){
+    hub?.stopBackdrop();
+    const s = hub?.local('screen'); if(s?.bg) hub.setBg(s.sid, false);
+    bgErr = ''; ui(); repaint();
+  }
+  function setSource(what){
+    if(what === bgSource()) return;
+    // источник один: выбрали другой — прежний показ заканчивается (слой на стриме остаётся)
+    stopShow();
+    lsSet('overlay.bgSource', what);
+    if(what === 'cam') loadCams(true);
+    ui();
+  }
+  const setText = (n, text) => { if(n.textContent !== text) n.textContent = text; };
   function bgUi(){
-    const str = isStreamer(), cam = bgSource() === 'cam', live = hub?.backdrop();
+    const str = isStreamer(), what = bgSource(), cam = what === 'cam', live = shown();
     $('bcBack').hidden = !str;
     $('bcBgViewRow').hidden = str;
-    $('bcBgShareRow').hidden = !str || cam;
-    $('bcBgCamBox').hidden = !cam;
-    $('bcBgSrc').value = bgSource();
-    $('bcBgShare').checked = pref('bgShare', false);
     $('bcBgView').checked = pref('bgView', true);
-    if(!str || !cam) return;
-    if(!cams){ cams = { list:[], hidden:true, error:null }; loadCams(false); return; }   // без запроса доступа: только по клику
-    const go = $('bcBgCamGo'), label = tr(live ? '■ Остановить фон' : '▶ Показать модераторам');
+    $('bcBgCamBox').hidden = !cam;
+    for(const b of [$('bcSrcScreen'), $('bcSrcCam')]) b.setAttribute('aria-checked', String(b.dataset.src === what));
+    if(!str) return;
+    if(cam && !cams){ cams = { list:[], hidden:true, error:null }; loadCams(false); return; }   // без запроса доступа: только по клику
+    const go = $('bcBgCamGo'), label = tr(live ? '⏹ Остановить показ' : '▶ Начать показ');
     if(go.dataset.label !== label){ go.dataset.label = label; go.textContent = label; }   // по dataset: значки заменяют эмодзи в тексте кнопки
-    go.classList.toggle('on', !!live);
-    go.disabled = !live && (camBusy || !M.supported('cam'));
-    const none = !cams.hidden && !cams.list.some(d => M.isObsCam(d.label));
-    const text = !M.supported('cam') ? tr('В этой системе это не поддерживается')
-      : live ? tr('Фон включён: на стрим эта картинка не идёт') + ' · ' + infoText(hub.backdropInfo(), true)
-      : cams.error && !cams.list.length ? tr(errText(cams.error))
-      : none ? tr('OBS Virtual Camera не найдена: нажми в OBS «Запустить виртуальную камеру» или выбери другую камеру.')
-      : tr('Сначала нажми в OBS «Запустить виртуальную камеру».');
+    const can = M.supported(what);
+    go.disabled = !live && (bgBusy || !can);
+    const noObs = cam && !!cams && !cams.hidden && !cams.list.some(d => M.isObsCam(d.label));
+    const seen = live === 'cam' ? 'Модераторы видят: камера OBS' : 'Модераторы видят: мой экран';
+    const path = () => infoText(hub.backdrop() ? hub.backdropInfo() : hub.info(hub.id, 'screen'), true);
+    let text, warn = false;
+    if(live){ text = tr(seen) + (path() ? ' · ' + path() : ''); }
+    else if(!can){ text = tr('В этой системе это не поддерживается'); warn = true; }
+    else if(bgBusy) text = tr('Открываю захват…');
+    else if(bgErr){ text = tr('Модераторы ничего не видят') + '. ' + tr(bgErr); warn = true; }
+    else if(cam && cams?.error && !cams.list.length){ text = tr('Модераторы ничего не видят') + '. ' + tr(errText(cams.error)); warn = true; }
+    else if(noObs){ text = tr('Модераторы ничего не видят') + '. ' + tr('OBS Virtual Camera не найдена: нажми в OBS «Запустить виртуальную камеру» или выбери другую камеру.'); warn = true; }
+    else text = tr('Модераторы ничего не видят');
     const st = $('bcBgCamState');
-    if(st.textContent !== text) st.textContent = text;
-    st.classList.toggle('warn', !live && none);
+    setText(st, text);
+    st.classList.toggle('warn', warn);
+    setText($('bcBackSum'), tr(live === 'cam' ? 'камера OBS' : live ? 'мой экран' : 'выкл'));
   }
 
   // ---------- захват ----------
@@ -164,7 +202,7 @@
     let stream;
     try{ stream = await M.capture(kind, { deviceId }); }
     catch(e){ if(e?.name !== 'AbortError') toast(errText(e), 4500); return; }
-    await h.share(kind, stream, { bg:kind === 'screen' && isStreamer() && bgSource() === 'screen' && pref('bgShare', false) });
+    await h.share(kind, stream);
     if(!state.els.some(e => e.type === 'stream' && e.owner === h.id && e.kind === kind)){
       addEl({ type:'stream', owner:h.id, kind, ...place(), w:kind === 'cam' ? 25 : kind === 'screen' ? 60 : 20, sound:kind === 'mic', vol:1 });
     }
@@ -185,7 +223,7 @@
     for(const kind of M.KINDS){
       const b = $(BTN[kind]); if(!b) continue;
       const ok = canShare(kind), sup = M.supported(kind), on = own.some(s => s.kind === kind);
-      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
       b.disabled = !on && (!ok || !sup);
       b.title = !sup ? tr('В этой системе это не поддерживается') : !ok ? tr('Стример не разрешил') : on ? tr('Остановить') : '';
     }
@@ -198,12 +236,12 @@
         const n = document.createElement('span'); n.className = 'bcn'; n.textContent = KIND_ICO[s.kind] + ' ' + tr(KIND_NAME[s.kind]);
         r.appendChild(n);
         if(s.kind !== 'screen'){
-          const sel = document.createElement('select'); sel.className = 'bcdev'; sel.setAttribute('data-i18n-skip', '');
+          const sel = document.createElement('select'); sel.className = 'bcdev k-inp'; sel.setAttribute('data-i18n-skip', ''); sel.setAttribute('aria-label', tr(KIND_NAME[s.kind]));
           sel.onchange = () => { devPick[s.kind] = sel.value; start(s.kind, sel.value); };
           r.appendChild(sel);
         }
-        const p = document.createElement('span'); p.className = 'bcp hint'; p.setAttribute('data-i18n-skip', ''); r.appendChild(p);
-        const x = document.createElement('button'); x.className = 'bcstop'; x.textContent = '■'; x.title = tr('Остановить');
+        const p = document.createElement('span'); p.className = 'bcp k-hint'; p.setAttribute('data-i18n-skip', ''); r.appendChild(p);
+        const x = document.createElement('button'); x.type = 'button'; x.className = 'bcstop k-btn k-sm k-icon'; x.textContent = '⏹'; x.title = tr('Остановить'); x.setAttribute('aria-label', x.title);
         x.onclick = () => stop(s.kind); r.appendChild(x);
         box.appendChild(r);
         refreshDevices(s.kind);
@@ -215,32 +253,22 @@
     }
     bgUi();
     const hint = !isStreamer() && !canShare('cam') && !canShare('screen') && !canShare('mic') ? tr('Стример не разрешил модераторам камеру, экран и микрофон: включается переключателями в Hudini Host.') : '';
-    if($('bcHint').textContent !== hint) $('bcHint').textContent = hint;
+    setText($('bcHint'), hint); $('bcHint').hidden = !hint;
   }
   for(const kind of M.KINDS){
     const b = $(BTN[kind]);
     if(b) b.onclick = () => { if(hub?.local(kind)) stop(kind); else start(kind, devPick[kind]); };
   }
-  $('bcBgShare').onchange = () => {
-    lsSet('overlay.bgShare', $('bcBgShare').checked);
-    const s = hub?.local('screen'); if(s) hub.setBg(s.sid, $('bcBgShare').checked);
-  };
   $('bcBgView').onchange = () => { lsSet('overlay.bgView', $('bcBgView').checked); hub?.refresh(); paintBg(); };
-  // источник один: выбрали камеру — экран перестаёт быть фоном (на стриме он остаётся), и наоборот
-  $('bcBgSrc').onchange = () => {
-    const cam = $('bcBgSrc').value === 'cam';
-    lsSet('overlay.bgSource', cam ? 'cam' : 'screen');
-    if(!cam) hub?.stopBackdrop();
-    const s = hub?.local('screen'); if(s) hub.setBg(s.sid, !cam && pref('bgShare', false));
-    if(cam) loadCams(true);
-    ui();
-  };
+  $('bcSrcScreen').onclick = () => setSource('screen');
+  $('bcSrcCam').onclick = () => setSource('cam');
   $('bcBgCam').onchange = () => {
     const d = cams?.list.find(x => x.id === $('bcBgCam').value); if(!d) return;
     lsSet('overlay.bgCam', { id:d.id, label:d.label });
-    if(hub?.backdrop()) startBackdrop(); else { paintCams(); ui(); }
+    bgErr = '';
+    if(hub?.backdrop()){ hub.stopBackdrop(); startShow(); } else { paintCams(); ui(); }
   };
-  $('bcBgCamGo').onclick = () => { if(hub?.backdrop()){ hub.stopBackdrop(); ui(); } else startBackdrop(); };
+  $('bcBgCamGo').onclick = () => { if(shown()) stopShow(); else startShow(); };
   navigator.mediaDevices?.addEventListener?.('devicechange', () => { if(cams && isStreamer() && bgSource() === 'cam') loadCams(false); });
   setInterval(() => {
     if(hub && hubRoom !== room){ hub.shutdown(); hub = null; hubRoom = null; listSig = ''; $('bcList').replaceChildren(); }
