@@ -107,7 +107,7 @@
     </div>
     <div id="bcList"></div>
     <div id="bcBack" hidden>
-      <div class="row"><span class="hint">Фон для модераторов</span><select id="bcBgSrc" class="grow" title="Что модераторы видят под холстом"><option value="screen">Мой экран</option><option value="cam">Камера OBS</option></select></div>
+      <div class="row"><span class="hint">Фон для модераторов</span><span data-tip><span>Что модераторы видят под холстом, чтобы ставить элементы по месту. На стрим эта картинка не идёт.</span><span>Для камеры OBS сначала нажми в OBS «Запустить виртуальную камеру».</span></span><select id="bcBgSrc" class="grow" title="Что модераторы видят под холстом"><option value="screen">Мой экран</option><option value="cam">Камера OBS</option></select></div>
       <div id="bcBgCamBox" hidden>
         <div class="row"><select id="bcBgCam" class="grow" title="Камера для фона"></select></div>
         <div class="row"><button id="bcBgCamGo" class="grow">▶ Показать модераторам</button></div>
@@ -115,7 +115,7 @@
       </div>
     </div>
     <label class="chk" id="bcBgShareRow" hidden><input type="checkbox" id="bcBgShare"> Показывать мой экран модераторам как фон</label>
-    <label class="chk" id="bcBgViewRow"><input type="checkbox" id="bcBgView"> Показывать фон от стримера под холстом</label>
+    <label class="chk" id="bcBgViewRow"><input type="checkbox" id="bcBgView"> Показывать фон от стримера под холстом<span data-tip>Живая картинка от стримера под холстом, чтобы ставить элементы по месту. Включает её стример; галочка действует только в твоём пульте.</span></label>
     <div class="hint" id="bcHint"></div>
 
     <h2>Эффекты на весь экран</h2>
@@ -140,14 +140,11 @@
   </section>
 
   <section data-pane="chat" hidden>
-    <h2>Чат Twitch <span id="chatStatus" class="pill u-text-transform-none-letter-spacing-0">выкл</span></h2>
+    <h2>Чат Twitch <span id="chatStatus" class="pill u-text-transform-none-letter-spacing-0">выкл</span><span data-tip><span>Только читает чат, без входа в аккаунт. Нужен для ленты, счётчиков, голосований и сценариев. Подключай в одном пульте, иначе всё посчитается дважды.</span><span>Чат привязан к комнате: у каждой комнаты свой канал и своя лента. При смене комнаты чат переключается сам.</span></span></h2>
     <div class="row"><input id="chatChan" type="text" class="grow" placeholder="ник канала"><button id="chatBtn">Подключить</button></div>
     <div class="hint hostnote" id="chatChanNote" hidden></div>
-    <div class="hint">Только читает чат, без входа в аккаунт. Нужен для ленты, счётчиков, голосований и сценариев. Подключай в одном пульте, иначе всё посчитается дважды.</div>
-    <div class="hint">Чат привязан к комнате: у каждой комнаты свой канал и своя лента. При смене комнаты чат переключается сам.</div>
-    <h2>Смайлы 7TV, BTTV, FFZ</h2>
+    <h2>Смайлы 7TV, BTTV, FFZ<span data-tip>Смайлы грузятся с внешних серверов 7TV, BetterTTV и FrankerFaceZ. Включается для этой комнаты: в ленте пульта, в чате и сообщениях на стриме.</span></h2>
     <div class="row"><label class="chk"><input type="checkbox" id="emx_stv"> 7TV</label><label class="chk"><input type="checkbox" id="emx_bttv"> BTTV</label><label class="chk"><input type="checkbox" id="emx_ffz"> FFZ</label></div>
-    <div class="hint">Смайлы грузятся с внешних серверов 7TV, BetterTTV и FrankerFaceZ. Включается для этой комнаты: в ленте пульта, в чате и сообщениях на стриме.</div>
     <h2>Команды в чате</h2>
     <div class="row"><span class="hint">Кто может</span><select id="cmdMode" class="grow">
       <option value="off">Никто (выключено)</option><option value="broadcaster">Только стример</option><option value="mods">Стример и модеры чата</option>
@@ -231,9 +228,8 @@
       <div class="row"><button id="rSpin" class="go grow">🎰 Крутить</button><button id="rReset" title="Новый розыгрыш: участники и победители обнулятся">↺ Сброс</button></div>
       <div class="hint" id="rInfo"></div>
       <details><summary>👥 Участники</summary><div id="rList" class="hint u-x9"></div></details>
-      <div class="lbl">Победитель</div>
+      <div class="lbl">Победитель<span data-tip>Не ответил вовремя: рулетка крутится заново без него. «Крутить» ещё раз даёт следующего победителя, прошлые выбывают.</span></div>
       <div class="row"><span class="hint">Ответить в чат за</span><input class="u-width-64px" type="number" id="iRConfirm" min="0" max="600" value="0"><span class="hint">сек (0 = не ждать)</span></div>
-      <div class="hint">Не ответил вовремя: рулетка крутится заново без него. «Крутить» ещё раз даёт следующего победителя, прошлые выбывают.</div>
       <div class="lbl">Эффект победы</div>
       <div class="row"><button id="rSnd" class="grow">🔊 Свой звук</button><button id="rSndDel" title="Убрать свой звук" hidden>🗑</button></div>
       <div class="row"><button id="rVfx" class="grow">🎞 Своё видео-эффект</button><button id="rVfxDel" title="Убрать видео" hidden>🗑</button></div>
@@ -279,10 +275,9 @@
     <div class="row"><input type="text" id="kDonor" class="grow" placeholder="Ник зрителя"><input class="u-width-110px" type="text" id="kAmount" placeholder="Сумма (по желанию)"></div>
     <div class="row"><button id="kOpen" class="go grow">📦 Открыть кейс</button><button id="kTest" title="Открыть для проверки">▶ Тест</button></div>
     <div class="hint" id="kInfo"></div>
-    <div class="lbl">Предметы <span class="hint" id="kSum"></span></div>
+    <div class="lbl">Предметы<span data-tip>Шанс в процентах. Редкость задаёт цвет, как в CS2. Перетащи картинку на строку предмета.</span> <span class="hint" id="kSum"></span></div>
     <div id="kItems"></div>
     <div class="row"><button id="kAdd" class="grow">➕ Предмет</button><button id="kFix" title="Пропорционально подогнать шансы, чтобы вместе было 100%">⚖ До 100%</button></div>
-    <div class="hint">Шанс в процентах. Редкость задаёт цвет, как в CS2. Перетащи картинку на строку предмета.</div>
     <details><summary>🔊 Звуки и вид</summary>
       <div class="row u-margin-top-6px"><span class="hint">Громкость</span><input type="range" id="iKVol" min="0" max="1" step="0.05" class="grow"></div>
       <div class="row"><span class="hint">Показывать итог</span><input class="u-width-64px" type="number" id="iKHide" min="3" max="120"><span class="hint">сек</span></div>
@@ -309,16 +304,14 @@
         <div class="row"><input type="text" id="iRouWho" class="grow" maxlength="40" placeholder="Ник зрителя (пусто: возьму из списка)"></div>
         <div class="row"><button id="rouSpin" class="go grow">🎰 Крутить</button><button id="rouTest" title="Крутнуть без ника, для проверки">▶ Тест</button><button id="rouReset" title="Убрать результат с экрана">↺ Сброс</button></div>
         <div class="hint" id="rouInfo"></div>
-        <div class="lbl">Призы <span class="hint" id="rouSum"></span></div>
+        <div class="lbl">Призы<span data-tip>Вес: чем больше число, тем чаще выпадает. Шанс в процентах считается сам.</span> <span class="hint" id="rouSum"></span></div>
         <div id="rouPrizes"></div>
         <div class="row"><button id="rouAdd" class="grow">➕ Приз</button><button id="rouEven" title="Одинаковый вес у всех призов">⚖ Поровну</button></div>
-        <div class="hint">Вес: чем больше число, тем чаще выпадает. Шанс в процентах считается сам.</div>
         <div class="lbl">Участники <span class="hint" id="rouPeopleN"></span></div>
         <textarea id="iRouPeople" rows="5" placeholder="Один ник в строке. Чтобы шанс был больше: ник x3"></textarea>
         <label class="tgl u-margin-top-6px"><input type="checkbox" id="iRouOnce"><span class="tgl-k"></span><span>Выбывает из списка после прокрутки</span></label>
         <div class="row"><button id="rouBack" class="grow" hidden>↩ Вернуть выбывших</button></div>
-        <details id="rouViewers"><summary>💬 Запуск зрителями</summary>
-          <div class="hint u-margin-top-6px">Без входа в Twitch: рулетку запускает команда в чате или награда за баллы. Чат читает пульт.</div>
+        <details id="rouViewers"><summary>💬 Запуск зрителями<span data-tip><span>Без входа в Twitch: рулетку запускает команда в чате или награда за баллы. Чат читает пульт.</span><span>Лимит 0 значит без ограничения. Как создать награду с вводом текста: справка, раздел «Рулетка».</span></span></summary>
           <label class="tgl u-margin-top-6px"><input type="checkbox" id="iRouCOn"><span class="tgl-k"></span><span>Команда в чате</span></label>
           <div class="row"><span class="hint u-width-54px">Слово</span><input type="text" id="iRouCWord" class="grow" maxlength="24" placeholder="!крутить"></div>
           <div class="row"><span class="hint u-width-54px">Кто может</span><select id="iRouCWho" class="grow"><option value="mods">стример и модераторы</option><option value="subs">сабы и модераторы</option><option value="all">все зрители</option></select></div>
@@ -332,7 +325,6 @@
           <div class="row"><span class="hint u-width-54px">Слово</span><input type="text" id="iRouRWord" class="grow" maxlength="24" placeholder="Необязательно" title="Необязательно: только это слово"></div>
           <div class="row"><span class="hint u-width-54px">Что делать</span><select id="iRouRMode" class="grow"><option value="add">добавить в участники</option><option value="spin">крутить сразу</option></select></div>
           <div class="row"><span class="hint">Пауза</span><input class="u-width-64px" type="number" id="iRouRCd" min="0" max="3600"><span class="hint">сек</span><span class="hint">Лимит на зрителя</span><input class="u-width-64px" type="number" id="iRouRLim" min="0" max="99"></div>
-          <div class="hint">Лимит 0 значит без ограничения. Как создать награду с вводом текста: справка, раздел «Рулетка».</div>
           <div class="lbl">Пропущено</div>
           <div id="rouSkipLog" class="hint u-x16"></div>
         </details>
@@ -575,8 +567,7 @@
 
     <!-- чат на стриме -->
     <div data-for="chat" class="box">
-      <div class="t">💬 Чат на стриме</div>
-      <div class="hint">Лента всех сообщений канала. Размер меняют ручки на рамке на холсте. Сообщение по одному показывается кликом в «💬 Чат».</div>
+      <div class="t">💬 Чат на стриме<span data-tip>Лента всех сообщений канала. Размер меняют ручки на рамке на холсте. Сообщение по одному показывается кликом в «💬 Чат».</span></div>
       <div class="lbl">Канал Twitch</div>
       <input type="text" id="iChChan" placeholder="имя канала" maxlength="40" autocomplete="off">
       <div class="hint hostnote" id="iChChanNote" hidden></div>

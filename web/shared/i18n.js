@@ -5932,6 +5932,10 @@ Object.assign(HUDINI_DICT.en, {
     "У стримера старая версия {host}: некоторые функции могут не работать": "The streamer has an older version, {host}: some features may not work",
     "⬇ Обновить": "⬇ Update",
     "🔄 Перезагрузить": "🔄 Reload",
+    "Подсказка": "Hint",
+    "Что модераторы видят под холстом, чтобы ставить элементы по месту. На стрим эта картинка не идёт.": "What moderators see under the canvas, so they can place elements correctly. This picture does not go to the stream.",
+    "Для камеры OBS сначала нажми в OBS «Запустить виртуальную камеру».": "For the OBS camera, first press “Start Virtual Camera” in OBS.",
+    "Живая картинка от стримера под холстом, чтобы ставить элементы по месту. Включает её стример; галочка действует только в твоём пульте.": "A live picture from the streamer under the canvas, so you can place elements correctly. The streamer turns it on; this tick affects only your panel.",
 });
 Object.assign(HUDINI_DICT.uk, {
     "Отменить (Ctrl+Z)": "Скасувати (Ctrl+Z)",
@@ -5962,6 +5966,10 @@ Object.assign(HUDINI_DICT.uk, {
     "У стримера старая версия {host}: некоторые функции могут не работать": "У стрімера стара версія {host}: деякі функції можуть не працювати",
     "⬇ Обновить": "⬇ Оновити",
     "🔄 Перезагрузить": "🔄 Перезавантажити",
+    "Подсказка": "Підказка",
+    "Что модераторы видят под холстом, чтобы ставить элементы по месту. На стрим эта картинка не идёт.": "Що модератори бачать під полотном, щоб ставити елементи на місце. На стрім ця картинка не йде.",
+    "Для камеры OBS сначала нажми в OBS «Запустить виртуальную камеру».": "Для камери OBS спочатку натисни в OBS «Запустити віртуальну камеру».",
+    "Живая картинка от стримера под холстом, чтобы ставить элементы по месту. Включает её стример; галочка действует только в твоём пульте.": "Жива картинка від стрімера під полотном, щоб ставити елементи на місце. Вмикає її стрімер; галочка діє лише у твоєму пульті.",
 });
 Object.assign(HUDINI_DICT.de, {
     "Отменить (Ctrl+Z)": "Rückgängig (Ctrl+Z)",
@@ -5992,6 +6000,10 @@ Object.assign(HUDINI_DICT.de, {
     "У стримера старая версия {host}: некоторые функции могут не работать": "Der Streamer hat die ältere Version {host}: Manche Funktionen gehen vielleicht nicht",
     "⬇ Обновить": "⬇ Aktualisieren",
     "🔄 Перезагрузить": "🔄 Neu laden",
+    "Подсказка": "Hinweis",
+    "Что модераторы видят под холстом, чтобы ставить элементы по месту. На стрим эта картинка не идёт.": "Was die Moderatoren unter der Fläche sehen, um Elemente passend zu platzieren. Dieses Bild geht nicht in den Stream.",
+    "Для камеры OBS сначала нажми в OBS «Запустить виртуальную камеру».": "Für die OBS-Kamera zuerst in OBS „Virtuelle Kamera starten“ drücken.",
+    "Живая картинка от стримера под холстом, чтобы ставить элементы по месту. Включает её стример; галочка действует только в твоём пульте.": "Ein Livebild vom Streamer unter der Fläche, um Elemente passend zu platzieren. Der Streamer schaltet es ein; das Häkchen gilt nur in deinem Pult.",
 });
 // ---------- /rc2-s3 ----------
 
