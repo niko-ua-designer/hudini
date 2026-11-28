@@ -33,7 +33,9 @@ const { step, check, eq, until, sleep } = T;
 
   const box = p => p.evaluate(() => { const r = stage.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
   const at = async (p, fx, fy) => { const b = await box(p); await p.mouse.move(b.x + fx * b.w, b.y + fy * b.h, { steps: 3 }); };
-  const curs = p => p.evaluate(() => [...document.querySelectorAll('#curLayer .cur')].map(c => ({ x: parseFloat(c.style.left), y: parseFloat(c.style.top), n: c.lastChild.textContent, col: c.style.getPropertyValue('--c') })));
+  // where a cursor stands, in percent of the canvas (it is moved by transform only)
+  const curs = p => p.evaluate(() => [...document.querySelectorAll('#curLayer .cur')].map(c => { const m = /translate3d\((-?[\d.]+)px, (-?[\d.]+)px/.exec(c.style.transform) || [];
+    return { x: m[1] / stage.clientWidth * 100, y: m[2] / stage.clientHeight * 100, left: c.style.left + c.style.top, n: c.lastChild.textContent, col: c.style.getPropertyValue('--c') }; }));
   const shots = process.env.HUDINI_SHOT_DIR || '/tmp/claude-1000/-mnt-2606f0bd-2791-4916-a6ac-8604ac4ba5a0-Documents-Projects-hudini/e92e809b-8c6c-4984-99c4-a74beeaa7e55/scratchpad/cursors';
 
   await step('the first panel\'s cursor shows on the second at the same place', async () => {
@@ -44,9 +46,14 @@ const { step, check, eq, until, sleep } = T;
     const [c] = await curs(mod2);
     check(Math.abs(c.x - 30) < 1 && Math.abs(c.y - 40) < 1, 'position in percent of the stage', JSON.stringify(c));
     eq(c.n, 'Anna', 'the moderator\'s name');
+    eq(await mod2.evaluate(() => { const s = getComputedStyle(document.querySelector('#curLayer .cur')), l = getComputedStyle(document.getElementById('curLayer')); return [s.left, s.top, s.filter, s.transitionProperty, l.willChange, l.contain]; }), ['0px', '0px', 'none', 'transform', 'transform', 'layout paint'], 'moved by transform alone, on its own layer, no filter (WebKitGTK leaves trails otherwise)');
     eq((await curs(mod)).length, 0, 'own cursor is not shown');
     await at(mod, 0.7, 0.6);
     check(await until(async () => { const [d] = await curs(mod2); return d && Math.abs(d.x - 70) < 1 && Math.abs(d.y - 60) < 1; }, 4000), 'it follows the mouse');
+    const size = mod2.viewportSize(), wide = await mod2.evaluate(() => stage.clientWidth);
+    await mod2.setViewportSize({ width: 1200, height: 800 });
+    check(await until(async () => { const [d] = await curs(mod2); return await mod2.evaluate(() => stage.clientWidth) !== wide && d && Math.abs(d.x - 70) < 1 && Math.abs(d.y - 60) < 1; }, 4000), 'it keeps its place when the canvas changes size: ' + JSON.stringify(await curs(mod2)));
+    await mod2.setViewportSize(size);
   });
 
   await step('it stays while the mouse rests, fades without updates, and goes when the mouse leaves', async () => {
@@ -88,12 +95,13 @@ const { step, check, eq, until, sleep } = T;
       m({ id: 'a1', x: NaN, y: 5 }); m({ id: 'a2', x: 'x', y: 5 }); m({ id: 'bad id!', x: 5, y: 5 }); m(null); m([1]); m('s'); m({ id: clientId, x: 5, y: 5 }); m({ x: 5, y: 5 });
       const none = Cursors.peers.size;
       m({ id: 'big', x: 1e9, y: -1e9, n: '<b>' + 'N'.repeat(100) + '</b>', s: 'x"y', d: '__proto__' });
-      const big = [...document.querySelectorAll('#curLayer .cur')].map(c => ({ x: c.style.left, y: c.style.top, n: c.lastChild.textContent }))[0];
+      const big = [...document.querySelectorAll('#curLayer .cur')].map(c => { const m = /translate3d\((-?[\d.]+)px, (-?[\d.]+)px/.exec(c.style.transform) || [];
+        return { x: Math.round(m[1] / stage.clientWidth * 100), y: Math.round(m[2] / stage.clientHeight * 100), n: c.lastChild.textContent }; })[0];
       for(let i = 0; i < 1000; i++) m({ id: 'c' + i, x: 10, y: 10 });
       return { none, big, many: Cursors.peers.size, dom: document.querySelectorAll('#curLayer .cur').length, html: document.getElementById('curLayer').innerHTML.includes('<b>') };
     });
     eq(r.none, 0, 'NaN, non-numbers, bad ids, own id and junk shapes are dropped');
-    eq([r.big.x, r.big.y], ['100%', '0%'], 'coordinates are clamped to 0..100');
+    eq([r.big.x, r.big.y], [100, 0], 'coordinates are clamped to 0..100');
     check(r.big.n.length <= 24 && !r.big.n.includes('<'), 'the name is cut to 24 and cleaned', r.big.n);
     eq([r.many, r.dom], [12, 12], 'at most 12 cursors');
     check(!r.html, 'names are text, not markup');
