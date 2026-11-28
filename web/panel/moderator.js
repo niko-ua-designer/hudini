@@ -496,7 +496,7 @@ async function switchRoom(code){
   if(code===room) return;
   let keys;
   try{ keys=await roomKeys(code); }
-  catch(e){ console.warn('room keys', e); toast('Ключи этой комнаты повреждены: возьми новое приглашение или бэкап', 5000); renderRooms(); return false; }
+  catch(e){ console.warn('room keys', e); toast('Ключи этой комнаты повреждены: возьми новый код или бэкап', 5000); renderRooms(); return false; }
   // отложенная отправка и колесо относятся к старой комнате: иначе они сработают уже с пустым экраном новой
   clearTimeout(sendTimer); sendTimer=null; clearTimeout(wheelT); wheelT=null;
   if(offlineWait){ clearTimeout(offlineWait.timer); offlineWait=null; }
@@ -1763,25 +1763,12 @@ function renderRooms(){
   sel.value=room;
   renderRoomBox();
 }
-// Новая комната и ключи — в Hudini Host, добавить, переименовать и убрать стримера — на экране «Сессии». В пульте блок комнаты
-// остаётся там, где иначе этого нет: без приложения ('web') и для комнат, которые отсюда никак больше не открыть ('old').
+// Новую комнату и ключи делает Hudini Host, стримеров добавляют, переименовывают и убирают на экране «Сессии». Выбор комнаты
+// в пульте нужен только для комнат, которые отсюда иначе не открыть (старые или из бэкапа).
 const roomReachable=code=>code===window.hudiniStreamer?.hostRoom() || !!sessionFor(code);
-function renderRoomBox(){
-  const web=!TAURI && !document.body.classList.contains('streamer-panel');
-  const mode=web ? 'web' : rooms.some(r=>!roomReachable(r.code)) ? 'old' : '';
-  $('roomBox').hidden=!mode;
-  for(const id of ['roomHeadWeb', 'roomManage', 'roomWebHint']) $(id).hidden=mode!=='web';
-  for(const id of ['roomHeadOld', 'roomOldHint']) $(id).hidden=mode!=='old';
-  $('roomDel').disabled=mode==='old' && roomReachable(room);   // стримера из списка убирают на экране «Сессии»
-}
+function renderRoomBox(){ $('roomBox').hidden=!(rooms.length>1 && rooms.some(r=>!roomReachable(r.code))); }
 $('roomSel').onchange=e=>switchRoom(e.target.value);
-$('roomNew').onclick=async()=>{
-  const name=prompt('Название новой комнаты (например, ник стримера):', ''); if(name==null) return;
-  const r=await makeRoom(name.trim()||'Комната '+(rooms.length+1));
-  rooms.push(r); await switchRoom(r.code); saveRooms(); renderRooms();
-  toast('Новая комната: скопируй ссылку и отдай стримеру для Hudini Host', 4000);
-};
-// Приглашение второго модератора: ссылка на пульт с ключами комнаты после #
+// Ссылка-приглашение: пульт с ключами комнаты после #. Открытая такой ссылкой страница пульта добавляет комнату
 function inviteLink(r){ const u=new URL(location.href); u.search=''; u.hash='invite='+b64u.enc(TE.encode(JSON.stringify(r))); return u.href; }
 async function acceptInvite(text){
   let r=null;
@@ -1799,40 +1786,6 @@ async function acceptInvite(text){
   await switchRoom(r.code); saveRooms(); renderRooms();
   toast(ex ? `Комната «${ex.name}» уже есть: переключаюсь` : `Комната «${r.name}» добавлена`); return true;
 }
-$('roomJoin').onclick=()=>{ const t=prompt('Вставь ссылку-приглашение от другого модератора:', ''); if(t) acceptInvite(t.trim()); };
-$('roomInvite').onclick=async()=>{
-  const r=curRoom();
-  if(!confirm(`Ссылка-приглашение даёт ПОЛНОЕ управление экраном «${r.name}».\nОтправляй её только модератору, которому доверяешь, и только в личку.\n\nСкопировать?`)) return;
-  try{ await navigator.clipboard.writeText(inviteLink(r)); toast('Приглашение скопировано'); }
-  catch{ prompt('Скопируй ссылку:', inviteLink(r)); }
-};
-$('roomRename').onclick=()=>{
-  const r=curRoom(); const name=prompt('Новое название:', r.name); if(!name) return;
-  r.name=name.trim().slice(0,40); saveRooms(); renderRooms();
-};
-$('roomRekey').onclick=async()=>{
-  const r=curRoom();
-  if(!confirm(`Сменить ключи «${r.name}»?\n\nСтарая ссылка и все приглашения перестанут работать, а Hudini Host отключит всех модераторов со старыми ключами.\nСтример вставляет новую ссылку в программу, другим модераторам нужны новые приглашения.\nДелай так, если ссылка утекла или надо закрыть доступ человеку.`)) return;
-  const fresh=await makeRoom(r.name); const keep=JSON.parse(JSON.stringify(state));
-  // старый экран сбрасываем и ждём брокера (не дольше 3 с): после смены комнаты клиент закрывается
-  if(client?.connected) await Promise.race([
-    sealedPublish(topics(room).state, { v:2, wv:WIDGET_VER, from:clientId, t:Date.now(), visible:true, els:[] }, { qos:1, retain:true }).catch(()=>{}),
-    new Promise(res=>setTimeout(res, 3000))]);
-  // сцены, сценарии и библиотека переезжают на новый код комнаты
-  const oldCode=r.code, newCode=fresh.code;
-  if(scenes[oldCode]){ scenes[newCode]=scenes[oldCode]; delete scenes[oldCode]; saveScenes(); }
-  if(scnStore[oldCode]){ scnStore[newCode]=scnStore[oldCode]; delete scnStore[oldCode]; saveScn(); }
-  if(library.some(it=>it.room===oldCode)){ for(const it of library) if(it.room===oldCode) it.room=newCode; saveLib(); }
-  rooms[rooms.indexOf(r)]=fresh; room=null; await switchRoom(fresh.code); saveRooms(); renderRooms();
-  state=keep; commit();   // экран переезжает в новую комнату
-  toast('Ключи сменены: отдай стримеру новую ссылку для Hudini Host', 5000);
-};
-$('roomDel').onclick=()=>{
-  if(rooms.length<2) return toast('Это последняя комната, сначала создай другую');
-  const r=curRoom();
-  if(!confirm(`Убрать «${r.name}» из списка?\nКлючи пропадут из этого пульта. Сохрани бэкап, если комната ещё нужна.`)) return;
-  rooms=rooms.filter(x=>x.code!==room); room=null; switchRoom((rooms.find(x=>roomReachable(x.code))||rooms[0]).code).then(()=>{ saveRooms(); renderRooms(); });
-};
 // Окно пароля вместо prompt(): поле type=password с кнопкой 👁, ошибки показываются в самом окне.
 // fields: [{ label, optional }], check(values) → текст ошибки или null (можно async), sameAs: пароль, который подставляет галочка «Тот же, что на пульт» (в поле он не показывается).
 // Возвращает массив значений или null, если окно закрыли.
@@ -4216,7 +4169,7 @@ async function boot(){
     if(!want) return sessionProblem('Этого стримера нет в списке сессий.');
     const { room:r, differs }=await roomFromSession(want);
     if(!r) return sessionProblem('В коде стримера нет ключей комнаты. Попроси стримера прислать код из программы Hudini Host ещё раз.');
-    if(differs) alert('Эта комната уже есть в пульте, но с другими ключами.\nПульт открыт с твоими прежними ключами. Если стример их сменил, попроси новую ссылку-приглашение.');
+    if(differs) alert('Эта комната уже есть в пульте, но с другими ключами.\nПульт открыт с твоими прежними ключами. Если стример их сменил, попроси новый код.');
     if(!rooms.some(x=>x.code===r.code)) rooms.push(r);
     cur=r.code;
   }

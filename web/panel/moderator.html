@@ -355,20 +355,11 @@
   </section>
 
   <section data-pane="room" hidden>
-    <!-- комнатами управляют Hudini Host и экран «Сессии»; блок виден только там, где иначе этого нет (renderRooms) -->
+    <!-- комнаты и ключи — в Hudini Host, список стримеров — на экране «Сессии»; выбор виден, только если есть комнаты вне этого списка -->
     <div id="roomBox" hidden>
-      <h2><span id="roomHeadWeb">Комната (стример)</span><span id="roomHeadOld">Сохранённые комнаты</span></h2>
+      <h2>Сохранённые комнаты</h2>
       <select id="roomSel"></select>
-      <div class="grid2" id="roomManage">
-        <button id="roomNew">＋ Новая</button>
-        <button id="roomRename">✎ Название</button>
-        <button id="roomInvite" title="Ссылка для второго модератора">👥 Пригласить</button>
-        <button id="roomJoin" title="Вставить приглашение от другого модератора">🔑 Приглашение</button>
-        <button id="roomRekey" class="u-grid-column-span-2" title="Если ссылка утекла или надо закрыть доступ модератору">♻ Сменить ключи</button>
-      </div>
-      <div class="row"><button id="roomDel" class="grow">🗑 Из списка</button></div>
-      <div class="hint" id="roomWebHint">У каждого стримера своя комната, ключи и ссылка. Команды на экран подписываются ключом из этого пульта.</div>
-      <div class="hint" id="roomOldHint">Здесь есть комнаты, которых нет в списке сессий (старые или из бэкапа). Открой такую, чтобы забрать из неё сцены и сценарии.</div>
+      <div class="hint u-margin-top-4px">Здесь есть комнаты, которых нет в списке сессий (старые или из бэкапа). Открой такую, чтобы забрать из неё сцены и сценарии.</div>
     </div>
 
     <h2>Надписи на стриме</h2>
@@ -383,7 +374,7 @@
     <div class="row"><button id="bgClick" class="grow" title="Временно сделать плеер кликабельным">🖱 Нажать в плеере</button></div>
     <div class="hint">Чтобы видеть, куда ставить элементы. Стрим на Twitch отстаёт на несколько секунд.</div>
 
-    <h2>Копия настроек пульта</h2>
+    <h2>Копия данных</h2>
     <div class="grid2">
       <button id="roomExport">⬇ Бэкап</button>
       <button id="roomImport">⬆ Из бэкапа</button>
