@@ -108,20 +108,21 @@ const cut = (p, sel) => p.evaluate(sel => { const s = document.querySelector(sel
     await p.context().close();
   });
 
-  await step('the streamer\'s panel window: no link to send, no steps for connecting a streamer', async () => {
+  await step('the streamer\'s panel window: no password to set, no steps for connecting a streamer', async () => {
     for(const own of [false, true]){
       const p = await open('ru', 1440, 880);
-      if(own) await p.evaluate(() => document.body.classList.add('streamer-panel'));
+      if(own) await p.evaluate(() => { document.body.classList.add('streamer-panel'); renderLockBtns(); });
       await p.click('#helpBtn');
       eq(/Как подключить стримера/.test(await p.textContent('#helpMenu')), !own, 'help menu item for the moderator only');
       await p.click('#helpBtn');
       await p.click('#moreBtn');
-      eq([await p.isVisible('#link'), await p.isVisible('#copyLink'), await p.isVisible('#clearAll')], [!own, !own, true], 'the Host link under «More» is for the moderator only');
+      eq([await p.locator('#link, #copyLink').count(), await p.isVisible('#passBtn'), await p.isVisible('#clearAll')], [0, !own, true], 'no link field under «More»; the password is offered to the moderator only');
       await p.click('#moreBtn');
       await p.evaluate(() => HudiniUI.tour(0));
       const texts = [];
       for(let i = 0; i < 14 && await p.$('#tour'); i++){ texts.push(await p.textContent('#tourBox h3') + ' ' + await p.textContent('#tourBox p')); if(await p.$('#tourMute')) await p.click('#tourMute'); else await p.click('#tourNext'); }
-      eq(/отправь ссылку стримеру|экране стримера|программой стримера|экран стримера/.test(texts.join(' ')), !own, own ? 'the tour speaks to the streamer' : 'the moderator\'s tour is as before');
+      eq(/присылает тебе код|экране стримера|программой стримера|экран стримера/.test(texts.join(' ')), !own, own ? 'the tour speaks to the streamer' : 'the moderator\'s tour speaks about the streamer');
+      eq(/ссылку стримеру/.test(texts.join(' ')), false, 'the tour asks nobody to send a link');
       await p.click('#status'); await sleep(150);
       eq([await p.isVisible('#hostTip'), await p.isVisible('#connPop')], [!own, own], 'a click on the status: connection steps for the moderator, details for the streamer');
       await p.context().close();

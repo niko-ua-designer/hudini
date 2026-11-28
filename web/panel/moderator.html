@@ -17,7 +17,7 @@
 <script src="../app/store.js"></script>
 <script src="../app/sessions.js"></script>
 <script src="../app/updates.js"></script>
-<script src="../shared/i18n.js?v=14"></script>
+<script src="../shared/i18n.js?v=15"></script>
 <script src="../shared/icons.js?v=2"></script>
 <script src="../shared/sounds.js?v=1"></script>
 <script src="../shared/core.js?v=26"></script>
@@ -25,8 +25,8 @@
 <script src="../shared/case3d.js?v=2"></script>
 <script src="../shared/cs2-maps.js?v=5"></script>
 <script src="../shared/presets/animations.js?v=1"></script>
-<link rel="stylesheet" href="panel.css?v=6">
-<link rel="stylesheet" href="ui.css?v=5">
+<link rel="stylesheet" href="panel.css?v=7">
+<link rel="stylesheet" href="ui.css?v=6">
 </head>
 <body>
 
@@ -44,11 +44,9 @@
   </span>
   <button id="globalEye">🙈 Скрыть всё</button>
   <button id="lockBtn" hidden>🔐</button>
-  <button id="moreBtn" title="Ссылка для стримера, рамка, пароль, очистка">⋯ Ещё</button>
+  <button id="moreBtn" title="Рамка, пароль, имя, очистка">⋯ Ещё</button>
   <button id="hideRBtn" class="ico pbtn" title="Правая панель: скрыть / показать" aria-pressed="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect class="pn" x="15" y="3" width="6" height="18"/><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/></svg></button>
   <div id="moreMenu" hidden>
-    <div class="mrow"><span class="hint" title="Стример вставляет её в программу Hudini Host, а программа даёт ссылку для OBS">Ссылка для Hudini Host:</span></div>
-    <div class="mrow"><input id="link" type="text" readonly><button id="copyLink">📋 Копировать</button></div>
     <button id="calibBtn" title="Показать у стримера рамку по краям экрана на 10 секунд">📐 Рамка</button>
     <button id="passBtn" title="Пароль на пульт: ключи комнат хранятся зашифрованными">🔓 Пароль</button>
     <button id="nameBtn" title="Имя, которое видят стример и другие модераторы">👤 Моё имя<span id="nameNow" data-i18n-skip></span></button>
@@ -140,7 +138,7 @@
   </section>
 
   <section data-pane="chat" hidden>
-    <h2>Чат Twitch <span id="chatStatus" class="pill u-text-transform-none-letter-spacing-0">выкл</span><span data-tip><span>Только читает чат, без входа в аккаунт. Нужен для ленты, счётчиков, голосований и сценариев. Подключай в одном пульте, иначе всё посчитается дважды.</span><span>Чат привязан к комнате: у каждой комнаты свой канал и своя лента. При смене комнаты чат переключается сам.</span></span></h2>
+    <h2>Чат Twitch <span id="chatStatus" class="pill u-text-transform-none-letter-spacing-0">выкл</span><span data-tip><span>Только читает чат, без входа в аккаунт. Нужен для ленты, счётчиков, голосований и сценариев.</span><span>Чат привязан к комнате: у каждой комнаты свой канал и своя лента. При смене комнаты чат переключается сам.</span></span></h2>
     <div class="row"><input id="chatChan" type="text" class="grow" placeholder="ник канала"><button id="chatBtn">Подключить</button></div>
     <div class="hint hostnote" id="chatChanNote" hidden></div>
     <h2>Смайлы 7TV, BTTV, FFZ<span data-tip>Смайлы грузятся с внешних серверов 7TV, BetterTTV и FrankerFaceZ. Включается для этой комнаты: в ленте пульта, в чате и сообщениях на стриме.</span></h2>
@@ -390,7 +388,7 @@
       <kbd>Ctrl</kbd> при перетаскивании — за край и без магнита<br>
       <kbd>Стрелки</kbd> сдвиг (<kbd>Shift</kbd> сильнее) · <kbd>H</kbd> скрыть/показать<br>
       <kbd>F</kbd> показать на N сек · <kbd>1</kbd>…<kbd>9</kbd> слой с этим номером<br>
-      <kbd>Ctrl+C</kbd>/<kbd>Ctrl+V</kbd> копировать и вставить (и в другую комнату) · <kbd>Ctrl+X</kbd> вырезать · <kbd>Ctrl+D</kbd> копия рядом<br><kbd>Del</kbd> удалить · <kbd>Ctrl+Z</kbd> отменить · <kbd>Esc</kbd> снять выделение<br>
+      <kbd>Ctrl+C</kbd>/<kbd>Ctrl+V</kbd> копировать и вставить (и в другую комнату) · <kbd>Ctrl+X</kbd> вырезать · <kbd>Ctrl+D</kbd> копия рядом<br><kbd>Del</kbd> удалить · <kbd>Ctrl+Z</kbd> отменить · <kbd>Ctrl+Y</kbd> вернуть · <kbd>Esc</kbd> снять выделение<br>
       <kbd>Пробел</kbd> таймер · <kbd>+</kbd>/<kbd>−</kbd> счётчик · <kbd>P</kbd> анимация
     </div>
   </section>
@@ -842,9 +840,9 @@
     <div class="u-font-weight-600-text-align-center" id="hostTipWhy"></div>
     <div id="hostTipNoHost">
       <ol class="hint u-margin-8px-0-0-18px-padding-0">
-        <li>Стример скачивает и запускает <b>Hudini Host</b> у себя на ПК.</li>
-        <li>Ты жмёшь «📋 Копировать» вверху и отправляешь ссылку стримеру, он вставляет её в программу.</li>
-        <li>В OBS стример ставит ссылку из программы (http://localhost:7777/…). Пульт подключится сам.</li>
+        <li>Стример запускает Hudini Host у себя на ПК и ставит ссылку из него в OBS (http://localhost:7777/…).</li>
+        <li>Там же он жмёт «Скопировать код» в карточке «Код для модератора» и присылает код тебе.</li>
+        <li>Ты вставляешь код на экране «Сессии», жмёшь «Добавить», потом «Войти». Пульт подключится сам.</li>
       </ol>
       <div class="hint">Пока программы нет, можно готовить экран: всё уйдёт стримеру при подключении.</div>
       <a class="primary u-margin-top-8px" href="https://github.com/niko-ua-designer/hudini/releases/latest" target="_blank" rel="noopener">⬇ Скачать Hudini Host</a>
@@ -866,7 +864,7 @@
 <div id="toast"></div>
 <div id="fatal"></div>
 
-<script src="hostinfo.js?v=1"></script>
-<script src="boot.js?v=8"></script>
+<script src="hostinfo.js?v=2"></script>
+<script src="boot.js?v=9"></script>
 </body>
 </html>

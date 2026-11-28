@@ -12,8 +12,6 @@ if(window.top!==window.self){
 // ================== НАСТРОЙКИ ==================
 // Должны совпадать с widget.html
 const TOPIC_PREFIX = 'stream-overlay/v1';
-// Пусто = виджет лежит рядом с этим файлом (так и есть на GitHub Pages)
-const WIDGET_BASE_URL = '';
 const SEND_INTERVAL_MS = 50;           // как часто слать обновления при перетаскивании
 const PART_BYTES = 8*1048576;           // файлы уходят в программу кусками по 8 МБ
 const HOST_DL = 'https://github.com/niko-ua-designer/hudini/releases/latest';
@@ -110,9 +108,10 @@ function renderObs(){
   const now=Date.now(), pill=$('obsStatus');
   for(const [id,h] of widgets) if(now-h.at>9000) widgets.delete(id);
   const list=[...widgets.values()];
+  if(!$('connPop').hidden) renderConnPop();   // в пульте стримера там состояние OBS
   if(!list.length){
     setPill(pill, 'bad', 'OBS: не видно');
-    pill.title='Виджет стримера не подключён к этой комнате.\n• Проверь, что у стримера ссылка именно этой комнаты (кнопка «Копировать»).\n• Источник «Браузер» должен быть включён (глазик) и в текущей сцене.\n• Если ссылка верная: в свойствах источника «Обновить кэш текущей страницы».';
+    pill.title='Виджет стримера не подключён к этой комнате.\n• Проверь, что в источнике OBS у стримера стоит свежая ссылка из Hudini Host.\n• Источник «Браузер» должен быть включён (глазик) и в текущей сцене.\n• Если ссылка верная: в свойствах источника «Обновить кэш текущей страницы».';
     return;
   }
   if(hostCtl?.hidden){ setPill(pill, 'warn', 'OBS: 🙈 спрятано стримером'); pill.title='Стример нажал «Спрятать оверлей» в доке OBS. Изменения сохраняются, на стриме их видно не будет, пока он не вернёт.'; return; }
@@ -200,14 +199,24 @@ function hostStatus(){
   if(m.strip){ $('csHead').textContent=m.strip.head; $('csWhy').textContent=m.strip.why; $('csWhy').style.whiteSpace=m.strip.multiline ? 'pre-line' : ''; $('csSess').hidden=!TAURI; $('csRetry').hidden=!session; }
   if(!$('connPop').hidden) renderConnPop();
 }
+// Пульт стримера говорит с Host на этом же ПК: сети и задержки у такой связи нет, стримеру важны OBS и модераторы.
+// Значения уже переведены (в них имена модераторов), поэтому второй раз не переводятся.
+function streamerRows(){
+  if(!client?.connected) return [['OBS', gT('нет связи с Hudini Host')], ['Модераторы', gT('нет связи с Hudini Host')]];
+  const h=[...widgets.values()].find(x=>Date.now()-x.at<=9000), mods=window.HostInfo?.mods?.();
+  const obs=!h ? gT('не видно') : hostCtl?.hidden ? gT('оверлей спрятан') : `${gT('виден')} · ${h.w}×${h.h}`;
+  const who=!mods ? '…' : !mods.length ? gT('пока никого') : mods.map(m=>m.name || gT('Модератор')).join(', ');
+  return [['OBS', obs], ['Модераторы', hostCtl?.paused ? gT('на паузе') : who]];
+}
 // Подробности по клику на таблетку
 function renderConnPop(){
   const R=relayInfo, T=t=>window.HudiniI18n ? window.HudiniI18n.t(t) : t, pop=$('connPop'), m=statusModel();
-  const rows=[['Адрес', R?.addr||(homeInfo?.url||'—')], ['Сеть', R?.net ? netName(R.net) : '—'], ['Задержка', R?.rtt_ms!=null ? R.rtt_ms+' ms' : '—'],
+  const own=document.body.classList.contains('streamer-panel');
+  const rows=own ? streamerRows() : [['Адрес', R?.addr||(homeInfo?.url||'—')], ['Сеть', R?.net ? netName(R.net) : '—'], ['Задержка', R?.rtt_ms!=null ? R.rtt_ms+' ms' : '—'],
     ['Подключён с', R?.state==='online' && R.since ? new Date(R.since).toLocaleTimeString(uiLocale(), { hour:'2-digit', minute:'2-digit' }) : '—'],
     ['Переподключений', String(R?.reconnects||0)], ['Последняя ошибка', R?.last_error || 'ошибок нет']];
   const h=document.createElement('h4'); h.textContent=m.text; const dl=document.createElement('dl');
-  for(const [k,v] of rows){ const dt=document.createElement('dt'), dd=document.createElement('dd'); dt.textContent=k; dd.textContent=v; dl.append(dt, dd); }
+  for(const [k,v] of rows){ const dt=document.createElement('dt'), dd=document.createElement('dd'); dt.textContent=k; if(own) dd.dataset.i18nSkip=''; dd.textContent=v; dl.append(dt, dd); }
   const kids=[h, dl];
   if(m.strip?.why){ const w=document.createElement('div'); w.className='why'; w.textContent=m.strip.why; kids.push(w); }
   pop.replaceChildren(...kids);
@@ -512,7 +521,7 @@ async function switchRoom(code){
   Assets.reset();
   reopenHome(); renderSlang(); STREAM_LANG=streamLang();
   history.replaceState(null, '', location.pathname+keepQuery());
-  renderRooms(); renderScenes(); renderScn(); $('scnEdit').hidden=true; lastEvSeq=null; updateLink(); renderAll();
+  renderRooms(); renderScenes(); renderScn(); $('scnEdit').hidden=true; lastEvSeq=null; renderAll();
   { const r=curRoom(); if(r?.chat && !r.chatOff) chatConnect(r.chat); }
   window.__webChatRefresh?.();
 }
@@ -611,7 +620,11 @@ function applyStep(e, to){
   }
   for(const [k, x] of Object.entries(e.top)){
     if(topCanon(k, state[k])!==topCanon(k, x[from])){ skip++; continue; }
-    if(x[to]==null && k!=='raffle') delete state[k]; else state[k]=k==='raffle' ? keepVolatile(x[to], x[from], state.raffle) : cloneJ(x[to]);
+    if(k==='raffle'){
+      const back=!state.raffle, v=keepVolatile(x[to], x[from], state.raffle);
+      if(v && back){ rafResume(v); x[to]=cloneJ(v); }   // повтор потом сравнивает с тем, что вернулось
+      state.raffle=v;
+    } else if(x[to]==null) delete state[k]; else state[k]=cloneJ(x[to]);
   }
   if(selectedId && !byId(selectedId)) selectedId=null;
   for(const id of [...msel]) if(!byId(id)) msel.delete(id);
@@ -819,10 +832,24 @@ function addCase(){
 }
 // Розыгрыш один на экран: state.raffle, не слой
 const raf=()=>state.raffle||null;
+// Розыгрыш, убранный вместе с экраном («Очистить всё», сцена), может вернуться отменой, поэтому его участники остаются
+// в хранилище. Новый розыгрыш тогда берёт другой id и начинает без участников.
+let rafStash='';
+const rafHasPeople=()=>{ const r=raf(); return !!r && (r.n>0 || rafEntries(r.id).size>0); };
+function stashRaffle(){ if(!state.raffle) return; rafFlush(); rafStash=state.raffle.id; state.raffle=null; }
+// розыгрыш вернулся отменой: сроки, истёкшие пока его не было, сами не срабатывают
+function rafResume(r){
+  const now=Date.now();
+  if(r.phase==='collect' && r.closeAt && r.closeAt<=now){ r.phase='closed'; r.closeAt=0; }   // сбор кончился: крутит модератор
+  if(r.phase==='spin' && r.confirm && !r.ok && r.cUntil && r.cUntil<=now) r.cUntil=now+r.confirm*1000;   // у победителя снова есть время ответить
+}
 function addRaffle(){
   if(state.raffle) return;
-  const clean=sanitizeEl({ id:'raffle', type:'raffle', x:50, y:45, fs:3, font:'montserrat', color:'#ffffff', card:'#141824', accent:'#7c5cff', rot:0, op:1, anim:'none',
+  const id=rafStash==='raffle' ? 'raffle2' : 'raffle';
+  const clean=sanitizeEl({ id, type:'raffle', x:50, y:45, fs:3, font:'montserrat', color:'#ffffff', card:'#141824', accent:'#7c5cff', rot:0, op:1, anim:'none',
     title:sT('Розыгрыш'), prize:'', kw:cmdWord('!участвую', streamLang()), entry:'word', subx2:true, auto:true, phase:'idle', hidden:false });
+  // новый розыгрыш пуст: под этим id мог остаться список прежнего. Без связи не трогаем: розыгрыш комнаты мог ещё не прийти
+  if(client?.connected && !offlineWait){ rafFlush(); rafReset(clean); }
   beginChange(); state.raffle=clean; commit();
   if(!chatWs) toast('Для розыгрыша подключи чат Twitch слева', 4000);
 }
@@ -1126,7 +1153,8 @@ function elName(el){
   if(el.type==='counter') return (el.label||'Счётчик')+' · '+counterValue(el, nowMs());
   if(el.type==='msg') return (el.user||'сообщение')+': '+el.text;
   if(el.type==='chat') return 'Чат'+(el.chan?' · '+el.chan:'');
-  if(el.type==='cs2') return 'CS2 · '+{ card:'карточка', kda:'K/D/A', hp:'HP', score:'счёт', money:'деньги', weapon:'оружие', streak:'серия', teams:'команды'+(el.side!=='both'?' '+el.side.toUpperCase():''), scorebar:'счёт-бар', observed:'наблюдаемый', radar:'радар' }[el.view];
+  if(el.type==='cs2') return 'CS2 · '+{ card:'карточка', kda:'K/D/A', hp:'HP', score:'счёт', money:'деньги', weapon:'оружие', streak:'серия', teams:'панели команд'+(el.side!=='both'?' '+el.side.toUpperCase():''), scorebar:'счёт-бар', observed:'наблюдаемый', radar:'радар',
+    hud_solo:'HUD соло', hud_tour:'HUD турнир', table:'таблица игроков', duel:'дуэль', compare:'сравнение двух' }[el.view];
   if(el.type==='stream') return gT({ cam:'Камера', screen:'Экран', mic:'Микрофон' }[el.kind])+' · '+(el.owner===clientId || (el.owner==='streamer' && document.body.classList.contains('streamer-panel')) ? gT('я') : el.owner==='streamer' ? gT('стример') : window.Cursors?.nameOf(el.owner) || gT('Модератор'));
   if(el.type==='poll') return (el.title||'Голосование')+' · '+el.votes.reduce((a,b)=>a+b,0)+(el.running?' ▶':'');
   if(el.type==='draw') return 'Рисунок · '+el.strokes.length;
@@ -1156,7 +1184,7 @@ function syncHdrVol(){
 $('hdrVol').oninput=()=>{ beginChange(); state.vol=Number($('hdrVol').value)/100; changed(); };
 $('hdrVol').onchange=()=>commit();
 $('hdrMute').onclick=()=>{ beginChange(); if(num(state.vol,1,0,1)<0.005) state.vol=muteMem.get('master')||0.8; else { muteMem.set('master', num(state.vol,1,0,1)); state.vol=0; } commit(); };
-// меню «⋯ Ещё»: ссылка для стримера, рамка, пароль, очистка
+// меню «⋯ Ещё»: рамка, пароль, имя, очистка
 function toggleMore(force){
   const m=$('moreMenu'), open=force ?? m.hidden; m.hidden=!open; $('moreBtn').classList.toggle('on', open);
   if(!open) return;
@@ -1164,7 +1192,7 @@ function toggleMore(force){
   setTimeout(()=>addEventListener('pointerdown', away, true), 0);
 }
 $('moreBtn').onclick=()=>toggleMore();
-$('moreMenu').addEventListener('click', e=>{ const b=e.target.closest('button'); if(b && b.id!=='copyLink') setTimeout(()=>toggleMore(false), 0); });
+$('moreMenu').addEventListener('click', e=>{ if(e.target.closest('button')) setTimeout(()=>toggleMore(false), 0); });
 addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('moreMenu').hidden) toggleMore(false); });
 function renderMixer(){
   syncHdrVol();
@@ -1727,7 +1755,11 @@ $('confetti').onclick=()=>{ if(sendFx({ type:'confetti' })) toast('🎉'); };
 $('shake').onclick=()=>{ if(sendFx({ type:'shake' })) toast('💥'); };
 $('calibBtn').onclick=()=>{ if(sendFx({ type:'calib' })) toast('У стримера на 10 секунд появилась рамка по краям оверлея', 4000); };
 
-$('clearAll').onclick=()=>{ if(!state.els.length) return; beginChange(); state.els=[]; selectedId=null; commit(); toast('Очищено. Ctrl+Z, чтобы вернуть'); };
+$('clearAll').onclick=()=>{
+  if(!state.els.length && !state.raffle) return;
+  if(rafHasPeople() && !confirm('Очистить всё? Розыгрыш в чате с участниками тоже уберётся с экрана. Вернуть можно через Ctrl+Z.')) return;
+  beginChange(); state.els=[]; stashRaffle(); selectedId=null; msel.clear(); selFolder=null; commit(); toast('Очищено. Ctrl+Z, чтобы вернуть');
+};
 // «Скрыть всё» закрывает глазки у видимых элементов и запоминает их в state.hidAll; «Показать всё» открывает ровно их.
 // Открытое вручную в промежутке остаётся открытым, а то, что скрыли руками, «Показать всё» не трогает.
 function hidAllList(){ const all=drawList(state); return (state.hidAll||[]).map(id=>all.find(e=>e.id===id)).filter(Boolean); }
@@ -1742,21 +1774,6 @@ function toggleHideAll(){
 $('globalEye').onclick=toggleHideAll;
 $('undoBtn').onclick=undo;
 $('redoBtn').onclick=redo;
-
-function widgetLink(){
-  const base=WIDGET_BASE_URL || new URL('../widget/widget.html', location.href).href;
-  const u=new URL(base); u.searchParams.set('room', room); u.searchParams.set('v', String(WIDGET_VER));
-  const r=curRoom();
-  u.hash=`k=${r.k}&p=${r.p}`;   // ключи после #: не уходят ни на сайт, ни на брокер
-  return u.href;
-}
-function updateLink(){ $('link').value=widgetLink(); }
-$('copyLink').onclick=async()=>{
-  try{ await navigator.clipboard.writeText($('link').value); }
-  catch{ $('link').select(); document.execCommand('copy'); }
-  toast('Ссылка скопирована: стример вставляет её в программу Hudini Host', 3500);
-};
-$('link').onclick=()=>$('link').select();
 
 // --- комнаты ---
 function renderRooms(){
@@ -1876,10 +1893,12 @@ $('roomFile').onchange=async e=>{
 // Без пароля ключи комнат лежат в браузере открытым текстом: напоминаем, пока пароль не поставят («Позже» — на 3 дня)
 const VAULT_SNOOZE='overlay.vaultWarn';
 function renderLockBtns(){
+  // пульт стримера получает ключи от Host на этом ПК: пароль здесь не предлагаем. Уже поставленный можно сменить или снять
+  const own=document.body.classList.contains('streamer-panel');
   $('passBtn').textContent = vaultPass ? '🔒 Пароль ✓' : '⚠ Нет пароля'; $('lockBtn').hidden=!vaultPass;
-  $('passBtn').classList.toggle('warn', !vaultPass);
+  $('passBtn').classList.toggle('warn', !vaultPass); $('passBtn').hidden = own && !vaultPass;
   // the first-run tour goes first: the warning appears after it ends
-  $('vaultWarn').hidden = !!vaultPass || !rooms.length || Date.now() < Number(lsGet(VAULT_SNOOZE, 0)) || !!window.HudiniUI?.tourPending();
+  $('vaultWarn').hidden = own || !!vaultPass || !rooms.length || Date.now() < Number(lsGet(VAULT_SNOOZE, 0)) || !!window.HudiniUI?.tourPending();
 }
 addEventListener('hudini:tourend', renderLockBtns);
 $('vaultWarnSet').onclick=()=>$('passBtn').click();
@@ -3033,8 +3052,7 @@ function renderRouTab(){
 }
 function renderRTabs(){ showRTool(rTool); renderCaseTab(); renderRouTab(); }
 $('rouCreate').onclick=addRoulette;
-$('rouDel').onclick=()=>{ const el=rouEl(); if(!el) return; if(!confirm('Убрать рулетку с экрана? Призы и участники пропадут.')) return;
-  beginChange(); state.els=state.els.filter(e=>e.id!==el.id); selectedId=null; commit(); };
+$('rouDel').onclick=()=>{ const el=rouEl(); if(el) removeIds([el.id]); };
 $('rouSpin').onclick=()=>{ const el=rouEl(); if(!el) return; beginChange(); if(rouSpin(el, $('iRouWho').value, false)){ commit(); $('iRouWho').value=''; } };
 $('rouTest').onclick=()=>{ const el=rouEl(); if(!el) return; beginChange(); if(rouSpin(el, '', true)) commit(); };
 $('rouReset').onclick=()=>actU(rouReset);
@@ -3186,9 +3204,18 @@ function duplicate(){
     if(el.g){ if(!gmap.has(el.g)) gmap.set(el.g, rid(6)); c.g=gmap.get(el.g); } state.els.push(c); ids.push(c.id); }
   msel.clear(); ids.forEach(i=>msel.add(i)); selectedId=ids.at(-1); commit();
 }
-// Удаление одним шагом отмены: и для выделения (Del, 🗑 на панели), и для строки или папки в списке слоёв
-function removeIds(ids){
+// У кейса и рулетки внутри призы и участники: перед удалением один вопрос, одинаковый на всех путях
+function removeAsk(list){
+  const heavy=list.filter(e=>e.type==='case' || e.type==='roulette');
+  if(!heavy.length) return true;
+  if(list.length>1) return confirm('Убрать выбранное с экрана? Призы и участники кейсов и рулеток пропадут.');
+  return confirm(heavy[0].type==='case' ? 'Убрать кейс с экрана? Предметы и настройки пропадут.' : 'Убрать рулетку с экрана? Призы и участники пропадут.');
+}
+// Удаление одним шагом отмены: и для выделения (Del, 🗑 на панели), и для строки или папки в списке слоёв, и из вкладки
+// cut: элементы уже в буфере обмена, спрашивать не о чем
+function removeIds(ids, cut){
   const set=new Set(ids); if(!set.size) return;
+  if(!cut && !removeAsk(state.els.filter(e=>set.has(e.id)))) return;
   beginChange();
   state.els=state.els.filter(e=>!set.has(e.id));
   for(const id of set) msel.delete(id);
@@ -3196,7 +3223,7 @@ function removeIds(ids){
   if(selFolder && !state.els.some(e=>e.g===selFolder)) selFolder=null;
   commit();
 }
-function remove(){ if(msel.size) removeIds([...msel]); }
+function remove(cut){ if(msel.size) removeIds([...msel], cut===true); }
 function hideSel(){ const list=selList(); if(!list.length) return; const hide=list.some(x=>!x.hidden); beginChange(); list.forEach(x=>{ x.hidden=hide; delete x.ttl; }); commit(); }
 function groupSel(){
   const list=selList(); if(list.length<2) return toast('Выдели 2+ элемента (Shift+клик или рамкой)');
@@ -3333,7 +3360,7 @@ function copySel(e, cut){
   e.preventDefault();
   e.clipboardData.setData('text/plain', CLIP_MARK+JSON.stringify({ v:1, room, els:list }));
   pasteSeq={ key:'', n:0 };
-  if(cut){ remove(); toast(`✂ Вырезано: ${list.length}. Ctrl+V — вставить`); }
+  if(cut){ remove(true); toast(`✂ Вырезано: ${list.length}. Ctrl+V — вставить`); }
   else toast(`📋 Скопировано: ${list.length}. Ctrl+V — вставить`);
 }
 document.addEventListener('copy', e=>copySel(e, false));
@@ -3696,7 +3723,7 @@ async function runAction(a, ctx){
     case 'sound': { const src=safeSrc(String(a.url||'').trim()); if(src) sendFx({ type:'sound', src, vol:num(a.vol,0.8,0,1) }, true); break; }
     case 'confetti': sendFx({ type:'confetti' }, true); break;
     case 'shake': sendFx({ type:'shake' }, true); break;
-    case 'scene': { const sc=(scenes[room]||[]).find(x=>x.name===a.scene); if(sc) applyScene(sc, false); break; }
+    case 'scene': { const sc=(scenes[room]||[]).find(x=>x.name===a.scene); if(sc) applyScene(sc, false, true); break; }
     case 'counter': if(el?.type==='counter') act1(el, x=>x.value+=Math.round(num(a.num,1,-1e6,1e6))); break;
     case 'text': if(el?.type==='text') act1(el, x=>x.text=fillTpl(a.tpl||'', ctx).slice(0, ctx.cap||500)); break;
     case 'chatmsg': if(ctx.chatMsg) showChatMsg(ctx.cap ? capChatMsg(ctx.chatMsg, ctx.cap) : ctx.chatMsg); break;
@@ -3945,12 +3972,15 @@ $('sceneList').addEventListener('click', e=>{
   const a=e.target.closest('[data-a]')?.dataset.a;   // клик приходит на иконку внутри кнопки
   if(a==='del'){ if(confirm(`Удалить сцену «${sc.name}»?`)){ list.splice(i,1); saveScenes(); renderScenes(); } return; }
   if(a==='upd'){ if(confirm(`Перезаписать «${sc.name}» текущим экраном?`)){ sc.els=snapshotEls(); saveScenes(); renderScenes(); } return; }
-  applyScene(sc, e.shiftKey);
-  toast(`🎞 ${sc.name}${e.shiftKey?' (поверх)':''}`);
+  if(applyScene(sc, e.shiftKey)) toast(`🎞 ${sc.name}${e.shiftKey?' (поверх)':''}`);
 });
-// id элементов сохраняем: так сценарии продолжают работать после смены сцены
-function applyScene(sc, add){
+// id элементов сохраняем: так сценарии продолжают работать после смены сцены.
+// Замена экрана убирает и розыгрыш в чате. auto: сцену ставит сценарий, спросить некого, и розыгрыш с участниками остаётся.
+function applyScene(sc, add, auto){
+  const keep=add || auto && rafHasPeople();
+  if(!keep && rafHasPeople() && !confirm('Заменить экран сценой? Розыгрыш в чате с участниками тоже уберётся с экрана. Вернуть можно через Ctrl+Z.')) return false;
   beginChange();
+  if(!keep) stashRaffle();
   const now=Date.now(), ids=new Set(add ? state.els.map(x=>x.id) : []), gmap=new Map();
   const els=JSON.parse(JSON.stringify(sc.els)).map(x=>{ if(!x.id || ids.has(x.id)) x.id=rid(10); ids.add(x.id); if(x.kf) x.kf.start=now;
     // поверх экрана: группы сцены становятся новыми, иначе они слились бы с такими же группами на экране
@@ -3958,7 +3988,8 @@ function applyScene(sc, add){
     return x.type==='raffle' ? null : sanitizeEl(x); }).filter(Boolean);
   state.els = add ? [...state.els, ...els].slice(0, MAX_ELS) : els;
   if(add) packGroups();
-  selectedId=null; commit();
+  selectedId=null; msel.clear(); selFolder=null; commit();
+  return true;
 }
 
 // Раз в минуту переотправляем экран: так брокер всегда хранит свежую подписанную версию
@@ -4229,7 +4260,7 @@ function renderHostInfo(){
 let hostInfoSub=null;
 function watchHostInfo(){
   const H=window.HostInfo;
-  if(H && hostInfoSub!==H){ hostInfoSub=H; H.onChange?.(()=>renderHostInfo()); }
+  if(H && hostInfoSub!==H){ hostInfoSub=H; H.onChange?.(()=>{ renderHostInfo(); if(!$('connPop').hidden) renderConnPop(); }); }
   renderHostInfo();
 }
 setInterval(watchHostInfo, 1000);
@@ -4326,7 +4357,7 @@ async function boot(){
   if(inv) await acceptInvite(inv);
   if(!rooms.length){ const r=await makeRoom('Мой стример'); rooms.push(r); await useRoom(r.code); saveRooms(); renderRooms(); }
   $('toSessions').hidden=!TAURI;
-  updateLink(); renderAll();
+  renderAll();
   { // раньше канал был один на весь пульт: переносим его в текущую комнату, остальные начинают без чата
     const legacy=cleanChannel(lsGet('overlay.chat','')), r=curRoom();
     if(legacy){ if(r && !r.chat){ r.chat=legacy; saveRooms(); } lsSet('overlay.chat',''); }

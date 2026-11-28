@@ -101,6 +101,7 @@ body.modal .global{position:fixed;left:0;right:0;top:0;z-index:1500;max-height:4
 .banner a{color:#fff;background:var(--acc-btn);border:1px solid var(--acc-btn);border-radius:8px;padding:7px 14px;text-decoration:none;white-space:nowrap}
 .banner.warn{background:#2b2210;border-color:#6b5420;color:#f3d28a}
 .banner .btns{display:flex;gap:8px;flex-wrap:wrap}
+.perms .tgl.over{opacity:.5}
 /* карточки и элементы */
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0;transition:border-color .2s;scroll-margin-top:10px}
 .card.first{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
@@ -459,6 +460,10 @@ a{text-underline-offset:2px}
           <span><b>Cloudflare больше нет.</b> Модераторы подключаются напрямую. Скопируй новый код и отправь его модератору: старые ссылки перестали работать.</span>
           <div class="btns"><button id="cfCopy" type="button">Скопировать код</button><button class="primary" id="cfOk" type="button">Понятно</button></div>
         </div>
+        <!-- что стример выключил кнопками дока OBS: видно в любом разделе, пока не вернуть -->
+        <div class="banner warn" id="stHidden" role="status" hidden><span><b>Оверлей спрятан: зрители его не видят.</b></span><button type="button" class="primary" data-ctl="show">Вернуть</button></div>
+        <div class="banner warn" id="stPaused" role="status" hidden><span><b>Модераторы на паузе.</b> <span>Они не могут зайти и менять экран.</span></span><button type="button" class="primary" data-ctl="resume">Вернуть</button></div>
+        <div class="banner warn" id="stMedia" role="status" hidden><span><b>Трансляции модераторов выключены.</b> <span>Их камера, экран и микрофон не идут на стрим.</span></span><button type="button" class="primary" data-ctl="mediaon">Вернуть</button></div>
 
         <!-- Overview -->
         <section class="sec" data-page="home" aria-label="Обзор">
@@ -860,8 +865,17 @@ function renderHero(s){
   if(s.modErr) return hero('bad', 'Порт модераторов не открылся', ['Оверлей работает, но модераторы не смогут подключиться.']);
   if(!s.room) return hero('warn', 'Комната создаётся', ['Это занимает несколько секунд.']);
   if(!s.obsOnline) return hero('warn', 'OBS не подключён', ['Вставь ссылку для OBS в источник «Браузер»']);
-  hero('ok', 'Всё готово к стриму', ['OBS подключён', ['модераторов: {n}', { n:s.mods||0 }], s.cs2Online?'CS2: данные идут':'CS2: нет данных']);
+  const c=s.ctl||{}, off=[c.hidden && 'оверлей спрятан', c.paused && 'модераторы на паузе', c.mediaOff && 'трансляции модераторов выключены'].filter(Boolean);
+  if(off.length) return hero('warn', 'Кое-что выключено', ['OBS подключён', ...off]);
+  hero('ok', 'Всё готово к стриму', ['OBS подключён', s.modsOn===false ? 'вход модераторам закрыт' : ['модераторов: {n}', { n:s.mods||0 }], s.cs2Online?'CS2: данные идут':'CS2: нет данных']);
 }
+// кнопки дока OBS в этом окне: плашки с «Вернуть» и приглушённые права трансляций
+function renderDockState(s){
+  const c=s.ctl||{};
+  $('stHidden').hidden=!c.hidden; $('stPaused').hidden=!c.paused; $('stMedia').hidden=!c.mediaOff;
+  for(const k of ['cam','screen','mic']) $('perm_'+k).closest('.tgl').classList.toggle('over', !!c.mediaOff);
+}
+for(const b of document.querySelectorAll('[data-ctl]')) b.onclick=()=>send('/api/control', { action:b.dataset.ctl });
 async function refresh(){
   const my=++asked, before=writes;
   let s; try{ s=await api('/api/status'); }catch{ if(my>answered) offline(); return; }
@@ -879,7 +893,8 @@ async function refresh(){
   const csTxt=s.cs2Online?'данные идут':'нет данных';
   st('sObs', s.obsOnline?'ok':'bad', obsTxt);
   st('sTun', s.modErr?'bad':'ok', tunTxt);
-  st('sMods', s.mods?'ok':'warn', s.mods?('онлайн: '+s.mods):'пока никого');
+  const modsShut=s.ctl?.paused ? 'пауза' : s.modsOn===false ? 'вход закрыт' : '';
+  st('sMods', s.mods && !modsShut ? 'ok' : 'warn', modsShut || (s.mods?('онлайн: '+s.mods):'пока никого'));
   st('sRoom', s.room?'ok':'warn', s.room||'комната создаётся');
   light('lRoom', s.room?'ok':'bad', s.room?'Комната: '+s.room:'Комната создаётся', s.room||'создаётся', !!s.room);
   light('lObs', s.obsOnline?'ok':(s.room?'warn':''), obsTxt, s.obsOnline?'подключён':'не подключён');
@@ -897,7 +912,7 @@ async function refresh(){
   setText($('limSave'), g.limitsSet ? 'Сохранить' : 'Сохранить и продолжить');
   $('tipLimits').hidden = !!g.limitsSet || !s.limits;
   lastS=s;
-  renderHero(s); renderConnect(s); renderTwitch(s); renderAsk(s); renderCs2(s, csTxt); renderUpdate(s); renderNotify(s); renderSettings(s);
+  renderHero(s); renderDockState(s); renderConnect(s); renderTwitch(s); renderAsk(s); renderCs2(s, csTxt); renderUpdate(s); renderNotify(s); renderSettings(s);
   $('reportLink').href=reportHref(s);
   renderLogs(s);
   if(view==='notify' && !s.notify) show('home');
@@ -1287,7 +1302,9 @@ function renderConnect(s){
   lastCode=s.code||''; setRaw($('mpTxt'), String(s.mport)); setRaw($('lpTxt'), location.port||'7777');
   if($('codeBox').textContent!==(lastCode||'—')) $('codeBox').textContent=lastCode||'—';
   setRaw($('fpTxt'), s.fp ? s.fp.slice(0,8)+'…'+s.fp.slice(-6) : '—');
-  $('modsOn').checked=!!s.modsOn; $('modsClosed').hidden=s.modsOn!==false;
+  // тумблер показывает, пускает ли программа модераторов сейчас: пауза из дока тоже закрывает вход
+  const paused=!!s.ctl?.paused;
+  $('modsOn').checked=!!s.modsOn && !paused; $('modsClosed').hidden=s.modsOn!==false && !paused; setText($('modsClosed'), paused ? 'пауза' : 'вход закрыт');
   $('panelCard').hidden=!s.panel; $('openPanel').disabled=!s.ownRoom;
   $('navRaffle').hidden=!s.panel; $('navRaffle').disabled=!s.ownRoom;
   $('tipPanel').hidden=!(s.panel && !s.ownRoom);
@@ -1363,7 +1380,13 @@ async function openPanel(tab){
 }
 $('openPanel').onclick=()=>openPanel();
 $('navRaffle').onclick=()=>openPanel('raffle');
-$('modsOn').onchange=e=>send('/api/mods', { on:e.target.checked });
+$('modsOn').onchange=async e=>{
+  const on=e.target.checked;
+  if(!on || !lastS?.ctl?.paused) return send('/api/mods', { on });
+  // включить во время паузы: открыть вход и снять паузу
+  try{ if(!lastS.modsOn) await api('/api/mods', { on:true }); await api('/api/control', { action:'resume' }); }catch(err){ toastErr(err); }
+  await refresh();
+};
 $('newPass').onclick=async()=>{ if(!confirm('Выдать новый код? Все модераторы отключатся, старый код перестанет работать.')) return; try{ await api('/api/code/new', {}); toast('Новый код ✓'); refresh(); }catch(e){ toastErr(e); } };
 $('newRoom').onclick=async()=>{ if(!confirm('Пересоздать комнату? Появятся новые ключи и новая ссылка для OBS, модераторам нужен новый код.')) return; try{ await api('/api/room/new', {}); toast('Комната создана ✓ (обнови ссылку в OBS)'); refresh(); }catch(e){ toastErr(e); } };
 $('copyCode').onclick=()=>copy($('copyCode'), ()=>lastCode);

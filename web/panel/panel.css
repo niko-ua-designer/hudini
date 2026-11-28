@@ -39,7 +39,6 @@ label.chk{display:flex;gap:6px;align-items:center;cursor:pointer;color:var(--mut
 .pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;background:var(--panel2);font-size:12px}
 .pill::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--muted)}
 .pill.ok::before{background:var(--ok)}.pill.warn::before{background:var(--warn)}.pill.bad::before{background:var(--bad)}
-#link{width:220px;font-size:12px;color:var(--muted)}
 @media (max-width:1750px){ .hide-narrow{display:none} }
 .spacer{flex:1}
 [hidden]{display:none!important}

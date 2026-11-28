@@ -179,7 +179,8 @@ function stub(initial){
   await step('the chat layer follows the Host channel on a connected panel', async () => {
     const host = T.startHost({ OVERLAY_SITE:'off' }); await host.ready();
     const p = await open({ host:{ ready:false }, app:true });
-    await host.api('/api/link', { link:await p.inputValue('#link') });
+    await p.waitForFunction(() => !!curRoom()?.k);
+    await host.api('/api/link', { link:await T.panelLink(p) });
     await T.attach(p, host);
     check(await until(async () => (await p.getAttribute('#status', 'class')).includes('ok'), 15000), 'online');
     await p.evaluate(() => { addEl({ type:'chat', chan:'typed', x:16, y:64, fs:2.4, bw:26, bh:55 }); });

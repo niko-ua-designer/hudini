@@ -124,6 +124,7 @@
     ready,
     channel:() => ready() ? data.channel : '',
     hostVersion:() => ready() ? data.ver : '',
+    mods:() => ready() ? data.mods.map(({ name, ver, old }) => ({ name, ver, old })) : null,   // модераторы на связи; null: Host ещё не сказал
     appVersion:() => appVer,
     outdatedMods:() => ready() && document.body.classList.contains('streamer-panel') ? data.mods.filter(m => m.old).map(({ name, ver }) => ({ name, ver })) : [],
     getName, setName,

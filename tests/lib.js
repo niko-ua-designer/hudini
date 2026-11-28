@@ -182,14 +182,18 @@ async function attach(page, host){
     HudiniStore.set('app.sessions', list); dropHome(); reopenHome();
   }, [host.modPort, pass]);
 }
+// The link of the panel's current room, in the form POST /api/link takes (a room made in the panel, not by the Host)
+const panelLink = page => page.evaluate(() => { const r = curRoom(), u = new URL('../widget/widget.html', location.href);
+  u.searchParams.set('room', room); u.searchParams.set('v', String(WIDGET_VER)); u.hash = `k=${r.k}&p=${r.p}`; return u.href; });
+
 // Panel + Host + widget wired together, as on a real stream
 async function stack({ hostEnv, irc = false, lang = 'ru', w = 1600, h = 900 } = {}){
   const web = await webServer();
   const host = startHost(hostEnv); await host.ready();
   const panel = await newPage('panel', { irc, lang, w, h });
   await panel.goto(`${web.url}/panel/moderator.html`);
-  await panel.waitForFunction(() => document.getElementById('link').value.includes('#k='));
-  const link = await panel.inputValue('#link');
+  await panel.waitForFunction(() => window.hudiniReady && !!curRoom()?.k);
+  const link = await panelLink(panel);
   const set = await host.api('/api/link', { link });
   await attach(panel, host);
   const online = await until(async () => (await panel.getAttribute('#status', 'class')).includes('ok'), 15000);
@@ -220,4 +224,4 @@ function finish(){
   return bad.length ? 1 : 0;
 }
 // A sealed asset made the same way the panel does it, using core.js inside a page
-module.exports = { fakeWidget, extraArgs, answerPw, ROOT, ADMIN_TOKEN, attach, PORTS, sleep, until, check, eq, step, stored, webServer, startHost, newPage, closeBrowser, stack, finish, pageErrors };
+module.exports = { panelLink, fakeWidget, extraArgs, answerPw, ROOT, ADMIN_TOKEN, attach, PORTS, sleep, until, check, eq, step, stored, webServer, startHost, newPage, closeBrowser, stack, finish, pageErrors };

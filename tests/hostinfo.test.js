@@ -157,7 +157,7 @@ const { step, check, eq, until, sleep } = T;
 
   await step('with a room that came as a link, the giveaways item waits like the panel button', async () => {
     const h = T.startHost({ OVERLAY_SITE:'off', OVERLAY_PORT:String(host.port + 20), OVERLAY_PANEL_ORIGIN:web.url }); await h.ready();
-    await h.api('/api/link', { link:await a.evaluate(() => document.getElementById('link').value.replace(/room=[a-z0-9]+/, 'room=linkroom1234')) });
+    await h.api('/api/link', { link:(await T.panelLink(a)).replace(/room=[a-z0-9]+/, 'room=linkroom1234') });
     const s = (await h.api('/api/status'));
     eq([s.ownRoom, s.panel], [false, true], 'not the Host\'s own room');
     const p = await T.newPage('ui2', { app:false, w:980, h:760 });

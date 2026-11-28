@@ -116,7 +116,7 @@
       // окно стримера: списка сессий модератора здесь нет
       document.body.classList.add('streamer-panel');
       document.title = 'Hudini · ' + tr('пульт стримера');
-      document.getElementById('moreBtn').title = tr('Рамка, пароль, очистка');   // no link to send: the Host is on this computer
+      document.getElementById('moreBtn').title = tr('Рамка, имя, очистка');   // the password is not offered here: this window gets its keys from the Host
       return { room };
     },
     // комната самого Hudini Host (пусто: это пульт модератора)

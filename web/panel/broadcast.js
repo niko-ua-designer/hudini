@@ -214,7 +214,7 @@
       if(p.textContent !== t) p.textContent = t;
     }
     bgUi();
-    const hint = !isStreamer() && !canShare('cam') && !canShare('screen') && !canShare('mic') ? tr('Стример не разрешил модераторам камеру, экран и микрофон: включается ползунками в Hudini Host.') : '';
+    const hint = !isStreamer() && !canShare('cam') && !canShare('screen') && !canShare('mic') ? tr('Стример не разрешил модераторам камеру, экран и микрофон: включается переключателями в Hudini Host.') : '';
     if($('bcHint').textContent !== hint) $('bcHint').textContent = hint;
   }
   for(const kind of M.KINDS){

@@ -1071,7 +1071,7 @@ const { step, check, eq, until, sleep } = T;
     });
     eq(r, { res: false, same: true, els: ['OLD ROOM TEXT'], hasBad: false, sw: false, same2: true }, 'an invite with broken keys is refused, a broken room is not opened');
     await p.reload(); await p.waitForFunction(() => window.hudiniReady, null, { timeout: 15000 });
-    check(await p.evaluate(() => room !== 'badroom123' && !!KEYS && document.getElementById('link').value.includes('#k=')), 'a broken saved room: the panel starts in another one');
+    check(await p.evaluate(() => room !== 'badroom123' && !!KEYS && curRoom()?.code === room), 'a broken saved room: the panel starts in another one');
     check(await until(async () => /повреждены/.test(await p.textContent('#toast'))), 'and says why');
     await p.context().close();
   });
