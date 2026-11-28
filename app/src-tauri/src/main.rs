@@ -837,7 +837,8 @@ fn media_permission(webview: tauri::Webview, kind: PermissionKind) -> Permission
 }
 
 // Linux (WebKitGTK): media-stream и WebRTC по умолчанию выключены. Включаем и перезагружаем страницу, если что-то поменялось,
-// иначе navigator.mediaDevices и RTCPeerConnection в ней не появятся.
+// иначе navigator.mediaDevices в ней не появится. RTCPeerConnection в сборках WebKitGTK из дистрибутивов обычно нет и с этой
+// настройкой: страница тогда шлёт и принимает картинку записью через Host (web/shared/media.js).
 static MEDIA_LINUX_READY: AtomicBool = AtomicBool::new(true);
 
 #[cfg(target_os = "linux")]
@@ -871,6 +872,9 @@ fn media_support() -> serde_json::Value {
     let ready = MEDIA_LINUX_READY.load(Ordering::SeqCst);
     serde_json::json!({ "os": std::env::consts::OS, "ready": ready, "reason": if ready { "" } else { "webkit-media-disabled" } })
 }
+
+// Без меню веб-просмотрщика (Back, Forward, Stop, Reload) по правой кнопке в окнах программы: скрипт идёт в каждую их страницу
+const NO_MENU_JS: &str = include_str!("no-menu.js");
 
 // ---------- пульт стримера в своём окне («Открыть пульт») ----------
 // Сервер выдаёт одноразовый ключ (строка PANEL со своим префиксом), программа кладёт его в память и открывает окно пульта.
@@ -910,6 +914,7 @@ fn open_streamer_panel(app: &AppHandle, key: String, port: u16) {
             open_external(&popup, &url);
             NewWindowResponse::Deny
         })
+        .initialization_script(NO_MENU_JS)
         .on_permission_request(media_permission)
         .build();
     match built {
@@ -1653,6 +1658,7 @@ fn main() {
                         let _ = w.eval(&js);
                     }
                 })
+                .initialization_script(NO_MENU_JS)
                 .on_permission_request(media_permission)
                 .build()?;
             enable_media_capture(&window);
