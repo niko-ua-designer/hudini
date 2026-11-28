@@ -1,5 +1,5 @@
 // Behaviour of the shared components (kit.css), for the panel, the Host window, the OBS dock and the app screens:
-// the «?» hint and the filled part of a slider. Loading this file does nothing until one of them is on the page.
+// the «?» hint, the filled part of a slider and the confirmation dialog. Loading this file does nothing until one of them is on the page.
 (function(){
   'use strict';
   const $ = id => document.getElementById(id);
@@ -74,6 +74,27 @@
   }
   addEventListener('input', e => { if(e.target.classList?.contains('k-rng')) fillOne(e.target); }, true);
 
-  window.helpTip = helpTip; window.helpTips = helpTips;
-  window.HudiniKit = { helpTip, helpTips, hideTip, fill };
+  // ---------- confirmation dialog instead of window.confirm ----------
+  // kitConfirm(text, { title, ok, cancel, danger }) -> Promise<boolean>. Escape and a press outside the box answer "no".
+  // The strings are translated here, so pass the Russian keys; for text built from parts translate it first and pass raw:true.
+  function kitConfirm(text, { title = '', ok = 'Да', cancel = 'Отмена', danger = false, raw = false } = {}){
+    const tr = s => window.HudiniI18n ? window.HudiniI18n.t(s) : s;
+    const el = (tag, cls, txt) => { const n = document.createElement(tag); if(cls) n.className = cls; if(txt) n.textContent = txt; return n; };
+    return new Promise(done => {
+      const d = el('dialog', 'k-dialog'), row = el('div', 'k-row k-end');
+      d.setAttribute('data-i18n-skip', '');
+      if(title) d.append(el('h2', 'k-title', raw ? title : tr(title)));
+      d.append(el('p', '', raw ? text : tr(text)));
+      const no = el('button', 'k-btn', tr(cancel)), yes = el('button', 'k-btn ' + (danger ? 'k-danger k-solid' : 'k-primary'), tr(ok));
+      no.type = yes.type = 'button'; no.autofocus = danger;
+      no.onclick = () => d.close(); yes.onclick = () => d.close('yes');
+      d.addEventListener('pointerdown', e => { const b = d.getBoundingClientRect(); if(e.target === d && (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom)) d.close(); });
+      d.addEventListener('keydown', e => e.stopPropagation());   // page shortcuts must not act under the dialog
+      d.addEventListener('close', () => { const a = d.returnValue === 'yes'; d.remove(); done(a); });
+      row.append(no, yes); d.append(row); document.body.append(d); d.showModal(); (danger ? no : yes).focus();
+    });
+  }
+
+  window.helpTip = helpTip; window.helpTips = helpTips; window.kitConfirm = kitConfirm;
+  window.HudiniKit = { helpTip, helpTips, hideTip, fill, confirm:kitConfirm };
 })();
