@@ -168,6 +168,7 @@ async function setRoom(link, full){
   if(changed){
     // Новая комната или новые ключи: пароль модераторов меняем и всех отключаем. Так доступ теряют все, у кого старые ключи.
     cfg.modPass = rnd(18);
+    kicked.clear();
     kickMods('room keys changed');
     screen = null; ctl.hideIds = []; cfg.hideIds = [];   // элементы старой комнаты доку больше не нужны
     keepReset();   // и списки файлов, нужных модераторам
@@ -509,6 +510,22 @@ function passOk(ip, pass){
   if(fails.size > 1000) for(const [k,v] of fails) if(v.until < Date.now()) fails.delete(k);
   return false;
 }
+// «Отключить» одного модератора: следующие KICK_MS программа его не пускает, иначе пульт сам вошёл бы снова через пару секунд.
+// Узнаём по clientId (живёт, пока открыт пульт) и по адресу. 127.0.0.1 по адресу не блокируется: через Porthole с него приходят все.
+// Список только в памяти. Новый код его очищает: старым паролем всё равно не войти.
+const KICK_MS = Number(process.env.HUDINI_TEST_KICK_MS) || 10*60e3;
+const kicked = new Map();   // clientId → { ip, net, name, until }
+function kickList(){
+  for(const [id, k] of kicked) if(k.until <= Date.now()) kicked.delete(id);
+  return [...kicked].map(([id, k]) => ({ id, ...k }));
+}
+const kickedOut = client => kickList().some(k => k.id===client.id || (!isLoop(client.conn._ip) && k.ip===client.conn._ip));
+function allowBack(id){
+  const k = kickList().find(x => x.id===id); if(!k) return false;
+  for(const [x, e] of kicked) if(x===id || (!isLoop(k.ip) && e.ip===k.ip)) kicked.delete(x);   // другая запись с того же адреса держала бы его дальше
+  logc('👤 Streamer let a moderator back in:', who(k.ip));
+  return true;
+}
 // Адрес — только из сокета: заголовкам вроде cf-connecting-ip верить нельзя
 const ipOf = req => String(req.socket?.remoteAddress || '?').slice(0, 64);
 // Секрет возобновления: пульт придумывает его при запуске и присылает в адресе подключения (внутри TLS), программа держит
@@ -545,6 +562,7 @@ aedes.authenticate = (client, user, pass, cb) => {
   }
   if(ctl.paused){ refuse(client.conn._ip, 'moderators paused'); return cb(Object.assign(new Error('пауза'), { returnCode:5 }), false); }   // стример поставил модераторов на паузу
   if(!cfg.modsOn){ refuse(client.conn._ip, 'entrance closed'); return cb(Object.assign(new Error('off'), { returnCode:3 }), false); }   // 3: сервер не принимает
+  if(kickedOut(client)){ refuse(client.conn._ip, 'disconnected by the streamer'); return cb(Object.assign(new Error('kick'), { returnCode:5 }), false); }
   const ok = user==='mod' && passOk(client.conn._ip, pass);
   if(ok) client.conn._authed = true;   // снимает лимит PRE_AUTH в wsServer
   if(ok && moved) logc('👤 Moderator is back from another address, replacing the old connection:', who(moved.conn._ip), '→', who(client.conn._ip));
@@ -628,13 +646,30 @@ aedes.on('clientDisconnect', c => {
 // номер набора ручных эмоутов и модераторы на связи. Пульт шлёт me только после info: старый Host за эту тему рвёт соединение.
 const ME_MAX = 1024, NAME_MAX = 24, VER_RE = /^\d{1,3}\.\d{1,3}\.\d{1,3}(-[a-z]{1,8}(\.\d{1,3})?)?$/;
 const OLD_MS = Number(process.env.HUDINI_TEST_OLD_MS) || 8000;
+// Имя для сравнения: регистр, пробелы и латинские буквы, неотличимые на вид от кириллических, не различают
+const LOOKALIKE = { a:'а', b:'в', c:'с', e:'е', h:'н', i:'і', k:'к', m:'м', o:'о', p:'р', t:'т', x:'х', y:'у' };
+const foldName = s => s.normalize('NFKC').toLowerCase().replace(/[abcehikmoptxy]/g, c => LOOKALIKE[c]).replace(/[\s_-]+/g, ' ').replace(/ ?: ?/g, ':');
+// Служебные подписи окна Host, дока и пульта: такое имя выдавало бы модератора за пульт стримера
+const RESERVED_NAMES = ['ты:', 'ти:', 'you:', 'du:', 'пульт стримера', 'пульт стрімера', 'streamer panel'].map(foldName);
 // Одна строка до 24 символов: без управляющих и невидимых (в том числе меняющих направление письма). Пустое, если видимого нет
+// или имя служебное
 function cleanName(v){
   if(typeof v!=='string') return '';
   const t = v.slice(0, 200).toWellFormed().replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, ' ')
     .replace(/[\u00ad\u034f\u061c\u115f\u1160\u180e\u200b\u200c\u200e\u200f\u202a-\u202e\u2060-\u206f\u3164\ufeff\ufff9-\ufffd]/g, '').replace(/\s+/g, ' ').trim();
   const cut = Array.from(t).slice(0, NAME_MAX).join('').trim();
-  return /[\p{L}\p{N}\p{P}\p{S}]/u.test(cut) ? cut : '';
+  return /[\p{L}\p{N}\p{P}\p{S}]/u.test(cut) && !RESERVED_NAMES.some(x => foldName(cut).startsWith(x)) ? cut : '';
+}
+// Одинаковые имена на связи различаются номером: «Anna», «Anna (2)». Имя пульта стримера занято первым, дальше по времени входа
+function shownNames(){
+  const out = new Map(), taken = new Set();
+  for(const [id, m] of [...modList].sort(([, a], [, b]) => !!b.me - !!a.me || a.since - b.since)){
+    let name = m.name || '';
+    for(let n = 2; name && taken.has(foldName(name)); n++) name = Array.from(m.name).slice(0, NAME_MAX - 5).join('').trim() + ` (${n})`;
+    if(name) taken.add(foldName(name));
+    out.set(id, name);
+  }
+  return out;
 }
 // Пульт старее Host: назвал меньшую версию или так и не назвался (пульты до 1.2.0-rc.2)
 function isOld(m){
@@ -652,8 +687,9 @@ function publishInfo(){
 async function sendInfo(){
   if(!ROOM || !AES) return;
   const room = ROOM.room, topic = T('info');
+  const names = shownNames();
   const box = await sealAES({ v:1, ver:VERSION, channel:cfg.twitch || '', chset:cfg.twitch!==undefined, et:emoteToken(), emy:emotes.rev(),
-    mods:[...modList.values()].filter(m => !m.me).map(m => ({ name:m.name, ver:m.ver || '', old:isOld(m) })), t:Date.now() });
+    mods:[...modList].filter(([, m]) => !m.me).map(([id, m]) => ({ name:names.get(id), ver:m.ver || '', old:isOld(m) })), t:Date.now() });
   if(ROOM.room!==room) return publishInfo();   // комнату сменили, пока шифровали
   aedes.publish({ cmd:'publish', topic, payload:box, qos:1, retain:true, dup:false }, ()=>{});
 }
@@ -2394,9 +2430,17 @@ async function filesApi(req, res, url, mod){
 const emoteDir = room => path.join(FILES, room, 'emotes');   // загруженные стримером: рядом с файлами комнаты, очистка их не трогает
 const emotes = createEmotes({ dir:path.join(CACHE, 'emotes'), manualDir:() => ROOM ? emoteDir(ROOM.room) : '', unzip:unzipAll, upstream:process.env.HUDINI_TEST_EMOTES || '', log });
 const tokenOk = t => !!(ROOM && t) && sameStr(t, emoteToken());
+// Порт модераторов: с одного адреса не больше EMOTE_BURST запросов сразу и EMOTE_RATE в секунду дальше. Пульт столько не просит
+// (картинка берётся один раз и остаётся в его кэше), а поток промахов занимал бы диск и очередь скачивания.
+const EMOTE_BURST = 1500, EMOTE_RATE = 50, emoteAsked = new Map();   // адрес → счётчик bucket()
+function emoteQuota(ip){
+  if(!emoteAsked.has(ip)){ if(emoteAsked.size >= 1000) emoteAsked.delete(emoteAsked.keys().next().value); emoteAsked.set(ip, {}); }
+  return bucket(emoteAsked.get(ip), EMOTE_BURST, EMOTE_RATE);
+}
 // GET /emotes/set/<stv|bttv|ffz|my>/<g|id канала>, GET /emotes/img/<провайдер>/<id>.
 // Порт модераторов: только с пропуском ?t= из темы info (картинкам в <img> заголовок не добавить).
-// Этот компьютер: с пропуском (пульт стримера) или своей странице: виджет в OBS, окно управления. Чужим сайтам нельзя.
+// Этот компьютер: с пропуском (пульт стримера) или своей странице: виджет в OBS, окно управления. Чужим сайтам и страницам
+// других портов этого компьютера нельзя (sec-fetch-site same-site); без заголовка спрашивают старые движки и не браузеры.
 async function emotesApi(req, res, url, mod){
   const origin = req.headers.origin || '';
   const extra = mod ? CORS : origin && (PANEL_ORIGINS.has(origin) || okOrigin(origin)) ? panelCors(origin) : {};
@@ -2406,8 +2450,9 @@ async function emotesApi(req, res, url, mod){
   if(!ROOM) return j(503, { ok:false, error:'комната ещё не создана' });
   if(mod && !cfg.modsOn) return j(503, { ok:false, error:'стример не пускает модераторов' });
   const token = tokenOk(url.searchParams.get('t') || '');
-  const own = !mod && okHost(req.headers.host) && (!origin || okOrigin(origin)) && req.headers['sec-fetch-site']!=='cross-site';
+  const own = !mod && okHost(req.headers.host) && (!origin || okOrigin(origin)) && [undefined, 'same-origin', 'none'].includes(req.headers['sec-fetch-site']);
   if(!token && !own) return j(mod ? 401 : 403, { ok:false, error:'чужой сайт' });
+  if(mod && !emoteQuota(ipOf(req))){ refuse(ipOf(req), 'limit: too many emote requests'); return j(429, { ok:false, error:'слишком много запросов' }); }
   const m = /^\/emotes\/(set|img)\/(stv|bttv|ffz|my)\/([A-Za-z0-9]{1,40})$/.exec(url.pathname);
   if(!m) return j(404, { ok:false, error:'файла нет' });
   const [, what, prov, id] = m;
@@ -2440,8 +2485,9 @@ function dockCs2(){
     obs:o ? { name:o.name, slot:key, hp:o.hp, team:o.team } : null };
 }
 function dockInfo(){
+  const names = shownNames();
   return { perms:cfg.perms, media:mediaInfo(), els:screen ? screen.els : null, cs2:dockCs2(), nickStrip:screenStrip,
-    ppl:[...modList].map(([id, m]) => ({ id, me:!!m.me, name:m.me ? '' : m.name, net:m.net, ip:m.me ? '' : maskHost(m.ip), rtt:m.rtt, since:m.since })) };
+    ppl:[...modList].map(([id, m]) => ({ id, me:!!m.me, name:m.me ? '' : names.get(id), net:m.net, ip:m.me ? '' : maskHost(m.ip), rtt:m.rtt, since:m.since })) };
 }
 async function streamerSession(req, res){
   const origin = req.headers.origin || '', cors = PANEL_ORIGINS.has(origin) ? { ...panelCors(origin), 'access-control-allow-methods':'POST, OPTIONS' } : {};
@@ -2575,6 +2621,11 @@ const local = http.createServer(async (req, res) => {
         if(!panelUrl()) throw new HttpErr(409, 'пульт открывается из приложения Hudini');
         return send(res, 200, JSON.stringify({ ok:true, key, port:PORT, url:panelUrl(), tab }), 'application/json', { 'referrer-policy':'no-referrer' });
       }
+      if(req.method==='POST' && p==='/api/mods/allow'){   // «Пустить снова»: только из окна управления, не из дока
+        const { id } = JSON.parse(await readBody(req, 4096));
+        if(!allowBack(id)) throw new HttpErr(404, 'такого модератора нет');
+        return send(res, 200, JSON.stringify({ ok:true }), 'application/json');
+      }
       if(req.method==='POST' && p==='/api/mods/kick'){ kickMods('streamer disconnected everyone'); return send(res, 200, JSON.stringify({ ok:true }), 'application/json'); }
       if(req.method==='POST' && p==='/api/notice'){ const { id } = JSON.parse(await readBody(req, 1024)); if(id==='cf'){ delete cfg.cfNotice; saveCfg(); } if(id==='room'){ delete cfg.roomNotice; saveCfg(); } return send(res, 200, JSON.stringify({ ok:true }), 'application/json'); }
       if(req.method==='POST' && p==='/api/control'){
@@ -2594,10 +2645,11 @@ const local = http.createServer(async (req, res) => {
         else if(action==='kick'){   // «Отключить» одного модератора в доке
           const c = typeof key==='string' && Object.hasOwn(aedes.clients, key) ? aedes.clients[key] : null;
           if(!c?.conn?._mod) throw new HttpErr(404, 'такого модератора нет');
-          const m = modList.get(key);
+          const m = modList.get(key), ip = c.conn._ip, until = Date.now() + KICK_MS;
+          kicked.set(key, { ip, net:netOf(ip), name:shownNames().get(key) || '', until });
           try{ c.close(); }catch{}
-          logc('👤 Streamer disconnected a moderator:', m ? who(m.ip) : '?');
-          return send(res, 200, JSON.stringify({ ok:true }), 'application/json');
+          logc('👤 Streamer disconnected a moderator:', who(ip), '— not let in for', fmtDur(Math.round(KICK_MS/1000)));
+          return send(res, 200, JSON.stringify({ ok:true, until }), 'application/json');
         }
         else if(action==='hide' || action==='show'){ ctl.hidden = action==='hide'; log(ctl.hidden ? '🙈 Streamer hid the overlay' : '👁 Streamer showed the overlay'); }
         else if(action==='stopsounds'){ ctl.stop++; log('⏹ Streamer stopped the sounds'); }
@@ -2609,17 +2661,18 @@ const local = http.createServer(async (req, res) => {
       }
       if(p==='/api/changelog') return send(res, 200, JSON.stringify(changelog(url.searchParams.get('lang'))), 'application/json');
       if(p==='/api/code') return send(res, 200, JSON.stringify({ ok:true, code:modCode(), fp:TLS.fp, addrs:addresses(), pass:cfg.modPass, name:cfg.name }), 'application/json');
-      if(req.method==='POST' && p==='/api/code/new'){ cfg.modPass = rnd(18); saveCfg(); kickMods('new moderator code'); publishInfo(); log('🔑 New moderator code issued'); return send(res, 200, JSON.stringify({ ok:true, code:modCode() }), 'application/json'); }
+      if(req.method==='POST' && p==='/api/code/new'){ cfg.modPass = rnd(18); saveCfg(); kicked.clear(); kickMods('new moderator code'); publishInfo(); log('🔑 New moderator code issued'); return send(res, 200, JSON.stringify({ ok:true, code:modCode() }), 'application/json'); }
       if(req.method==='POST' && p==='/api/room/new'){   // новая комната: новые ключи, пароль и код
         const { name } = JSON.parse(await readBody(req, 1024));
         await createRoom(name); log('🆕 Room recreated'); notifyApp('roomNew', {}, '', 10000);
         return send(res, 200, JSON.stringify({ ok:true, obsLink:obsLink(), code:modCode() }), 'application/json');
       }
       if(req.method==='GET' && p==='/api/sounds') return soundFeed(res);
+      const names = shownNames();
       if(p==='/api/status') return send(res, 200, JSON.stringify({ version:VERSION, upd:updStatus(req.headers['x-hudini-lang']), app:APP, standalone:compiled && !APP, ui:uiState(), notify:notifyState(), room:ROOM?.room||null, obsLink:obsLink(),
         storage:storage(ROOM?.room), limits:cfg.limits, mport:MPORT, code:modCode(), ctl, perms:cfg.perms, fp:TLS.fp, addrs:addresses(), extAddr:cfg.extAddr, modsOn:cfg.modsOn, name:cfg.name, cfNotice:!!cfg.cfNotice, roomNotice:!!cfg.roomNotice, ownRoom:!!cfg.room?.s,
         channel:cfg.twitch || '', emotes:emotes.list().length, beta:betaBar(), media:mediaInfo(),
-        modList:[...modList].map(([id, m]) => ({ id, ip:m.ip, net:m.net, since:m.since, rtt:m.rtt, me:m.me, name:m.name, ver:m.ver || '', old:isOld(m) })), role:ROLE_MOD ? 'mod' : 'streamer', panel:APP || !!panelUrl(),
+        modList:[...modList].map(([id, m]) => ({ id, ip:m.ip, net:m.net, since:m.since, rtt:m.rtt, me:m.me, name:names.get(id), ver:m.ver || '', old:isOld(m) })), kicked:kickList(), role:ROLE_MOD ? 'mod' : 'streamer', panel:APP || !!panelUrl(),
         ...status, obsOnline: Date.now()-status.obsSeen < 9000, cs2Online: Date.now()-status.cs2Seen < 15000, live:liveState(), fight:fightNow(), logs:logs.slice(-40), connLogs:connLogs.slice(-40) }), 'application/json');
       if(req.method==='POST' && p==='/api/link'){ const { link } = JSON.parse(await readBody(req, 8192)); await setRoom(link); cfg.linkSet = true; saveCfg(); return send(res, 200, JSON.stringify({ ok:true, obsLink:obsLink() }), 'application/json'); }
       if(req.method==='POST' && p==='/api/gsi/install'){ const f = await installGsi(); return send(res, 200, JSON.stringify({ ok:true, file:f }), 'application/json'); }

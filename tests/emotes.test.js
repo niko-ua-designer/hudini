@@ -80,6 +80,9 @@ const upstream = http.createServer((req, res) => {
   await step('on this computer the widget needs no token, other sites are refused', async () => {
     eq((await get(`${local}/emotes/set/stv/12345`)).json().emotes, [['peepoHey', ID.ch]], 'a channel set');
     eq(await raw(`/emotes/set/stv/g`, { host:`localhost:${host.port}`, 'sec-fetch-site':'cross-site' }), 403, 'a picture or fetch from another site');
+    eq(await raw(`/emotes/set/stv/g`, { host:`localhost:${host.port}`, 'sec-fetch-site':'same-site' }), 403, 'nor from a page of another port of this computer');
+    for(const site of ['same-origin', 'none']) eq(await raw(`/emotes/set/stv/g`, { host:`localhost:${host.port}`, 'sec-fetch-site':site }), 200, 'its own page: ' + site);
+    eq(await raw(`/emotes/set/stv/g`, { host:`localhost:${host.port}` }), 200, 'an engine that sends no such header');
     eq(await raw(`/emotes/set/stv/g`, { host:`localhost:${host.port}`, origin:'https://evil.example' }), 403, 'a foreign origin');
     eq(await raw(`/emotes/set/stv/g`, { host:'evil.example' }), 421, 'a foreign host name');
     eq(await raw(`/emotes/set/stv/g?t=${await token()}`, { host:`127.0.0.1:${host.port}`, 'sec-fetch-site':'cross-site' }), 200, 'the streamer panel, another origin with the token');
@@ -182,6 +185,11 @@ const upstream = http.createServer((req, res) => {
     const img = await get(`${local}/emotes/img/my/${kekw[1]}`);
     eq([img.code, img.type], [200, 'image/png'], 'the picture');
     eq((await get(`${mod}/emotes/img/my/${kekw[1]}`)).code, 401, 'not without the token');
+    const onDisk = path.join(host.dir, 'files', (await host.api('/api/status')).room, 'emotes', kekw[1]), bytes = fs.readFileSync(onDisk);
+    fs.rmSync(onDisk);
+    eq([(await get(`${local}/emotes/img/my/${kekw[1]}`)).body.equals(bytes), fs.existsSync(onDisk)], [true, false], 'the second time it comes from memory, not from the disk');
+    await up('KEKW.png', png(16, 16));
+    check((await get(`${local}/emotes/img/my/${kekw[1]}`)).body.equals(png(16, 16)), 'a replaced one is served at once');
     await fetch(`${mod}/files/clean`, { method:'POST', headers:{ authorization:'Bearer ' + (await host.api('/api/code')).pass }, body:JSON.stringify({ keep:[] }) });
     eq((await host.api('/api/status')).emotes, 500, 'the file cleanup of the panel keeps them');
     const del = await host.api('/api/emotes/delete', { id:kekw[1] });
@@ -243,6 +251,15 @@ const upstream = http.createServer((req, res) => {
     await host.api('/api/mods', { on:false });
     eq((await get(`${mod}/emotes/set/stv/g?t=${t}`)).code, 503, 'closed entrance');
     await host.api('/api/mods', { on:true });
+  });
+
+  await step('the moderators\' port: a flood of requests from one address is cut off', async () => {
+    const { data, pass } = await host.code();   // the pass as the Host makes it: of the current room and moderator code
+    const t = require('crypto').createHmac('sha256', pass).update('emotes:' + data.room).digest('base64url').slice(0, 32);
+    const url = `${mod}/emotes/img/stv/${ID.g}?t=${t}`, codes = {};
+    for(let i = 0; i < 40; i++) for(const r of await Promise.all(Array.from({ length:50 }, () => get(url)))) codes[r.code] = (codes[r.code] || 0) + 1;
+    check(codes[200] >= 1400 && codes[429] > 0, 'the first 1500 go through, then «too many requests»', codes);
+    eq((await get(`${local}/emotes/img/stv/${ID.g}`)).code, 200, 'the stream on this computer is not limited');
   });
 
   await S.close(); upstream.close(); await T.closeBrowser();

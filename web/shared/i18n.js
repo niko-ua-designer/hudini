@@ -5679,7 +5679,7 @@ Object.assign(HUDINI_DICT.de, {
 Object.assign(HUDINI_DICT.en, {
   "Участники, вид, эффект победы и экран: четыре шага сверху вниз. «Крутить» выбирает победителя или приз здесь, в пульте, а стрим и другие модераторы показывают то же самое.": "Participants, look, win effect and screen: four steps from top to bottom. «Spin» picks the winner or the prize here in the panel, and the stream and other moderators show the same.",
   "Из чата (стример и модераторы): !розыгрыш старт, стоп, крути, сброс или время сбора, например 90 или 2м.": "From chat (streamer and moderators): !giveaway start, stop, spin, reset or the entry time, for example 90 or 2m.",
-  "Выбери, как будет проходить розыгрыш. Вид можно сменить в любой момент: участники и призы останутся.": "Choose how the giveaway runs. You can switch the look at any moment: participants and prizes stay.",
+  "Выбери, как будет проходить розыгрыш. Вид можно сменить, пока розыгрыш не крутится: участники и призы останутся.": "Choose how the giveaway runs. You can switch the look whenever the giveaway is not spinning: participants and prizes stay.",
   "Лента": "Reel",
   "ники или призы бегут лентой": "names or prizes run by in a reel",
   "3D-кейс с редкостями": "3D case with rarities",
@@ -5815,7 +5815,7 @@ Object.assign(HUDINI_DICT.en, {
 Object.assign(HUDINI_DICT.uk, {
   "Участники, вид, эффект победы и экран: четыре шага сверху вниз. «Крутить» выбирает победителя или приз здесь, в пульте, а стрим и другие модераторы показывают то же самое.": "Учасники, вигляд, ефект перемоги й екран: чотири кроки згори вниз. «Крутити» обирає переможця або приз тут, у пульті, а стрім та інші модератори показують те саме.",
   "Из чата (стример и модераторы): !розыгрыш старт, стоп, крути, сброс или время сбора, например 90 или 2м.": "З чату (стрімер і модератори): !giveaway start, stop, spin, reset або час збору, наприклад 90 чи 2m.",
-  "Выбери, как будет проходить розыгрыш. Вид можно сменить в любой момент: участники и призы останутся.": "Обери, як проходитиме розіграш. Вигляд можна змінити будь-коли: учасники й призи залишаться.",
+  "Выбери, как будет проходить розыгрыш. Вид можно сменить, пока розыгрыш не крутится: участники и призы останутся.": "Обери, як проходитиме розіграш. Вигляд можна змінити, поки розіграш не крутиться: учасники й призи залишаться.",
   "Лента": "Стрічка",
   "ники или призы бегут лентой": "ніки або призи біжать стрічкою",
   "3D-кейс с редкостями": "3D-кейс із рідкісностями",
@@ -5951,7 +5951,7 @@ Object.assign(HUDINI_DICT.uk, {
 Object.assign(HUDINI_DICT.de, {
   "Участники, вид, эффект победы и экран: четыре шага сверху вниз. «Крутить» выбирает победителя или приз здесь, в пульте, а стрим и другие модераторы показывают то же самое.": "Teilnehmer, Ansicht, Siegeffekt und Bildschirm: vier Schritte von oben nach unten. «Drehen» wählt Gewinner oder Preis hier im Pult, Stream und andere Mods zeigen dasselbe.",
   "Из чата (стример и модераторы): !розыгрыш старт, стоп, крути, сброс или время сбора, например 90 или 2м.": "Aus dem Chat (Streamer und Mods): !giveaway start, stop, spin, reset oder die Teilnahmezeit, zum Beispiel 90 oder 2m.",
-  "Выбери, как будет проходить розыгрыш. Вид можно сменить в любой момент: участники и призы останутся.": "Wähle, wie das Gewinnspiel abläuft. Die Ansicht kannst du jederzeit wechseln: Teilnehmer und Preise bleiben.",
+  "Выбери, как будет проходить розыгрыш. Вид можно сменить, пока розыгрыш не крутится: участники и призы останутся.": "Wähle, wie das Gewinnspiel abläuft. Die Ansicht kannst du wechseln, solange sich nichts dreht: Teilnehmer und Preise bleiben.",
   "Лента": "Leiste",
   "ники или призы бегут лентой": "Namen oder Preise laufen als Leiste",
   "3D-кейс с редкостями": "3D-Kiste mit Seltenheiten",
@@ -6823,6 +6823,47 @@ Object.assign(HUDINI_DICT.de, {
     "Всплывашка DOUBLE … ACE": "Popup DOUBLE … ACE",
 });
 // ---------- /rc2-panel ----------
+// ---------- rc2-fixes ----------
+Object.assign(HUDINI_DICT.en, {
+    "У кого-то в комнате пульт старой версии: в этом режиме команда из чата или автокрутка у него выберет не то. Пусть модераторы обновятся.": "Someone in the room has an older panel: in this mode a chat command or auto-spin would pick the wrong thing there. Moderators should update.",
+    "Пока был открыт вопрос, розыгрыш изменился: ничего не сброшено": "The giveaway changed while the question was open: nothing was reset",
+    "Для одного ника впиши ник в пульте": "For a single nickname, type it in the panel",
+    "Эти команды действуют на ленту и на вид, где участники берутся из чата.": "These commands work on the reel and on a look that takes participants from chat.",
+    "слишком много запросов": "too many requests",
+    "Пустить снова": "Let back in",
+    "Отключён до {t}": "Disconnected until {t}",
+    "Не сможет зайти 10 минут. Чтобы убрать насовсем, выдай новый код.": "They can't come back for 10 minutes. To remove them for good, issue a new code.",
+    "Отключён на 10 минут. Чтобы убрать насовсем, выдай новый код.": "Disconnected for 10 minutes. To remove them for good, issue a new code.",
+    "«Тест» недоступен, пока на экране сбор участников": "“Test” is off while the entry card is on screen",
+    "Адреса из локальной сети на экране не работают: загрузи файл с компьютера": "Addresses from the local network don't work on screen: upload the file from your computer",
+});
+Object.assign(HUDINI_DICT.uk, {
+    "У кого-то в комнате пульт старой версии: в этом режиме команда из чата или автокрутка у него выберет не то. Пусть модераторы обновятся.": "У когось у кімнаті пульт старої версії: у цьому режимі команда з чату або автопрокрутка в нього вибере не те. Нехай модератори оновляться.",
+    "Пока был открыт вопрос, розыгрыш изменился: ничего не сброшено": "Поки було відкрите запитання, розіграш змінився: нічого не скинуто",
+    "Для одного ника впиши ник в пульте": "Для одного ніка впиши нік у пульті",
+    "Эти команды действуют на ленту и на вид, где участники берутся из чата.": "Ці команди діють на стрічку та на вигляд, де учасники беруться з чату.",
+    "слишком много запросов": "забагато запитів",
+    "Пустить снова": "Пустити знову",
+    "Отключён до {t}": "Відключений до {t}",
+    "Не сможет зайти 10 минут. Чтобы убрать насовсем, выдай новый код.": "Не зможе зайти 10 хвилин. Щоб прибрати назовсім, видай новий код.",
+    "Отключён на 10 минут. Чтобы убрать насовсем, выдай новый код.": "Відключений на 10 хвилин. Щоб прибрати назовсім, видай новий код.",
+    "«Тест» недоступен, пока на экране сбор участников": "«Тест» недоступний, поки на екрані збір учасників",
+    "Адреса из локальной сети на экране не работают: загрузи файл с компьютера": "Адреси з локальної мережі на екрані не працюють: завантаж файл з комп’ютера",
+});
+Object.assign(HUDINI_DICT.de, {
+    "У кого-то в комнате пульт старой версии: в этом режиме команда из чата или автокрутка у него выберет не то. Пусть модераторы обновятся.": "Jemand im Raum hat ein älteres Panel: In diesem Modus würde dort ein Chatbefehl oder der automatische Dreh das Falsche wählen. Die Mods sollten aktualisieren.",
+    "Пока был открыт вопрос, розыгрыш изменился: ничего не сброшено": "Das Gewinnspiel hat sich geändert, während die Frage offen war: Nichts wurde zurückgesetzt",
+    "Для одного ника впиши ник в пульте": "Für einen einzelnen Namen: Trag ihn im Panel ein",
+    "Эти команды действуют на ленту и на вид, где участники берутся из чата.": "Diese Befehle wirken auf die Leiste und auf eine Ansicht, deren Teilnehmer aus dem Chat kommen.",
+    "слишком много запросов": "zu viele Anfragen",
+    "Пустить снова": "Wieder zulassen",
+    "Отключён до {t}": "Getrennt bis {t}",
+    "Не сможет зайти 10 минут. Чтобы убрать насовсем, выдай новый код.": "10 Minuten lang kein Zutritt. Um die Person dauerhaft auszusperren, gib einen neuen Code aus.",
+    "Отключён на 10 минут. Чтобы убрать насовсем, выдай новый код.": "Für 10 Minuten getrennt. Um die Person dauerhaft auszusperren, gib einen neuen Code aus.",
+    "«Тест» недоступен, пока на экране сбор участников": "„Test“ geht nicht, solange die Teilnahmekarte auf dem Bildschirm ist",
+    "Адреса из локальной сети на экране не работают: загрузи файл с компьютера": "Adressen aus dem lokalen Netz funktionieren auf dem Bildschirm nicht: Lade die Datei vom Computer hoch",
+});
+// ---------- /rc2-fixes ----------
 // ---------- captions over the canvas (rc2-unity) ----------
 Object.assign(HUDINI_DICT.en, {
   "ВСЁ СКРЫТО СО СТРИМА": "EVERYTHING IS HIDDEN FROM STREAM",

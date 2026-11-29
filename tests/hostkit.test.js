@@ -109,6 +109,10 @@ const WINDOWS = ['server/ui.html', 'server/dock.html', 'web/app/start.html', 'we
     eq([await ui.textContent('#modCnt'), await ui.textContent('#navMods')], ['2', '2'], 'the same number in the menu and in the card');
     await ui.locator('#modBox button[data-kick]').first().click();
     check(await until(async () => await ui.locator('#modBox button[data-kick]').count() === 1 && gone === 1), 'that one is gone, the other stays', gone);
+    check(await until(async () => /Отключён на 10 минут/.test(await ui.textContent('#toast'))), 'the message says for how long: ' + await ui.textContent('#toast'));
+    check(await until(async () => await ui.locator('#modBox button[data-allow]').count() === 1 && /Отключён до \d\d:\d\d/.test(await ui.textContent('#modBox'))), 'listed as not let in: ' + await ui.textContent('#modBox'));
+    await ui.locator('#modBox button[data-allow]').click();
+    check(await until(async () => await ui.locator('#modBox button[data-allow]').count() === 0 && !(await host.api('/api/status')).kicked.length), '«Let back in» removes the row');
     await ui.click('#kickAll'); await answer(false); await sleep(300);
     eq(gone, 1, '«Cancel» disconnects nobody');
     await ui.click('#kickAll'); await answer(true);

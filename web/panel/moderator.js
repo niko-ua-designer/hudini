@@ -106,7 +106,7 @@ function cancelOfflineWait(){
   clearTimeout(offlineWait.timer); pendingOffline=offlineWait.room; offlineWait=null;
 }
 // Виджеты (OBS), которые сейчас подключены к комнате
-const WIDGET_VER = 28, widgets=new Map();
+const WIDGET_VER = 30, widgets=new Map();
 // Идёт ли стрим, по словам виджетов стримера ('on', 'unknown' или null). Нужен окну «перезапустить?» в роли модератора
 window.hudiniStreamLive=()=>{
   const list=[...widgets.values()].filter(h=>Date.now()-h.at<=9000);
@@ -230,13 +230,22 @@ function renderConnPop(){
   if(m.strip?.why){ const w=document.createElement('div'); w.className='why'; w.textContent=m.strip.why; kids.push(w); }
   pop.replaceChildren(...kids);
 }
+// «Клик мимо» закрывает меню. Слушатель у меню один и снимается, как бы меню ни закрыли: кнопкой в нём, Escape, повторным нажатием
+const awayOff=new Map();   // меню → как снять его слушатель
+function closeOnAway(menu, open, inside, close){
+  awayOff.get(menu)?.(); awayOff.delete(menu);
+  if(!open) return;
+  const away=e=>{ if(!inside(e.target)) close(); };
+  const t=setTimeout(()=>addEventListener('pointerdown', away, true), 0);   // нажатие, открывшее меню, не считается
+  awayOff.set(menu, ()=>{ clearTimeout(t); removeEventListener('pointerdown', away, true); });
+}
 function toggleConnPop(force){
   const pop=$('connPop'), open=force ?? pop.hidden;
-  pop.hidden=!open; if(!open) return;
+  pop.hidden=!open;
+  closeOnAway(pop, open, n=>pop.contains(n) || $('status').contains(n), ()=>toggleConnPop(false));
+  if(!open) return;
   renderConnPop();
   const r=$('status').getBoundingClientRect(); pop.style.left=Math.max(8, Math.min(innerWidth-pop.offsetWidth-8, r.left))+'px'; pop.style.top=(r.bottom+6)+'px';
-  const away=e=>{ if(pop.contains(e.target) || $('status').contains(e.target)) return; pop.hidden=true; removeEventListener('pointerdown', away, true); };
-  setTimeout(()=>addEventListener('pointerdown', away, true), 0);
 }
 $('csRetry').onclick=()=>{ hostNote=''; relayInfo=null; dropHome(); reopenHome(); };
 // the streamer's answer to our request to show something is heard as well
@@ -403,6 +412,7 @@ async function onMessage(topic, payload, packet){
   if(t<(stateSeenT.get(room)||0)) return;          // старый экран, присланный повторно: не принимаем и не переподписываем
   stateSeenT.set(room, t);
   if(msg.from===clientId && !packet.retain) return;   // своё эхо
+  if(msg.from!==clientId && !packet.retain && (Number(msg.wv)||0)<GIVE_WV) noteOldPanel();
   const s=sanitizeState(msg);
   if(giveKeep(s, Number(msg.wv)||0)) scheduleSend();     // старый пульт выбросил новые поля розыгрыша: возвращаем
   if(takeRemote(s, cleanSeen(msg.vv))) scheduleSend();   // наши правки, которых в чужом экране ещё нет: дошлём
@@ -440,10 +450,13 @@ function acceptState(s, t){
   if(mergeClaims(s)) scheduleSend();
   if(mergeChat(s, t)) scheduleSend();   // наши голоса и сообщения, которых в чужом экране ещё нет: дошлём
   if(window.Draw?.merge(s)) scheduleSend();   // наши штрихи рисунка, которых там ещё нет
+  if(giveNormalize(s)) scheduleSend();
   if(changeOpen) rebaseChange(s);
   state=s; if(state.lang) STREAM_LANG=state.lang;
   syncedIds=new Set(drawList(state).map(e=>e.id));
   if(selectedId && !byId(selectedId)) selectedId=null;
+  // вид выделенного розыгрыша сменили в другом пульте: выделение идёт за ним
+  { const sel=byId(selectedId); if(sel && isGive(sel)) selectedId=giveFront(sel).id; }
   renderAll();
 }
 // Первый экран комнаты после подключения, когда у нас есть изменения без связи.
@@ -596,7 +609,7 @@ function beginChange(){
   changeOpen=true; openChange={ before:JSON.stringify(state), acc:null };
 }
 function changed(){ renderAll(); scheduleSend(); }
-function commit(){ closeChange(); renderAll(); publishNow(1); }
+function commit(){ giveNormalize(state); closeChange(); renderAll(); publishNow(1); }
 // копия want, но голоса и счёт из чата остаются текущими, если сама правка их не меняла
 function keepVolatile(want, expect, cur){
   const v=cloneJ(want);
@@ -639,6 +652,7 @@ function applyStep(e, to){
   }
   if(selectedId && !byId(selectedId)) selectedId=null;
   for(const id of [...msel]) if(!byId(id)) msel.delete(id);
+  giveNormalize(state);
   renderAll(); publishNow(1);
   if(skip) toast('Часть правок пропущена: их уже поменял другой модератор', 3500);
   return skip;
@@ -791,10 +805,12 @@ function probeImage(src){
   return new Promise(res=>{ const i=new Image(); const t=setTimeout(()=>{ i.src=''; res(false); }, 5000);
     i.onload=()=>{ clearTimeout(t); res(true); }; i.onerror=()=>{ clearTimeout(t); res(false); }; i.src=src; });
 }
+const LOCAL_MEDIA_NOTE='Адреса из локальной сети на экране не работают: загрузи файл с компьютера';
 async function addUrl(url, x, y){
   const src=safeUrl(url);
   if(!src) return toast('Нужна ссылка http(s)://…');
   if(parseEmbed(src).kind!=='site') return addWeb(src, x, y);
+  if(localMedia(src)) return toast(LOCAL_MEDIA_NOTE, 5000);
   if(isVideoUrl(src)) return addEl({ type:'video', src, ...place(x,y), w:35, sound:false });
   if(/\.(png|jpe?g|gif|webp|avif|svg|bmp)$/i.test(new URL(src).pathname) || await probeImage(src))
     return addEl({ type:'image', src, ...place(x,y), w:25 });
@@ -1175,9 +1191,7 @@ $('hdrMute').onclick=()=>{ beginChange(); if(num(state.vol,1,0,1)<0.005) state.v
 // меню «⋯ Ещё»: рамка, пароль, имя, очистка
 function toggleMore(force){
   const m=$('moreMenu'), open=force ?? m.hidden; m.hidden=!open; $('moreBtn').classList.toggle('on', open);
-  if(!open) return;
-  const away=e=>{ if(m.contains(e.target) || $('moreBtn').contains(e.target)) return; toggleMore(false); removeEventListener('pointerdown', away, true); };
-  setTimeout(()=>addEventListener('pointerdown', away, true), 0);
+  closeOnAway(m, open, n=>m.contains(n) || $('moreBtn').contains(n), ()=>toggleMore(false));
 }
 $('moreBtn').onclick=()=>toggleMore();
 $('moreMenu').addEventListener('click', e=>{ if(e.target.closest('button')) setTimeout(()=>toggleMore(false), 0); });
@@ -1758,7 +1772,7 @@ $('soundFile').onchange=async e=>{
   catch(err){ if(!err.shown) toast('Не загрузилось: '+(err.message||err)); }
   hideUpload();
 };
-$('playSound').onclick=()=>{ const src=safeSrc($('soundUrl').value.trim()); if(!src) return toast('Вставь ссылку на звук или выбери файл'); if(sendFx({ type:'sound', src, vol:0.8 })) toast('🔊 Звук отправлен'); };   // громкость одна: «Громкость» эффектов (state.fxVol)
+$('playSound').onclick=()=>{ const u=$('soundUrl').value.trim(), src=safeSrc(u); if(!src && safeUrl(u)) return toast(LOCAL_MEDIA_NOTE, 5000); if(!src) return toast('Вставь ссылку на звук или выбери файл'); if(sendFx({ type:'sound', src, vol:0.8 })) toast('🔊 Звук отправлен'); };   // громкость одна: «Громкость» эффектов (state.fxVol)
 $('stopSounds').onclick=()=>{ if(sendFx({ type:'stopsounds' })) toast('⏹ Звуки остановлены'); };
 $('confetti').onclick=()=>{ if(sendFx({ type:'confetti' })) toast('🎉'); };
 $('shake').onclick=()=>{ if(sendFx({ type:'shake' })) toast('💥'); };
@@ -1773,7 +1787,8 @@ $('clearAll').onclick=async()=>{
 };
 // «Скрыть всё» закрывает глазки у видимых элементов и запоминает их в state.hidAll; «Показать всё» открывает ровно их.
 // Открытое вручную в промежутке остаётся открытым, а то, что скрыли руками, «Показать всё» не трогает.
-function hidAllList(){ const all=drawList(state); return (state.hidAll||[]).map(id=>all.find(e=>e.id===id)).filter(Boolean); }
+// скрытый вместе со всеми розыгрыш с тех пор мог сменить вид: открывается тот, что у него на экране сейчас
+function hidAllList(){ const all=drawList(state); return [...new Set((state.hidAll||[]).map(id=>all.find(e=>e.id===id)).filter(Boolean).map(giveFront))]; }
 function hidAllActive(){ return hidAllList().some(e=>e.hidden); }
 function allHiddenNow(){ return hidAllActive() && drawList(state).every(e=>e.hidden); }
 function toggleHideAll(){
@@ -1799,19 +1814,22 @@ const roomReachable=code=>code===window.hudiniStreamer?.hostRoom() || !!sessionF
 function renderRoomBox(){ $('roomBox').hidden=!(rooms.length>1 && rooms.some(r=>!roomReachable(r.code))); }
 $('roomSel').onchange=e=>switchRoom(e.target.value);
 // Ссылка-приглашение: пульт с ключами комнаты после #. Открытая такой ссылкой страница пульта добавляет комнату
-function inviteLink(r){ const u=new URL(location.href); u.search=''; u.hash='invite='+b64u.enc(TE.encode(JSON.stringify(r))); return u.href; }
 async function acceptInvite(text){
   let r=null;
   try{ const h=(text.includes('#') ? text.slice(text.indexOf('#')+1) : text).replace(/^invite=/,''); r=cleanRoom(JSON.parse(TD.decode(b64u.dec(h)))); }catch{}
   if(!r){ toast('Это не ссылка-приглашение модератора'); return false; }
   if(!await roomKeysOk(r)){ toast('Ключи в приглашении повреждены: попроси новую ссылку', 5000); return false; }
-  const ex=rooms.find(x=>x.code===r.code);
   // коды комнат уникальны: чужие ключи не перезаписывают уже сохранённую комнату
-  if(ex && (ex.k!==r.k || ex.p!==r.p || JSON.stringify(ex.s)!==JSON.stringify(r.s))){
+  const saved=()=>rooms.find(x=>x.code===r.code), clash=x=>x && (x.k!==r.k || x.p!==r.p || JSON.stringify(x.s)!==JSON.stringify(r.s));
+  const refuse=async()=>{
     await kitConfirm(`Комната с кодом ${r.code} уже есть, но с другими ключами.\nПриглашение не принято: твоя комната осталась как была.`, { title:'Приглашение не принято', ok:'Понятно', cancel:'' });
     return false;
-  }
+  };
+  if(clash(saved())) return refuse();
   if(!await kitConfirm(`Принять приглашение в комнату «${r.name}» (код ${r.code})?\nСсылка даёт полное управление экраном этой комнаты. Принимай только от модератора, которому доверяешь.`, { title:'Приглашение в комнату', ok:'Принять' })) return false;
+  // пока был открыт вопрос, комната с этим кодом могла появиться другим путём
+  const ex=saved();
+  if(clash(ex)) return refuse();
   if(!ex) rooms.push(r);
   await switchRoom(r.code); saveRooms(); renderRooms();
   toast(ex ? `Комната «${ex.name}» уже есть: переключаюсь` : `Комната «${r.name}» добавлена`); return true;
@@ -2476,7 +2494,7 @@ bindInput('iTarget', (el,f)=>{ const t=new Date(f.value).getTime(); if(Number.is
 bindInput('iSecs',   (el,f)=>el.secs=f.checked);
 bindInput('iTz',     (el,f)=>el.tz=validTz(f.value.trim()), 'change');
 bindInput('iEndText',(el,f)=>el.endText=f.value.slice(0,40));
-bindInput('iEndSound',(el,f)=>el.endSound=safeUrl(f.value)||'', 'change');
+bindInput('iEndSound',(el,f)=>{ if(safeUrl(f.value) && !safeMediaUrl(f.value)) toast(LOCAL_MEDIA_NOTE, 5000); el.endSound=safeMediaUrl(f.value)||''; }, 'change');
 bindInput('iEndConfetti',(el,f)=>el.endConfetti=f.checked);
 bindInput('iEndBlink',(el,f)=>el.endBlink=f.checked);
 bindInput('iValue',  (el,f)=>{ const v=Math.round(num(f.value,0,-1e9,1e9)); if(el.cmode==='interval' && el.running){ el.startAt=Date.now(); } el.value=v; }, 'change');
@@ -2585,7 +2603,7 @@ $('csAvFile').onchange=async e=>{
   hideUpload();
 };
 $('csAvUrl').onclick=async()=>{ const n=$('csAvName').value; if(!n.trim()) return toast('Впиши ник игрока');
-  const u=safeUrl(await kitPrompt('Ссылка на картинку:', '', { ok:'Добавить' })||''); if(u){ setAvatar(n, u); $('csAvName').value=''; } };
+  const u=safeUrl(await kitPrompt('Ссылка на картинку:', '', { ok:'Добавить' })||''); if(u && localMedia(u)) return toast(LOCAL_MEDIA_NOTE, 5000); if(u){ setAvatar(n, u); $('csAvName').value=''; } };
 async function pickLogo(side){
   const inp=document.createElement('input'); inp.type='file'; inp.accept='image/*';
   inp.onchange=async()=>{ const f=inp.files[0]; if(!f) return;
@@ -2733,7 +2751,10 @@ function duplicate(){
 // cut: элементы уже в буфере обмена, спрашивать не о чем
 function removeIds(ids, cut){
   const set=cut ? new Set(ids) : giveWithSibs(new Set(ids)); if(!set.size) return;
+  const gwsOf=()=>[...set].map(byId).filter(isGive).map(e=>e.gw).filter(Boolean), asked=cut ? [] : gwsOf();
   const go=()=>{
+    // пока был открыт вопрос, другой модератор мог сменить вид (и тем связать виды): розыгрыш удаляется целиком
+    if(!cut){ const gws=new Set([...asked, ...gwsOf()]); for(const e of giveEls()) if(gws.has(e.gw)) set.add(e.id); }
     if(![...set].some(id=>byId(id))) return;
     beginChange();
     if(state.raffle && set.has(state.raffle.id)) stashRaffle();
@@ -2805,10 +2826,9 @@ applyGrid();
 // «Холст»: сетка и курсоры модераторов в одном меню
 function toggleView(force){
   const m=$('viewMenu'), b=$('viewBtn'), open=force ?? m.hidden; m.hidden=!open; b.classList.toggle('k-on', open); b.setAttribute('aria-expanded', String(open));
+  closeOnAway(m, open, n=>m.contains(n) || b.contains(n) || !!$('tipPop')?.contains(n), ()=>toggleView(false));
   if(!open) return;
   const r=b.getBoundingClientRect(); m.style.top=(r.bottom+6)+'px'; m.style.left=Math.max(8, Math.min(innerWidth-m.offsetWidth-8, r.right-m.offsetWidth))+'px';
-  const away=e=>{ if(m.contains(e.target) || b.contains(e.target) || $('tipPop')?.contains(e.target)) return; toggleView(false); removeEventListener('pointerdown', away, true); };
-  setTimeout(()=>addEventListener('pointerdown', away, true), 0);
 }
 $('viewBtn').onclick=()=>toggleView();
 addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('viewMenu').hidden){ e.stopImmediatePropagation(); toggleView(false); } }, true);
@@ -3259,7 +3279,7 @@ loadScn();
 function fillTpl(t, ctx){ return String(t).replace(/\{(user|args|msg|name|n)\}/g, (_,k)=>String(ctx[k]??'')); }
 function flashFor(el, secs){ beginChange(); el.hidden=false; if(el.parked) el.parked=false; el.ttl=Date.now()+secs*1000; if(el.type==='video'||el.type==='web') el.restart=Date.now(); if(el.kf){ el.kf.playing=true; el.kf.start=Date.now(); } commit(); }
 async function runAction(a, ctx){
-  const el=a.el ? byId(a.el) : null;
+  const named=a.el ? byId(a.el) : null, el=named && isGive(named) ? giveFront(named) : named;   // у розыгрыша мог смениться вид
   switch(a.t){
     case 'flash': if(el) flashFor(el, num(a.secs,5,0.5,600)); break;
     case 'show': if(el) act1(el, x=>{ x.hidden=false; if(x.parked) x.parked=false; delete x.ttl; if(x.kf){ x.kf.playing=true; x.kf.start=Date.now(); } if(x.type==='video'||x.type==='web') x.restart=Date.now(); }); break;
@@ -3871,7 +3891,7 @@ function migrateCurName(){
   if(!modName()) setModName(old);
   lsSet('overlay.curName', '');
 }
-function openNameDlg(){ $('moreMenu').hidden=true; $('nameIn').value=modName(); $('nameDlg').hidden=false; $('nameIn').focus(); $('nameIn').select(); }
+function openNameDlg(){ toggleMore(false); $('nameIn').value=modName(); $('nameDlg').hidden=false; $('nameIn').focus(); $('nameIn').select(); }
 function closeNameDlg(){ $('nameDlg').hidden=true; localSet(NAME_ASKED, '1'); }
 // при первом входе модератора в комнату; пульт стримера не спрашивает (имя там можно задать в меню «Ещё»)
 function askNameOnce(){

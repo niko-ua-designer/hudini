@@ -206,19 +206,27 @@ function renderEls(){
 const NET={ tailscale:'Tailscale', radmin:'Radmin VPN', hamachi:'Hamachi', zerotier:'ZeroTier', lan:'Локальная сеть', inet:'Интернет', porthole:'Porthole', ext:'Свой адрес', local:'этот компьютер' };
 function renderPpl(){
   const list=s.ppl||[], box=$('ppl');
-  if(same(box, list)) return;
-  $('pplCnt').textContent=String(list.filter(p=>!p.me).length);   // moderators only, as in the Host window
-  if(!list.length){ box.replaceChildren(el('div','empty',tr('Никого нет'))); return; }
-  box.replaceChildren(...list.map(p=>{
-    const row=el('div','row wrap'), who=el('span','who'), rtt=p.rtt==null?'…':p.rtt+' '+tr('мс');
-    const n=el('span','n', p.me ? tr('Ты: пульт на этом компьютере') : p.name || tr('Модератор'));
-    if(p.name) n.setAttribute('data-i18n-skip','');   // имя, которое назвал модератор
-    const meta=el('span','m', [p.me ? '' : p.ip, tr(NET[p.net]||p.net||''), rtt].filter(Boolean).join(' · ')); meta.setAttribute('data-i18n-skip','');
-    who.append(n, meta);
-    row.append(el('span','dot '+(p.rtt==null?'warn':p.rtt<200?'ok':'bad')), who);
-    if(!p.me){ const k=el('button','k-btn k-sm k-danger kick',tr('Отключить')); k.type='button'; k.dataset.kick=p.id; k.onclick=act(()=>({ action:'kick', key:p.id })); row.append(k); }
-    return row;
-  }));
+  // rows are rebuilt only when somebody comes or goes: the latency changes with every ping and is written in place,
+  // so a button stays under the pointer
+  if(!same(box, list.map(p=>[p.id, p.me, p.name, p.ip, p.net]))){
+    $('pplCnt').textContent=String(list.filter(p=>!p.me).length);   // moderators only, as in the Host window
+    box.replaceChildren(...(list.length ? list.map(p=>{
+      const row=el('div','row wrap'), who=el('span','who');
+      const n=el('span','n', p.me ? tr('Ты: пульт на этом компьютере') : p.name || tr('Модератор'));
+      if(p.name) n.setAttribute('data-i18n-skip','');   // имя, которое назвал модератор
+      const meta=el('span','m'); meta.setAttribute('data-i18n-skip','');
+      who.append(n, meta);
+      row.append(el('span','dot'), who);
+      if(!p.me){ const k=el('button','k-btn k-sm k-danger kick',tr('Отключить')); k.type='button'; k.dataset.kick=p.id; k.title=tr('Не сможет зайти 10 минут. Чтобы убрать насовсем, выдай новый код.'); k.onclick=act(()=>({ action:'kick', key:p.id })); row.append(k); }
+      return row;
+    }) : [el('div','empty',tr('Никого нет'))]));
+  }
+  list.forEach((p, i)=>{
+    const row=box.children[i], dot=row.querySelector('.dot'), meta=row.querySelector('.m');
+    const state_='dot '+(p.rtt==null?'warn':p.rtt<200?'ok':'bad'), text=[p.me ? '' : p.ip, tr(NET[p.net]||p.net||''), p.rtt==null?'…':p.rtt+' '+tr('мс')].filter(Boolean).join(' · ');
+    if(dot.className!==state_) dot.className=state_;
+    if(meta.textContent!==text) meta.textContent=text;
+  });
 }
 
 // ---- Трансляции модераторов: запросы на подтверждение, кто вещает, общий выключатель ----

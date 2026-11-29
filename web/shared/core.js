@@ -141,7 +141,21 @@ function blockedEmbed(url){
   if(u.origin===HUDINI_SITE) return true;
   return typeof location!=='undefined' && /^https?:$/.test(location.protocol) && u.origin===location.origin;
 }
-function safeSrc(u){ return assetId(u) ? u : safeUrl(u); }
+// Картинки, видео и звуки по адресу из локальной сети не берутся: OBS у стримера обращался бы к его роутеру и программам.
+// Свои адреса остаются: картинки эмоутов и общие файлы Hudini Host на этом компьютере и файлы самой страницы.
+// Файлы, загруженные в Hudini, идут не по адресу, а как asset:<id>.
+const HOST_MEDIA_PATH = /^\/(emotes\/img|shared)\//;
+function localMedia(url){
+  let u; try{ u = new URL(url); }catch{ return true; }
+  const h = u.hostname.toLowerCase().replace(/^\[|\]$/g, '').replace(/\.$/, '');
+  if(typeof location!=='undefined' && u.origin===location.origin) return false;
+  const loop = h==='localhost' || h==='::1' || /^127\.\d+\.\d+\.\d+$/.test(h);
+  if(loop) return !HOST_MEDIA_PATH.test(u.pathname);
+  // имя без точки и *.local, *.lan — тоже домашняя сеть
+  return LOCAL_DNS.test(h) || localHost(h) || !h.includes('.') && !h.includes(':') || /\.(local|lan|internal|home\.arpa)$/.test(h);
+}
+function safeMediaUrl(u){ const href = safeUrl(u); return href && !localMedia(href) ? href : null; }
+function safeSrc(u){ return assetId(u) ? u : safeMediaUrl(u); }
 function isVideoUrl(u){ try{ return /\.(mp4|webm|mov|m4v)$/i.test(new URL(u).pathname); }catch{ return false; } }
 function rgba(h, a){ const n = parseInt(h.slice(1),16); return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`; }
 const tzOk = new Map();
@@ -227,7 +241,10 @@ function rouChance(el){
   const t=el.segs.reduce((a,x)=>a+x.w,0), w=el.segs[el.win];
   return w && t>0 ? w.w/t : 0;
 }
-const RAFFLE_REEL = 72, RAFFLE_WIN = 62, RAFFLE_OPEN = 400, RAFFLE_SPIN = 7200, RAFFLE_STEP = 5.6;   // лента появляется, потом крутится; карточка 5.2em + зазор .4em
+const RAFFLE_REEL = 72, RAFFLE_WIN = 62, RAFFLE_OPEN = 400, RAFFLE_OPEN_OLD = 1900, RAFFLE_SPIN = 7200, RAFFLE_STEP = 5.6;   // лента появляется, потом крутится; карточка 5.2em + зазор .4em
+// Сколько лента стоит перед разгоном. ro равно spinAt прокрутки с коротким разгоном. У прокрутки пульта до 1.2.0-rc.2 такой
+// отметки нет: он, как и старый виджет, ждёт итог по долгому разгону
+const rafOpen = el => el.ro>0 && el.ro===el.spinAt ? RAFFLE_OPEN : RAFFLE_OPEN_OLD;
 const VK_MAX = 5000, CIDS_MAX = 300, CLAIMS_MAX = 200;
 const VOTER_RE = /^[a-z0-9][a-z0-9_]{0,24}$/, MSGID_RE = /^[A-Za-z0-9-]{1,64}$/, REWARD_RE = /^[A-Za-z0-9-]{8,64}$/;
 function pollTally(vk, n){ const v=new Array(n).fill(0); for(const k of Object.keys(vk)){ const i=vk[k]; if(i>=0 && i<n) v[i]++; } return v; }
@@ -359,7 +376,7 @@ function sanitizeEl(e){
     // режим «По призам»: приз выпадает по шансам выбранному нику. pz и tst равны spinAt своей прокрутки: прокрутка старого пульта их не повторит
     o.mode=e.mode==='prize'?'prize':'names'; o.prizes=rouPrizes(e.prizes); o.segs=rouPrizes(e.segs); o.odds=e.odds!==false; o.who=e.who!==false;
     o.win=Math.round(num(e.win,-1,-1,ROU_MAX-1)); if(o.win>=o.segs.length) o.win=-1;
-    o.pz=num(e.pz,0,0,1e15); o.tst=num(e.tst,0,0,1e15);
+    o.pz=num(e.pz,0,0,1e15); o.tst=num(e.tst,0,0,1e15); o.ro=num(e.ro,0,0,1e15);
     o.keep=e.keep && typeof e.keep==='object' ? { prize:str(e.keep.prize,120), pimg:safeSrc(e.keep.pimg)||'' } : null;   // свой приз, пока в prize лежит выпавший
     giveSan(o, e);
   } else if(type==='draw'){
@@ -393,7 +410,7 @@ function sanitizeEl(e){
       o.dur=num(e.dur,300000,0,864e6); o.left=num(e.left,o.dur,0,864e6); o.endAt=num(e.endAt,0,0,1e15);
       o.acc=num(e.acc,0,0,1e13); o.target=num(e.target,0,0,1e15);
       o.tz=validTz(str(e.tz,50)); o.secs=e.secs!==false;
-      o.endText=str(e.endText,40); o.endSound=safeUrl(e.endSound)||'';
+      o.endText=str(e.endText,40); o.endSound=safeMediaUrl(e.endSound)||'';
       o.endConfetti=!!e.endConfetti; o.endBlink=e.endBlink!==false; o.vol=num(e.vol,0.8,0,1);
     } else {
       o.value=Math.round(num(e.value,0,-1e9,1e9)); o.step=Math.round(num(e.step,1,1,1e6));
@@ -653,24 +670,24 @@ function raffleTick(c, el, now){
       const v = left ? `⏳ ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}` : ''; if(t.textContent!==v) t.textContent=v; }
     return;
   }
-  const t=rafT(el, now);
-  c.classList.toggle('opening', t < RAFFLE_OPEN);
-  c.classList.toggle('done', t >= RAFFLE_OPEN + RAFFLE_SPIN);
-  c.classList.toggle('reveal', t >= RAFFLE_OPEN + RAFFLE_SPIN + 700);
+  const t=rafT(el, now), end=rafOpen(el)+RAFFLE_SPIN;
+  c.classList.toggle('opening', t < RAFFLE_OPEN);   // окно ленты видно сразу и при долгом разгоне: до него лента стоит
+  c.classList.toggle('done', t >= end);
+  c.classList.toggle('reveal', t >= end + 700);
   const conf=c.querySelector('.rf-conf');
   if(conf){
     let v='';
     if(el.confirm && (el.ok || el.cUntil)){ if(el.ok) v='✅ '+st('на связи'); else { const l=Math.max(0, Math.ceil((el.cUntil-now)/1000)); v = l ? `⌛ ${st('Напиши в чат за')} ${Math.floor(l/60)}:${String(l%60).padStart(2,'0')}` : st('Не ответил, перекручиваем…'); } }
     if(conf.textContent!==v) conf.textContent=v; conf.classList.toggle('ok', el.ok);
   }
-  if(c._won!==el.spinAt && t >= RAFFLE_OPEN + RAFFLE_SPIN + 700){ c._won=el.spinAt; if(t < RAFFLE_OPEN + RAFFLE_SPIN + 8000) RaffleFx.win(el); }
+  if(c._won!==el.spinAt && t >= end + 700){ c._won=el.spinAt; if(t < end + 8000) RaffleFx.win(el); }
   rafFrame(c, el, now);
-  if(!c._loop){ c._loop=true; const step=()=>{ const el=c._el; if(!c.isConnected || !c._strip || el.phase!=='spin'){ c._loop=false; return; } rafFrame(c, el, nowMs()); if(rafT(el, nowMs()) < RAFFLE_OPEN+RAFFLE_SPIN+200) requestAnimationFrame(step); else c._loop=false; }; requestAnimationFrame(step); }
+  if(!c._loop){ c._loop=true; const step=()=>{ const el=c._el; if(!c.isConnected || !c._strip || el.phase!=='spin'){ c._loop=false; return; } rafFrame(c, el, nowMs()); if(rafT(el, nowMs()) < rafOpen(el)+RAFFLE_SPIN+200) requestAnimationFrame(step); else c._loop=false; }; requestAnimationFrame(step); }
 }
 // Положение ленты считается от общего времени: открывший стрим позже увидит тот же кадр
 function rafFrame(c, el, now){
   if(!c._strip) return;
-  const p=Math.min(1, Math.max(0, (rafT(el, now)-RAFFLE_OPEN)/RAFFLE_SPIN));
+  const p=Math.min(1, Math.max(0, (rafT(el, now)-rafOpen(el))/RAFFLE_SPIN));
   const target=(RAFFLE_WIN + 0.5 + el.jit*0.8)*RAFFLE_STEP - 0.2;   // центр выигрышной карточки (со смещением) под стрелкой
   const x=target*rEase(p);
   c._strip.style.transform=`translate3d(${(-x).toFixed(3)}em,0,0)`;

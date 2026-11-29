@@ -6,10 +6,26 @@
 
 // Пульты старше этой версии не знают новых полей розыгрыша и выбрасывают их
 const GIVE_WV=27;
+// Виджет старее этого разгоняет ленту дольше: пока такой на связи, прокрутки идут по его времени, иначе он спрятал бы итог
+// раньше, чем показал, и отсчёт ответа победителя у него был бы короче
+const RAF_SHORT_WV=30;
+const rafShort=at=>[...widgets.values()].some(h=>Date.now()-h.at<=9000 && (h.ver||0)<RAF_SHORT_WV) ? 0 : at;
 const GIVE_VIEW={ reel:{ type:'raffle', ico:'📼', name:'Лента' }, case:{ type:'case', ico:'📦', name:'Кейс' }, wheel:{ type:'roulette', ico:'🎡', name:'Колесо' }, capsule:{ type:'roulette', ico:'🔮', name:'Капсулы' } };
 const viewOf=el=>el.type==='raffle' ? 'reel' : el.type==='case' ? 'case' : el.view==='wheel' ? 'wheel' : 'capsule';
 const cryptoUnit=()=>{ const r=new Uint32Array(1); crypto.getRandomValues(r); return r[0]/2**32; };
 const trp=t=>window.HudiniI18n ? window.HudiniI18n.t(t) : t;
+
+// ---------- пульт старой версии в комнате ----------
+// Пульт до 1.2.0-rc.2 сам крутит по команде чата и по концу сбора и не знает ни режима «По призам», ни вида, для которого идёт
+// сбор. Hudini Host называет такие пульты среди модераторов (старые и без номера версии). Со старым Host их видно только по
+// экрану, который они присылают: помним об этом OLD_PANEL_MS.
+const OLD_PANEL_MS=10*60e3, oldPanelAt=new Map();   // комната → когда старый пульт присылал экран
+const noteOldPanel=()=>oldPanelAt.set(room, Date.now());
+function oldPanelHere(){
+  const mods=window.HostInfo?.mods?.();
+  return mods ? mods.some(m=>m.old && !m.ver) : Date.now()-(oldPanelAt.get(room) ?? -Infinity)<OLD_PANEL_MS;
+}
+const oldPanelBreaks=G=>G.type==='raffle' ? G.mode==='prize' : G.source==='chat';
 
 // ---------- виды одного розыгрыша ----------
 // Розыгрыш в виде «Лента» один на экран: state.raffle
@@ -19,7 +35,8 @@ const giveSibs=el=>el?.gw ? giveEls().filter(x=>x.id!==el.id && x.gw===el.gw) : 
 // Отложен: скрыт, помечен и рядом есть другой вид того же розыгрыша. Остался один (остальные удалили) — обычный скрытый элемент
 const isParked=el=>!!(el?.parked && el.hidden) && giveSibs(el).some(x=>!(x.parked && x.hidden));
 const shownList=()=>drawList(state).filter(e=>!isParked(e));
-const giveLink=(a, b)=>{ if(!a.gw) a.gw=rid(8); b.gw=a.gw; };
+// Общий gw берётся из id первого вида: два пульта, одновременно меняющие вид одного розыгрыша, связывают его одинаково
+const giveLink=(a, b)=>{ if(!a.gw){ const own=a.id.replace(/[^a-z0-9]/gi,'').slice(0,12); a.gw=own && !giveEls().some(x=>x.gw===own) ? own : rid(8); } b.gw=a.gw; };
 const park=el=>{ el.hidden=true; el.parked=true; delete el.ttl; };
 const unpark=(el, visible)=>{ el.parked=false; el.hidden=!visible; delete el.ttl; };
 // карточка сбора стоит вместо вида, для которого собирает
@@ -29,6 +46,27 @@ function giveTarget(el){
 }
 // что от розыгрыша G сейчас на экране
 const stageOf=G=>{ const c=raf(); return c && c!==G && c.to===G.id ? c : G; };
+// тот вид розыгрыша, что на экране вместо отложенного el; сам el, если он не отложен
+const giveFront=el=>isParked(el) ? giveSibs(el).find(x=>!isParked(x)) || el : el;
+// В каждом розыгрыше на экране один вид. Одновременные правки двух пультов, слияние после работы без связи, отмена и пульт
+// старой версии могут оставить два: один остаётся, остальные откладываются. Выбор зависит только от самого экрана, поэтому
+// все пульты выбирают одно и то же. true: экран изменён.
+function giveNormalize(s){
+  const groups=new Map(), now=nowMs(); let did=false;
+  for(const e of drawList(s)) if(isGive(e) && e.gw && !(e.parked && e.hidden)){ if(!groups.has(e.gw)) groups.set(e.gw, []); groups.get(e.gw).push(e); }
+  // parked, но не скрыт: отложенный вид открыл пульт, который не знает об отложенных, это самое новое решение
+  const rank=e=>[e.parked, giveBusy(e, now), e.type==='raffle' && !e.hidden && (e.phase==='collect' || !!e.to), !e.hidden].reduce((a, x)=>a*2+(x ? 1 : 0), 0);
+  for(const list of groups.values()){
+    list.sort((a, b)=>rank(b)-rank(a) || (a.id<b.id ? -1 : 1));
+    const [front, ...rest]=list;
+    if(front.parked){ front.parked=false; did=true; }
+    for(const e of rest){
+      if(e.type==='raffle'){ stopCollect(e); e.to=''; }   // карточка уходит с экрана вместе со своим сбором
+      park(e); did=true;
+    }
+  }
+  return did;
+}
 let givePick=null;   // { id, view }: что в этом пульте выбрали во вкладке
 function setPick(el){ givePick={ id:el.id, view:viewOf(el) }; lsSet('hudini.gpick', givePick); }
 // С каким розыгрышем работает вкладка: выделенный на холсте, иначе выбранный раньше, иначе первый на экране
@@ -54,11 +92,6 @@ function rouDefaults(view){
 }
 const raffleDefaults=()=>({ type:'raffle', x:50, y:45, fs:3, font:'montserrat', color:'#ffffff', card:'#141824', accent:'#7c5cff', rot:0, op:1, anim:'none',
   title:sT('Розыгрыш'), prize:'', kw:cmdWord('!участвую', streamLang()), entry:'word', subx2:true, auto:true, phase:'idle', hidden:false });
-function addCase(){ return addEl(caseDefaults()); }
-function addRoulette(view){
-  if(state.els.some(e=>e.type==='roulette' && !isParked(e))) return null;
-  return addEl(rouDefaults(view));
-}
 // Розыгрыш, убранный вместе с экраном («Очистить всё», сцена), может вернуться отменой, поэтому его участники остаются
 // в хранилище. Новый розыгрыш тогда берёт другой id и начинает без участников.
 let rafStash='';
@@ -228,7 +261,7 @@ function rafOnChat(user, text, msg){
       el.n=m.size; rafSave(el.id); any=true;
     }
     // победитель отвечает в чат
-    if(el.phase==='spin' && el.confirm && !el.ok && user===el.wlogin && nowMs() > el.spinAt+RAFFLE_OPEN+RAFFLE_SPIN && Date.now() < el.cUntil){
+    if(el.phase==='spin' && el.confirm && !el.ok && user===el.wlogin && nowMs() > el.spinAt+rafOpen(el)+RAFFLE_SPIN && Date.now() < el.cUntil){
       el.ok=true; if(!el.winners.includes(el.winner)) el.winners.push(el.winner); any=true; toast(`✅ ${el.winner} на связи`);
     }
   }
@@ -292,7 +325,7 @@ function parsePeople(text){
 function giveHist(key, item){ const h=lsGet(key, []); h.unshift({ t:Date.now(), ...item }); lsSet(key, h.slice(0,100)); }
 // итог ленты прячется сам через hideAfter секунд (0: остаётся)
 function rafHold(el){
-  if(el.hideAfter>0) el.ttl=Math.max(el.spinAt+RAFFLE_OPEN+RAFFLE_SPIN+700, el.cUntil)+el.hideAfter*1000; else delete el.ttl;
+  if(el.hideAfter>0) el.ttl=Math.max(el.spinAt+rafOpen(el)+RAFFLE_SPIN+700, el.cUntil)+el.hideAfter*1000; else delete el.ttl;
 }
 function unPrize(el){ if(el?.type==='raffle' && el.keep){ el.prize=el.keep.prize; el.pimg=el.keep.pimg; el.keep=null; } }
 // лента «По никам»: выбирает победителя из участников
@@ -307,9 +340,9 @@ function rafSpin(el, test){
     const p=pool[Math.random()*pool.length|0][1]; return [p.user, rar()];
   });
   unPrize(el);
-  el.phase='spin'; el.closeAt=0; el.spinAt=Date.now()+400; el.jit=(Math.random()-0.5)*0.8; el.pz=0; el.tst=test ? el.spinAt : 0;
+  el.phase='spin'; el.closeAt=0; el.spinAt=Date.now()+400; el.ro=rafShort(el.spinAt); el.jit=(Math.random()-0.5)*0.8; el.pz=0; el.tst=test ? el.spinAt : 0;
   el.winner=win[1].user; el.wlogin=test ? '' : win[0]; el.ok=false;
-  el.cUntil = el.confirm && el.source==='chat' && !test ? el.spinAt+RAFFLE_OPEN+RAFFLE_SPIN+700+el.confirm*1000 : 0;
+  el.cUntil = el.confirm && el.source==='chat' && !test ? el.spinAt+rafOpen(el)+RAFFLE_SPIN+700+el.confirm*1000 : 0;
   if(!test){
     if(!el.cUntil && !el.winners.includes(el.winner)) el.winners=[...el.winners, el.winner].slice(-50);
     if(el.source==='list') takeFromList(el, el.winner);
@@ -329,7 +362,7 @@ function reelPrize(el, nick, test){
   el.reel=Array.from({ length:RAFFLE_REEL }, (_, i)=>[i===RAFFLE_WIN ? el.segs[win].n : Math.random()<0.2 ? any() : rnd(), Math.random()*5|0]);
   if(!el.keep) el.keep={ prize:el.prize, pimg:el.pimg };
   el.prize=el.segs[win].n; el.pimg=el.segs[win].img||'';   // старый виджет показывает выпавший приз под именем
-  el.phase='spin'; el.closeAt=0; el.spinAt=Date.now()+400; el.pz=el.spinAt; el.tst=test ? el.spinAt : 0; el.jit=(Math.random()-0.5)*0.8;
+  el.phase='spin'; el.closeAt=0; el.spinAt=Date.now()+400; el.ro=rafShort(el.spinAt); el.pz=el.spinAt; el.tst=test ? el.spinAt : 0; el.jit=(Math.random()-0.5)*0.8;
   el.winner=nick; el.wlogin=''; el.ok=false; el.cUntil=0;
   if(!test) giveHist('hudini.rafHist', { v:nick, n:el.segs[win].n });
   el.hidden=false; el.parked=false;
@@ -404,7 +437,7 @@ const reelNames=G=>G.type==='raffle' && G.mode!=='prize';
 function giveBusy(G, now=nowMs()){
   if(G.type==='case') return !!G.openAt && now<G.openAt+caseT(G).reveal;
   if(G.type==='roulette') return rouBusy(G, now);
-  return G.phase==='spin' && now<G.spinAt+RAFFLE_OPEN+RAFFLE_SPIN+700;
+  return G.phase==='spin' && now<G.spinAt+rafOpen(G)+RAFFLE_SPIN+700;
 }
 const hasResult=G=>G.type==='raffle' ? G.phase==='spin' : G.type==='case' ? !!G.openAt : !!G.spinAt && G.win>=0;
 const hasPrizes=G=>prizesOf(G).some(p=>p.w>0 && !p.sp);
@@ -418,6 +451,9 @@ function giveCanSpin(G){
 function giveSpin(G, { who='', amount='', test=false }={}){
   if(!reelNames(G) && giveBusy(G)) return toast('Розыгрыш ещё крутится'), false;
   let ok, nick=String(who||'').trim().slice(0,40), fromChat=false;
+  // проверка закрыла бы сбор (или встала бы поверх его карточки), а участники и победители от неё меняться не должны
+  const card=raf();
+  if(test && card && (card===G && card.phase==='collect' || card.to===G.id)) return toast('«Тест» недоступен, пока на экране сбор участников'), false;
   if(reelNames(G)){
     if(G.source==='one') return toast('Для одного ника выбери режим «По призам»'), false;
     ok=rafSpin(G, test);
@@ -455,12 +491,12 @@ function removeResult(G){
   else {
     unPrize(G);
     if(G.phase==='spin') G.phase=rafEntries(G.id).size ? 'closed' : 'idle';
-    Object.assign(G, { reel:[], winner:'', wlogin:'', ok:false, cUntil:0, spinAt:0, pz:0, tst:0, segs:[], win:-1 });
+    Object.assign(G, { reel:[], winner:'', wlogin:'', ok:false, cUntil:0, spinAt:0, ro:0, pz:0, tst:0, segs:[], win:-1 });
   }
 }
 function rafReset(el){
   unPrize(el);
-  Object.assign(el, { phase:'idle', closeAt:0, n:0, reel:[], winner:'', wlogin:'', winners:[], ok:false, cUntil:0, spinAt:0, pz:0, tst:0, segs:[], win:-1, to:'' });
+  Object.assign(el, { phase:'idle', closeAt:0, n:0, reel:[], winner:'', wlogin:'', winners:[], ok:false, cUntil:0, spinAt:0, ro:0, pz:0, tst:0, segs:[], win:-1, to:'' });
   delete el.ttl;
   clearTimeout(rafSaveT); rafSaveT=rafSaveFn=null;
   rafPool.set(el.id, new Map()); rafSkip.delete(el.id); HudiniStore.remove(rafKey(el.id));
@@ -476,7 +512,8 @@ function newGive(G){
 
 // ---------- несколько пультов: по часам и по команде крутит один ----------
 const claimKey=(kind, ...parts)=>parts.some(p=>!p) ? null : [kind, ...parts].join('-').replace(/[^A-Za-z0-9-]/g,'').slice(0,64);
-const spunSince=(G, t)=>(G.type==='case' ? G.openAt : G.spinAt)>=t;
+const spunAt=G=>G.type==='case' ? G.openAt : G.spinAt;
+const spunSince=(G, t)=>spunAt(G)>=t;
 const rafClaimed=new Set();
 function claimOnce(key, fn){ if(rafClaimed.has(key)) return; rafClaimed.add(key); if(rafClaimed.size>200) rafClaimed.delete(rafClaimed.values().next().value); claimChat(key, fn); }
 function rafTick(){
@@ -523,7 +560,10 @@ function giveCommand(arg, msg){
   const G=chatGive(); if(!G) return true;
   if(/^(стоп|stop|конец|end)$/.test(arg)) stopCollect(G.type==='raffle' ? G : raf());
   else if(/^(крути|крутить|spin|roll)$/.test(arg)){
-    if(!giveCanSpin(G)){ if(chatWs && giveList(G).length) toast('Все участники уже выиграли или не ответили'); else if(chatWs) toast('Участников пока нет'); return true; }
+    if(!giveCanSpin(G)){
+      if(chatWs) toast(!reelNames(G) && !hasPrizes(G) ? 'Добавь призы с шансом больше 0' : G.source==='one' ? 'Для одного ника впиши ник в пульте' : giveList(G).length ? 'Все участники уже выиграли или не ответили' : 'Участников пока нет');
+      return true;
+    }
     // одну команду видят все пульты с чатом: крутит один, а если это уже сделал пульт старой версии — никто
     const seen=Date.now(), id=G.id;
     claimChat(claimKey('c', msg?.id), ()=>{
@@ -601,7 +641,7 @@ function noteReward(msg, text){
 // Старый пульт, получив экран, отбрасывает поля, которых не знает, и присылает его обратно уже без них.
 // Менять их он не может, поэтому они берутся из своей копии элемента. true: что-то вернулось, экран надо отправить.
 const GIVE_NEW=['gw','parked','source','people','used','once','cOn','cWord','cWho','cMode','cCd','cLim','rOn','rId','rOne','rWord','rMode','rCd','rLim','vcnt','vfx','key','kc','ksim','fxc'];
-const GIVE_NEW_OF={ raffle:['mode','prizes','segs','win','pz','tst','keep','secs','hideAfter','to','odds','who'], case:[], roulette:['wsnd'] };
+const GIVE_NEW_OF={ raffle:['mode','prizes','segs','win','pz','tst','ro','keep','secs','hideAfter','to','odds','who'], case:[], roulette:['wsnd'] };
 const GIVE_OLD_ROULETTE=new Set(['people','used','once','cOn','cWord','cWho','cMode','cCd','cLim','rOn','rId','rOne','rWord','rMode','rCd','rLim','vcnt']);   // это старый пульт знает сам
 function giveKeep(s, wv){
   if(wv>=GIVE_WV) return false;
@@ -801,6 +841,7 @@ function renderGive(){
   if(!$('gRoot') || $('gRoot').hidden) return;   // вкладка закрыта: нарисуется, когда её откроют
   const G=giveCurrent();
   $('gEmpty').hidden=!!G; $('gBody').hidden=!G; $('gActs').hidden=!G; $('gStatus').hidden=!G;
+  $('gOld').hidden=!G || !oldPanelBreaks(G) || !oldPanelHere();
   if(!G){ $('gInfo').hidden=true; $('gWhich').hidden=true; return; }
   fillFonts();
   const v=viewOf(G), names=reelNames(G), c=raf(), S=stageOf(G);
@@ -824,7 +865,8 @@ function renderGive(){
   sumText('gSum1', G.source==='chat' ? ['Из чата', String(nPeople), c?.phase==='collect' ? 'идёт сбор' : ''] : G.source==='list' ? ['Список', String(nPeople)] : ['Один ник']);
   // 2. как выбрать
   press($('gViews'), v);
-  for(const b of $('gViews').children) b.disabled=giveBusy(G) && b.dataset.v!==v;
+  // пока крутится, не меняется ничего, что убрало бы прокрутку со стрима: вид, режим, откуда участники
+  for(const [box, cur] of [['gViews', v], ['gSrc', G.source], ['gMode', G.mode]]) for(const b of $(box).children) b.disabled=giveBusy(G) && b.dataset.v!==cur;
   if(G.type==='raffle'){ press($('gMode'), G.mode); setField($('gPrize'), G.keep ? G.keep.prize : G.prize); $('gPimgDel').hidden=!(G.keep ? G.keep.pimg : G.pimg); }
   if(!names) renderPrizes(G);
   if(G.type==='case'){
@@ -908,7 +950,13 @@ async function uiReset(){
   const G=giveCurrent(); if(!G) return;
   if(hasResult(G)) return actG(removeResult);
   const c=raf();
-  if(c && (c===G || G.source==='chat') && (rafEntries(c.id).size || c.winners.length) && !await kitConfirm('Участники из чата и победители обнулятся.', { title:'Начать новый розыгрыш?', ok:'Начать заново', danger:true })) return;
+  if(c && (c===G || G.source==='chat') && (rafEntries(c.id).size || c.winners.length)){
+    const asked=room, id=G.id, spun=spunAt(G);
+    if(!await kitConfirm('Участники из чата и победители обнулятся.', { title:'Начать новый розыгрыш?', ok:'Начать заново', danger:true })) return;
+    // пока был открыт вопрос, другой пульт мог крутить, сменить вид или удалить розыгрыш, а этот перейти в другую комнату
+    const g=giveCurrent();
+    if(room!==asked || g?.id!==id || giveBusy(g) || spunAt(g)!==spun) return toast('Пока был открыт вопрос, розыгрыш изменился: ничего не сброшено', 5000);
+  }
   actG(newGive);
 }
 function giveInit(){
@@ -925,6 +973,7 @@ function giveInit(){
   $('gWhichSel').onchange=e=>{ const el=byId(e.target.value); if(el) giveShow(el); };
   click('gSpin', ()=>uiSpin(false)); click('gTest', ()=>uiSpin(true)); click('gReset', uiReset);
   clickV('gSrc', v=>actG(G=>{
+    if(giveBusy(G)) return toast('Сначала дождись конца прокрутки');
     G.source=v;
     if(v==='one' && reelNames(G)){ removeResult(G); G.mode='prize'; if(!G.prizes.length) G.prizes=defaultPrizes(); toast('Одному нику выбирать не из кого: включён режим «По призам»', 4000); }
     const c=raf();
@@ -934,6 +983,7 @@ function giveInit(){
   }));
   clickV('gMode', v=>actG(G=>{
     if(G.type!=='raffle' || G.mode===v) return;
+    if(giveBusy(G)) return toast('Сначала дождись конца прокрутки');
     removeResult(G); G.mode=v;
     if(v==='prize' && !G.prizes.length) G.prizes=defaultPrizes();
     if(v==='names' && G.source==='one') G.source='chat';

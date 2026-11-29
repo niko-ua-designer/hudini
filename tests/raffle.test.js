@@ -14,13 +14,14 @@ const { step, check, eq, until, sleep } = T;
   const yes = () => p.click('dialog.k-dialog .k-danger'), no = () => p.click('dialog.k-dialog .k-row .k-btn:not(.k-danger)');
   // The widget keeps a removed element in the page while it fades out, and the next giveaway gets the same id:
   // a step must not start while the old one can still be read there.
+  // Waits on the widget are long: in software graphics, letting go of a 3D case holds its page for 5-8 s (with a GPU, a few ms).
   const clean = async () => {
     await p.evaluate(() => { beginChange(); if (state.raffle) { rafReset(state.raffle); state.raffle = null; } state.els = []; selectedId = null; msel.clear(); givePick = null; commit(); });
-    if (!await until(() => wid.evaluate(() => !drawList(lastState).length && !document.querySelector('.el')))) check(false, 'the stream is empty after the clean-up');
+    if (!await until(() => wid.evaluate(() => !drawList(lastState).length && !document.querySelector('.el')), 30000)) check(false, 'the stream is empty after the clean-up');
   };
   // what is visible on stream: type (and view) of every element that is not hidden
   const onStream = () => wid.evaluate(() => drawList(lastState).filter(e => !e.hidden).map(e => e.type === 'roulette' ? e.view : e.type));
-  const stream = async (want, what) => check(await until(async () => JSON.stringify(await onStream()) === JSON.stringify(want)), what + ': ' + want.join(), await onStream());
+  const stream = async (want, what) => check(await until(async () => JSON.stringify(await onStream()) === JSON.stringify(want), 30000), what + ': ' + want.join(), await onStream());
   const layers = () => p.$$eval('#layers .layer .name', n => n.map(x => x.textContent.split(' · ')[0]));
   const noRussianLeft = async page => page.evaluate(() => [...document.querySelectorAll('#gRoot *')].flatMap(n => [...n.childNodes].filter(c => c.nodeType === 3 && !n.closest('[data-i18n-skip],option,textarea') && /[А-Яа-яЁё]/.test(c.data) && n.offsetParent).map(c => c.data.trim())));
 
@@ -106,6 +107,41 @@ const { step, check, eq, until, sleep } = T;
     check(await until(async () => (await p.textContent('#toast')).includes('30')), 'what did not fit is counted');
     eq([await p.evaluate(() => state.raffle.people.length), await p.textContent('#gPeopleN'), await p.isVisible('#gFull')], [200, 'Участников: 200 / 200 · выбыло: 1', true], '200 names, with the limit explained');
     await clean();
+  });
+
+  await step('while the reel spins, the tiles of participants and of the mode do not take it off the stream', async () => {
+    await tab(); await p.click('#gNew [data-v=reel]');
+    await p.click('#gSrc [data-v=list]'); await p.fill('#gPeople', 'amy\nbob\ncat'); await p.press('#gPeople', 'Tab');
+    await p.click('#gSpin');
+    const off = () => p.evaluate(() => [...document.querySelectorAll('#gSrc button, #gMode button')].filter(b => b.disabled).map(b => b.dataset.v));
+    check(await until(async () => JSON.stringify(await off()) === JSON.stringify(['chat', 'one', 'prize'])), 'the other tiles are off', await off());
+    // the buttons are repainted twice a second: a click that gets in before that is refused too
+    await p.evaluate(() => { for (const [box, v] of [['gSrc', 'one'], ['gMode', 'prize']]) { const b = document.querySelector(`#${box} [data-v=${v}]`); b.disabled = false; b.click(); } });
+    eq(await p.evaluate(() => [state.raffle.phase, state.raffle.source, state.raffle.mode]), ['spin', 'list', 'names'], 'the spin goes on, nothing is changed');
+    check((await p.textContent('#toast')).includes('Сначала дождись конца прокрутки'), 'and it says why');
+    check(await until(async () => !(await off()).length, 12000), 'after the spin they work again', await off());
+    await clean();
+  });
+
+  await step('«Test» does not close a collection', async () => {
+    for (const [view, mode] of [['reel', 'names'], ['reel', 'prize'], ['wheel'], ['case']]) {
+      await tab(); await p.click(`#gNew [data-v=${view}]`);
+      if (mode === 'prize') await p.click('#gMode [data-v=prize]');
+      await p.click('#gSrc [data-v=chat]'); await p.click('#gCollect'); await chat('Early', '!участвую');
+      const snap = () => p.evaluate(() => canonJSON([state.raffle.phase, state.raffle.to, drawList(state).map(e => [e.type, e.hidden, !!e.parked])]));
+      const was = await snap();
+      await p.click('#gTest');
+      const what = view + (mode ? ' ' + mode : '');
+      eq([await snap(), await p.evaluate(() => state.raffle.phase)], [was, 'collect'], what + ': the collection goes on, the card stays');
+      check((await p.textContent('#toast')).includes('«Тест» недоступен'), what + ': and the panel says why');
+      await chat('Late', '!участвую');
+      check(await until(() => p.evaluate(() => state.raffle.n === 2)), what + ': the next viewer still gets in', await p.evaluate(() => state.raffle.n));
+      if (view !== 'reel') {   // collected, waiting for the spin: the card is still on screen
+        await p.click('#gCollect'); const closed = await snap(); await p.click('#gTest');
+        eq(await snap(), closed, what + ': nor does it open the view over the closed card');
+      }
+      await clean();
+    }
   });
 
   await step('reel by prizes: a chat participant gets a prize by its chance', async () => {
@@ -227,6 +263,97 @@ const { step, check, eq, until, sleep } = T;
     await clean(); await sleep(500);
   });
 
+  // one view of a giveaway: on stream, in the layers of both panels and in their states
+  const oneView = async (what, want) => {
+    const front = page => page.evaluate(() => drawList(state).filter(e => isGive(e) && !isParked(e)).map(e => e.type === 'roulette' ? e.view : e.type));
+    const ok = await until(async () => { const [a, b, s] = [await front(p), await front(p2), await onStream()]; return a.length === 1 && s.length === 1 && JSON.stringify(a) === JSON.stringify(b) && JSON.stringify(a) === JSON.stringify(s) && (!want || s[0] === want); }, 8000);
+    check(ok, what, [await front(p), await front(p2), await onStream()]);
+    await sleep(1200);
+    check((await onStream()).length === 1 && (await layers()).length === 1, what + ': and it stays so', [await onStream(), await layers()]);
+  };
+
+  await step('two panels change the view at the same moment: one view stays', async () => {
+    await tab(); await p.click('#gNew [data-v=reel]');
+    check(await until(() => p2.evaluate(() => !!state.raffle)), 'both see the reel');
+    await Promise.all([p.evaluate(() => switchView('case')), p2.evaluate(() => switchView('wheel'))]);
+    await oneView('the first change of a new giveaway');
+    await Promise.all([p.evaluate(() => switchView('capsule')), p2.evaluate(() => switchView('reel'))]);
+    await oneView('a change of views that already exist');
+    await clean(); await sleep(500);
+  });
+
+  await step('a view changed without a connection meets another change: one view stays', async () => {
+    await tab(); await p.click('#gNew [data-v=reel]');
+    check(await until(() => p2.evaluate(() => !!state.raffle)), 'both see the reel');
+    await p2.evaluate(() => { dropHome(); switchView('wheel'); });
+    await p.evaluate(() => switchView('case')); await sleep(700);
+    await T.attach(p2, host);
+    await oneView('after the offline panel is back');
+    await clean(); await sleep(500);
+  });
+
+  await step('an automation that names a view which got parked acts on the view on screen', async () => {
+    await tab(); await p.click('#gNew [data-v=case]');
+    const caseId = await p.evaluate(() => giveCurrent().id);
+    await p.click('#gViews [data-v=wheel]');
+    for (const t of ['show', 'flash', 'toggle', 'show']) await p.evaluate(([t, el]) => runAction({ t, el, secs: 30 }, {}), [t, caseId]);
+    await oneView('show, flash and toggle', 'wheel');
+    await p.evaluate(el => runAction({ t: 'hide', el }, {}), caseId);
+    await stream([], '«hide» hides the wheel');
+    await clean(); await sleep(500);
+  });
+
+  await step('«Hide all», another view, «Show all»: the view of now comes back', async () => {
+    await tab(); await p.click('#gNew [data-v=wheel]');
+    await p.evaluate(() => toggleHideAll()); await stream([], 'hidden');
+    await p.click('#gViews [data-v=case]');
+    await p.evaluate(() => toggleHideAll());
+    await oneView('shown again', 'case');
+    eq(await p.evaluate(() => state.els.filter(e => e.parked && !e.hidden).length), 0, 'the old view is not opened');
+    await clean(); await sleep(500);
+  });
+
+  await step('the delete question is open while the other panel changes the view: the whole giveaway goes', async () => {
+    await tab(); await p.click('#gNew [data-v=wheel]');
+    check(await until(() => p2.evaluate(() => state.els.length === 1)), 'both see the wheel');
+    await p.click('#gDelete'); await p.waitForSelector('dialog.k-dialog[open]');
+    await p2.evaluate(() => switchView('case'));
+    check(await until(() => p.evaluate(() => state.els.some(e => e.type === 'case'))), 'the change arrived');
+    await yes();
+    check(await until(async () => !(await onStream()).length && !(await p.evaluate(() => drawList(state).length)) && !(await p2.evaluate(() => drawList(state).length))), 'nothing is left', await p.evaluate(() => drawList(state).map(e => [e.type, e.hidden, e.parked])));
+    await clean(); await sleep(500);
+  });
+
+  await step('the «start over» question is open while the other panel spins: nothing is reset', async () => {
+    await tab(); await p.click('#gNew [data-v=reel]'); await p.click('#gCollect'); await chat('Amy', '!участвую');
+    check(await until(() => p2.evaluate(() => state.raffle?.n === 1)), 'both see the entry');
+    await p.click('#gCollect');
+    await p.click('#gReset'); await p.waitForSelector('dialog.k-dialog[open]');
+    await p2.evaluate(() => { beginChange(); const r = state.raffle; r.source = 'list'; r.people = [{ n: 'x', w: 1 }, { n: 'y', w: 1 }]; giveSpin(r); commit(); });
+    check(await until(() => p.evaluate(() => state.raffle.phase === 'spin')), 'the spin arrived');
+    await yes();
+    check(await until(async () => (await p.textContent('#toast')).includes('розыгрыш изменился')), 'the panel says nothing was reset');
+    eq(await p.evaluate(() => [state.raffle.phase, !!state.raffle.winner, rafEntries(state.raffle.id).size]), ['spin', true, 1], 'the spin and the entry stay');
+    await stream(['raffle'], 'and it goes on on stream');
+    await clean(); await sleep(500);
+    // the view is changed while the question is open: the other view is not reset instead
+    await tab(); await p.click('#gNew [data-v=reel]'); await p.click('#gCollect'); await chat('Amy', '!участвую'); await p.click('#gCollect');
+    check(await until(() => p2.evaluate(() => state.raffle?.n === 1)), 'both see the entry');
+    await p.click('#gReset'); await p.waitForSelector('dialog.k-dialog[open]');
+    await p2.evaluate(() => switchView('wheel'));
+    check(await until(() => p.evaluate(() => state.els.some(e => e.type === 'roulette'))), 'the change arrived');
+    await yes(); await sleep(300);
+    eq(await p.evaluate(() => [state.raffle.n, rafEntries(state.raffle.id).size]), [1, 1], 'the entries stay');
+    await clean(); await sleep(500);
+  });
+
+  await step('«!розыгрыш крути» for a single name says where the name goes', async () => {
+    await tab(); await p.click('#gNew [data-v=reel]'); await p.click('#gSrc [data-v=one]');
+    await chat('Boss', '!розыгрыш крути', 'broadcaster/1');
+    check(await until(async () => (await p.textContent('#toast')).includes('Для одного ника впиши ник')), 'not «no participants»', await p.textContent('#toast'));
+    await clean(); await sleep(500);
+  });
+
   await step('a panel of an older version in the room does not spoil a giveaway', async () => {
     await p2.context().close();
     await tab(); await p.click('#gNew [data-v=reel]'); await p.click('#gMode [data-v=prize]');
@@ -248,7 +375,63 @@ const { step, check, eq, until, sleep } = T;
     eq(now, want, 'everything it dropped is back');
     check(await until(() => wid.evaluate(() => lastState.raffle?.gw && lastState.raffle.parked && lastState.els[0].fxc === true && !!lastState.els[0].prizes[0].img)), 'and reaches the stream again');
     eq(await layers(), ['Колесо'], 'no second row appears in the layers');
+    // an older panel shows the parked view as a hidden row, and its eye opens it
+    await p.evaluate(() => {
+      const old = JSON.parse(JSON.stringify({ els: state.els, raffle: state.raffle }));
+      for (const e of [...old.els, old.raffle]) { delete e.gw; delete e.parked; }
+      old.raffle.hidden = false;
+      sealedPublish(topics(room).state, { v: 2, wv: 25, from: 'mod_oldpanel', t: Date.now() + 50, visible: true, ...old }, { qos: 1, retain: true });
+    });
+    await stream(['raffle'], 'the view it opened takes the stream alone');
+    await sleep(800);
+    eq([await onStream(), await layers()], [['raffle'], ['Лента']], 'one view on stream, one row');
     await clean();
+  });
+
+  await step('the reel starts sooner only when every screen knows it: an old widget or an old panel keeps the old time', async () => {
+    const both = async at => { for (const page of [p, wid]) await page.evaluate(at => { window.__rafFreeze = at; }, at); };
+    const shownAt = async at => { await both(at); await sleep(600); const r = await wid.evaluate(() => !!document.querySelector('.raf.reveal')); await both(null); return r; };
+    await tab(); await p.click('#gNew [data-v=reel]'); await p.click('#gSrc [data-v=list]'); await p.fill('#gPeople', 'amy\nbob'); await p.press('#gPeople', 'Tab');
+    await p.click('#gSpin');
+    check(await until(() => wid.evaluate(() => !!document.querySelector('.raf .rf-strip') && lastState.raffle.ro === lastState.raffle.spinAt)), 'a spin of this panel: marked as short');
+    eq([await shownAt(8200), await shownAt(8400)], [false, true], 'the winner after 8.3 s');
+    // the same spin as a panel before 1.2.0-rc.2 writes it: no mark
+    await p.evaluate(() => { beginChange(); state.raffle.ro = 0; commit(); });
+    check(await until(() => wid.evaluate(() => lastState.raffle.ro === 0)), 'without the mark');
+    eq([await shownAt(8600), await shownAt(9900)], [false, true], 'the winner after 9.8 s, when that panel counts the result');
+    await p.click('#gReset'); await stream(['raffle'], 'cleared');
+    await p.evaluate(() => { widgets.set('oldwidget', { id: 'oldwidget', ver: 25, w: 1920, h: 1080, at: Date.now() }); beginChange(); const r = state.raffle; r.hideAfter = 1; r.confirm = 30; giveSpin(r); commit(); });
+    const e = await p.evaluate(() => { const r = state.raffle; widgets.delete('oldwidget'); return [r.ro, r.ttl - r.spinAt, giveBusy(r, r.spinAt + 9700), giveBusy(r, r.spinAt + 9900)]; });
+    eq(e, [0, 10800, true, false], 'an old widget is online: the result is counted and held by its time');
+    await clean(); await sleep(500);
+  });
+
+  await step('a panel of an older version in the room: the tab warns about the modes it breaks', async () => {
+    await tab(); await p.click('#gNew [data-v=wheel]');
+    const warned = () => p.isVisible('#gOld');
+    const old = from => p.evaluate(from => sealedPublish(topics(room).state, { v: 2, wv: 25, from, t: Date.now() + 50, visible: true, els: state.els, raffle: state.raffle }, { qos: 1, retain: false }), from);
+    // the Host of this test names the moderators on the panel's connection, and no old one is among them
+    check(await until(() => p.evaluate(() => Array.isArray(HostInfo.mods()))), 'the Host told who is online');
+    await p.click('#gSrc [data-v=chat]'); await sleep(700);
+    eq(await warned(), false, 'no old panel: no warning');
+    await p.evaluate(() => { window.__mods = HostInfo.mods; HostInfo.mods = () => [{ name: 'Old', ver: '', old: true }]; });
+    check(await until(warned), 'the Host names an old one: a wheel that collects from chat warns');
+    await p.click('#gSrc [data-v=list]'); check(await until(async () => !await warned()), 'a wheel with a list does not');
+    await p.click('#gViews [data-v=reel]'); await p.click('#gSrc [data-v=chat]'); await p.click('#gMode [data-v=names]'); await sleep(700);
+    eq(await warned(), false, 'a reel by names works with it');
+    await p.click('#gMode [data-v=prize]'); check(await until(warned), 'a reel by prizes does not');
+    await p.evaluate(() => { HostInfo.mods = () => [{ name: 'New', ver: '1.2.0-rc.2', old: true }]; });
+    check(await until(async () => !await warned()), 'a panel that names its version knows the modes');
+    // an older Host sends no list: the screen such a panel sends tells
+    await p.evaluate(() => { HostInfo.mods = () => null; });
+    check(await until(warned), 'a screen of such a panel was seen in an earlier step: still remembered');
+    await p.evaluate(() => oldPanelAt.clear());   // as after ten minutes without one
+    check(await until(async () => !await warned()), 'forgotten: no warning');
+    await old('mod_oldpanel');
+    check(await until(warned), 'its screen arrived: the warning');
+    await p.evaluate(() => { HostInfo.mods = window.__mods; });
+    check(await until(async () => !await warned()), 'the list of the Host is newer news');
+    await clean(); await sleep(500);
   });
 
   await step('viewers can start a case too', async () => {
