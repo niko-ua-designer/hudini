@@ -138,7 +138,7 @@ body.streamer-panel .mod-only,body.streamer-panel #hostTipNoHost{display:none}
 #bcBgCamState.warn{color:#f3c26b}
 #bcBgViewState{margin:0}
 
-/* scenes, library, automations, mixer: rows separated by a line, no boxes inside the card */
+/* scenes, library, scenarios, mixer: rows separated by a line, no boxes inside the card */
 .scene,.lib,.scn{display:flex;gap:6px;min-width:0;border-bottom:1px solid var(--k-line-soft)}
 .scene{flex-direction:column;padding:2px 0 8px;margin-bottom:6px}
 .scene:last-child,.lib:last-child,.scn:last-child{border-bottom:0;margin-bottom:0}

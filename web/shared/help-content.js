@@ -38,7 +38,7 @@ ru: {
 <ul>
 <li><b>Шапка</b>: капсула связи (сеть, <b>пинг</b>, состояние OBS), общая громкость, стрелки ↶ ↷ (отменить и вернуть), «Скрыть всё», ❓ и меню <b>⋯ Ещё</b> (рамка, пароль, моё имя, очистить всё).</li>
 <li><b>Имя.</b> При первом входе пульт спрашивает модератора, как его назвать. Имя видят стример и другие модераторы, в том числе возле курсора. Поменять: <b>⋯ Ещё → Моё имя</b>.</li>
-<li><b>Слева рейка вкладок</b>: ➕ Добавить (текст, картинки, видео, сайты, виджеты, эффекты), 🎞 Сцены и библиотека, 💬 Чат, ⚡ Автодействия, 🎁 Розыгрыш, 🎯 CS2, 🔊 Звук, ⚙ Настройки.</li>
+<li><b>Слева рейка вкладок</b>: ➕ Добавить (текст, картинки, видео, сайты, виджеты, эффекты), 🎞 Сцены и библиотека, 💬 Чат, ⚡ Сценарии, 🎁 Розыгрыш, 🎯 CS2, 🔊 Звук, ⚙ Настройки.</li>
 <li><b>В центре холст</b> — экран стримера. Тащи элемент, меняй размер за угол, <b>растягивай картинку за боковые маркеры</b>, крути за кружок. Над холстом выравнивание, группировка 🔗 (выделена группа: та же кнопка разгруппирует), показать/скрыть, копия и удаление. Картинку можно перетащить из папки или вставить через <kbd>Ctrl+V</kbd>.</li>
 <li><b>Справа слои</b> и настройки выбранного элемента: шрифт, цвет, анимации, «показать на N секунд». Глазик 👁 прячет со стрима, не удаляя.</li>
 <li><b>Папки в слоях.</b> Выдели несколько элементов (Shift+клик по слоям выделяет диапазон, Ctrl+клик добавляет один) и нажми Ctrl+G: они станут папкой «Группа 1», которая двигается вместе. Двойной клик по имени или F2 переименует папку, ▸ сворачивает её. 👁 и ⚡ папки действуют на всё внутри. Чтобы скрыть сразу много слоёв, зажми 👁 и проведи по строкам.</li>
@@ -82,9 +82,10 @@ ru: {
 <p><b>Голосование</b>: зрители пишут цифру варианта. Один зритель — один голос, засчитывается последний выбор. <b>Счётчик</b> в режиме «По сообщениям в чате» считает команду или слово (например, «F»), можно только от модераторов.</p>
 <p><b>Команды в чате</b> (Чат → «Команды в чате», выбери, кому можно): <code>!опрос</code>, <code>!опрос 60</code> — закрыть само через 60 с, <code>!опрос стоп</code>; <code>!таймер 5м</code>, <code>!таймер стоп</code> / <code>старт</code> / <code>сброс</code>.</p>
 <p><b>Смайлы 7TV, BTTV и FFZ.</b> В настройках чата три галочки на каждую комнату, по умолчанию выключены. Включённые смайлы видны в ленте пульта, в чате и в сообщениях на стриме. Смайлы грузятся с внешних серверов, об этом напоминает подсказка «?» у заголовка.</p>`],
-['scenarios', 'Автодействия β', `
+['scenarios', 'Сценарии β', `
 <p>«Если… → то…»: например, кто-то написал <code>!кринж</code> → показать картинку на 5 секунд и запустить конфетти. Условия: команда в чате, событие CS2, конец таймера, цель счётчика или кнопка.</p>
-<p>Автодействия выполняет открытый пульт. Если пульт открыт у двух модераторов, включи «Выполнять в этом пульте» только у одного.</p>`],
+<p>Сценарий это не сцена: сцена хранит набор элементов на экране, а сценарий сам выполняет действия по условию (в том числе может показать сцену).</p>
+<p>Сценарии выполняет открытый пульт. Если пульт открыт у двух модераторов, включи «Выполнять в этом пульте» только у одного.</p>`],
 ['giveaway', 'Розыгрыш', `
 <p>Вкладка <b>🎁 Розыгрыш</b>: один розыгрыш, четыре вида. Сверху всегда <b>«Крутить»</b>, <b>«Тест»</b> и сброс, ниже четыре шага, которые можно сворачивать.</p>
 <ul>
@@ -211,7 +212,7 @@ en: {
 <ul>
 <li><b>Header</b>: the connection capsule (network, <b>ping</b>, OBS state), overall volume, the ↶ ↷ arrows (undo and redo), "Hide all", ❓ and the <b>⋯ More</b> menu (frame, password, my name, clear all).</li>
 <li><b>Name.</b> On the first visit the panel asks a moderator what to call them. The streamer and other moderators see the name, also next to the cursor. Change it in <b>⋯ More → My name</b>.</li>
-<li><b>Tab rail on the left</b>: ➕ Add (text, pictures, video, websites, widgets, effects), 🎞 Scenes and library, 💬 Chat, ⚡ Automations, 🎁 Giveaway, 🎯 CS2, 🔊 Sound, ⚙ Settings.</li>
+<li><b>Tab rail on the left</b>: ➕ Add (text, pictures, video, websites, widgets, effects), 🎞 Scenes and library, 💬 Chat, ⚡ Scenarios, 🎁 Giveaway, 🎯 CS2, 🔊 Sound, ⚙ Settings.</li>
 <li><b>The canvas in the middle</b> is the streamer's screen. Drag an element, resize it by a corner, <b>stretch a picture by the side handles</b>, rotate it by the circle. Above the canvas: align, group 🔗 (with a group selected the same button ungroups it), show/hide, copy and delete. Drag a picture in from a folder or paste it with <kbd>Ctrl+V</kbd>.</li>
 <li><b>Layers on the right</b> and the settings of the selected element: font, color, animations, "show for N seconds". The eye 👁 hides it from the stream without deleting it.</li>
 <li><b>Folders in layers.</b> Select several elements (Shift+click selects a range of layers, Ctrl+click adds one) and press Ctrl+G: they become a folder called "Group 1" that moves together. Double-click the name or press F2 to rename it, ▸ folds it. The folder's 👁 and ⚡ act on everything inside. To hide many layers at once, hold 👁 and drag over the rows.</li>
@@ -255,9 +256,10 @@ en: {
 <p><b>Poll</b>: viewers type the number of an option. One viewer, one vote; the last choice counts. The <b>counter</b> in "By chat messages" mode counts a command or a word (for example "F"), optionally from moderators only.</p>
 <p><b>Chat commands</b> (Chat → “Chat commands”, choose who may use them): <code>!poll</code>, <code>!poll 60</code> to close by itself in 60 s, <code>!poll stop</code>; <code>!timer 5m</code>, <code>!timer stop</code> / <code>start</code> / <code>reset</code>.</p>
 <p><b>7TV, BTTV and FFZ emotes.</b> In the chat settings there are three ticks per room, off by default. Emotes you turn on show in the panel feed, in the chat and in messages on stream. They load from outside servers, and the “?” hint next to the heading says so.</p>`],
-['scenarios', 'Automations β', `
+['scenarios', 'Scenarios β', `
 <p>"If… → then…": for example, someone types <code>!cringe</code> → show a picture for 5 seconds and fire confetti. Triggers: a chat command, a CS2 event, a timer ending, a counter goal or a button.</p>
-<p>Automations run in an open panel. If two moderators have the panel open, turn on "Run in this panel" in only one of them.</p>`],
+<p>A scenario is not a scene: a scene keeps a set of elements on screen, while a scenario runs actions by itself when its condition is met (showing a scene can be one of them).</p>
+<p>Scenarios run in an open panel. If two moderators have the panel open, turn on "Run in this panel" in only one of them.</p>`],
 ['giveaway', 'Giveaway', `
 <p>The <b>🎁 Giveaway</b> tab: one giveaway, four looks. <b>“Spin”</b>, <b>“Test”</b> and reset are always on top, below are four steps you can fold.</p>
 <ul>
@@ -384,7 +386,7 @@ uk: {
 <ul>
 <li><b>Шапка</b>: капсула зв'язку (мережа, <b>пінг</b>, стан OBS), загальна гучність, стрілки ↶ ↷ (скасувати й повернути), «Сховати все», ❓ і меню <b>⋯ Ще</b> (рамка, пароль, моє ім'я, очистити все).</li>
 <li><b>Ім'я.</b> Під час першого входу пульт питає модератора, як його звати. Ім'я бачать стрімер та інші модератори, зокрема біля курсора. Змінити: <b>⋯ Ще → Моє ім'я</b>.</li>
-<li><b>Ліворуч рейка вкладок</b>: ➕ Додати (текст, картинки, відео, сайти, віджети, ефекти), 🎞 Сцени й бібліотека, 💬 Чат, ⚡ Автодії, 🎁 Розіграш, 🎯 CS2, 🔊 Звук, ⚙ Налаштування.</li>
+<li><b>Ліворуч рейка вкладок</b>: ➕ Додати (текст, картинки, відео, сайти, віджети, ефекти), 🎞 Сцени й бібліотека, 💬 Чат, ⚡ Сценарії, 🎁 Розіграш, 🎯 CS2, 🔊 Звук, ⚙ Налаштування.</li>
 <li><b>У центрі полотно</b> — екран стрімера. Тягни елемент, змінюй розмір за кут, <b>розтягуй картинку за бічні маркери</b>, крути за гурток. Над полотном вирівнювання, групування 🔗 (коли виділено групу, та сама кнопка розгруповує), показати/сховати, копія й видалення. Картинку можна перетягнути з теки або вставити через <kbd>Ctrl+V</kbd>.</li>
 <li><b>Праворуч шари</b> і налаштування вибраного елемента: шрифт, колір, анімації, «показати на N секунд». Око 👁 ховає зі стріму, не видаляючи.</li>
 <li><b>Папки в шарах.</b> Виділи кілька елементів (Shift+клік по шарах виділяє діапазон, Ctrl+клік додає один) і натисни Ctrl+G: вони стануть папкою «Група 1», яка рухається разом. Подвійний клік по назві або F2 перейменує папку, ▸ згортає її. 👁 і ⚡ папки діють на все всередині. Щоб сховати одразу багато шарів, затисни 👁 і проведи по рядках.</li>
@@ -428,9 +430,10 @@ uk: {
 <p><b>Голосування</b>: глядачі пишуть цифру варіанта. Один глядач — один голос, зараховується останній вибір. <b>Лічильник чату</b> рахує команду чи слово (наприклад, «F»).</p>
 <p><b>Команди в чаті</b> (Чат → «Команди в чаті», вибери, кому можна): <code>!опрос</code>, <code>!опрос 60</code> — закрити саме через 60 с, <code>!опрос стоп</code>; <code>!таймер 5м</code>, <code>!таймер стоп</code> / <code>старт</code> / <code>сброс</code>.</p>
 <p><b>Смайли 7TV, BTTV і FFZ.</b> У налаштуваннях чату три галочки на кожну кімнату, за замовчуванням вимкнені. Увімкнені смайли видно в стрічці пульта, у чаті й у повідомленнях на стрімі. Смайли вантажаться із зовнішніх серверів, про це нагадує підказка «?» біля заголовка.</p>`],
-['scenarios', 'Автодії β', `
+['scenarios', 'Сценарії β', `
 <p>«Якщо… → то…»: наприклад, хтось написав <code>!крінж</code> → показати картинку на 5 секунд і запустити конфеті. Умови: команда в чаті, подія CS2, кінець таймера, мета лічильника або кнопка.</p>
-<p>Автодії виконує відкритий пульт. Якщо пульт відкритий у двох модераторів, увімкни «Виконувати в цьому пульті» лише в одного.</p>`],
+<p>Сценарій це не сцена: сцена зберігає набір елементів на екрані, а сценарій сам виконує дії за умовою (зокрема може показати сцену).</p>
+<p>Сценарії виконує відкритий пульт. Якщо пульт відкритий у двох модераторів, увімкни «Виконувати в цьому пульті» лише в одного.</p>`],
 ['giveaway', 'Розіграш', `
 <p>Вкладка <b>🎁 Розіграш</b>: один розіграш, чотири вигляди. Угорі завжди <b>«Крутити»</b>, <b>«Тест»</b> і скидання, нижче чотири кроки, які можна згортати.</p>
 <ul>
@@ -557,7 +560,7 @@ de: {
 <ul>
 <li><b>Kopfzeile</b>: Verbindungskapsel (Netzwerk, <b>Ping</b>, OBS-Status), Gesamtlautstärke, die Pfeile ↶ ↷ (rückgängig und wiederherstellen), „Alles verstecken“, ❓ und das Menü <b>⋯ Mehr</b> (Rahmen, Passwort, mein Name, alles löschen).</li>
 <li><b>Name.</b> Beim ersten Besuch fragt das Pult den Moderator nach seinem Namen. Streamer und andere Moderatoren sehen ihn, auch neben dem Cursor. Ändern unter <b>⋯ Mehr → Mein Name</b>.</li>
-<li><b>Tab-Leiste links</b>: ➕ Hinzufügen (Text, Bilder, Video, Websites, Widgets, Effekte), 🎞 Szenen und Bibliothek, 💬 Chat, ⚡ Automationen, 🎁 Gewinnspiel, 🎯 CS2, 🔊 Ton, ⚙ Einstellungen.</li>
+<li><b>Tab-Leiste links</b>: ➕ Hinzufügen (Text, Bilder, Video, Websites, Widgets, Effekte), 🎞 Szenen und Bibliothek, 💬 Chat, ⚡ Szenarien, 🎁 Gewinnspiel, 🎯 CS2, 🔊 Ton, ⚙ Einstellungen.</li>
 <li><b>In der Mitte die Fläche</b> — der Bildschirm des Streamers. Element ziehen, an der Ecke skalieren, <b>ein Bild an den seitlichen Griffen strecken</b>, am Kreis drehen. Über der Fläche: ausrichten, gruppieren 🔗 (ist eine Gruppe markiert, löst derselbe Knopf sie auf), zeigen/verstecken, kopieren und löschen. Ein Bild lässt sich aus einem Ordner hineinziehen oder mit <kbd>Strg+V</kbd> einfügen.</li>
 <li><b>Rechts die Ebenen</b> und die Einstellungen des gewählten Elements: Schrift, Farbe, Animationen, „für N Sekunden zeigen“. Das Auge 👁 versteckt es im Stream, ohne zu löschen.</li>
 <li><b>Ordner in den Ebenen.</b> Wähle mehrere Elemente (Shift+Klick wählt einen Bereich von Ebenen, Strg+Klick fügt eine hinzu) und drücke Strg+G: Sie werden zu einem Ordner „Gruppe 1“, der sich gemeinsam bewegt. Doppelklick auf den Namen oder F2 benennt ihn um, ▸ klappt ihn zu. 👁 und ⚡ des Ordners wirken auf alles darin. Um viele Ebenen auf einmal zu verstecken, halte 👁 gedrückt und ziehe über die Zeilen.</li>
@@ -601,9 +604,10 @@ de: {
 <p><b>Umfrage</b>: Zuschauer schreiben die Nummer einer Option. Ein Zuschauer, eine Stimme; die letzte Wahl zählt. Der <b>Chat-Zähler</b> zählt einen Befehl oder ein Wort (zum Beispiel „F“).</p>
 <p><b>Chat-Befehle</b> (Chat → „Chat-Befehle“, wähle, wer sie nutzen darf): <code>!poll</code>, <code>!poll 60</code> schließt nach 60 s, <code>!poll stop</code>; <code>!timer 5m</code>, <code>!timer stop</code> / <code>start</code> / <code>reset</code>.</p>
 <p><b>Emotes von 7TV, BTTV und FFZ.</b> In den Chat-Einstellungen gibt es drei Häkchen pro Raum, standardmäßig aus. Eingeschaltete Emotes erscheinen im Feed des Pults, im Chat und in Nachrichten im Stream. Sie werden von externen Servern geladen, darauf weist der „?“-Hinweis an der Überschrift hin.</p>`],
-['scenarios', 'Automationen β', `
+['scenarios', 'Szenarien β', `
 <p>„Wenn… → dann…“: Zum Beispiel schreibt jemand <code>!cringe</code> → ein Bild 5 Sekunden zeigen und Konfetti starten. Auslöser: ein Chat-Befehl, ein CS2-Ereignis, ein abgelaufener Timer, ein Zählerziel oder ein Knopf.</p>
-<p>Automationen laufen in einem offenen Pult. Haben zwei Mods das Pult offen, schalte „In diesem Pult ausführen“ nur bei einem ein.</p>`],
+<p>Ein Szenario ist keine Szene: Eine Szene speichert die Elemente auf dem Bildschirm, ein Szenario führt bei erfüllter Bedingung selbst Aktionen aus (auch eine Szene zeigen).</p>
+<p>Szenarien laufen in einem offenen Pult. Haben zwei Mods das Pult offen, schalte „In diesem Pult ausführen“ nur bei einem ein.</p>`],
 ['giveaway', 'Gewinnspiel', `
 <p>Der Tab <b>🎁 Gewinnspiel</b>: ein Gewinnspiel, vier Ansichten. Oben stehen immer <b>„Drehen“</b>, <b>„Test“</b> und Zurücksetzen, darunter vier Schritte zum Einklappen.</p>
 <ul>

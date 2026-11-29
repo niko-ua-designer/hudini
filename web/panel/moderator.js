@@ -1164,7 +1164,7 @@ function elName(el){
 // ---- вкладка «Звук»: общая громкость, эффекты и каждый звучащий элемент ----
 const muteMem=new Map();   // что было на ползунке до 🔇
 const hasSound = el => ['video','web','stream','case','raffle','roulette'].includes(el.type) || (el.type==='timer' && !!el.endSound);
-const mxRows = () => [{ key:'master', name:'Общая громкость', hint:'Та же, что в шапке пульта.' }, { key:'fx', name:'Звуковые эффекты', hint:'Кнопка «Проиграть звук» и автодействия.' },
+const mxRows = () => [{ key:'master', name:'Общая громкость', hint:'Та же, что в шапке пульта.' }, { key:'fx', name:'Звуковые эффекты', hint:'Кнопка «Проиграть звук» и сценарии.' },
   ...shownList().filter(hasSound).map(el=>({ key:el.id, el, name:elIcon(el)+' '+elName(el) }))];
 function mxGet(r){ return r.key==='master' ? num(state.vol,1,0,1) : r.key==='fx' ? num(state.fxVol,1,0,1) : num(r.el.vol,1,0,1); }
 function mxSet(r, v){ if(r.key==='master') state.vol=v; else if(r.key==='fx') state.fxVol=v; else r.el.vol=v; }
@@ -1904,7 +1904,7 @@ $('roomFile').onchange=async e=>{
     const r=await pwDialog({ title:'Пароль от файла бэкапа', fields:[{ label:'Пароль' }], check:async v=>{ opened=await unlockJSON(v[0], boxData); return opened && typeof opened==='object' ? null : 'Неверный пароль'; } });
     if(!r) return;
     data=opened;
-  } else if(!await kitConfirm('Файл бэкапа без пароля: добавить из него комнаты, сцены и автодействия? Открывай только файлы, которым доверяешь.', { title:'Бэкап без пароля', ok:'Добавить' })) return;
+  } else if(!await kitConfirm('Файл бэкапа без пароля: добавить из него комнаты, сцены и сценарии «если… то…»? Открывай только файлы, которым доверяешь.', { title:'Бэкап без пароля', ok:'Добавить' })) return;
   const arr=v=>Array.isArray(v) ? v : [];
   let added=0, libAdded=0, animAdded=0;
   for(const raw of arr(data.rooms)){ const r=cleanRoom(raw); if(r && !rooms.some(x=>x.code===r.code) && await roomKeysOk(r)){ rooms.push(r); added++; } }
@@ -3380,7 +3380,7 @@ function trigText(t){
 function renderScn(){
   const box=$('scnList'); box.replaceChildren();
   const list=scnList();
-  if(!list.length){ const d=document.createElement('p'); d.className='k-hint'; d.textContent='Пока нет автодействий. Например: «!кринж» в чате → показать мем на 5 сек и звук; ACE в CS2 → конфетти.'; box.appendChild(d); return; }
+  if(!list.length){ const d=document.createElement('p'); d.className='k-hint'; d.textContent='Пока нет сценариев. Например: «!кринж» в чате → показать мем на 5 сек и звук; ACE в CS2 → конфетти.'; box.appendChild(d); return; }
   for(const sc of list){
     const row=document.createElement('div'); row.className='scn'+(sc.on?'':' off'); row.dataset.id=sc.id;
     const on=document.createElement('input'); on.type='checkbox'; on.className='k-sw'; on.checked=sc.on; on.dataset.a='on'; on.title='Включено'; on.setAttribute('aria-label', 'Включено');
@@ -3401,7 +3401,7 @@ $('scnList').addEventListener('click', e=>{
   if(a==='on'){ sc.on=e.target.checked; saveScn(); renderScn(); }
   else if(a==='run') runScenario(sc, { user:'тест', msg:'', args:'', name:'тест', n:3 });
   else if(a==='edit') editScn(sc);
-  else if(a==='del') kitConfirm(`Удалить автодействие «${sc.name}»?`, { title:'Удалить автодействие', ok:'Удалить', danger:true }).then(yes=>{ const i=list.indexOf(sc); if(yes && i>=0){ list.splice(i,1); saveScn(); renderScn(); } });
+  else if(a==='del') kitConfirm(`Удалить сценарий «${sc.name}»?`, { title:'Удалить сценарий', ok:'Удалить', danger:true }).then(yes=>{ const i=list.indexOf(sc); if(yes && i>=0){ list.splice(i,1); saveScn(); renderScn(); } });
 });
 $('scnNew').onclick=()=>editScn(null);
 function opt(sel, v, t){ const o=document.createElement('option'); o.value=v; o.textContent=t; sel.appendChild(o); return o; }
@@ -3427,7 +3427,7 @@ function editScn(orig){
   const sc = orig ? JSON.parse(JSON.stringify(orig)) : { id:rid(8), name:'', on:true, trig:{ type:'chat', cmd:'!', who:'all', cd:10 }, acts:[{ t:'flash', el:'', secs:5 }] };
   const box=$('scnEdit'); box.hidden=false; box.replaceChildren();
   const head=(text)=>{ const h=document.createElement('h3'); h.className='k-h'; h.textContent=text; box.appendChild(h); };
-  head(orig ? 'Изменить автодействие' : 'Новое автодействие');
+  head(orig ? 'Изменить сценарий' : 'Новый сценарий');
   const name=inp('text', sc.name, 'Например: Кринж-мем');
   box.append(field('Название', name));
   head('Если…');
@@ -3576,8 +3576,8 @@ $('sceneList').addEventListener('click', async e=>{
   if(a==='del'){ if(await kitConfirm(`Удалить сцену «${sc.name}»?`, { title:'Удалить сцену', ok:'Удалить', danger:true })){ const i=list.indexOf(sc); if(i>=0){ list.splice(i,1); saveScenes(); renderScenes(); } } return; }
   if(a==='upd' && await kitConfirm(`Перезаписать «${sc.name}» текущим экраном?`, { title:'Перезаписать сцену', ok:'Перезаписать' }) && list.includes(sc)){ sc.els=snapshotEls(); saveScenes(); renderScenes(); toast('Сцена сохранена'); }
 });
-// id элементов сохраняем: так автодействия продолжают работать после смены сцены.
-// Замена экрана убирает и розыгрыш в чате. auto: сцену ставит автодействие, спросить некого, и розыгрыш с участниками остаётся.
+// id элементов сохраняем: так сценарии продолжают работать после смены сцены.
+// Замена экрана убирает и розыгрыш в чате. auto: сцену ставит сценарий, спросить некого, и розыгрыш с участниками остаётся.
 function applyScene(sc, add, auto){
   const keep=add || auto && rafHasPeople();
   beginChange();
@@ -3979,7 +3979,7 @@ const LEVELS={
   alpha:{ mark:'α', name:'Альфа', say:'Экспериментально: может ломаться и измениться без предупреждения.' },
 };
 const FEATURES=[
-  ['beta', 'Автодействия', '[data-tab="auto"]'],
+  ['beta', 'Сценарии', '[data-tab="auto"]'],
   ['alpha', 'Twitch: пауза и перемотка', '#plToggle', '.k-col'],
 ];
 function levelPop(anchor, lvl, name){

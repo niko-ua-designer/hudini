@@ -146,7 +146,7 @@ const { step, check, eq, until, sleep } = T;
     await p.context().close();
   });
 
-  await step('an automation is edited in rows with captions and saved', async () => {
+  await step('a scenario is edited in rows with captions and saved', async () => {
     const p = await open();
     await p.evaluate(() => addText('A'));
     await p.click('#tabs [data-tab=auto]'); await p.click('#scnNew');

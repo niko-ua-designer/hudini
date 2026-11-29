@@ -66,7 +66,7 @@
     <button type="button" data-tab="add" class="k-item on" aria-current="page" title="Добавить на экран">➕<span>Добавить</span></button>
     <button type="button" data-tab="scenes" class="k-item" title="Сцены и библиотека">🎞<span>Сцены</span></button>
     <button type="button" data-tab="chat" class="k-item" title="Чат Twitch">💬<span>Чат</span></button>
-    <button type="button" data-tab="auto" class="k-item" title="Автодействия: если… то…">⚡<span>Автодействия</span></button>
+    <button type="button" data-tab="auto" class="k-item" title="Сценарии: если… то…">⚡<span>Сценарии</span></button>
     <button type="button" data-tab="raffle" class="k-item" title="Розыгрыш: лента, кейс, колесо, капсулы">🎁<span>Розыгрыш</span></button>
     <button type="button" data-tab="cs2" class="k-item" title="CS2: авто-таб и серия карт">🎯<span>CS2</span></button>
     <button type="button" data-tab="sound" class="k-item" title="Громкость оверлея и каждого звука">🔊<span>Звук</span></button>
@@ -156,7 +156,7 @@
         <div class="k-row" data-permrow><input id="soundUrl" type="url" class="k-inp k-grow" placeholder="Ссылка на звук" title="Звук .mp3 / .ogg / .wav" aria-label="Звук .mp3 / .ogg / .wav"><button type="button" id="pickSound" class="k-btn k-icon" title="Звук с компьютера" aria-label="Звук с компьютера">📁</button></div>
         <input type="file" id="soundFile" accept="audio/*" hidden>
         <button type="button" id="playSound" class="k-btn k-multi">🔊 Проиграть звук</button>
-        <div class="k-fld"><div class="k-fl"><span>Громкость</span><span data-tip class="k-help">Громкость всех звуковых эффектов: этой кнопки и автодействий. Тот же ползунок есть во вкладке «Звук».</span></div>
+        <div class="k-fld"><div class="k-fl"><span>Громкость</span><span data-tip class="k-help">Громкость всех звуковых эффектов: этой кнопки и сценариев. Тот же ползунок есть во вкладке «Звук».</span></div>
           <div class="k-fc"><div class="k-sl k-grow" id="fxVolRow"><input id="fxVolAdd" class="k-rng" type="range" min="0" max="100" step="1" aria-label="Громкость эффектов"><em class="k-val" id="fxVolAddV"></em></div><button type="button" id="stopSounds" class="k-btn k-icon" title="Стоп звуки" aria-label="Стоп звуки">⏹</button></div></div>
         <div class="pair"><button type="button" id="confetti" class="k-btn">🎉 Конфетти</button><button type="button" id="shake" class="k-btn">💥 Тряска</button></div>
       </div>
@@ -179,7 +179,7 @@
   </section>
 
   <section data-pane="chat" class="pane" hidden>
-    <div class="phead"><h2 class="k-title">Чат Twitch</h2><span id="chatStatus" class="k-tag k-dot">выкл</span><span class="k-sp"></span><span data-tip class="k-help"><span>Только читает чат, без входа в аккаунт. Нужен для ленты, счётчиков, голосований и автодействий. Клик по сообщению покажет его на стриме.</span><span>Чат привязан к комнате: у каждой комнаты свой канал и своя лента. При смене комнаты чат переключается сам.</span></span></div>
+    <div class="phead"><h2 class="k-title">Чат Twitch</h2><span id="chatStatus" class="k-tag k-dot">выкл</span><span class="k-sp"></span><span data-tip class="k-help"><span>Только читает чат, без входа в аккаунт. Нужен для ленты, счётчиков, голосований и сценариев. Клик по сообщению покажет его на стриме.</span><span>Чат привязан к комнате: у каждой комнаты свой канал и своя лента. При смене комнаты чат переключается сам.</span></span></div>
     <div class="k-row k-wrap chanrow"><input id="chatChan" type="text" class="k-inp k-grow" placeholder="ник канала" aria-label="ник канала"><button type="button" id="chatBtn" class="k-btn">Подключить</button></div>
     <div class="k-hint hostnote" id="chatChanNote" hidden></div>
     <div class="k-row"><input id="chatFilter" type="search" class="k-inp k-grow" placeholder="Ник или слово" title="Фильтр ленты: ник или слово" aria-label="Фильтр ленты: ник или слово"><button type="button" id="chatClear" class="k-btn k-icon" title="Очистить ленту" aria-label="Очистить ленту">🧹</button></div>
@@ -218,10 +218,10 @@
   </section>
 
   <section data-pane="auto" class="pane" hidden>
-    <div class="phead"><h2 class="k-title">Автодействия</h2><span class="k-sp"></span><span data-tip class="k-help">Если что-то случилось (команда в чате, событие CS2, таймер), пульт сам выполнит действия по порядку.</span></div>
+    <div class="phead"><h2 class="k-title">Сценарии</h2><span class="k-sp"></span><span data-tip class="k-help">Сценарий «если… то…»: когда что-то случилось (команда в чате, событие CS2, таймер), пульт сам выполнит действия по порядку. Это не сцена: сцена хранит набор элементов.</span></div>
     <label class="k-tg"><span class="k-tl">Выполнять в этом пульте</span><span data-tip class="k-help">Если пульт открыт у двух модераторов, включи это только у одного.</span><input type="checkbox" id="scnRun" class="k-sw"></label>
     <div id="scnList" class="list"></div>
-    <button type="button" id="scnNew" class="k-btn k-primary k-multi">➕ Новое автодействие</button>
+    <button type="button" id="scnNew" class="k-btn k-primary k-multi">➕ Новый сценарий</button>
     <div id="scnEdit" class="k-card k-accent" hidden></div>
   </section>
 
@@ -458,7 +458,7 @@
     <div class="phead"><h2 class="k-title">Настройки</h2></div>
     <!-- комнаты и ключи — в Hudini Host, список стримеров — на экране «Сессии»; выбор виден, только если есть комнаты вне этого списка -->
     <details class="k-card" id="roomBox" data-fold="room.saved" open hidden>
-      <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Сохранённые комнаты</h3><span data-tip class="k-help">Здесь есть комнаты, которых нет в списке сессий (старые или из бэкапа). Открой такую, чтобы забрать из неё сцены и автодействия.</span></span></summary>
+      <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Сохранённые комнаты</h3><span data-tip class="k-help">Здесь есть комнаты, которых нет в списке сессий (старые или из бэкапа). Открой такую, чтобы забрать из неё сохранённые сцены и сценарии «если… то…».</span></span></summary>
       <div class="k-cb"><select id="roomSel" class="k-inp" aria-label="Сохранённые комнаты"></select></div>
     </details>
 
@@ -466,7 +466,7 @@
       <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Стрим</h3></span></summary>
       <div class="k-cb">
         <div class="k-fld"><div class="k-fl"><span>Надписи на стриме</span><span data-tip class="k-help">На этом языке зрители видят служебные надписи: голосование, CS2, таймеры. Твои тексты не переводятся.</span></div><div class="k-fc"><select id="slang" class="k-inp"><option value="">Как в пульте</option><option value="en">English</option><option value="ru">Русский</option><option value="uk">Українська</option><option value="de">Deutsch</option></select></div></div>
-        <button type="button" id="cleanFiles2" class="k-btn k-multi" title="Удалить из Hudini Host файлы, которых нет на экране, в сценах, библиотеке и автодействиях">🧹 Удалить неиспользуемые файлы</button>
+        <button type="button" id="cleanFiles2" class="k-btn k-multi" title="Удалить из Hudini Host файлы, которых нет на экране, в сценах, библиотеке и сценариях">🧹 Удалить неиспользуемые файлы</button>
       </div>
     </details>
 
@@ -494,7 +494,7 @@
     </details>
 
     <details class="k-card" data-fold="room.backup" open>
-      <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Бэкап</h3><span data-tip class="k-help">«Сделать бэкап» сохраняет всё (комнаты, сцены, библиотеку, анимации, автодействия) в файл под паролем.</span></span></summary>
+      <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Бэкап</h3><span data-tip class="k-help">«Сделать бэкап» сохраняет всё (комнаты, сцены, библиотеку, анимации, сценарии) в файл под паролем.</span></span></summary>
       <div class="k-cb">
         <div class="pair"><button type="button" id="roomExport" class="k-btn k-multi">⬇ Сделать бэкап</button><button type="button" id="roomImport" class="k-btn k-multi">⬆ Из бэкапа</button></div>
         <button type="button" id="dataDir" class="k-btn k-multi" hidden title="Открыть папку, где пульт хранит ключи комнат, сцены и настройки. Файл store.json в ней — копия всего">📁 Папка с данными</button>
