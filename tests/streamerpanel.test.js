@@ -176,8 +176,9 @@ const { step, check, eq, until, sleep } = T;
     const p = await T.newPage('streamer-app');   // fake Tauri shell: panel_key hands the key out once
     await p.addInitScript(([key, port]) => { const inv = window.__TAURI__.core.invoke; let k = { key, port };
       window.__TAURI__.core.invoke = async (cmd, args) => { if(cmd === 'panel_key'){ const x = k; k = null; if(!x) throw new Error('no key'); return x; } return inv(cmd, args); }; }, [key, PORT + 20]);
-    await p.goto(`${web.url}/panel/moderator.html?streamer=1`);
+    await p.goto(`${web.url}/panel/moderator.html?streamer=1&tab=raffle`);   // as the app opens it from «Giveaways» of the Host window
     check(await online(p), 'the app panel window is online');
+    eq(await p.evaluate(() => document.querySelector('#tabs button.on').dataset.tab), 'raffle', 'on the asked tab, which leaves the address: a reload does not ask for it again');
     eq(await p.evaluate(() => [new URL(location.href).search, homeInfo.url.endsWith(':' + location.port) === false]), ['?streamer=1', true], 'the window keeps ?streamer=1 and talks to the Host port');
     const logs = fs.readdirSync(path.join(h3.dir, 'logs')).map(f => fs.readFileSync(path.join(h3.dir, 'logs', f), 'utf8')).join('\n');
     check(!logs.includes(key), 'the key is not in the log files');
