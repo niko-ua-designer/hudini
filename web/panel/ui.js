@@ -352,7 +352,7 @@
     t.querySelector('h3').textContent = s.title; t.querySelector('p').textContent = s.text;
     const dots = t.querySelector('.dots'); steps.forEach((_, k) => { const d = document.createElement('i'); if(k === i) d.className = 'on'; dots.appendChild(d); });
     $('tourBack').hidden = i === 0;
-    $('tourNext').textContent = i === 0 ? 'Поехали' : i === steps.length - 1 ? 'Готово' : 'Дальше';
+    $('tourNext').textContent = i === 0 ? 'Поехали' : i === steps.length - 1 ? 'Готово' : 'Далее';
     $('tourSkip').hidden = i === steps.length - 1 || !!s.sound; $('tourNext').hidden = !!s.sound;
     $('tourNext').onclick = () => tour(i + 1); $('tourBack').onclick = () => { skipped = false; tour(i - 1); };
     // skipping still asks about sounds when that was never answered

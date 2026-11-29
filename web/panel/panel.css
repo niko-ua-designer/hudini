@@ -24,7 +24,7 @@ body{--gap:8px;--fsd:calc(var(--fs,14px) - 14px)}
 body.compact{--gap:5px;--k-h:28px;--k-h-sm:24px;--k-h-lg:34px}
 body.compact .k-ch{min-height:32px;padding-top:5px;padding-bottom:5px}
 body.compact .k-tile{min-height:46px;padding-top:5px;padding-bottom:4px}
-:root body .k-btn,:root body .k-inp,:root body .k-item,:root body .k-dialog{font-size:calc(13px + var(--fsd))}
+#left,#right,:root body .k-root,:root body .k-card,:root body .k-btn,:root body .k-inp,:root body .k-item,:root body .k-dialog,:root body .k-toast{font-size:calc(13px + var(--fsd))}
 :root body .k-btn.k-sm,:root body .k-hint,:root body .k-sum,:root body .k-suf,:root body .k-val,:root body .k-tag,:root body .k-more,:root body .k-inp.k-tiny{font-size:calc(12px + var(--fsd))}
 :root body .k-btn.k-lg,:root body .k-h{font-size:calc(14px + var(--fsd))}
 :root body .k-title{font-size:calc(16px + var(--fsd))}
@@ -33,7 +33,7 @@ body.compact .k-tile{min-height:46px;padding-top:5px;padding-bottom:4px}
 :root body .k-banner{font-size:calc(13px + var(--fsd))}
 
 /* placing the kit's fields: they are as wide as their column */
-.pane>.k-btn,.k-cb>.k-btn,.k-col>.k-btn,.k-more-body>.k-btn,#insp .k-btn.wide{align-self:stretch}
+.pane>.k-btn,.k-cb>.k-btn,.k-col>.k-btn,.k-more-body>.k-btn{align-self:stretch}
 .pane .k-cb>textarea.k-inp,.pane .k-cb>input.k-inp,.pane .k-cb>select.k-inp{flex:none}
 .pair{display:flex;flex-wrap:wrap;gap:var(--gap);min-width:0}
 .pair>.k-btn{flex:1 1 auto}
@@ -74,6 +74,7 @@ header .k-btn .k-ti{display:inline-flex}
 header .k-btn .lb:empty{display:none}
 #moreMenu{position:absolute;top:100%;right:12px;margin-top:4px;z-index:100020;display:flex;flex-direction:column;gap:2px;min-width:260px;padding:6px;box-shadow:0 14px 50px #000c}
 #moreMenu .k-item{justify-content:flex-start}
+#nameBtn>span:first-child{display:flex;align-items:center;gap:10px}
 #moreMenu .k-item.danger{color:#ff9aa6}
 #moreMenu hr{width:100%;margin:4px 0;border:0;border-top:1px solid var(--line)}
 #nameNow{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:140px;margin-left:-4px}
@@ -217,7 +218,6 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
 #inspActs{flex:none}
 #insp{display:flex;flex-direction:column;gap:var(--gap);min-width:0}
 #insp-empty{padding:12px 0;text-align:center}
-#insp>.box{flex:none}
 .layer{position:relative;flex:none;user-select:none;-webkit-user-select:none}
 .layer.k-item{gap:4px;padding:0 1px 0 3px}
 .layer .num{flex:none;font-size:11px;color:var(--muted);width:10px;text-align:center}
@@ -247,11 +247,10 @@ body.ld-active,body.ld-active .layer{cursor:grabbing}
 .cnt>.k-inp{flex:1;height:var(--k-h-lg);text-align:center;font-size:18px;font-weight:700}
 .grens{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px}
 #csAvList,#csNickList{display:flex;flex-direction:column;gap:6px}
-#csNickList .row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name name" "inp reset";gap:2px 6px;margin:0}
-#csNickList .row>span{grid-area:name}
-#csNickList .row>input{grid-area:inp}
-#csNickList .row>button{grid-area:reset}
-#csAvList .row{margin:0}
+.csn{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name name" "inp reset";gap:2px 6px}
+.csn>span{grid-area:name}
+.csn>input{grid-area:inp}
+.csn>button{grid-area:reset}
 .durfc>.k-rng{flex:1}
 .durfc>.k-inp.durnum{flex:none;width:58px;min-width:0;padding:0 6px}
 .kfbar .k-tile{min-height:50px}
@@ -417,7 +416,7 @@ body.web #web{display:flex}
 .pwrow{display:flex;gap:6px}
 .pwerr{min-height:17px}
 #fatal{position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;z-index:100001;padding:30px;text-align:center;font-size:16px}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(120px);visibility:hidden;max-width:80vw;padding:8px 14px;border:1px solid #565d73;border-radius:var(--k-r);background:#2a2f3df2;box-shadow:0 14px 40px #000c;color:#dfe2ea;font-size:13px;z-index:100040;pointer-events:none;transition:transform .25s,visibility 0s .25s}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(120px);visibility:hidden;z-index:100040;pointer-events:none;transition:transform .25s,visibility 0s .25s}
 #toast.show{transform:translateX(-50%) translateY(0);visibility:visible;transition:transform .25s}
 #connPop{position:fixed;z-index:100010;width:320px;padding:12px;font-size:12.5px;box-shadow:0 14px 40px #000c}
 #connPop[hidden]{display:none}
@@ -441,68 +440,3 @@ body.web #web{display:flex}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
 }
-
-/* =====================================================================================================
-   The giveaway tab and the case block of the inspector still use the old controls. Every rule here is
-   scoped with :where(), so it never outweighs a kit component; it goes away with that markup.
-   ===================================================================================================== */
-:where([data-pane="raffle"],#insp>.box) h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:4px 0 8px}
-:where([data-pane="raffle"],#insp>.box) input:not([type]),:where([data-pane="raffle"]) input[type=text],:where([data-pane="raffle"]) input[type=number],:where([data-pane="raffle"]) textarea,:where([data-pane="raffle"]) select{width:100%;min-width:0;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 8px;outline:none}
-/* свой вид списков: WebKitGTK (Linux) рисует <select> темой GTK, белым, и не берёт наш фон */
-:where([data-pane="raffle"]) select{-webkit-appearance:none;appearance:none;padding-right:22px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0h10L5 6z' fill='%238b91a1'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 7px center}
-option{background:var(--panel2);color:var(--text)}
-:where([data-pane="raffle"]) input[type=range]{width:100%;accent-color:var(--acc)}
-:where([data-pane="raffle"]) input[type=checkbox],:where([data-pane="raffle"]) input[type=radio]{accent-color:var(--acc)}
-:where([data-pane="raffle"]) input[type=color]{width:34px;height:28px;padding:0;border:1px solid var(--line);border-radius:6px;background:none;cursor:pointer;flex:none}
-:where([data-pane="raffle"],#insp>.box) button{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 10px;cursor:pointer;white-space:normal;overflow-wrap:break-word;line-height:1.25}
-:where([data-pane="raffle"],#insp>.box) button:hover{border-color:var(--acc)}
-:where([data-pane="raffle"]) button:disabled{opacity:.4;cursor:default}
-:where([data-pane="raffle"]) button.primary{background:var(--acc-btn);border-color:var(--acc-btn);color:#fff;font-weight:600}
-:where([data-pane="raffle"]) button.go{background:#183a28;border-color:#2ecc71;color:#a6f0c6}
-:where([data-pane="raffle"],#insp>.box) .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
-:where([data-pane="raffle"],#insp>.box) .row>.grow{flex:1 1 auto;min-width:0}
-:where([data-pane="raffle"]) .row>select.grow,:where([data-pane="raffle"]) .row>input.grow{flex:1 1 8em}
-:where([data-pane="raffle"]) .row>input[type=number]{flex:none}
-:where([data-pane="raffle"]) label.chk{display:flex;gap:6px;align-items:center;cursor:pointer;color:var(--muted)}
-.hint{color:var(--muted);font-size:12px}
-.lbl{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-top:8px}
-:where(#insp>.box){border:1px solid var(--line);border-radius:var(--k-r-card);padding:10px 12px;background:var(--panel)}
-:where([data-pane="raffle"]) details:where(:not(.k-card,.k-more)){border:1px solid var(--line);border-radius:10px;background:#13161c;padding:10px 12px;margin-top:10px}
-:where([data-pane="raffle"]) details:where(:not(.k-card,.k-more))>summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;line-height:1.3}
-:where([data-pane="raffle"]) details:where(:not(.k-card,.k-more))[open]>summary{margin-bottom:6px}
-#kDonor,#kAmount{flex:1 1 7.5em}
-:where([data-pane="raffle"]) #rKeyRow>input[type=range]{flex:1 1 6em}
-.row>.tgl.grow{flex:1 1 11em}
-.tgl{display:flex;align-items:center;gap:.6em;cursor:pointer;user-select:none}
-.tgl input{position:absolute;opacity:0;width:0;height:0}
-.tgl-k{flex:none;position:relative;width:38px;height:22px;border-radius:99px;background:#3a3f4c;transition:background .2s}
-.tgl-k::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .2s}
-.tgl input:checked+.tgl-k{background:var(--acc)}
-.tgl input:checked+.tgl-k::after{transform:translateX(16px)}
-.tgl input:focus-visible+.tgl-k{outline:2px solid #fff;outline-offset:2px}
-.tgl input:disabled+.tgl-k{opacity:.45}
-.kk{display:flex;align-items:flex-start;gap:8px;padding:5px 8px;margin-top:4px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);cursor:pointer}
-.kk:has(input:checked){border-color:var(--acc)}
-.kk input{margin-top:3px}
-.kk b{display:block;font-size:12.5px}.kk small{display:block;color:var(--muted);font-size:12px}
-.rseg{display:flex;gap:3px;padding:3px;margin:0 0 10px;background:var(--panel2);border:1px solid var(--line);border-radius:8px}
-.rseg button{flex:1 1 auto;border:0;background:none;padding:6px 4px;font-size:12px;border-radius:6px;position:relative}
-.rseg button.on{background:var(--acc-btn);color:#fff}
-.rseg .live{position:absolute;top:4px;right:5px;width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 6px var(--ok)}
-/* a prize takes two lines: color and name, then weight, chance and the remove button */
-.rou-it{display:grid;grid-template-columns:auto 72px minmax(0,1fr) auto;grid-template-areas:"color name name name" "color weight chance del";gap:4px 5px;align-items:center;margin:8px 0}
-.rou-it input[type=color]{grid-area:color;width:26px;height:26px;padding:0}
-.rou-it .pc{grid-area:chance;color:var(--muted);font-size:12px}
-#iRouPeople{width:100%;resize:vertical;font:inherit}
-.rou-it input[data-f=n]{grid-area:name}
-.rou-it input[data-f=w]{grid-area:weight;padding-left:6px;padding-right:2px}
-.rou-it button[data-act=del]{grid-area:del}
-/* an item takes two lines: picture and name, then rarity, chance and the remove button */
-#kItems .kit{display:grid;grid-template-columns:auto minmax(0,1fr) 60px auto;grid-template-areas:"pic name name name" "rar rar pct del";gap:4px;margin:8px 0}
-#kItems .kit button{padding:6px 7px;min-width:0}
-#kItems .kit input,#kItems .kit select{padding:6px}
-#kItems .kit .kpic{grid-area:pic}
-#kItems .kit input[data-f=n]{grid-area:name}
-#kItems .kit select{grid-area:rar;width:100%!important}
-#kItems .kit input[data-f=p]{grid-area:pct;width:100%!important}
-#kItems .kit button[data-act=del]{grid-area:del}

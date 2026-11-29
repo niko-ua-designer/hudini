@@ -2522,7 +2522,7 @@ function renderCsHud(el){
   const own=el.av||{}, av=n=>Object.hasOwn(own, n) ? own[n] : '';
   const names=[...new Set([...csNames().map(n=>n.toLowerCase()), ...Object.keys(own)])];
   for(const n of names){
-    const r=document.createElement('div'); r.className='row k-row';
+    const r=document.createElement('div'); r.className='k-row';
     const nm=document.createElement('span'); nm.className='k-grow k-hint'; nm.textContent=(csNames().find(x=>x.toLowerCase()===n)||n)+(av(n)?' ✓':''); nm.dataset.i18nSkip='';
     const b=kitBtn(av(n)?'🗑':'📁', 'k-icon k-sm', av(n)?'Убрать аватарку':'Выбрать картинку');
     b.onclick=()=>{ if(av(n)) setAvatar(n, null); else { $('csAvName').value=n; $('csAvFile').click(); } };
@@ -2556,7 +2556,7 @@ function renderNicks(el){
   const hudSl=CS2_NUM==='hud' ? cs2HudSlots(ps) : {};   // номер, как его видит зритель
   if(!ps.length && !Object.keys(nk).length){ const e=document.createElement('div'); e.className='k-hint'; e.textContent='Игроков пока нет: нужна запущенная CS2 и Hudini Host'; list.appendChild(e); return; }
   for(const p of [...ps, ...Object.keys(nk).filter(id=>!seen.has(id)).map(id=>({ id, name:'', offline:true }))]){
-    const r=document.createElement('div'); r.className='row'; r.dataset.id=p.id;
+    const r=document.createElement('div'); r.className='csn'; r.dataset.id=p.id;
     const nm=document.createElement('span'); nm.className='k-hint'; nm.dataset.i18nSkip='';
     nm.textContent=(slotLabel(hudSl[p.id] ?? p.slot)?slotLabel(hudSl[p.id] ?? p.slot)+' · ':'')+(p.team||'')+(p.team?' · ':'')+(p.name||p.id);
     const inp=document.createElement('input'); inp.type='text'; inp.className='k-inp'; inp.maxLength=24; inp.placeholder='Ник в HUD (пусто = игровой)'; inp.value=nk[p.id]||''; inp.setAttribute('aria-label', 'Ник в HUD (пусто = игровой)');

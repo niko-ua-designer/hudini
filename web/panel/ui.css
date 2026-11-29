@@ -65,6 +65,7 @@ body.swap #emptyHint .arrow{transform:scaleX(-1)}
 #helpDrawer .hd-body a{color:#b9a8ff}
 #helpDrawer .hd-body code,#helpDrawer .hd-body kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:12px}
 #helpDrawer .hd-body li{margin:3px 0}
+#helpDrawer .hd-body .hint{color:var(--muted);font-size:12px}
 
 /* ---------- guided tour ---------- */
 #tour{position:fixed;inset:0;z-index:100004;pointer-events:auto}
