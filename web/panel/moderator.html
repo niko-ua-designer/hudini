@@ -155,9 +155,9 @@
       <div class="k-cb">
         <div class="k-row" data-permrow><input id="soundUrl" type="url" class="k-inp k-grow" placeholder="Ссылка на звук" title="Звук .mp3 / .ogg / .wav" aria-label="Звук .mp3 / .ogg / .wav"><button type="button" id="pickSound" class="k-btn k-icon" title="Звук с компьютера" aria-label="Звук с компьютера">📁</button></div>
         <input type="file" id="soundFile" accept="audio/*" hidden>
-        <button type="button" id="playSound" class="k-btn k-multi">🔊 Проиграть звук</button>
+        <div class="k-row"><button type="button" id="playSound" class="k-btn k-multi k-grow">🔊 Проиграть звук</button><button type="button" id="stopSounds" class="k-btn" title="Стоп звуки">⏹ Стоп</button></div>
         <div class="k-fld"><div class="k-fl"><span>Громкость</span><span data-tip class="k-help">Громкость всех звуковых эффектов: этой кнопки и сценариев. Тот же ползунок есть во вкладке «Звук».</span></div>
-          <div class="k-fc"><div class="k-sl k-grow" id="fxVolRow"><input id="fxVolAdd" class="k-rng" type="range" min="0" max="100" step="1" aria-label="Громкость эффектов"><em class="k-val" id="fxVolAddV"></em></div><button type="button" id="stopSounds" class="k-btn k-icon" title="Стоп звуки" aria-label="Стоп звуки">⏹</button></div></div>
+          <div class="k-fc"><div class="k-sl k-grow" id="fxVolRow"><input id="fxVolAdd" class="k-rng" type="range" min="0" max="100" step="1" aria-label="Громкость эффектов"><em class="k-val" id="fxVolAddV"></em></div></div></div>
         <div class="pair"><button type="button" id="confetti" class="k-btn">🎉 Конфетти</button><button type="button" id="shake" class="k-btn">💥 Тряска</button></div>
       </div>
     </details>
