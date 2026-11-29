@@ -76,11 +76,6 @@ function rouDefaults(view){
 }
 const raffleDefaults=()=>({ type:'raffle', x:50, y:45, fs:3, font:'montserrat', color:'#ffffff', card:'#141824', accent:'#7c5cff', rot:0, op:1, anim:'none',
   title:sT('Розыгрыш'), prize:'', kw:cmdWord('!участвую', streamLang()), entry:'word', subx2:true, auto:true, phase:'idle', hidden:false });
-function addCase(){ return addEl(caseDefaults()); }
-function addRoulette(view){
-  if(state.els.some(e=>e.type==='roulette' && !isParked(e))) return null;
-  return addEl(rouDefaults(view));
-}
 // Розыгрыш, убранный вместе с экраном («Очистить всё», сцена), может вернуться отменой, поэтому его участники остаются
 // в хранилище. Новый розыгрыш тогда берёт другой id и начинает без участников.
 let rafStash='';

@@ -1806,7 +1806,6 @@ const roomReachable=code=>code===window.hudiniStreamer?.hostRoom() || !!sessionF
 function renderRoomBox(){ $('roomBox').hidden=!(rooms.length>1 && rooms.some(r=>!roomReachable(r.code))); }
 $('roomSel').onchange=e=>switchRoom(e.target.value);
 // Ссылка-приглашение: пульт с ключами комнаты после #. Открытая такой ссылкой страница пульта добавляет комнату
-function inviteLink(r){ const u=new URL(location.href); u.search=''; u.hash='invite='+b64u.enc(TE.encode(JSON.stringify(r))); return u.href; }
 async function acceptInvite(text){
   let r=null;
   try{ const h=(text.includes('#') ? text.slice(text.indexOf('#')+1) : text).replace(/^invite=/,''); r=cleanRoom(JSON.parse(TD.decode(b64u.dec(h)))); }catch{}

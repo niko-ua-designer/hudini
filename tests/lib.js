@@ -114,6 +114,14 @@ function fakeTauri(){
   };
   window.__emit = emit;
 }
+// Shortcuts the tests call inside the panel; the panel itself has no use for them. inviteLink: a link as older panels made it
+// (the panel still accepts one). addCase, addRoulette: a case or a roulette on screen without clicking through the tab
+function testHelpers(){
+  window.inviteLink = r => { const u = new URL(location.href); u.search = ''; u.hash = 'invite=' + b64u.enc(TE.encode(JSON.stringify(r))); return u.href; };
+  window.addCase = () => addEl(caseDefaults());
+  window.addRoulette = view => state.els.some(e => e.type === 'roulette' && !isParked(e)) ? null : addEl(rouDefaults(view));
+}
+
 // What the panel stored (the app's store.json)
 const stored = (page, key) => page.evaluate(k => { try{ return JSON.parse(localStorage.getItem('fake.store') || '{}')[k] ?? null; }catch{ return null; } }, key);
 
@@ -141,6 +149,7 @@ async function newPage(name, { w = 1600, h = 900, lang = 'ru', irc = false, tour
     else if(!localStorage.getItem('store:overlay.vaultWarn')) localStorage.setItem('store:overlay.vaultWarn', String(snooze));
     if(!tour && !localStorage.getItem('hudini.ui')) localStorage.setItem('hudini.ui', JSON.stringify({ v:1, tour:2 }));
   }catch{} }, [lang, tour, app, askName]);
+  await ctx.addInitScript(testHelpers);
   await ctx.route(/player\.twitch\.tv|embed\.twitch\.tv/, r => r.fulfill({ body: '<!DOCTYPE html>', contentType: 'text/html' }));
   await ctx.route(/jtvnw\.net/, r => r.fulfill({ body: fs.readFileSync(path.join(__dirname, 'fixtures/img.png')), contentType: 'image/png' }));
   // Twitch chat without the network: window.__irc(line) feeds a raw IRC line to the panel
