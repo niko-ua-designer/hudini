@@ -26,11 +26,12 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
   const noDirect = p => p.evaluate(() => HudiniMedia.setAllowIp(() => false));
 
   const newWidget = async (rtc = true) => { const p = await T.newPage('widget', { w: 1920, h: 1080 }); if(!rtc) await noRtc(p); await p.goto(st.obsLink); return p; };
-  const newMod = async (rtc = true) => {
+  const newMod = async (rtc = true, before) => {
     const p = await T.newPage('mod', { w: 1600, h: 900 });
     if(!rtc) await noRtc(p);
     await p.addInitScript(sess => { if(!localStorage.getItem('fake.seeded')){ const s = JSON.parse(localStorage.getItem('fake.store') || '{}'); s['app.sessions'] = [sess]; localStorage.setItem('fake.store', JSON.stringify(s)); localStorage.setItem('fake.seeded', '1'); } },
       { id: code.room, name: 'etsuitoku', pass: code.pass, fp: code.fp, addrs: [{ h: '127.0.0.1', port: host.modPort, net: 'lan' }], k: code.k, p: code.p, s: code.s, pinned: false, added: Date.now(), last: 0, lastNet: '' });
+    await before?.(p);
     await p.goto(`${web.url}/panel/moderator.html?session=${code.room}`);
     check(await online(p), 'the moderator panel is online');
     return p;
@@ -178,6 +179,19 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
     check(await until(async () => (await bg(mod)).on, 20000), 'streamBg has a picture: ' + JSON.stringify(await bg(mod)));
     check(await moving(async () => [await bg(mod)]), 'and it moves');
     await sp.click('#bcBgCamGo');
+  });
+
+  // What the decoder of WebKitGTK does unlike Chromium (media.js): it believes the alpha mark of a Chromium recording, and it
+  // does not put a new recording behind the buffered one by itself. The second is imitated here with the 'segments' mode.
+  await step('moderator as the Linux app: opaque headers, every new recording is placed after the last one', async () => {
+    const linux = await newMod(false, p => p.addInitScript(() => Object.defineProperty(SourceBuffer.prototype, 'mode', { configurable: true, get: () => 'segments', set(){} })));
+    await cameraBackdrop(sp);
+    const played = () => linux.evaluate(() => { const v = $('streamBg'), b = v.buffered; return { t: v.currentTime, end: b.length ? b.end(b.length - 1) : 0 }; });
+    check(await until(async () => { const s = await played(); return s.end > 8 && s.t > 7; }, 30000), 'the picture runs on past two borders between recordings: ' + JSON.stringify(await played()));
+    const head = await until(() => linux.evaluate(() => { const e = [...hudiniBroadcast.hub.recvs.values()].find(x => x.purpose === 'bg'); return e?.seg.length ? [...e.seg[0].subarray(0, 400)].map(x => x.toString(16).padStart(2, '0')).join(' ') : ''; }));
+    check(head && !head.includes('53 c0 81 01') && head.includes('ec 82 00 00'), 'the alpha mark of the header is blanked: ' + head.slice(0, 600));
+    await sp.click('#bcBgCamGo');
+    await linux.context().close();
   });
 
   await step('moderator without WebRTC: sends his camera to the widget after the streamer allows it', async () => {

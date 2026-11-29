@@ -121,6 +121,16 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
   // ---------- capture ----------
   const hasRtc = () => typeof root.RTCPeerConnection === 'function';
   const canRecord = kind => !!root.MediaRecorder && KIND_MIMES[kind].some(m => MediaRecorder.isTypeSupported(m));
+  // Chromium marks the VP8 track of every recording as one with an alpha channel (AlphaMode = 1), also when a camera or a
+  // screen has none. The decoder of WebKitGTK (the app on Linux) believes the mark, misses the alpha data and fails: no frame
+  // is ever shown. In a stream header the element is replaced by a Void one of the same size, so the picture is read as opaque.
+  function opaqueHeader(data){
+    for(let i = 0; i + 4 <= data.length; i++){
+      if(data[i] === 0x1f && data[i + 1] === 0x43 && data[i + 2] === 0xb6 && data[i + 3] === 0x75) break;   // the first Cluster: the track list is behind
+      if(data[i] === 0x53 && data[i + 1] === 0xc0 && data[i + 2] === 0x81 && data[i + 3] === 0x01){ data.set([0xec, 0x82, 0, 0], i); break; }
+    }
+    return data;
+  }
   // A picture goes out by WebRTC or, without it, as a recording through the Host
   const supported = kind => !!((hasRtc() || canRecord(kind)) && navigator.mediaDevices && (kind === 'screen' ? navigator.mediaDevices.getDisplayMedia : navigator.mediaDevices.getUserMedia));
   async function devices(kind){
@@ -505,9 +515,9 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
       const plain = await unseal(o.keys(), fr.subarray(1), true);   // only moderators sign
       if(!plain || plain.length < 16 || e.path !== 'host') return;
       e.lastFrame = now();
-      const ts = new DataView(plain.buffer, plain.byteOffset, 8).getFloat64(0), data = plain.slice(8);
+      const ts = new DataView(plain.buffer, plain.byteOffset, 8).getFloat64(0), header = fr[0] === 0;
+      const data = header ? opaqueHeader(plain.slice(8)) : plain.slice(8);
       if(Number.isFinite(ts)) e.ms = Math.max(0, Math.round(now() - ts));
-      const header = fr[0] === 0;
       if(header){ e.seg = [data]; e.segBytes = data.length; }
       else if(e.seg.length){
         e.seg.push(data); e.segBytes += data.length;
@@ -556,7 +566,12 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
         const next = s.pend.shift(); if(!next) return;
         // What came before a new header may end in the middle of a block (the Host hands a late receiver the last stream header and
         // resumes at the next one): without a reset the parser swallows the new header as the rest of that block and the picture stays black
-        if(next.header && s.fed) sb.abort();
+        if(next.header && s.fed){
+          sb.abort();
+          // Each recording of the sender starts its clock anew. Chromium's 'sequence' mode puts it after what is buffered by
+          // itself; WebKitGTK needs the place said, or it writes every segment over the first one and the picture stands.
+          const b = sb.buffered; if(b.length) sb.timestampOffset = b.end(b.length - 1);
+        }
         s.fed = true;
         sb.appendBuffer(next.data);
       }catch(err){ if(err.name === 'QuotaExceededError') s.pend.splice(0, s.pend.length - 2); else s.bad = true; }
