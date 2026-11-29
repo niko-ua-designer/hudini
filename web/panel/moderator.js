@@ -3484,7 +3484,7 @@ function editScn(orig){
   }
   drawActs();
   const add=kitBtn('➕ Действие'); add.onclick=()=>{ sc.acts.push({ t:'flash', el:'', secs:5 }); drawActs(); };
-  const hint=document.createElement('p'); hint.className='k-hint'; hint.textContent='В тексте можно писать {user} (кто написал), {args} (что после команды), {name} (игрок CS2), {n}.';
+  const hint=document.createElement('p'); hint.className='k-hint'; hint.textContent='В тексте можно писать {user} (кто написал), {args} (что после команды), {name} (игрок CS2), {n} (число: значение счётчика или из события CS2).';
   const bar=document.createElement('div'); bar.className='pair';
   const save=kitBtn('💾 Сохранить', 'k-primary');
   const test=kitBtn('▶ Тест');
