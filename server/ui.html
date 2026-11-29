@@ -120,7 +120,7 @@ body.modal .global{position:fixed;left:0;right:0;top:0;z-index:1500;max-height:4
 /* права: две группы переключателей */
 .perms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px 24px}
 .pgroup{min-width:0}
-.pgroup>.k-h{margin-bottom:2px;font-size:13px}
+.pgroup>.k-h{margin-bottom:2px}
 .perms .k-tg.over{opacity:.5}
 /* место для файлов */
 .lim{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -208,14 +208,14 @@ dialog.k-dialog>p{white-space:pre-line}
 dialog.k-dialog>p:empty{display:none}
 /* тур по окну */
 .tour{position:fixed;inset:0;top:var(--askh);z-index:1100}
-.spot{position:fixed;border:2px solid var(--k-acc2);border-radius:var(--k-r-card);box-shadow:0 0 0 200vmax #07080bc9;pointer-events:none}
+.spot{position:fixed;border:2px solid var(--k-acc);border-radius:var(--k-r-card);box-shadow:0 0 0 200vmax #05060ac4;pointer-events:none}
 .spot.none{border:0}
-.tour .tourbox{position:fixed;width:min(340px,calc(100vw - 24px));max-height:calc(100vh - var(--askh) - 16px);border-color:var(--k-acc);gap:6px}
+.tour .tourbox{position:fixed;width:min(350px,calc(100vw - 24px));max-height:calc(100vh - var(--askh) - 16px)}
 .tourbox small{display:block;color:var(--k-muted);font-size:12px}
 .tourbox>b{display:block;font-size:16px}
-.tourbox>p{margin:0 0 6px;color:var(--k-soft)}
+.tourbox>p{margin:0;color:var(--k-soft);line-height:1.5}
 .tourbox #tourSkip{margin-right:auto}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#000e;border:1px solid var(--k-line);padding:8px 14px;border-radius:var(--k-r);display:none;z-index:3000;width:max-content;max-width:90vw}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);display:none;z-index:3000;width:max-content}
 /* focus rings, scrollbars, narrow and low windows */
 *{scrollbar-width:thin;scrollbar-color:#3a3f4c transparent}
 ::selection{background:#7c5cff80;color:#fff}
@@ -273,7 +273,7 @@ dialog.k-dialog>p:empty{display:none}
   .grid{grid-template-columns:minmax(0,1fr)}
   .global,.page,.main>.k-banner{padding-left:12px;padding-right:12px}
 }
-@media (max-width:700px){
+@media (max-width:760px){
   .tbl.addr thead{display:none}
   .tbl.addr,.tbl.addr tbody{display:block}
   .tbl.addr tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:8px 0;border-bottom:1px solid var(--k-line)}
@@ -653,7 +653,7 @@ dialog.k-dialog>p:empty{display:none}
   </div>
 </div>
 
-<div id="toast" role="status" aria-live="polite"></div>
+<div id="toast" class="k-toast" role="status" aria-live="polite"></div>
 <script>
 const $=id=>document.getElementById(id);
 const tr_=t=>window.HudiniI18n ? window.HudiniI18n.t(t) : t;
@@ -667,7 +667,7 @@ window.hudiniCrash=(name, text)=>{
   $('crashHide').onclick=()=>{ $('crashBanner').hidden=true; TAURI?.core.invoke('crash_dismiss', { name }).catch(()=>{}); };
 };
 if(TAURI){ $('logFolder').hidden=false; $('logFolder').onclick=()=>TAURI.core.invoke('open_logs').catch(e=>toastErr(e)); }
-function toast(t, err){ const e=$('toast'); e.textContent=t; e.style.display='block'; e.style.borderColor=err?'var(--bad)':''; clearTimeout(toast.t); toast.t=setTimeout(()=>e.style.display='none', err?8000:2600); }
+function toast(t, err){ const e=$('toast'); e.textContent=t; e.style.display='block'; e.classList.toggle('k-bad', !!err); clearTimeout(toast.t); toast.t=setTimeout(()=>e.style.display='none', err?8000:2600); }
 const toastErr=e=>toast(String(e?.message||e), true);   // errors stay on screen longer: there is time to read and copy them
 // storage may be unavailable (private window, blocked site data): the window works without it
 const keep=(box, k, v)=>{ try{ if(v===undefined) return window[box].getItem(k); window[box].setItem(k, v); }catch{} return null; };

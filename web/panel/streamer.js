@@ -36,7 +36,7 @@
     const p = cur(), off = Object.keys(PERM_NAME).filter(k => p[k] === false);
     for(const [k, sels] of Object.entries(PERM_UI)) for(const sel of sels) for(const n of document.querySelectorAll(sel)){
       // вся строка кнопки с полем прячется вместе с ней
-      const row = n.parentElement?.matches('.row,[data-permrow]') ? n.parentElement : n;
+      const row = n.parentElement?.matches('[data-permrow]') ? n.parentElement : n;
       row.classList.toggle('perm-off', p[k] === false);
     }
     for(const n of document.querySelectorAll('[data-perm]')) n.classList.toggle('perm-off', p[n.dataset.perm] === false);

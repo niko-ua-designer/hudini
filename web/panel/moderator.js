@@ -1149,7 +1149,7 @@ function elName(el){
 const muteMem=new Map();   // что было на ползунке до 🔇
 const hasSound = el => ['video','web','stream','case','raffle','roulette'].includes(el.type) || (el.type==='timer' && !!el.endSound);
 const mxRows = () => [{ key:'master', name:'Общая громкость', hint:'Та же, что в шапке пульта.' }, { key:'fx', name:'Звуковые эффекты', hint:'Кнопка «Проиграть звук» и автодействия.' },
-  ...shownList().filter(hasSound).map(el=>({ key:el.id, el, name:elIcon(el)+' '+elName(el).slice(0,40) }))];
+  ...shownList().filter(hasSound).map(el=>({ key:el.id, el, name:elIcon(el)+' '+elName(el) }))];
 function mxGet(r){ return r.key==='master' ? num(state.vol,1,0,1) : r.key==='fx' ? num(state.fxVol,1,0,1) : num(r.el.vol,1,0,1); }
 function mxSet(r, v){ if(r.key==='master') state.vol=v; else if(r.key==='fx') state.fxVol=v; else r.el.vol=v; }
 // у видео и сайта звук включается галочкой, у остальных 🔇 — это нулевая громкость
@@ -1224,6 +1224,8 @@ function renderMixer(){
   }
 }
 const gT=t=>window.HudiniI18n ? window.HudiniI18n.t(t) : t;
+// captions the stylesheet draws over the canvas: the translator does not reach them, so their text comes through variables
+for(const [v, t] of [['--t-hidden','ВСЁ СКРЫТО СО СТРИМА'], ['--t-broken','⚠ не грузится'], ['--t-loading','⏳ загрузка файла…']]) document.documentElement.style.setProperty(v, JSON.stringify(gT(t)));
 // Слои: одиночные элементы и папки (группы). Участники группы показываются под папкой; группа из одного элемента папкой не считается.
 let selFolder=null, layerAnchor=null, layerDrag=null;
 const gfold=new Set((()=>{ const v=lsGet('overlay.gfold', []); return Array.isArray(v)?v.filter(x=>typeof x==='string'):[]; })());
@@ -2522,7 +2524,7 @@ function renderCsHud(el){
   const own=el.av||{}, av=n=>Object.hasOwn(own, n) ? own[n] : '';
   const names=[...new Set([...csNames().map(n=>n.toLowerCase()), ...Object.keys(own)])];
   for(const n of names){
-    const r=document.createElement('div'); r.className='row k-row';
+    const r=document.createElement('div'); r.className='k-row';
     const nm=document.createElement('span'); nm.className='k-grow k-hint'; nm.textContent=(csNames().find(x=>x.toLowerCase()===n)||n)+(av(n)?' ✓':''); nm.dataset.i18nSkip='';
     const b=kitBtn(av(n)?'🗑':'📁', 'k-icon k-sm', av(n)?'Убрать аватарку':'Выбрать картинку');
     b.onclick=()=>{ if(av(n)) setAvatar(n, null); else { $('csAvName').value=n; $('csAvFile').click(); } };
@@ -2556,7 +2558,7 @@ function renderNicks(el){
   const hudSl=CS2_NUM==='hud' ? cs2HudSlots(ps) : {};   // номер, как его видит зритель
   if(!ps.length && !Object.keys(nk).length){ const e=document.createElement('div'); e.className='k-hint'; e.textContent='Игроков пока нет: нужна запущенная CS2 и Hudini Host'; list.appendChild(e); return; }
   for(const p of [...ps, ...Object.keys(nk).filter(id=>!seen.has(id)).map(id=>({ id, name:'', offline:true }))]){
-    const r=document.createElement('div'); r.className='row'; r.dataset.id=p.id;
+    const r=document.createElement('div'); r.className='csn'; r.dataset.id=p.id;
     const nm=document.createElement('span'); nm.className='k-hint'; nm.dataset.i18nSkip='';
     nm.textContent=(slotLabel(hudSl[p.id] ?? p.slot)?slotLabel(hudSl[p.id] ?? p.slot)+' · ':'')+(p.team||'')+(p.team?' · ':'')+(p.name||p.id);
     const inp=document.createElement('input'); inp.type='text'; inp.className='k-inp'; inp.maxLength=24; inp.placeholder='Ник в HUD (пусто = игровой)'; inp.value=nk[p.id]||''; inp.setAttribute('aria-label', 'Ник в HUD (пусто = игровой)');
@@ -2820,7 +2822,7 @@ $('tEye').onclick=hideSel; $('tDup').onclick=duplicate; $('tDel').onclick=remove
 function renderToolbar(){
   const list=selList();
   $('toolbar').classList.toggle('none', !list.length);
-  $('selInfo').textContent = !list.length ? 'Ничего не выбрано' : list.length===1 ? elIcon(list[0])+' '+elName(list[0]).slice(0,26) : `Выбрано: ${list.length}`;
+  $('selInfo').textContent = !list.length ? 'Ничего не выбрано' : list.length===1 ? elIcon(list[0])+' '+elName(list[0]) : `Выбрано: ${list.length}`;
   const un=oneGroup(list), g=$('tGroup'), mode=un ? 'un' : 'group';
   g.disabled = !un && list.length<2;
   if(g.dataset.mode!==mode){   // по data-mode: значок заменяет эмодзи в тексте кнопки

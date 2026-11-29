@@ -809,7 +809,7 @@ const HUDINI_DICT = {
     "Вернуться к списку стримеров": "Back to the list of streamers",
     "Этого стримера нет в списке сессий.": "This streamer is not in the list of sessions.",
     "В коде стримера нет ключей комнаты. Попроси стримера прислать код из программы Hudini Host ещё раз.": "The streamer's code has no room keys. Ask the streamer to send the code from Hudini Host again.",
-    "📂 Папка с данными": "📂 Data folder",
+    "📁 Папка с данными": "📁 Data folder",
     "Открыть папку, где пульт хранит ключи комнат, сцены и настройки. Файл store.json в ней — копия всего": "Open the folder where the panel keeps room keys, scenes and settings. The store.json file in it is a copy of everything",
     "Не загрузилась библиотека mqtt.js. Переустанови Hudini или обнови страницу.": "The mqtt.js library did not load. Reinstall Hudini or reload the page.",
     "Адрес": "Address",
@@ -968,7 +968,6 @@ const HUDINI_DICT = {
     "Кнопка ❓ покажет обучение ещё раз и откроет справку прямо в пульте.": "The ❓ button replays the tour and opens the help right in the panel.",
     "🎛 Настроим под тебя": "🎛 Let's set it up for you",
     "Поехали": "Let's go",
-    "Дальше": "Next",
     "Назад": "Back",
     "Пропустить": "Skip",
     "Готово": "Done",
@@ -1090,7 +1089,7 @@ const HUDINI_DICT = {
     "🖼 Лого T": "🖼 T logo",
     "Серия, например: Dust2 13:9 · Train · Mirage": "Series, e.g. Dust2 13:9 · Train · Mirage",
     "HUD на весь экран стоит на месте сам: его не двигают, чтобы ничего не съехало. Выбирай его в слоях.": "The full-screen HUD stays in place by itself so nothing shifts. Select it in the layers.",
-    "🖼 Аватарки игроков": "🖼 Player avatars",
+    "Аватарки игроков": "Player avatars",
     "Ник игрока": "Player nickname",
     "Картинка с компьютера": "Picture from the computer",
     "Ссылка на картинку": "Picture link",
@@ -1449,7 +1448,7 @@ const HUDINI_DICT = {
     "Минимализм: точки": "Minimal: dots",
     "Фон карточки": "Card background",
     "Подложка карты": "Map picture",
-    "🏷 Ники игроков": "🏷 Player nicknames",
+    "Ники игроков": "Player nicknames",
     "Ник в HUD (пусто = игровой)": "HUD nickname (empty = in-game)",
     "Сбросить ник": "Reset nickname",
     "Игроков пока нет: нужна запущенная CS2 и Hudini Host": "No players yet: CS2 and Hudini Host must be running",
@@ -2557,7 +2556,7 @@ const HUDINI_DICT = {
     "Вернуться к списку стримеров": "Повернутися до списку стрімерів",
     "Этого стримера нет в списке сессий.": "Цього стрімера немає в списку сесій.",
     "В коде стримера нет ключей комнаты. Попроси стримера прислать код из программы Hudini Host ещё раз.": "У коді стрімера немає ключів кімнати. Попроси стрімера надіслати код із програми Hudini Host ще раз.",
-    "📂 Папка с данными": "📂 Папка з даними",
+    "📁 Папка с данными": "📁 Папка з даними",
     "Открыть папку, где пульт хранит ключи комнат, сцены и настройки. Файл store.json в ней — копия всего": "Відкрити папку, де пульт зберігає ключі кімнат, сцени й налаштування. Файл store.json у ній — копія всього",
     "Не загрузилась библиотека mqtt.js. Переустанови Hudini или обнови страницу.": "Не завантажилась бібліотека mqtt.js. Перевстанови Hudini або онови сторінку.",
     "Адрес": "Адреса",
@@ -2716,7 +2715,6 @@ const HUDINI_DICT = {
     "Кнопка ❓ покажет обучение ещё раз и откроет справку прямо в пульте.": "Кнопка ❓ покаже навчання ще раз і відкриє довідку прямо в пульті.",
     "🎛 Настроим под тебя": "🎛 Налаштуємо під тебе",
     "Поехали": "Поїхали",
-    "Дальше": "Далі",
     "Назад": "Назад",
     "Пропустить": "Пропустити",
     "Готово": "Готово",
@@ -2838,7 +2836,7 @@ const HUDINI_DICT = {
     "🖼 Лого T": "🖼 Лого T",
     "Серия, например: Dust2 13:9 · Train · Mirage": "Серія, наприклад: Dust2 13:9 · Train · Mirage",
     "HUD на весь экран стоит на месте сам: его не двигают, чтобы ничего не съехало. Выбирай его в слоях.": "HUD на весь екран стоїть на місці сам, щоб нічого не з'їхало. Вибирай його в шарах.",
-    "🖼 Аватарки игроков": "🖼 Аватарки гравців",
+    "Аватарки игроков": "Аватарки гравців",
     "Ник игрока": "Нік гравця",
     "Картинка с компьютера": "Картинка з комп'ютера",
     "Ссылка на картинку": "Посилання на картинку",
@@ -3197,7 +3195,7 @@ const HUDINI_DICT = {
     "Минимализм: точки": "Мінімалізм: точки",
     "Фон карточки": "Тло картки",
     "Подложка карты": "Підкладка мапи",
-    "🏷 Ники игроков": "🏷 Ніки гравців",
+    "Ники игроков": "Ніки гравців",
     "Ник в HUD (пусто = игровой)": "Нік у HUD (порожньо = ігровий)",
     "Сбросить ник": "Скинути нік",
     "Игроков пока нет: нужна запущенная CS2 и Hudini Host": "Гравців поки немає: потрібні запущені CS2 і Hudini Host",
@@ -4305,7 +4303,7 @@ const HUDINI_DICT = {
     "Вернуться к списку стримеров": "Zurück zur Liste der Streamer",
     "Этого стримера нет в списке сессий.": "Dieser Streamer ist nicht in der Sitzungsliste.",
     "В коде стримера нет ключей комнаты. Попроси стримера прислать код из программы Hudini Host ещё раз.": "Der Code des Streamers enthält keine Raumschlüssel. Bitte den Streamer, den Code aus Hudini Host erneut zu senden.",
-    "📂 Папка с данными": "📂 Datenordner",
+    "📁 Папка с данными": "📁 Datenordner",
     "Открыть папку, где пульт хранит ключи комнат, сцены и настройки. Файл store.json в ней — копия всего": "Öffnet den Ordner, in dem das Pult Raumschlüssel, Szenen und Einstellungen speichert. Die Datei store.json darin ist eine Kopie von allem",
     "Не загрузилась библиотека mqtt.js. Переустанови Hudini или обнови страницу.": "Die Bibliothek mqtt.js wurde nicht geladen. Installiere Hudini neu oder lade die Seite neu.",
     "Адрес": "Adresse",
@@ -4464,7 +4462,6 @@ const HUDINI_DICT = {
     "Кнопка ❓ покажет обучение ещё раз и откроет справку прямо в пульте.": "Der Knopf ❓ zeigt die Tour noch einmal und öffnet die Hilfe direkt im Pult.",
     "🎛 Настроим под тебя": "🎛 Richten wir es für dich ein",
     "Поехали": "Los geht's",
-    "Дальше": "Weiter",
     "Назад": "Zurück",
     "Пропустить": "Überspringen",
     "Готово": "Fertig",
@@ -4586,7 +4583,7 @@ const HUDINI_DICT = {
     "🖼 Лого T": "🖼 T-Logo",
     "Серия, например: Dust2 13:9 · Train · Mirage": "Serie, z. B. Dust2 13:9 · Train · Mirage",
     "HUD на весь экран стоит на месте сам: его не двигают, чтобы ничего не съехало. Выбирай его в слоях.": "Das Vollbild-HUD bleibt von selbst an seinem Platz, damit nichts verrutscht. Wähle es in den Ebenen aus.",
-    "🖼 Аватарки игроков": "🖼 Spieler-Avatare",
+    "Аватарки игроков": "Spieler-Avatare",
     "Ник игрока": "Spielername",
     "Картинка с компьютера": "Bild vom Computer",
     "Ссылка на картинку": "Bildlink",
@@ -4945,7 +4942,7 @@ const HUDINI_DICT = {
     "Минимализм: точки": "Minimal: Punkte",
     "Фон карточки": "Kartenhintergrund",
     "Подложка карты": "Kartenbild",
-    "🏷 Ники игроков": "🏷 Spielernamen",
+    "Ники игроков": "Spielernamen",
     "Ник в HUD (пусто = игровой)": "Name im HUD (leer = Spielname)",
     "Сбросить ник": "Name zurücksetzen",
     "Игроков пока нет: нужна запущенная CS2 и Hudini Host": "Noch keine Spieler: CS2 und Hudini Host müssen laufen",
@@ -6826,6 +6823,23 @@ Object.assign(HUDINI_DICT.de, {
     "Всплывашка DOUBLE … ACE": "Popup DOUBLE … ACE",
 });
 // ---------- /rc2-panel ----------
+// ---------- captions over the canvas (rc2-unity) ----------
+Object.assign(HUDINI_DICT.en, {
+  "ВСЁ СКРЫТО СО СТРИМА": "EVERYTHING IS HIDDEN FROM STREAM",
+  "⚠ не грузится": "⚠ does not load",
+  "⏳ загрузка файла…": "⏳ loading the file…",
+});
+Object.assign(HUDINI_DICT.uk, {
+  "ВСЁ СКРЫТО СО СТРИМА": "УСЕ СХОВАНО ЗІ СТРИМУ",
+  "⚠ не грузится": "⚠ не завантажується",
+  "⏳ загрузка файла…": "⏳ файл завантажується…",
+});
+Object.assign(HUDINI_DICT.de, {
+  "ВСЁ СКРЫТО СО СТРИМА": "ALLES IM STREAM AUSGEBLENDET",
+  "⚠ не грузится": "⚠ lädt nicht",
+  "⏳ загрузка файла…": "⏳ Datei wird geladen…",
+});
+// ---------- /rc2-unity ----------
 // ---------- runtime ----------
 // The UI is written in Russian. This script translates it in place, using the dictionaries above:
 // whole phrases first, then known fragments inside dynamic text (numbers, names, file names stay as they are).

@@ -130,6 +130,7 @@
 :root .k-fc>.k-seg,:root .k-fc>.k-sl,:root .k-sl>.k-rng{flex:1}
 :root .k-fc>.k-sws{flex:0 0 auto;width:max-content;max-width:100%;margin-left:auto}
 :root .k-fc>.k-sw{margin-left:auto}
+:root .k-fc:has(>.k-sws:only-child){flex:0 0 auto;margin-left:auto}
 
 /* ---------- card; foldable: <details class="k-card"> with the summary of the closed section in its header ---------- */
 :root .k-card{box-sizing:border-box;display:block;flex:none;min-width:0;margin:0;padding:0;border:1px solid var(--k-line);border-radius:var(--k-r-card);background:var(--k-panel)}
@@ -223,6 +224,10 @@
 :root dialog.k-dialog{position:fixed;inset:0;height:fit-content;margin:auto}
 :root dialog.k-dialog:not([open]){display:none}
 :root .k-dialog::backdrop{background:#05060ab0}
+
+/* ---------- toast: a short message over the window; the window shows and places it ---------- */
+:root .k-toast{box-sizing:border-box;max-width:min(80vw,560px);margin:0;padding:var(--k-s2) 14px;border:1px solid #565d73;border-radius:var(--k-r);background:#2a2f3df2;box-shadow:0 14px 40px #000c;color:#dfe2ea;font:13px/1.4 var(--k-font);text-align:left}
+:root .k-toast.k-bad{border-color:var(--k-bad)}
 
 /* ---------- placing helpers, last: they win over a component's own flex ---------- */
 :root .k-sp{flex:1}

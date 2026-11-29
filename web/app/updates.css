@@ -4,8 +4,7 @@
 .upm .upbox{width:min(460px,100%);max-height:calc(100vh - 32px)}
 .upbox [hidden]{display:none!important}
 .upbox .uphead .k-title{padding:0}
-.upbox h3{margin:6px 0 0;font-size:14px}
-.upbox h3.k-h{margin:0}
+.upbox h3:not(.k-h){margin:6px 0 0;font-size:13px;color:var(--k-acc2)}
 .upbox h4{margin:8px 0 2px;font-size:13px}
 .upbox p{margin:0}
 /* the question before a restart, above every other window */
@@ -17,7 +16,7 @@
 .upvers{color:var(--k-acc2);font-weight:600}
 .upnotes{max-height:42vh;overflow:auto;border:1px solid var(--k-line);border-radius:var(--k-r);padding:4px 12px 8px;background:var(--k-bg)}
 .upnotes.flat{max-height:none;overflow:visible;border:0;padding:0 0 6px;background:none}
-.upnotes ul{margin:4px 0;padding-left:20px}
+.upnotes ul{margin:4px 0;padding-left:20px;color:var(--k-soft)}
 #auState.k-banner{flex-wrap:nowrap;padding:8px 12px}
 .upbar{height:6px;border-radius:99px;background:var(--k-line);overflow:hidden}
 .upbar i{display:block;height:100%;background:var(--k-acc);width:0}
