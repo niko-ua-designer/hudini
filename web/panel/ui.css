@@ -140,7 +140,6 @@ body.nomotion *,body.nomotion *::before,body.nomotion *::after{animation:none!im
   #panes .k-tiles.tiles3.widgets{--k-cols:2}
   #right .k-tiles{gap:2px}
   :root body #right .k-tile>span:not(.k-ti){font-size:10px;letter-spacing:-.25px}
-  #inspActs .k-tile{padding-left:0;padding-right:0}
   #tabs .k-item{padding:7px 0;font-size:20px}
   #tabs .k-item>span:not(.lvl){font-size:10px}
   /* narrow columns: smaller tile captions, fields of the inspector on their own line */

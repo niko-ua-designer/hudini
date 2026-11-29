@@ -217,7 +217,10 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
 .flashset>.k-inp{width:44px;text-align:center;padding:0 4px}
 .ititle{display:flex;align-items:center;gap:8px;padding:2px 4px 0;min-width:0}
 .ititle>.k-title{flex:1;min-width:0;font-size:15px}
-#inspActs{flex:none}
+/* the actions of the selected element: low tiles, a caption on one line; a long caption takes room from its neighbours */
+#inspActs{flex:none;grid-template-columns:repeat(4,minmax(max-content,1fr))}
+:root #inspActs .k-tile{min-height:0;padding:7px 2px 6px}
+:root #inspActs .k-tile>span{white-space:nowrap;overflow-wrap:normal;hyphens:manual}
 #insp{display:flex;flex-direction:column;gap:var(--gap);min-width:0}
 #insp-empty{padding:12px 0;text-align:center}
 .layer{position:relative;flex:none;user-select:none;-webkit-user-select:none}
