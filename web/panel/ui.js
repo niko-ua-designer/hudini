@@ -221,15 +221,31 @@
     document.addEventListener('click', e => { if(e.target.closest?.('summary .flashset')) e.preventDefault(); });
   }
 
+  // ---------- «Размер текста» and «Анимации»: one control in the settings and in the tour ----------
+  const SIZES = [['12', 'Мелкий'], ['13', 'Компактный'], ['14', 'Обычный'], ['15', 'Крупный'], ['16', 'Очень крупный']];
+  const MOTIONS = [['auto', 'Как в системе'], ['bright', 'Яркие'], ['soft', 'Мягкие'], ['min', 'Почти без']];
+  // fills a .k-seg with buttons; returns the function that marks the chosen one
+  function choice(row, items, get, set, size){
+    const draw = () => row.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === String(get()))));
+    row.replaceChildren(...items.map(([v, name], i) => {
+      const b = document.createElement('button'); b.type = 'button'; b.dataset.v = v; b.onclick = () => { set(v); draw(); };
+      // a size is shown by a letter of that size, its name stays in the hint
+      if(size){ b.textContent = 'A'; b.style.fontSize = 11 + i * 1.5 + 'px'; b.title = name; b.setAttribute('aria-label', name); } else b.textContent = name;
+      return b;
+    }));
+    draw(); return draw;
+  }
+  const sizeSeg = (row, after) => choice(row, SIZES, () => ui.fs, v => { ui.fs = +v; apply(); save(); after?.(); }, true);
+  const motionSeg = (row, after) => choice(row, MOTIONS, () => ui.motion, v => { ui.motion = v; apply(); save(); after?.(); });
+
   // ---------- settings section (Настройки → Вид пульта) ----------
   function settingsSection(){
     $('uiPresets').replaceChildren(...Object.keys(PRESETS).map(presetTile));
-    const sync = () => { $('uiFs').value = String(ui.fs); $('uiMotion').value = ui.motion; $('uiSwap').checked = ui.swap; $('uiCompact').checked = ui.compact; $('uiSounds').checked = window.HudiniSounds?.answer() === true;
+    const drawFs = sizeSeg($('uiFs'), () => sync()), drawMotion = motionSeg($('uiMotion'));
+    const sync = () => { drawFs(); drawMotion(); $('uiSwap').checked = ui.swap; $('uiCompact').checked = ui.compact; $('uiSounds').checked = window.HudiniSounds?.answer() === true;
       document.querySelectorAll('#uiPresets button').forEach(b => b.setAttribute('aria-pressed', String(presetNow() === b.dataset.preset))); };
     syncSettings = sync; sync();
     document.querySelectorAll('#uiPresets button').forEach(b => b.onclick = () => usePreset(b.dataset.preset));
-    $('uiFs').onchange = e => { ui.fs = +e.target.value; apply(); save(); sync(); };
-    $('uiMotion').onchange = e => { ui.motion = e.target.value; apply(); save(); };
     $('uiSwap').onchange = e => { ui.swap = e.target.checked; apply(); save(); };
     $('uiCompact').onchange = e => { ui.compact = e.target.checked; apply(); save(); sync(); };
     $('uiSounds').onchange = e => window.HudiniSounds?.setOn(e.target.checked);
@@ -366,21 +382,18 @@
     }
     if(s.setup){
       const ex = t.querySelector('.extra');
-      const group = (label, kind, items, get, set) => {
+      const group = (label, kind) => {
         const g = document.createElement('div'); g.className = 'tset';
         const l = document.createElement('div'); l.className = 'k-hint'; l.textContent = label; g.appendChild(l);
-        const row = document.createElement('div'); row.className = kind; g.appendChild(row);
-        const draw = () => row.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === String(get()))));
-        for(const [v, name] of items){
-          let b;
-          if(kind === 'k-tiles') b = presetTile(v); else { b = document.createElement('button'); b.type = 'button'; b.textContent = name; }
-          b.dataset.v = v; b.onclick = () => { set(v); apply(); save(); syncSettings(); draw(); place(); }; row.appendChild(b);
-        }
-        draw(); ex.appendChild(g);
+        const row = document.createElement('div'); row.className = kind; g.appendChild(row); ex.appendChild(g); return row;
       };
-      group('Раскладка', 'k-tiles', Object.keys(PRESETS).map(k => [k]), presetNow, v => { const { name, ...vals } = PRESETS[v]; void name; ui = { ...ui, ...vals }; });
-      group('Анимации', 'k-seg', [['bright', '✨ Яркие'], ['soft', '🌊 Мягкие'], ['min', '· Почти без']], () => ui.motion === 'auto' ? (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'min' : 'soft') : ui.motion, v => { ui.motion = v; });
-      group('Размер текста', 'k-seg', [['12', 'A−'], ['14', 'A'], ['16', 'A+']], () => String(ui.fs), v => { ui.fs = +v; });
+      const tiles = group('Раскладка', 'k-tiles');
+      for(const k of Object.keys(PRESETS)){ const b = presetTile(k); b.dataset.v = k; b.onclick = () => { const { name, ...vals } = PRESETS[k]; void name; ui = { ...ui, ...vals }; apply(); save(); syncSettings(); draw(); place(); }; tiles.appendChild(b); }
+      const draw = () => tiles.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === presetNow())));
+      draw();
+      const changed = () => { syncSettings(); place(); };
+      motionSeg(group('Анимации', 'k-seg'), changed);
+      sizeSeg(group('Размер текста', 'k-seg'), changed);
     }
     if(s.sample){
       const b = document.createElement('button'); b.type = 'button'; b.className = 'k-btn k-multi'; b.textContent = '➕ Добавить «Привет, чат! 👋»';
