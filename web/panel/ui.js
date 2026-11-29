@@ -462,6 +462,8 @@
   function kitLook(){
     document.querySelectorAll('[data-tip]').forEach(n => n.classList.add('k-help'));
     helpTips();
+    // the «?» is a button standing before the control: without «for» a press on the row would go to the «?» instead of the control
+    document.querySelectorAll('label:has(.k-help)').forEach(l => { const c = l.querySelector('input,select,textarea'); if(c?.id) l.htmlFor = c.id; });
     const lang = document.querySelector('header [data-i18n-switch] select');
     if(lang){ lang.removeAttribute('style'); lang.className = 'k-inp'; lang.setAttribute('aria-label', 'Language'); }
     // the filled part of a slider follows the values the panel sets itself

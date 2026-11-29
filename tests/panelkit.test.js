@@ -24,6 +24,15 @@ const { step, check, eq, until, sleep } = T;
     await p.context().close();
   });
 
+  await step('a press on the caption of a row with a hint works the switch, not the hint', async () => {
+    const p = await open();
+    const bad = await p.evaluate(() => [...document.querySelectorAll('label:has(.k-help)')].filter(l => l.control !== l.querySelector('input,select,textarea')).map(l => l.textContent.trim().slice(0, 30)));
+    eq(bad, [], 'every such row belongs to its control');
+    await p.click('[data-pane=add] label:has(#addHidden) .k-tl');
+    eq(await p.evaluate(() => document.getElementById('addHidden').checked), true, 'switched on');
+    await p.context().close();
+  });
+
   await step('cards fold and stay as they were left, also after a restart; the default comes back with the standard view', async () => {
     const p = await open();
     const openNow = () => p.evaluate(() => ['add.text', 'add.bg'].map(k => document.querySelector(`[data-fold="${k}"]`).open));

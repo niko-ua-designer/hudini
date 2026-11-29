@@ -359,7 +359,7 @@ const { step, check, eq, until, sleep } = T;
 
   await step('HUD styles and flip digits, line icons in the panel', async () => {
     await mod.click('[data-tab=add]'); await mod.click('[data-add=cs2]'); await mod.selectOption('#iCsView', 'card');
-    await mod.selectOption('#iCsTheme', 'ko'); await mod.click('#iCsFlip');
+    await mod.selectOption('#iCsTheme', 'ko'); await mod.click('label.k-tg:has(#iCsFlip)');
     const el = await mod.evaluate(() => state.els.at(-1));
     eq([el.theme, el.flip, el.font], ['ko', true, 'russo'], 'KO style, flip on, blocky font picked for it');
     check(await until(() => wid.evaluate(() => [...document.querySelectorAll('.cs2')].some(c => c.dataset.theme === 'ko'))), 'style reaches the stream');
