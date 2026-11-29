@@ -28,6 +28,13 @@ const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDi
     for(const [name, vers] of Object.entries(seen)) check(vers.size === 1, name + ' has a single version', [...vers]);
   });
 
+  await step('every file the app screens, the panel and the widget load carries a number: a webview keeps old copies', async () => {
+    for(const f of ['app/start.html', 'app/index.html', 'panel/moderator.html', 'widget/widget.html']){
+      eq([...read(f).matchAll(/(?:src|href)="((?!https?:)[^"?#]+\.(?:js|css))"/g)].map(m => m[1]).filter(x => !x.includes('/vendor/')), [], f);   // vendored libraries are not edited
+    }
+    check(/new URL\('updates\.css\?v=\d+'/.test(read('app/updates.js')), 'the stylesheet of the update windows too');
+  });
+
   await step('the CI job has time for all suites', async () => {
     const e2e = fs.readFileSync(path.join(ROOT, '.github/workflows/tests.yml'), 'utf8').split(/^  e2e:$/m)[1].split(/^  [a-z]+:$/m)[0];
     const minutes = Number(e2e.match(/timeout-minutes: (\d+)/)?.[1]), suites = fs.readdirSync(__dirname).filter(f => f.endsWith('.test.js')).length;
