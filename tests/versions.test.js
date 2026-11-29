@@ -28,5 +28,11 @@ const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDi
     for(const [name, vers] of Object.entries(seen)) check(vers.size === 1, name + ' has a single version', [...vers]);
   });
 
+  await step('the CI job has time for all suites', async () => {
+    const e2e = fs.readFileSync(path.join(ROOT, '.github/workflows/tests.yml'), 'utf8').split(/^  e2e:$/m)[1].split(/^  [a-z]+:$/m)[0];
+    const minutes = Number(e2e.match(/timeout-minutes: (\d+)/)?.[1]), suites = fs.readdirSync(__dirname).filter(f => f.endsWith('.test.js')).length;
+    check(minutes >= suites / 2, 'about 25 s a suite on CI, with room to spare', { minutes, suites });
+  });
+
   process.exit(finish());
 })().catch(e => { console.error(e); process.exit(1); });
