@@ -21,6 +21,11 @@ const LAN = Object.values(os.networkInterfaces()).flat().find(a => a.family === 
     return new Promise(ok => { c.on('connect', () => ok(c)); c.on('error', e => ok(e.code ?? e.message)); });
   };
   const kick = key => host.api('/api/control', { action: 'kick', key });
+  // status of a request for files or emotes on the moderators' port
+  const get = async (path, addr) => {
+    const { pass } = await host.api('/api/code');
+    return new Promise((ok, no) => require('https').get(`https://${addr}:${host.modPort}${path}`, { rejectUnauthorized: false, headers: { authorization: `Bearer ${pass}` } }, r => { r.resume(); ok(r.statusCode); }).on('error', no));
+  };
   const gone = c => until(() => !c.connected, 5000);
 
   await step('the same panel is refused with «not authorized», another one from 127.0.0.1 is not', async () => {
@@ -54,12 +59,15 @@ const LAN = Object.values(os.networkInterfaces()).flat().find(a => a.family === 
     check(a.connected, 'in over the network', a);
     await kick('mod_lanA'); await gone(a);
     eq(await login('mod_lanNew', LAN), 5, 'a new clientId from the same address');
+    eq([await get('/files', LAN), await get('/emotes/set/my/g', LAN)], [403, 403], 'neither files nor emotes with the password');
+    eq(await get('/files', '127.0.0.1'), 200, 'loopback keeps its files');
     const local = await login('mod_local');
     check(local.connected, 'others are not affected', local);
     local.end(true);
     await host.api('/api/mods/allow', { id: 'mod_lanA' });
     const b = await login('mod_lanNew', LAN);
     check(b.connected, 'allowed again together with the address', b);
+    eq(await get('/files', LAN), 200, 'and the files are back');
     b.end(true);
   });
 

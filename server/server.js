@@ -519,7 +519,8 @@ function kickList(){
   for(const [id, k] of kicked) if(k.until <= Date.now()) kicked.delete(id);
   return [...kicked].map(([id, k]) => ({ id, ...k }));
 }
-const kickedOut = client => kickList().some(k => k.id===client.id || (!isLoop(client.conn._ip) && k.ip===client.conn._ip));
+const kickedIp = ip => !isLoop(ip) && kickList().some(k => k.ip===ip);
+const kickedOut = client => kickList().some(k => k.id===client.id) || kickedIp(client.conn._ip);
 function allowBack(id){
   const k = kickList().find(x => x.id===id); if(!k) return false;
   for(const [x, e] of kicked) if(x===id || (!isLoop(k.ip) && e.ip===k.ip)) kicked.delete(x);   // другая запись с того же адреса держала бы его дальше
@@ -2382,6 +2383,7 @@ async function filesApi(req, res, url, mod){
   if(req.method==='OPTIONS') return send(res, 204, '', 'text/plain', extra);
   if(!ROOM) return j(503, { ok:false, error:'комната ещё не создана' });
   if(mod && !cfg.modsOn) return j(503, { ok:false, error:'стример не пускает модераторов' });
+  if(mod && kickedIp(ipOf(req))) return j(403, { ok:false, error:'стример тебя отключил' });
   if(mod && ctl.paused && req.method!=='GET') return j(423, { ok:false, error:'пауза модераторов' });   // на паузе модератор только читает файлы (картинки на холсте), менять нельзя
   const id = p.startsWith('/files/') ? p.slice(7) : '';
   const room = url.searchParams.get('room') || ROOM.room;
@@ -2449,6 +2451,7 @@ async function emotesApi(req, res, url, mod){
   if(req.method!=='GET') return j(405, { ok:false, error:'нельзя' });
   if(!ROOM) return j(503, { ok:false, error:'комната ещё не создана' });
   if(mod && !cfg.modsOn) return j(503, { ok:false, error:'стример не пускает модераторов' });
+  if(mod && kickedIp(ipOf(req))) return j(403, { ok:false, error:'стример тебя отключил' });
   const token = tokenOk(url.searchParams.get('t') || '');
   const own = !mod && okHost(req.headers.host) && (!origin || okOrigin(origin)) && [undefined, 'same-origin', 'none'].includes(req.headers['sec-fetch-site']);
   if(!token && !own) return j(mod ? 401 : 403, { ok:false, error:'чужой сайт' });

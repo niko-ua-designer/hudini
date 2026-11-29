@@ -6804,6 +6804,7 @@ Object.assign(HUDINI_DICT.de, {
 // ---------- /rc2-panel ----------
 // ---------- rc2-fixes ----------
 Object.assign(HUDINI_DICT.en, {
+    "стример тебя отключил": "the streamer disconnected you",
     "У кого-то в комнате пульт старой версии: в этом режиме команда из чата или автокрутка у него выберет не то. Пусть модераторы обновятся.": "Someone in the room has an older panel: in this mode a chat command or auto-spin would pick the wrong thing there. Moderators should update.",
     "Пока был открыт вопрос, розыгрыш изменился: ничего не сброшено": "The giveaway changed while the question was open: nothing was reset",
     "Для одного ника впиши ник в пульте": "For a single nickname, type it in the panel",
@@ -6817,6 +6818,7 @@ Object.assign(HUDINI_DICT.en, {
     "Адреса из локальной сети на экране не работают: загрузи файл с компьютера": "Addresses from the local network don't work on screen: upload the file from your computer",
 });
 Object.assign(HUDINI_DICT.uk, {
+    "стример тебя отключил": "стрімер тебе відключив",
     "У кого-то в комнате пульт старой версии: в этом режиме команда из чата или автокрутка у него выберет не то. Пусть модераторы обновятся.": "У когось у кімнаті пульт старої версії: у цьому режимі команда з чату або автопрокрутка в нього вибере не те. Нехай модератори оновляться.",
     "Пока был открыт вопрос, розыгрыш изменился: ничего не сброшено": "Поки було відкрите запитання, розіграш змінився: нічого не скинуто",
     "Для одного ника впиши ник в пульте": "Для одного ніка впиши нік у пульті",
@@ -6830,6 +6832,7 @@ Object.assign(HUDINI_DICT.uk, {
     "Адреса из локальной сети на экране не работают: загрузи файл с компьютера": "Адреси з локальної мережі на екрані не працюють: завантаж файл з комп’ютера",
 });
 Object.assign(HUDINI_DICT.de, {
+    "стример тебя отключил": "der Streamer hat dich getrennt",
     "У кого-то в комнате пульт старой версии: в этом режиме команда из чата или автокрутка у него выберет не то. Пусть модераторы обновятся.": "Jemand im Raum hat ein älteres Panel: In diesem Modus würde dort ein Chatbefehl oder der automatische Dreh das Falsche wählen. Die Mods sollten aktualisieren.",
     "Пока был открыт вопрос, розыгрыш изменился: ничего не сброшено": "Das Gewinnspiel hat sich geändert, während die Frage offen war: Nichts wurde zurückgesetzt",
     "Для одного ника впиши ник в пульте": "Für einen einzelnen Namen: Trag ihn im Panel ein",
