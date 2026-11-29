@@ -3132,7 +3132,7 @@ $('kfApply').onclick=()=>{
 };
 $('kfDelSaved').onclick=async()=>{
   const v=$('kfPreset').value; if(!v.startsWith('u:')) return;
-  const a=myAnims[+v.slice(2)]; if(!a || !await kitConfirm(`Удалить анимацию «${a.name}»?`, { title:'Удалить анимацию', ok:'Удалить', danger:true })) return;
+  const a=myAnims[+v.slice(2)]; if(!a || !await kitConfirm(gT('Удалить анимацию «{n}»?').replace('{n}', ()=>a.name), { title:gT('Удалить анимацию'), ok:gT('Удалить'), cancel:gT('Отмена'), danger:true, raw:true })) return;
   const i=myAnims.indexOf(a); if(i<0) return;
   myAnims.splice(i,1); saveAnims(); $('kfPreset').value=''; renderKfPresets();
 };
@@ -3146,7 +3146,7 @@ $('kfSave').onclick=async()=>{
   const el=byId(id); if(!el?.kf) return;
   myAnims.push({ name:name.trim().slice(0,40), mode:el.kf.mode, end:el.kf.end,
     f:el.kf.f.map(f=>({ ...f, x:f.x-el.x, y:f.y-el.y, r:f.r-el.rot })) });   // относительно элемента: подойдёт любому
-  saveAnims(); renderKfPresets(); toast('Сохранено в «★ '+name+'»');
+  saveAnims(); renderKfPresets(); toast(gT('Сохранено в «★ {n}»').replace('{n}', ()=>name));
 };
 // Отрисовка анимаций 60 раз в секунду
 function animLoop(){
@@ -3408,7 +3408,7 @@ $('scnList').addEventListener('click', e=>{
   if(a==='on'){ sc.on=e.target.checked; saveScn(); renderScn(); }
   else if(a==='run') runScenario(sc, { user:'тест', msg:'', args:'', name:'тест', n:3 });
   else if(a==='edit') editScn(sc);
-  else if(a==='del') kitConfirm(`Удалить сценарий «${sc.name}»?`, { title:'Удалить сценарий', ok:'Удалить', danger:true }).then(yes=>{ const i=list.indexOf(sc); if(yes && i>=0){ list.splice(i,1); saveScn(); renderScn(); } });
+  else if(a==='del') kitConfirm(gT('Удалить сценарий «{n}»?').replace('{n}', ()=>sc.name), { title:gT('Удалить сценарий'), ok:gT('Удалить'), cancel:gT('Отмена'), danger:true, raw:true }).then(yes=>{ const i=list.indexOf(sc); if(yes && i>=0){ list.splice(i,1); saveScn(); renderScn(); } });
 });
 $('scnNew').onclick=()=>editScn(null);
 function opt(sel, v, t){ const o=document.createElement('option'); o.value=v; o.textContent=t; sel.appendChild(o); return o; }
