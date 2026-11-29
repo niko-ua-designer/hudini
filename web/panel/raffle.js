@@ -846,7 +846,8 @@ function renderGive(){
   sumText('gSum1', G.source==='chat' ? ['Из чата', String(nPeople), c?.phase==='collect' ? 'идёт сбор' : ''] : G.source==='list' ? ['Список', String(nPeople)] : ['Один ник']);
   // 2. как выбрать
   press($('gViews'), v);
-  for(const b of $('gViews').children) b.disabled=giveBusy(G) && b.dataset.v!==v;
+  // пока крутится, не меняется ничего, что убрало бы прокрутку со стрима: вид, режим, откуда участники
+  for(const [box, cur] of [['gViews', v], ['gSrc', G.source], ['gMode', G.mode]]) for(const b of $(box).children) b.disabled=giveBusy(G) && b.dataset.v!==cur;
   if(G.type==='raffle'){ press($('gMode'), G.mode); setField($('gPrize'), G.keep ? G.keep.prize : G.prize); $('gPimgDel').hidden=!(G.keep ? G.keep.pimg : G.pimg); }
   if(!names) renderPrizes(G);
   if(G.type==='case'){
@@ -947,6 +948,7 @@ function giveInit(){
   $('gWhichSel').onchange=e=>{ const el=byId(e.target.value); if(el) giveShow(el); };
   click('gSpin', ()=>uiSpin(false)); click('gTest', ()=>uiSpin(true)); click('gReset', uiReset);
   clickV('gSrc', v=>actG(G=>{
+    if(giveBusy(G)) return toast('Сначала дождись конца прокрутки');
     G.source=v;
     if(v==='one' && reelNames(G)){ removeResult(G); G.mode='prize'; if(!G.prizes.length) G.prizes=defaultPrizes(); toast('Одному нику выбирать не из кого: включён режим «По призам»', 4000); }
     const c=raf();
@@ -956,6 +958,7 @@ function giveInit(){
   }));
   clickV('gMode', v=>actG(G=>{
     if(G.type!=='raffle' || G.mode===v) return;
+    if(giveBusy(G)) return toast('Сначала дождись конца прокрутки');
     removeResult(G); G.mode=v;
     if(v==='prize' && !G.prizes.length) G.prizes=defaultPrizes();
     if(v==='names' && G.source==='one') G.source='chat';

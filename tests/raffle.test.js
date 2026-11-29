@@ -108,6 +108,20 @@ const { step, check, eq, until, sleep } = T;
     await clean();
   });
 
+  await step('while the reel spins, the tiles of participants and of the mode do not take it off the stream', async () => {
+    await tab(); await p.click('#gNew [data-v=reel]');
+    await p.click('#gSrc [data-v=list]'); await p.fill('#gPeople', 'amy\nbob\ncat'); await p.press('#gPeople', 'Tab');
+    await p.click('#gSpin');
+    const off = () => p.evaluate(() => [...document.querySelectorAll('#gSrc button, #gMode button')].filter(b => b.disabled).map(b => b.dataset.v));
+    check(await until(async () => JSON.stringify(await off()) === JSON.stringify(['chat', 'one', 'prize'])), 'the other tiles are off', await off());
+    // the buttons are repainted twice a second: a click that gets in before that is refused too
+    await p.evaluate(() => { for (const [box, v] of [['gSrc', 'one'], ['gMode', 'prize']]) { const b = document.querySelector(`#${box} [data-v=${v}]`); b.disabled = false; b.click(); } });
+    eq(await p.evaluate(() => [state.raffle.phase, state.raffle.source, state.raffle.mode]), ['spin', 'list', 'names'], 'the spin goes on, nothing is changed');
+    check((await p.textContent('#toast')).includes('Сначала дождись конца прокрутки'), 'and it says why');
+    check(await until(async () => !(await off()).length, 12000), 'after the spin they work again', await off());
+    await clean();
+  });
+
   await step('reel by prizes: a chat participant gets a prize by its chance', async () => {
     await tab(); await p.click('#gNew [data-v=reel]');
     await p.click('#gMode [data-v=prize]');
