@@ -13,10 +13,11 @@ const { step, check, eq, until, sleep } = T;
   const tab = async () => { await p.click('[data-tab=raffle]'); await p.evaluate(() => { for (const d of document.querySelectorAll('#gRoot details[data-step]')) d.open = true; }); };
   const yes = () => p.click('dialog.k-dialog .k-danger'), no = () => p.click('dialog.k-dialog .k-row .k-btn:not(.k-danger)');
   // The widget keeps a removed element in the page while it fades out, and the next giveaway gets the same id:
-  // a step must not start while the old one can still be read there.
+  // a step must not start while the old one can still be read there. A 3D case in software graphics keeps the page busy
+  // for several seconds, so the wait is long.
   const clean = async () => {
     await p.evaluate(() => { beginChange(); if (state.raffle) { rafReset(state.raffle); state.raffle = null; } state.els = []; selectedId = null; msel.clear(); givePick = null; commit(); });
-    if (!await until(() => wid.evaluate(() => !drawList(lastState).length && !document.querySelector('.el')))) check(false, 'the stream is empty after the clean-up');
+    if (!await until(() => wid.evaluate(() => !drawList(lastState).length && !document.querySelector('.el')), 30000)) check(false, 'the stream is empty after the clean-up');
   };
   // what is visible on stream: type (and view) of every element that is not hidden
   const onStream = () => wid.evaluate(() => drawList(lastState).filter(e => !e.hidden).map(e => e.type === 'roulette' ? e.view : e.type));
