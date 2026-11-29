@@ -141,7 +141,8 @@ const IMG = path.join(__dirname, 'fixtures/img.png'), GIF = path.join(__dirname,
     // remove the GIF from the screen, then clean
     await panel.evaluate(() => { beginChange(); state.els = state.els.filter(e => !(e.type === 'image' && Assets.meta.get(assetId(e.src))?.mime === 'image/gif')); commit(); });
     await panel.click('#hostTipOk').catch(() => {});
-    await panel.click('#cleanFiles');
+    await T.autoKit(panel);
+    await panel.click('#tabs [data-tab=room]'); await panel.click('#cleanFiles2'); await panel.click('#tabs [data-tab=add]');
     check(await until(() => fs.readdirSync(path.join(host.dir, 'files', room)).length === 1), 'unused GIF deleted, used picture kept');
     check(await until(async () => /файлов: 1 \/ 2/.test(await panel.textContent('#storageInfo'))), 'storage indicator updated');
     await host.api('/api/limits', { fileMB: 100, totalMB: 2048, files: 300 });

@@ -74,7 +74,7 @@
 
   <div id="panes">
   <section data-pane="add" class="pane">
-    <div class="phead"><h2 class="k-title">Добавить</h2><span class="k-sp"></span><span data-tip class="k-help">Файлы и картинки можно перетащить на холст или вставить через Ctrl+V.</span></div>
+    <div class="phead"><h2 class="k-title">Добавить</h2><span class="k-sp"></span><span data-tip class="k-help"><span>По ссылке: картинка, GIF, видео, YouTube, Twitch или сайт.</span><span>Файлы и картинки можно перетащить на холст или вставить через Ctrl+V.</span></span></div>
     <label class="k-tg" id="addHiddenRow"><span class="k-tl">Новые элементы скрытыми</span><span data-tip class="k-help">Чтобы подготовить заранее: элемент появится в слоях, а на стриме его не будет, пока не откроешь глазиком.</span><input type="checkbox" id="addHidden" class="k-sw"></label>
 
     <details class="k-card" data-fold="add.text" open>
@@ -88,8 +88,8 @@
     <details class="k-card" data-fold="add.media" open>
       <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Картинки, видео, сайты</h3></span></summary>
       <div class="k-cb">
-        <input id="newUrl" class="k-inp" type="url" placeholder="Ссылка: картинка, GIF, видео, YouTube, Twitch, сайт">
-        <div class="pair"><button type="button" id="addUrl" class="k-btn k-multi">➕ По ссылке</button><button type="button" id="pickFile" class="k-btn k-multi">📁 Из файла</button></div>
+        <input id="newUrl" class="k-inp" type="url" placeholder="Ссылка на файл или сайт" aria-label="Ссылка на файл или сайт">
+        <div class="pair" data-permrow><button type="button" id="addUrl" class="k-btn k-multi">➕ По ссылке</button><button type="button" id="pickFile" class="k-btn k-multi">📁 Из файла</button></div>
         <input type="file" id="fileInput" accept="image/*,video/*,.ttf,.otf,.woff,.woff2" multiple hidden>
         <p class="k-hint" id="storageRow" hidden><span id="storageInfo"></span></p>
       </div>
@@ -143,7 +143,7 @@
       <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Фон под холстом</h3><span class="k-sum" id="bgSum" data-i18n-skip></span><span data-tip class="k-help"><span>Чтобы видеть, куда ставить элементы. Видно только в твоём пульте, на стрим не идёт.</span><span>Стрим на Twitch отстаёт на несколько секунд.</span></span></span></summary>
       <div class="k-cb">
         <label class="k-tg" id="bcBgViewRow"><span class="k-tl">Экран от стримера</span><span data-tip class="k-help">Живая картинка от стримера под холстом. Включает её стример, переключатель действует только в твоём пульте. Пока она идёт, канал и картинка ниже спрятаны.</span><input type="checkbox" id="bcBgView" class="k-sw"></label>
-        <input id="bgInput" class="k-inp" type="text" placeholder="Ник на Twitch или ссылка на скриншот" aria-label="Ник на Twitch или ссылка на скриншот">
+        <input id="bgInput" class="k-inp" type="text" placeholder="Канал или картинка" title="Ник на Twitch или ссылка на скриншот" aria-label="Ник на Twitch или ссылка на скриншот">
         <div class="k-hint hostnote" id="bgInputNote" hidden></div>
         <button type="button" id="bgClick" class="k-btn k-multi" title="Временно сделать плеер кликабельным" hidden>🖱 Управлять плеером</button>
       </div>
@@ -152,11 +152,11 @@
     <details class="k-card" data-fold="add.fx" open>
       <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Эффекты и звуки</h3></span></summary>
       <div class="k-cb">
-        <div class="k-row" data-permrow><input id="soundUrl" type="url" class="k-inp k-grow" placeholder="Звук .mp3 / .ogg / .wav" aria-label="Звук .mp3 / .ogg / .wav"><button type="button" id="pickSound" class="k-btn k-icon" title="Звук с компьютера" aria-label="Звук с компьютера">📁</button></div>
+        <div class="k-row" data-permrow><input id="soundUrl" type="url" class="k-inp k-grow" placeholder="Ссылка на звук" title="Звук .mp3 / .ogg / .wav" aria-label="Звук .mp3 / .ogg / .wav"><button type="button" id="pickSound" class="k-btn k-icon" title="Звук с компьютера" aria-label="Звук с компьютера">📁</button></div>
         <input type="file" id="soundFile" accept="audio/*" hidden>
         <button type="button" id="playSound" class="k-btn k-multi">🔊 Проиграть звук</button>
         <div class="k-fld"><div class="k-fl"><span>Громкость</span><span data-tip class="k-help">Громкость всех звуковых эффектов: этой кнопки и автодействий. Тот же ползунок есть во вкладке «Звук».</span></div>
-          <div class="k-fc"><div class="k-sl k-grow"><input id="fxVolAdd" class="k-rng" type="range" min="0" max="100" step="1" aria-label="Громкость эффектов"><em class="k-val" id="fxVolAddV"></em></div><button type="button" id="stopSounds" class="k-btn k-icon" title="Стоп звуки" aria-label="Стоп звуки">⏹</button></div></div>
+          <div class="k-fc"><div class="k-sl k-grow" id="fxVolRow"><input id="fxVolAdd" class="k-rng" type="range" min="0" max="100" step="1" aria-label="Громкость эффектов"><em class="k-val" id="fxVolAddV"></em></div><button type="button" id="stopSounds" class="k-btn k-icon" title="Стоп звуки" aria-label="Стоп звуки">⏹</button></div></div>
         <div class="pair"><button type="button" id="confetti" class="k-btn">🎉 Конфетти</button><button type="button" id="shake" class="k-btn">💥 Тряска</button></div>
       </div>
     </details>
@@ -181,7 +181,7 @@
     <div class="phead"><h2 class="k-title">Чат Twitch</h2><span id="chatStatus" class="k-tag k-dot">выкл</span><span class="k-sp"></span><span data-tip class="k-help"><span>Только читает чат, без входа в аккаунт. Нужен для ленты, счётчиков, голосований и автодействий. Клик по сообщению покажет его на стриме.</span><span>Чат привязан к комнате: у каждой комнаты свой канал и своя лента. При смене комнаты чат переключается сам.</span></span></div>
     <div class="k-row k-wrap chanrow"><input id="chatChan" type="text" class="k-inp k-grow" placeholder="ник канала" aria-label="ник канала"><button type="button" id="chatBtn" class="k-btn">Подключить</button></div>
     <div class="k-hint hostnote" id="chatChanNote" hidden></div>
-    <div class="k-row"><input id="chatFilter" type="search" class="k-inp k-grow" placeholder="🔍 фильтр: ник или слово" aria-label="🔍 фильтр: ник или слово"><button type="button" id="chatClear" class="k-btn k-icon" title="Очистить ленту" aria-label="Очистить ленту">🧹</button></div>
+    <div class="k-row"><input id="chatFilter" type="search" class="k-inp k-grow" placeholder="Ник или слово" title="Фильтр ленты: ник или слово" aria-label="Фильтр ленты: ник или слово"><button type="button" id="chatClear" class="k-btn k-icon" title="Очистить ленту" aria-label="Очистить ленту">🧹</button></div>
     <div id="chatFeed"><div class="k-hint feedhint">Подключи чат, и сообщения появятся здесь. Клик по сообщению покажет его на стриме.</div></div>
     <button type="button" id="chatMore" class="k-btn k-primary k-sm" hidden>⬇ новые сообщения</button>
     <button type="button" id="chatAddFeed" class="k-btn k-multi" title="Лента всех сообщений чата канала на стриме, с темами оформления">➕ Добавить «Чат на стриме»</button>
@@ -630,7 +630,7 @@
           <div class="k-col" data-mode="countdown until">
             <p class="k-hint">Когда время вышло</p>
             <input type="text" id="iEndText" class="k-inp" placeholder="Текст вместо 00:00, например ВРЕМЯ!" aria-label="Текст вместо 00:00, например ВРЕМЯ!">
-            <input type="url" id="iEndSound" class="k-inp" placeholder="Звук по ссылке (необязательно)" aria-label="Звук по ссылке (необязательно)">
+            <input type="url" id="iEndSound" class="k-inp" placeholder="Ссылка на звук" title="Звук по ссылке (необязательно)" aria-label="Звук по ссылке (необязательно)">
             <div class="k-togs">
               <label class="k-tg"><span class="k-tl">Конфетти</span><input type="checkbox" id="iEndConfetti" class="k-sw"></label>
               <label class="k-tg"><span class="k-tl">Мигать</span><input type="checkbox" id="iEndBlink" class="k-sw"></label>
@@ -658,7 +658,7 @@
           <div class="k-fld k-num" data-cmode="interval"><div class="k-fl"><span>+1 каждые</span></div><div class="k-fc"><label class="k-inp"><input type="number" id="iEvery" min="1"><em class="k-suf">сек</em></label></div></div>
           <div class="k-col" data-cmode="chat interval"><button type="button" id="cToggle" class="k-btn">▶ Считать</button></div>
         </div>
-        <div class="k-fld"><div class="k-fl"><span>Подпись сверху</span></div><div class="k-fc"><input type="text" id="iLabel" class="k-inp" placeholder="например: Смертей / До конца стрима" aria-label="Подпись сверху"></div></div>
+        <div class="k-fld"><div class="k-fl"><span>Подпись сверху</span></div><div class="k-fc"><input type="text" id="iLabel" class="k-inp" placeholder="Например: Смертей" aria-label="Подпись сверху"></div></div>
       </div>
     </details>
 
@@ -695,12 +695,12 @@
       <div class="k-cb">
         <select id="iCsView" class="k-inp" aria-label="Что показывать">
           <optgroup label="Игрок">
-            <option value="card">Карточка игрока (всё сразу)</option>
+            <option value="card">Карточка игрока</option>
             <option value="kda">K / D / A</option>
             <option value="hp">Здоровье и броня</option>
             <option value="money">Деньги</option>
             <option value="weapon">Оружие и патроны</option>
-            <option value="streak">Всплывашка DOUBLE / TRIPLE / ACE</option>
+            <option value="streak">Всплывашка DOUBLE … ACE</option>
             <option value="score">Счёт карты</option>
           </optgroup>
           <optgroup label="Наблюдатель">
@@ -719,7 +719,7 @@
         </select>
         <div class="k-fld" id="csStreakRow"><div class="k-fl"><span>Показывать</span></div><div class="k-fc"><select id="iCsMinK" class="k-inp" aria-label="Показывать"><option value="2">от DOUBLE</option><option value="3">от TRIPLE</option><option value="4">от QUAD</option><option value="5">только ACE</option></select><button type="button" id="csTest" class="k-btn k-icon" title="Показать пример на стриме, чтобы поставить на место" aria-label="Пример">▶</button></div></div>
         <div class="k-fld" id="csSideRow"><div class="k-fl"><span>Команды</span></div><div class="k-fc"><select id="iCsSide" class="k-inp" aria-label="Команды"><option value="both">Обе</option><option value="ct">Только CT</option><option value="t">Только T</option></select></div></div>
-        <div id="csLabelRow"><input type="text" id="iCsLabel" class="k-inp" placeholder="Своё имя игрока (необязательно)" aria-label="Своё имя игрока (необязательно)"></div>
+        <div id="csLabelRow"><input type="text" id="iCsLabel" class="k-inp" placeholder="Своё имя игрока" title="Своё имя игрока (необязательно)" aria-label="Своё имя игрока (необязательно)"></div>
         <div class="k-col" id="csRadarBox">
           <div class="k-togs">
             <label class="k-tg"><span class="k-tl">Фон карточки</span><span data-tip class="k-help">Рамка, плашка и сетка за картой.</span><input type="checkbox" id="iCsRbg" class="k-sw"></label>
@@ -747,7 +747,7 @@
             <div class="k-fld"><div class="k-fl"><span>Эффекты</span></div><div class="k-fc"><select id="iCsFx" class="k-inp" aria-label="Эффекты"><option value="soft">Мягкие</option><option value="bright">Яркие</option><option value="none">Без анимаций</option></select></div></div>
             <div class="pair"><input type="text" id="iCsTnCT" class="k-inp" placeholder="Команда CT" aria-label="Команда CT"><input type="text" id="iCsTnT" class="k-inp" placeholder="Команда T" aria-label="Команда T"></div>
             <div class="pair"><button type="button" id="csLgCT" class="k-btn k-multi">🖼 Лого CT</button><button type="button" id="csLgT" class="k-btn k-multi">🖼 Лого T</button></div>
-            <input type="text" id="iCsSeries" class="k-inp" placeholder="Серия, например: Dust2 13:9 · Train · Mirage" aria-label="Серия, например: Dust2 13:9 · Train · Mirage">
+            <div class="k-fld"><div class="k-fl"><span>Серия</span></div><div class="k-fc"><input type="text" id="iCsSeries" class="k-inp" placeholder="Dust2 13:9 · Train" title="Серия, например: Dust2 13:9 · Train · Mirage" aria-label="Серия, например: Dust2 13:9 · Train · Mirage"></div></div>
             <p class="k-hint">HUD на весь экран стоит на месте сам: его не двигают, чтобы ничего не съехало. Выбирай его в слоях.</p>
           </div>
           <details class="k-more" id="csAvBox"><summary><span><b>🖼 Аватарки игроков</b></span></summary>

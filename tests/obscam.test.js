@@ -90,16 +90,16 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
   });
 
   await step('the source choice belongs to the streamer panel alone', async () => {
-    check(await until(() => sp.evaluate(() => !$('bcBack').hidden && $('bcBgSrc').value === 'screen' && !$('bcBgShareRow').hidden && $('bcBgCamBox').hidden && $('bcBgViewRow').hidden)), 'streamer: source choice, screen by default with its box');
-    check(await mod.evaluate(() => $('bcBack').hidden && $('bcBgShareRow').hidden && !$('bcBgViewRow').hidden && $('bcBgView').checked), 'moderator: only his own "show backdrop" box');
+    check(await until(() => sp.evaluate(() => !$('bcBack').hidden && $('bcSrcScreen').getAttribute('aria-checked') === 'true' && $('bcBgCamBox').hidden && $('bcBgViewRow').hidden)), 'streamer: two sources, the screen by default');
+    check(await mod.evaluate(() => $('bcBack').hidden && !$('bcBgViewRow').hidden && $('bcBgView').checked), 'moderator: only his own "backdrop" switch');
   });
 
   await step('camera source without OBS: a hint, nothing is picked or shared', async () => {
-    await sp.selectOption('#bcBgSrc', 'cam');
-    const hint = await tr(sp, 'OBS Virtual Camera не найдена: нажми в OBS «Запустить виртуальную камеру» или выбери другую камеру.');
+    await sp.click('#bcSrcCam');
+    const hint = await tr(sp, 'Модераторы ничего не видят') + '. ' + await tr(sp, 'OBS Virtual Camera не найдена: нажми в OBS «Запустить виртуальную камеру» или выбери другую камеру.');
     check(await until(async () => await text(sp, '#bcBgCamState') === hint), 'the hint says what to do in OBS: ' + await text(sp, '#bcBgCamState'));
     await picture(sp, '1-streamer-notfound');
-    check(await sp.evaluate(() => $('bcBgShareRow').hidden && !$('bcBgCamBox').hidden && $('bcBgCam').value === '' && $('bcBgCam').options.length === 4), 'the cameras are listed, none is selected');
+    check(await sp.evaluate(() => !$('bcBgCamBox').hidden && $('bcBgCam').value === '' && $('bcBgCam').options.length === 4), 'the cameras are listed, none is selected');
     await sp.click('#bcBgCamGo');
     await sleep(1200);
     eq(await back(), null, 'no camera was opened');
@@ -171,17 +171,16 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
   });
 
   await step('switching the source to the screen and back', async () => {
-    await setChk(sp, 'bcBgShare', true);   // the box is hidden while the camera is the source; its value waits
-    await sleep(500);
-    eq(await sp.evaluate(() => hudiniBroadcast.hub.local('screen').bg), true, 'sanity: the box drives the shared screen');
-    await sp.evaluate(() => hudiniBroadcast.hub.setBg(hudiniBroadcast.hub.local('screen').sid, false));
-    await sp.selectOption('#bcBgSrc', 'screen');
+    await sp.click('#bcSrcScreen');
     eq(await back(), null, 'the camera is closed');
+    eq(await sp.evaluate(() => hudiniBroadcast.hub.local('screen').bg), false, 'choosing the screen shows nothing yet');
+    await sp.click('#bcBgCamGo');
+    eq(await sp.evaluate(() => [hudiniBroadcast.hub.local('screen').bg, !!hudiniBroadcast.hub.backdrop()]), [true, false], 'the screen on stream serves as the backdrop, nothing is captured twice');
     const screen = await sp.evaluate(() => hudiniBroadcast.hub.local('screen').sid);
     let t = Date.now();
     check(await until(async () => { const m = await bg(); return m.shown && m.sid === screen; }, 20000), `the screen is the backdrop (${Date.now() - t} ms)`);
-    await picture(sp, '5-streamer-screen', 'bcBgShareRow');
-    await sp.selectOption('#bcBgSrc', 'cam');
+    await picture(sp, '5-streamer-screen');
+    await sp.click('#bcSrcCam');
     eq(await sp.evaluate(() => hudiniBroadcast.hub.local('screen').bg), false, 'the screen stays on stream, but is no backdrop');
     check(await until(async () => !(await bg()).shown, 8000), 'the moderator drops the screen backdrop at once');
     t = Date.now();
@@ -193,7 +192,7 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
 
   await step('the choice is remembered; nothing starts by itself', async () => {
     await openStreamer();
-    check(await until(() => sp.evaluate(() => !$('bcBack').hidden && $('bcBgSrc').value === 'cam' && $('bcBgCam').selectedOptions[0]?.textContent === 'OBS Virtual Camera')), 'source and device are back');
+    check(await until(() => sp.evaluate(() => !$('bcBack').hidden && $('bcSrcCam').getAttribute('aria-checked') === 'true' && $('bcBgCam').selectedOptions[0]?.textContent === 'OBS Virtual Camera')), 'source and device are back');
     await sleep(1500);
     eq(await back(), null, 'the camera is not opened until the click');
     check(await until(async () => !(await bg()).shown, 20000), 'the moderator has dropped the old picture');
@@ -222,11 +221,11 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
     await sp.click('#bcBgCamGo');
     check(await until(async () => (await bg()).shown, 20000), 'started again');
     await sp.evaluate(() => { const t = hudiniBroadcast.hub.backdrop().stream.getVideoTracks()[0]; t.stop(); t.dispatchEvent(new Event('ended')); });
-    const offer = (await tr(sp, '▶ Показать модераторам')).replace('▶ ', '');   // the sign becomes an icon
+    const offer = (await tr(sp, '▶ Начать показ')).replace('▶ ', '');   // the sign becomes an icon
     check(await until(async () => !(await back()) && (await text(sp, '#bcBgCamGo')).trim() === offer, 5000), 'the track ended: the button offers to start again');
     check(await until(async () => !(await bg()).shown, 8000), 'the moderator lets go');
     if(LANG !== 'ru'){
-      const words = p => p.evaluate(() => [$('bcBack'), $('bcBgViewRow'), $('bcBgShareRow')].map(b => b.textContent + [...b.querySelectorAll('[title]')].map(e => e.title).join(' ')).join(' '));
+      const words = p => p.evaluate(() => [$('bcBack'), $('bcBgViewRow')].map(b => b.textContent + [...b.querySelectorAll('[title]')].map(e => e.title).join(' ')).join(' '));
       const left = (await words(sp) + ' ' + await words(mod)).match(/[^<>]*[А-Яа-яЁё][^<>]*/g);
       eq(left, null, 'no Russian text left in either panel');
     }

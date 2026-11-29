@@ -39,7 +39,8 @@ const icon = async (p, sel) => {
         { name: 'kept', room, el: { type: 'text', text: 'kept', x: 10, y: 10, w: 20 } });
       saveLib(); renderLib();
     });
-    await icon(p, '#libList .lib[data-i="0"] button[data-a=del]');
+    await T.autoKit(p);
+    await icon(p, '#libList .lib[data-i="0"] button[data-a=del]'); await T.sleep(200);
     eq(await p.evaluate(() => library.map(i => i.name)), ['kept'], 'the item left the library');
     eq(await p.evaluate(() => state.els.length), 0, 'nothing was added to the screen');
     eq(await p.evaluate(() => JSON.parse(localStorage.getItem('store:overlay.lib') || 'null')?.map(i => i.name) ?? lsGet('overlay.lib', []).map(i => i.name)), ['kept'], 'and the removal is saved');
@@ -56,9 +57,12 @@ const icon = async (p, sel) => {
       state.els = [t('now')];
       scenes[room] = [{ name: 'one', els: [t('one')] }, { name: 'two', els: [t('two')] }]; saveScenes(); renderScenes(); renderAll();
     });
-    await icon(p, '#sceneList .scene[data-i="0"] button[data-a=upd]');
+    await T.autoKit(p);
+    await p.click('#sceneList .scene[data-i="0"] button[data-a=more]');
+    await icon(p, '#sceneList .scene[data-i="0"] button[data-a=upd]'); await T.sleep(200);
     eq([await p.evaluate(() => scenes[room][0].els.map(e => e.text)), await onScreen(p)], [['now'], 'now'], 'the disk rewrites the scene with the screen');
-    await icon(p, '#sceneList .scene[data-i="1"] button[data-a=del]');
+    await p.click('#sceneList .scene[data-i="1"] button[data-a=more]');
+    await icon(p, '#sceneList .scene[data-i="1"] button[data-a=del]'); await T.sleep(200);
     eq([await p.evaluate(() => scenes[room].map(s => s.name)), await onScreen(p)], [['one'], 'now'], 'the cross deletes the scene, the screen stays');
     await p.context().close();
   });
@@ -74,7 +78,8 @@ const icon = async (p, sel) => {
     eq(await p.evaluate(() => __ran), ['s1'], 'the triangle runs it');
     await icon(p, '#scnList .scn button[data-a=edit]');
     check(await p.isVisible('#scnEdit'), 'the pencil opens the editor');
-    await icon(p, '#scnList .scn button[data-a=del]');
+    await T.autoKit(p);
+    await icon(p, '#scnList .scn button[data-a=del]'); await T.sleep(200);
     eq(await p.evaluate(() => scnList().length), 0, 'the cross deletes it');
     await p.context().close();
   });

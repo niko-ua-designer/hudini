@@ -58,7 +58,7 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
   const layers = page => page.evaluate(() => [...document.querySelectorAll('.el video.content')].map(v => ({ w: v.videoWidth, t: v.currentTime, src: (v.getAttribute('src') || '').slice(0, 5), err: v.error?.message || '' })));
   const moving = async read => { const a = await read(); return !!(await until(async () => { const b = await read(); return b.every((x, i) => x.w > 0 && x.t > a[i].t + 0.5); }, 12000, 250)); };
   const cameraBackdrop = async sp => {
-    await sp.selectOption('#bcBgSrc', 'cam');
+    await sp.click('#bcSrcCam');
     check(await until(() => sp.evaluate(() => $('bcBgCam').selectedOptions[0]?.textContent === 'OBS Virtual Camera' && !$('bcBgCamGo').disabled), 10000), 'OBS Virtual Camera is chosen, the button works: ' + await sp.evaluate(() => $('bcBgCamState').textContent));
     await sp.click('#bcBgCamGo');
   };
@@ -85,9 +85,10 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
   });
 
   await step('the screen that is a layer and the backdrop at once: both play through the Host', async () => {
-    await sp.selectOption('#bcBgSrc', 'screen');
-    await sp.evaluate(() => { $('bcBgShare').checked = true; $('bcBgShare').dispatchEvent(new Event('change')); });
+    await sp.click('#bcSrcScreen');
     await sp.click('#bcScreen');
+    check(await until(() => sp.evaluate(() => !!hudiniBroadcast.hub.local('screen')), 10000), 'the screen is on stream');
+    await sp.click('#bcBgCamGo');
     check(await until(async () => (await bg(mod)).on && (await layers(mod))[0]?.w > 0, 30000), 'backdrop and layer have a picture: ' + JSON.stringify([await bg(mod), await layers(mod)]));
     await sleep(4000);   // across a segment border
     check(await moving(async () => [await bg(mod), ...await layers(mod)]), 'both move: ' + JSON.stringify([await bg(mod), await layers(mod)]));
@@ -130,6 +131,27 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
     await sp.screenshot({ path: shot('streamer-no-webrtc') });
     await sp.click('#bcBgCamGo');
     check(await until(async () => !(await bg(mod)).on, 8000), 'stopped');
+  });
+
+  // The Linux app: a press of the one button, the system's screen choice, then the picture under the moderator's canvas
+  await step('streamer without WebRTC: «my screen» for the moderators alone reaches the canvas, not the stream', async () => {
+    await sp.click('#bcSrcScreen');
+    check(await sp.evaluate(() => /ничего не видят/.test($('bcBgCamState').textContent)), 'nothing is shown before the click');
+    await sp.click('#bcBgCamGo');
+    check(await until(async () => (await bg(mod)).on, 20000), 'streamBg has a picture: ' + JSON.stringify(await bg(mod)));
+    check(await moving(async () => [await bg(mod)]), 'and it moves');
+    eq((await bg(mod)).path, 'host', 'through the Host');
+    check(await until(() => sp.evaluate(() => /Модераторы видят: мой экран/.test($('bcBgCamState').textContent)), 8000), 'the streamer reads what the moderators see: ' + await sp.evaluate(() => $('bcBgCamState').textContent));
+    eq(await sp.evaluate(() => [state.els.filter(e => e.type === 'stream').length, !!hudiniBroadcast.hub.local('screen'), hudiniBroadcast.hub.backdrop()?.what]), [0, false, 'screen'], 'no layer: the picture is only a backdrop');
+    eq(await widget.evaluate(() => media.recvs.size), 0, 'the widget receives nothing');
+    await sp.screenshot({ path: shot('streamer-screen-only') }); await mod.screenshot({ path: shot('moderator-screen-only') });
+    await sp.click('#bcBgCamGo');
+    check(await until(async () => !(await bg(mod)).on, 8000), 'stopped');
+    // a refusal of the system is said in the card
+    await sp.evaluate(() => { const md = navigator.mediaDevices; window.__gdm = md.getDisplayMedia; md.getDisplayMedia = async () => { throw new DOMException('no', 'NotAllowedError'); }; });
+    await sp.click('#bcBgCamGo');
+    check(await until(() => sp.evaluate(() => /ничего не видят\. Экран не выбран/.test($('bcBgCamState').textContent) && $('bcBgCamState').classList.contains('warn')), 5000), 'the reason is in the status line: ' + await sp.evaluate(() => $('bcBgCamState').textContent));
+    await sp.evaluate(() => { navigator.mediaDevices.getDisplayMedia = window.__gdm; });
   });
 
   // Two receivers join one stream: for the second the recording starts anew and the first one is cut off without its tail (the same

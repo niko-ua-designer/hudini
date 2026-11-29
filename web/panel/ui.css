@@ -138,10 +138,19 @@ body.nomotion *,body.nomotion *::before,body.nomotion *::after{animation:none!im
   /* narrow columns: widget tiles in two, smaller captions in the inspector */
   #panes .k-tiles.tiles3.widgets{--k-cols:2}
   #right .k-tiles{gap:2px}
-  :root body #right .k-tile>span:not(.k-ti){font-size:10px}
+  :root body #right .k-tile>span:not(.k-ti){font-size:10px;letter-spacing:-.25px}
   #inspActs .k-tile{padding-left:0;padding-right:0}
   #tabs .k-item{padding:7px 0;font-size:20px}
   #tabs .k-item>span:not(.lvl){font-size:10px}
+  /* narrow columns: smaller tile captions, fields of the inspector on their own line */
+  :root body #panes .k-tile>span:not(.k-ti){font-size:10px}
+  #panes .k-tiles{gap:3px}
+  #insp .k-fld>.k-fc:has(>input[type=text],>select){flex-basis:100%}
+  :root body #right select.k-inp{font-size:12px;padding-left:8px}
+  .ser-names>.k-inp{padding-left:4px;padding-right:4px;font-size:12px}
+  select.k-inp:is(#iCsPa,#iCsPb){padding-right:20px}
+  .pair>.k-inp{flex-basis:8em}
+  header:has(#updBanner:not([hidden])) h1 .logo{display:none}
   #panes{padding:8px 6px 30px}
   #panes .k-cb{padding-left:8px;padding-right:8px}
   #panes .k-more{margin-left:-8px;margin-right:-8px}

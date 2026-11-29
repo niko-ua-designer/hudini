@@ -203,6 +203,23 @@ async function stack({ hostEnv, irc = false, lang = 'ru', w = 1600, h = 900 } = 
   return { web, host, panel, widget, link, online, obsLink: set.obsLink,
     async close(){ await host.stop(); await web.close(); await closeRelays(); } };
 }
+// The panel's own questions (kitConfirm, kitPrompt): each one is recorded in window.__asked and answered by itself.
+// window.__answer decides: false presses «cancel», anything else the main button; a string is typed into a prompt first.
+async function autoKit(p, answer = true){
+  await p.evaluate(answer => {
+    window.__asked ||= []; window.__answer = answer;
+    if(window.__kitWatch) return;
+    window.__kitWatch = new MutationObserver(() => {
+      for(const d of document.querySelectorAll('dialog.k-dialog[open]:not([data-done])')){
+        d.dataset.done = '1'; __asked.push(d.textContent);
+        const field = d.querySelector('input'), buttons = d.querySelectorAll('.k-row button');
+        if(field && typeof __answer === 'string') field.value = __answer;
+        (__answer === false ? buttons[0] : buttons[buttons.length - 1]).click();
+      }
+    });
+    window.__kitWatch.observe(document.body, { childList: true, subtree: true });
+  }, answer);
+}
 // Fills in the panel's password dialog (#pwDlg) by itself: every item of `list` holds the values of one dialog, in order
 async function answerPw(p, list){
   await p.evaluate(list => {
@@ -224,4 +241,4 @@ function finish(){
   return bad.length ? 1 : 0;
 }
 // A sealed asset made the same way the panel does it, using core.js inside a page
-module.exports = { panelLink, fakeWidget, extraArgs, answerPw, ROOT, ADMIN_TOKEN, attach, PORTS, sleep, until, check, eq, step, stored, webServer, startHost, newPage, closeBrowser, stack, finish, pageErrors };
+module.exports = { autoKit, panelLink, fakeWidget, extraArgs, answerPw, ROOT, ADMIN_TOKEN, attach, PORTS, sleep, until, check, eq, step, stored, webServer, startHost, newPage, closeBrowser, stack, finish, pageErrors };

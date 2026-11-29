@@ -9,8 +9,9 @@ const { step, check, eq, until, sleep } = T;
   const S = await T.stack({ hostEnv: { OVERLAY_SITE: 'off' } });
   const { panel: p, widget: wid, web } = S;
   // every question of the panel is recorded; __answer decides it
-  await p.evaluate(() => { window.__asked = []; window.__answer = true; window.confirm = t => { __asked.push(t); return __answer; }; });
-  const asked = () => p.evaluate(() => __asked.splice(0));
+  await T.autoKit(p);
+  await p.evaluate(() => { window.confirm = t => { __asked.push(t); return __answer; }; });
+  const asked = async () => { await sleep(150); return p.evaluate(() => __asked.splice(0)); };   // a question of the panel is answered a moment after the click
   const answer = v => p.evaluate(v => { __answer = v; __asked.length = 0; }, v);
   const screen = () => p.evaluate(() => ({ els: state.els.map(e => e.type), raffle: state.raffle && { id: state.raffle.id, phase: state.raffle.phase, in: rafEntries(state.raffle.id).size } }));
   const onStream = () => wid.evaluate(() => [document.querySelectorAll('.el .txt').length, document.querySelectorAll('.el .raf').length]);
@@ -50,7 +51,9 @@ const { step, check, eq, until, sleep } = T;
     await p.evaluate(() => { undo(); undo(); });
     eq((await screen()).raffle, { id: 'raffle', phase: 'closed', in: 2 }, 'two steps back: the old giveaway still has its entrants');
     // a second round: the other id
-    await p.evaluate(() => { document.getElementById('clearAll').click(); addRaffle(); rafEntries(state.raffle.id).set('carl', { user: 'carl', color: '#ffffff', sub: false }); state.raffle.n = 1; document.getElementById('clearAll').click(); addRaffle(); });
+    const clear = async () => { await p.evaluate(() => document.getElementById('clearAll').click()); await sleep(150); };
+    await clear(); await p.evaluate(() => { addRaffle(); rafEntries(state.raffle.id).set('carl', { user: 'carl', color: '#ffffff', sub: false }); state.raffle.n = 1; });
+    await clear(); await p.evaluate(() => addRaffle());
     eq((await screen()).raffle?.in, 0, 'also empty after clearing twice');
     await p.evaluate(() => { undo(); undo(); });
     eq((await screen()).raffle?.in, 1, 'and the previous one comes back with its entrant');
@@ -75,12 +78,12 @@ const { step, check, eq, until, sleep } = T;
   await step('a scene replaces the giveaway too; adding on top and scenarios keep it', async () => {
     await reset(); await p.evaluate(() => { addText('SCENE'); scenes[room] = [{ name: 'S1', els: snapshotEls() }]; saveScenes(); renderScenes(); });
     await p.click('#tabs [data-tab=scenes]');
-    await setup(); await answer(false); await p.click('#sceneList .scene .name');
+    await setup(); await answer(false); await p.click('#sceneList .scene [data-a=show]');
     eq([(await asked()).length, !!(await screen()).raffle], [1, true], '«no» keeps the screen');
     eq(await p.evaluate(() => state.els[0].text), 'HELLO', 'the scene is not applied');
-    await answer(true); await p.click('#sceneList .scene .name', { modifiers: ['Shift'] });
-    eq([(await asked()).length, (await screen()).els.length, !!(await screen()).raffle], [0, 2, true], 'Shift+click adds on top and keeps the giveaway');
-    await p.click('#sceneList .scene .name');
+    await answer(true); await p.click('#sceneList .scene [data-a=add]');
+    eq([(await asked()).length, (await screen()).els.length, !!(await screen()).raffle], [0, 2, true], '«Add» puts it on top and keeps the giveaway');
+    await p.click('#sceneList .scene [data-a=show]');
     eq([(await asked()).length, await screen()], [1, { els: ['text'], raffle: null }], '«yes»: only the scene remains');
     await p.evaluate(() => undo());
     eq((await screen()).raffle, { id: await p.evaluate(() => state.raffle.id), phase: 'closed', in: 2 }, 'undo returns the giveaway with its entrants');
@@ -94,7 +97,7 @@ const { step, check, eq, until, sleep } = T;
     await p.click('#tabs [data-tab=add]');
     const add = async fn => { await reset(); await p.evaluate(fn => { window[fn](); document.activeElement.blur(); }, fn); };
     const ways = { 'the trash in the layers':() => p.click('#layers .layer button[data-act=del]'), 'the toolbar':() => p.click('#tDel'),
-      'the inspector':() => p.click('#bDel'), 'the Del key':() => p.keyboard.press('Delete'), 'Backspace':() => p.keyboard.press('Backspace') };
+      'the Del key':() => p.keyboard.press('Delete'), 'Backspace':() => p.keyboard.press('Backspace') };
     for(const [fn, q] of [['addRoulette', /Убрать рулетку/], ['addCase', /Убрать кейс/]]) for(const [name, way] of Object.entries(ways)){
       await add(fn);
       await answer(false); await way(); const a = await asked();

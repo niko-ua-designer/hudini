@@ -6454,6 +6454,17 @@ Object.assign(HUDINI_DICT.en, {
     "Команда": "Command",
     "Действие": "Action",
     "Секунд": "Seconds",
+    "По ссылке: картинка, GIF, видео, YouTube, Twitch или сайт.": "By link: image, GIF, video, YouTube, Twitch or a website.",
+    "Ссылка на файл или сайт": "File or site link",
+    "Канал или картинка": "Channel or picture",
+    "Ссылка на звук": "Sound link",
+    "Ник или слово": "Nick or word",
+    "Фильтр ленты: ник или слово": "Feed filter: nickname or word",
+    "Например: Смертей": "E.g. Deaths",
+    "Своё имя игрока": "Own player name",
+    "Серия": "Series",
+    "Карточка игрока": "Player card",
+    "Всплывашка DOUBLE … ACE": "DOUBLE … ACE popup",
 });
 Object.assign(HUDINI_DICT.uk, {
     "Сессии": "Сесії",
@@ -6704,6 +6715,17 @@ Object.assign(HUDINI_DICT.uk, {
     "Команда": "Команда",
     "Действие": "Дія",
     "Секунд": "Секунд",
+    "По ссылке: картинка, GIF, видео, YouTube, Twitch или сайт.": "За посиланням: картинка, GIF, відео, YouTube, Twitch або сайт.",
+    "Ссылка на файл или сайт": "Посилання на файл чи сайт",
+    "Канал или картинка": "Канал або картинка",
+    "Ссылка на звук": "Посилання на звук",
+    "Ник или слово": "Нік або слово",
+    "Фильтр ленты: ник или слово": "Фільтр стрічки: нік або слово",
+    "Например: Смертей": "Напр.: Смертей",
+    "Своё имя игрока": "Своє ім'я гравця",
+    "Серия": "Серія",
+    "Карточка игрока": "Картка гравця",
+    "Всплывашка DOUBLE … ACE": "Спливашка DOUBLE … ACE",
 });
 Object.assign(HUDINI_DICT.de, {
     "Сессии": "Sitzungen",
@@ -6954,6 +6976,17 @@ Object.assign(HUDINI_DICT.de, {
     "Команда": "Befehl",
     "Действие": "Aktion",
     "Секунд": "Sekunden",
+    "По ссылке: картинка, GIF, видео, YouTube, Twitch или сайт.": "Per Link: Bild, GIF, Video, YouTube, Twitch oder Webseite.",
+    "Ссылка на файл или сайт": "Link zu Datei/Seite",
+    "Канал или картинка": "Kanal oder Bild",
+    "Ссылка на звук": "Ton-Link",
+    "Ник или слово": "Nick oder Wort",
+    "Фильтр ленты: ник или слово": "Feed-Filter: Nick oder Wort",
+    "Например: Смертей": "Z. B. Tode",
+    "Своё имя игрока": "Eigener Name",
+    "Серия": "Serie",
+    "Карточка игрока": "Spielerkarte",
+    "Всплывашка DOUBLE … ACE": "Popup DOUBLE … ACE",
 });
 // ---------- /rc2-panel ----------
 // ---------- runtime ----------

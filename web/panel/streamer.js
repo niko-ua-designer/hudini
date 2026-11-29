@@ -10,7 +10,7 @@
   const PERM_OF = { video:'av', web:'web', image:'web', chat:'fx', msg:'fx', draw:'fx', case:'games', raffle:'games', poll:'games', roulette:'games', cs2:'games' };
   // Что прятать в пульте. Кнопку можно отдать праву и разметкой: data-perm="fx".
   const PERM_UI = {
-    av:['#playSound', '#soundUrl', '#pickSound'],
+    av:['#playSound', '#soundUrl', '#pickSound', '#fxVolRow'],
     web:['#newUrl', '#addUrl', '#pickFile'],
     fx:['#confetti', '#shake', '#addChatFeed', '[data-add="draw"]'],
     games:['[data-add="poll"]', '[data-add="cs2"]', '[data-add="case"]', '[data-tab="raffle"]'],

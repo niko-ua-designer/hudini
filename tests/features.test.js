@@ -843,10 +843,11 @@ const { step, check, eq, until, sleep } = T;
   });
 
   await step('scenes: save and restore the screen', async () => {
-    mod.removeAllListeners('dialog'); mod.on('dialog', d => d.accept('Начало'));
+    await T.autoKit(mod, 'Начало');
     await mod.click('[data-tab=scenes]'); await mod.click('#sceneSave');
+    check(await until(() => mod.evaluate(() => (scenes[room] || []).some(x => x.name === 'Начало'))), 'the scene is saved under the typed name');
     const n = await mod.evaluate(() => state.els.length);
-    await mod.click('#moreBtn'); await mod.click('#clearAll'); await mod.click('.scene');
+    await mod.click('#moreBtn'); await mod.click('#clearAll'); await sleep(200); await mod.click('.scene [data-a=show]'); await sleep(200);
     eq(await mod.evaluate(() => state.els.length), n, 'scene brings the elements back');
     check(await until(async () => (await wid.$$eval('.el', x => x.length)) >= n), 'widget shows the scene');
   });
@@ -1030,7 +1031,6 @@ const { step, check, eq, until, sleep } = T;
 
   await step('a hostile backup or broken stored data cannot stop the panel', async () => {
     const p = await T.newPage('hostile', { app: false });
-    const dialogs = []; p.removeAllListeners('dialog'); p.on('dialog', d => { dialogs.push(d.message()); d.accept(); });
     await p.goto(`${S.web.url}/panel/moderator.html`); await p.waitForFunction(() => window.hudiniReady, null, { timeout: 15000 });
     const code = await p.evaluate(() => room);
     const file = path.join(fs.mkdtempSync(path.join(require('os').tmpdir(), 'hudini-bk-')), 'backup.json');
@@ -1040,8 +1040,9 @@ const { step, check, eq, until, sleep } = T;
       scenes: { [code]: [{ name: 's', els: [{ id: 'k', type: 'text', text: 'ok' }, { type: 'nope' }, 5] }] },
       library: [{ name: 'l', room: code, el: { type: 'text', text: 'lib', items: 7 } }, { name: 'bad', room: code, el: { type: 'web', url: 'http://127.0.0.1:7777/' } }],
     }));
+    await T.autoKit(p);
     await p.setInputFiles('#roomFile', file);
-    check(await until(() => dialogs.some(m => /без пароля/.test(m))), 'a backup without a password asks first');
+    check(await until(() => p.evaluate(() => __asked.some(m => /без пароля/.test(m)))), 'a backup without a password asks first');
     const got = await until(() => p.evaluate(() => scnStore[room]?.length && { scn: scnStore[room], scenes: scenes[room].map(s => s.els.map(e => e.text)), lib: library.map(l => l.el.text), toStr: scnStore.toString?.length, used: usedAssets().size }));
     eq(got?.scn, [{ id: 'x1', name: 'pack', on: true, trig: { type: 'manual' }, acts: [{ t: 'flash', el: 'q', secs: 9 }] }], 'only known actions and fields of a scenario are kept');
     eq([got?.scenes, got?.lib, got?.used], [[['ok']], ['lib'], 0], 'scene and library elements are checked like screen elements');

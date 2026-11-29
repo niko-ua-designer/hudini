@@ -3870,7 +3870,7 @@ function checkTwTriggers(now){
 function trigText(t){
   if(!t) return '';
   if(t.type==='chat') return `чат: ${t.cmd||'?'}${t.who==='mods'?' (модераторы)':t.who==='subs'?' (сабы)':''}`;
-  if(t.type==='cs2') return 'CS2: '+(CS2EV[t.ev]||'').replace(' от N', t.ev==='multikill'?' от '+(t.n||2):'');
+  if(t.type==='cs2') return 'CS2: '+gT(CS2EV[t.ev]||'').replace(/\bN\b/, t.n||2);
   if(t.type==='timer') return 'таймер: '+(t.el ? elName(byId(t.el)||{type:'text',text:'(удалён)'}) : 'любой');
   if(t.type==='counter') return 'цель счётчика: '+(t.el ? elName(byId(t.el)||{type:'text',text:'(удалён)'}) : 'любого');
   return 'вручную';
@@ -3961,7 +3961,7 @@ function editScn(orig){
       const row=document.createElement('div'); row.className='act';
       const top=document.createElement('div'); top.className='act-head';
       const n=document.createElement('span'); n.className='n'; n.textContent=i+1;
-      const ts=document.createElement('select'); ts.className='k-inp k-grow'; ts.setAttribute('aria-label', 'Действие'); for(const [k,v] of Object.entries(ACTS)) opt(ts,k,v.n); ts.value=a.t;
+      const ts=document.createElement('select'); ts.className='k-inp'; ts.setAttribute('aria-label', 'Действие'); for(const [k,v] of Object.entries(ACTS)) opt(ts,k,v.n); ts.value=a.t;
       ts.onchange=()=>{ sc.acts[i]={ t:ts.value }; drawActs(); };
       const up=rowBtn('⬆', 'Выше', {}); up.onclick=()=>{ if(i>0){ [sc.acts[i-1],sc.acts[i]]=[sc.acts[i],sc.acts[i-1]]; drawActs(); } };
       const rm=rowBtn('✕', 'Убрать', {}, 'k-del'); rm.onclick=()=>{ sc.acts.splice(i,1); drawActs(); };
@@ -3973,7 +3973,7 @@ function editScn(orig){
       if(d.url){ const x=inp('url', a.url, 'ссылка на звук'); x.oninput=()=>a.url=x.value; row.appendChild(field('Звук', x));
         const v=inp('range', a.vol??0.8); v.min=0; v.max=1; v.step=0.05; v.value=a.vol??0.8; v.oninput=()=>a.vol=Number(v.value); row.appendChild(field('Громкость', v)); }
       if(d.scene){ const s=document.createElement('select'); opt(s,'','— сцена —'); for(const x of (scenes[room]||[])) opt(s,x.name,x.name); s.value=a.scene||''; s.onchange=()=>a.scene=s.value; row.appendChild(field('Сцена', s)); }
-      if(d.tpl){ const x=inp('text', a.tpl, 'текст: {user} {args} {name} {n}'); x.oninput=()=>a.tpl=x.value; row.appendChild(field('Новый текст', x)); }
+      if(d.tpl){ const x=inp('text', a.tpl, '{user} {args} {name}'); x.oninput=()=>a.tpl=x.value; row.appendChild(field('Новый текст', x)); }
       alist.appendChild(row);
     });
   }

@@ -40,9 +40,9 @@ const cut = (p, sel) => p.evaluate(sel => { const s = document.querySelector(sel
     const split = [], out = [], thin = [];
     const look = async where => { await sleep(120); split.push(...(await splitWords(p)).map(x => where + ': ' + x)); out.push(...(await outside(p)).map(x => where + ': ' + x)); thin.push(...(await squeezed(p)).map(x => where + ': ' + x)); };
     await p.click('[data-add=poll]'); await look('add');
-    // the backdrop source of the streamer's panel
-    await p.evaluate(() => { document.getElementById('bcBack').hidden = false; document.getElementById('bcBgSrc').value = 'cam'; });
-    check(!(await cut(p, '#bcBgSrc')), 'the backdrop source is readable');
+    // «show to moderators» of the streamer's panel, with the camera chosen
+    await p.evaluate(() => { document.getElementById('bcBack').hidden = false; document.getElementById('bcBgCamBox').hidden = false; });
+    await look('add, show to moderators');
     await p.click('[data-tab=auto]'); await p.click('#scnNew'); await look('scenario');
     await p.click('[data-tab=cs2]'); await look('cs2');
     check(!(await cut(p, '#taNum')), 'the player numbers list is readable');
@@ -60,7 +60,7 @@ const cut = (p, sel) => p.evaluate(sel => { const s = document.querySelector(sel
     eq([...new Set(thin)], [], 'no slider or number field is squeezed');
 
     if(w === 900){
-      await p.click('[data-tab=add]'); await sleep(200);
+      await p.click('[data-tab=add]'); await p.evaluate(() => select(state.els[0].id)); await sleep(200);   // the tools show up with a selection
       const g = await p.evaluate(() => { const t = document.getElementById('toolbar'), s = document.getElementById('stageBox'); return { stage: s.clientWidth, bar: t.offsetHeight, over: t.scrollWidth - t.clientWidth, scroll: getComputedStyle(t).overflowX, page: document.documentElement.scrollWidth }; });
       check(g.stage >= 360, 'the canvas keeps room: ' + g.stage);
       check(g.bar < 70 && g.scroll === 'auto' && g.over > 0 && g.page <= 900, 'the tools are one row that scrolls', g);
@@ -86,7 +86,7 @@ const cut = (p, sel) => p.evaluate(sel => { const s = document.querySelector(sel
         const mid = kids.map(n => { const r = n.getBoundingClientRect(); return r.top + r.height / 2; }), s = document.getElementById('connStrip').getBoundingClientRect(), h = document.querySelector('header').getBoundingClientRect();
         return { spread: Math.round(Math.max(...mid) - Math.min(...mid)), right: Math.round(Math.max(...kids.map(n => n.getBoundingClientRect().right))), strip: [Math.round(s.left - h.left), Math.round(h.right - s.right)] }; });
       check(hd.spread < 8 && hd.right <= w, `paused${upd ? ' with the update button' : ''}: the header is one line`, hd);
-      eq(hd.strip, [0, 0], 'the pause strip takes the whole width');
+      check(hd.strip[0] === hd.strip[1] && hd.strip[0] <= 16, 'the pause strip takes the whole width inside the header padding', hd.strip);
     }
 
     // dialogs

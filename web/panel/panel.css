@@ -104,7 +104,7 @@ header .k-banner{flex:1 1 100%;min-height:38px}
 #tabs .k-item{position:relative;flex:none;flex-direction:column;justify-content:center;gap:4px;padding:9px 1px;color:var(--muted);text-align:center;font-size:22px}
 #tabs .k-item:hover{color:var(--k-text)}
 #tabs .k-item[aria-current]{color:#fff}
-#tabs .k-item>span:not(.lvl){max-width:100%;font-size:11.5px;line-height:1.15;overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto}
+#tabs .k-item>span:not(.lvl){max-width:100%;font-size:11px;line-height:1.15;overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto}
 #tabs .k-item>.ic{width:22px;height:22px;stroke-width:1.8}
 #tabs button.drag-over{box-shadow:inset 0 3px 0 var(--acc)}
 #tabs button.dragging{opacity:.4}
@@ -150,8 +150,9 @@ body.streamer-panel .mod-only,body.streamer-panel #hostTipNoHost{display:none}
 #scnList:empty{display:none}
 #scnEdit{display:flex;flex-direction:column;gap:var(--gap);padding:10px 12px}
 .act{display:flex;flex-direction:column;gap:6px;padding:8px 0;border-top:1px solid var(--k-line-soft)}
-.act-head{display:flex;align-items:center;gap:4px;min-width:0}
-.act-head .n{flex:none;width:14px;color:var(--muted);font-size:12px}
+.act-head{display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-width:0}
+.act-head .n{flex:1;color:var(--muted);font-size:12px}
+.act-head>select.k-inp{order:1;flex:1 0 100%}
 #mixer{padding:2px 12px}
 .mx{display:flex;flex-direction:column;gap:4px;padding:8px 0;border-bottom:1px solid var(--k-line-soft);min-width:0}
 .mx:last-child{border-bottom:0}
@@ -164,7 +165,9 @@ body.streamer-panel .mod-only,body.streamer-panel #hostTipNoHost{display:none}
 .mx.off .mxs{opacity:.45}
 
 /* chat */
-.chanrow>.k-inp{min-width:8em}
+.chanrow>.k-inp{min-width:9.5em}
+[data-fold="chat.cmd"] .k-fc,#scnEdit .k-fc,#csPickRow>.k-fc{flex-basis:100%}
+#csAvName{padding:0 6px}
 #chatFeed{height:max(180px,calc(100vh - 430px));flex:none;overflow-y:auto;border:1px solid var(--line);border-radius:var(--k-r);background:#11141a}
 .feedhint{padding:10px}
 .cm{padding:5px 8px;border-bottom:1px solid #ffffff08;cursor:pointer;font-size:calc(13px + var(--fsd));line-height:1.35;overflow-wrap:anywhere}
