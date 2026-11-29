@@ -84,6 +84,9 @@ header .k-banner{flex:1 1 100%;min-height:38px}
 @media (max-width:1500px){
   .hvol>.k-val{display:none}.hvol>.k-rng{width:76px}
   header:has(#updBanner:not([hidden])) .hvol>.k-rng{display:none}
+  /* with the update button the connection pills need the room of one more label */
+  header:has(#updBanner:not([hidden])) #webBtn .lb{display:none}
+  header:has(#updBanner:not([hidden])) #webBtn{width:var(--k-h);padding:0}
 }
 @media (max-width:1380px){
   #globalEye .lb,#webBtn .lb,#updBanner .lb{display:none}
@@ -143,6 +146,8 @@ body.streamer-panel .mod-only,body.streamer-panel #hostTipNoHost{display:none}
 .scn{align-items:center;padding:6px 0}
 .scn.off .nm{opacity:.5}
 .scn .nm{flex:1;min-width:0}
+/* fields whose hint is longer than the room beside the caption */
+:root #insp .k-fld:has(#iLabel,#iCsSeries,#iTz)>.k-fc{flex-basis:100%}
 .scn .nm b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .scn .nm span{display:block;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .scn.fired{box-shadow:0 0 0 2px var(--warn) inset}

@@ -148,6 +148,13 @@ body.nomotion *,body.nomotion *::before,body.nomotion *::after{animation:none!im
   #panes .k-tiles{gap:3px}
   #insp .k-fld>.k-fc:has(>input[type=text],>select){flex-basis:100%}
   :root body #right select.k-inp{font-size:12px;padding-left:8px}
+  :root body #panes select.k-inp{font-size:12px;padding-left:8px}
+  #panes input.k-inp::placeholder{font-size:11px;letter-spacing:-.2px}
+  :root #panes input.k-inp:is(#newUrl,#soundUrl){padding-left:8px;padding-right:6px}
+  #newText{min-height:76px}
+  .scn{flex-wrap:wrap;row-gap:2px}
+  .scn .nm{flex-basis:calc(100% - 60px)}
+  .scn [data-a=run]{margin-left:auto}
   .ser-names>.k-inp{padding-left:4px;padding-right:4px;font-size:12px}
   select.k-inp:is(#iCsPa,#iCsPb){padding-right:20px}
   .pair>.k-inp{flex-basis:8em}
