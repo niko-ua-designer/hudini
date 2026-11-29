@@ -403,6 +403,7 @@ async function onMessage(topic, payload, packet){
   if(t<(stateSeenT.get(room)||0)) return;          // старый экран, присланный повторно: не принимаем и не переподписываем
   stateSeenT.set(room, t);
   if(msg.from===clientId && !packet.retain) return;   // своё эхо
+  if(msg.from!==clientId && !packet.retain && (Number(msg.wv)||0)<GIVE_WV) noteOldPanel();
   const s=sanitizeState(msg);
   if(giveKeep(s, Number(msg.wv)||0)) scheduleSend();     // старый пульт выбросил новые поля розыгрыша: возвращаем
   if(takeRemote(s, cleanSeen(msg.vv))) scheduleSend();   // наши правки, которых в чужом экране ещё нет: дошлём

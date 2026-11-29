@@ -406,6 +406,34 @@ const { step, check, eq, until, sleep } = T;
     await clean(); await sleep(500);
   });
 
+  await step('a panel of an older version in the room: the tab warns about the modes it breaks', async () => {
+    await tab(); await p.click('#gNew [data-v=wheel]');
+    const warned = () => p.isVisible('#gOld');
+    const old = from => p.evaluate(from => sealedPublish(topics(room).state, { v: 2, wv: 25, from, t: Date.now() + 50, visible: true, els: state.els, raffle: state.raffle }, { qos: 1, retain: false }), from);
+    // the Host of this test names the moderators on the panel's connection, and no old one is among them
+    check(await until(() => p.evaluate(() => Array.isArray(HostInfo.mods()))), 'the Host told who is online');
+    await p.click('#gSrc [data-v=chat]'); await sleep(700);
+    eq(await warned(), false, 'no old panel: no warning');
+    await p.evaluate(() => { window.__mods = HostInfo.mods; HostInfo.mods = () => [{ name: 'Old', ver: '', old: true }]; });
+    check(await until(warned), 'the Host names an old one: a wheel that collects from chat warns');
+    await p.click('#gSrc [data-v=list]'); check(await until(async () => !await warned()), 'a wheel with a list does not');
+    await p.click('#gViews [data-v=reel]'); await p.click('#gSrc [data-v=chat]'); await p.click('#gMode [data-v=names]'); await sleep(700);
+    eq(await warned(), false, 'a reel by names works with it');
+    await p.click('#gMode [data-v=prize]'); check(await until(warned), 'a reel by prizes does not');
+    await p.evaluate(() => { HostInfo.mods = () => [{ name: 'New', ver: '1.2.0-rc.2', old: true }]; });
+    check(await until(async () => !await warned()), 'a panel that names its version knows the modes');
+    // an older Host sends no list: the screen such a panel sends tells
+    await p.evaluate(() => { HostInfo.mods = () => null; });
+    check(await until(warned), 'a screen of such a panel was seen in an earlier step: still remembered');
+    await p.evaluate(() => oldPanelAt.clear());   // as after ten minutes without one
+    check(await until(async () => !await warned()), 'forgotten: no warning');
+    await old('mod_oldpanel');
+    check(await until(warned), 'its screen arrived: the warning');
+    await p.evaluate(() => { HostInfo.mods = window.__mods; });
+    check(await until(async () => !await warned()), 'the list of the Host is newer news');
+    await clean(); await sleep(500);
+  });
+
   await step('viewers can start a case too', async () => {
     await tab(); await p.click('#gNew [data-v=case]');
     await p.evaluate(() => { beginChange(); Object.assign(giveCurrent(), { cOn: true, cWord: '!case', cWho: 'all', cMode: 'spin', cCd: 0, cLim: 0 }); commit(); });

@@ -15,6 +15,18 @@ const viewOf=el=>el.type==='raffle' ? 'reel' : el.type==='case' ? 'case' : el.vi
 const cryptoUnit=()=>{ const r=new Uint32Array(1); crypto.getRandomValues(r); return r[0]/2**32; };
 const trp=t=>window.HudiniI18n ? window.HudiniI18n.t(t) : t;
 
+// ---------- пульт старой версии в комнате ----------
+// Пульт до 1.2.0-rc.2 сам крутит по команде чата и по концу сбора и не знает ни режима «По призам», ни вида, для которого идёт
+// сбор. Hudini Host называет такие пульты среди модераторов (старые и без номера версии). Со старым Host их видно только по
+// экрану, который они присылают: помним об этом OLD_PANEL_MS.
+const OLD_PANEL_MS=10*60e3, oldPanelAt=new Map();   // комната → когда старый пульт присылал экран
+const noteOldPanel=()=>oldPanelAt.set(room, Date.now());
+function oldPanelHere(){
+  const mods=window.HostInfo?.mods?.();
+  return mods ? mods.some(m=>m.old && !m.ver) : Date.now()-(oldPanelAt.get(room) ?? -Infinity)<OLD_PANEL_MS;
+}
+const oldPanelBreaks=G=>G.type==='raffle' ? G.mode==='prize' : G.source==='chat';
+
 // ---------- виды одного розыгрыша ----------
 // Розыгрыш в виде «Лента» один на экран: state.raffle
 const raf=()=>state.raffle||null;
@@ -829,6 +841,7 @@ function renderGive(){
   if(!$('gRoot') || $('gRoot').hidden) return;   // вкладка закрыта: нарисуется, когда её откроют
   const G=giveCurrent();
   $('gEmpty').hidden=!!G; $('gBody').hidden=!G; $('gActs').hidden=!G; $('gStatus').hidden=!G;
+  $('gOld').hidden=!G || !oldPanelBreaks(G) || !oldPanelHere();
   if(!G){ $('gInfo').hidden=true; $('gWhich').hidden=true; return; }
   fillFonts();
   const v=viewOf(G), names=reelNames(G), c=raf(), S=stageOf(G);
