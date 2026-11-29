@@ -20,6 +20,8 @@ const HOST_DL = 'https://github.com/niko-ua-designer/hudini/releases/latest';
 const $ = id => document.getElementById(id);
 // time and date format follows the interface language, not the system locale
 const uiLocale=()=>({ ru:'ru-RU', en:'en-GB', uk:'uk-UA', de:'de-DE' })[window.HudiniI18n?.lang]||'en-GB';
+// число с одним знаком после разделителя языка пульта
+const num1=v=>Number(v).toLocaleString(uiLocale(), { minimumFractionDigits:1, maximumFractionDigits:1 });
 const stage=$('stage'), elLayer=$('elLayer'), wrap=$('wrap');
 
 function rid(n){
@@ -1354,7 +1356,7 @@ function renderInspector(){
   if(sizeTxt){
     // у розыгрыша пределы те же, что принимает стрим
     Object.assign(I('iSize'), isGive(el) ? { min:1, max:Math.max(12, el.fs), step:0.1 } : { min:1, max:40, step:0.5 }); setField(I('iSize'), String(el.fs));
-    $('vSize').textContent=el.fs.toFixed(1)+'% высоты';
+    $('vSize').textContent=num1(el.fs)+'% высоты';
     fillFonts(); setField(I('iFont'), el.font); setField(I('iColor'), el.color);
     $('fontDel').hidden=!String(el.font).startsWith('u:');
   } else {
@@ -1411,7 +1413,7 @@ function renderInspector(){
   }
   renderKf(el);
   if(el.type==='image'||el.type==='video'||el.type==='stream'){
-    setField(I('iHh'), String(el.hh||0)); $('vHh').textContent = el.hh ? el.hh.toFixed(1)+'% высоты' : 'по пропорциям';
+    setField(I('iHh'), String(el.hh||0)); $('vHh').textContent = el.hh ? num1(el.hh)+'% высоты' : 'по пропорциям';
     $('bRatio').disabled = !el.hh;
   }
   $('bCrop').disabled = !el.crop;
@@ -3030,7 +3032,7 @@ function kfToggle(el){
 // Слайдер длительности: 0,1-1 с шагом 0,05; 1-10 с шагом 0,5; 10-60 с шагом 1 (индексы 0..86)
 const durOfIdx=i=>{ i=Math.round(+i)||0; return i<=18 ? Math.round((0.1+0.05*i)*100)/100 : i<=36 ? 1+0.5*(i-18) : 10+(i-36); };
 const idxOfDur=d=>{ let b=0; for(let i=0;i<=86;i++) if(Math.abs(durOfIdx(i)-d)<Math.abs(durOfIdx(b)-d)) b=i; return b; };
-const fmtSec=v=>(Math.round(v*100)/100).toFixed(1).replace('.',',');
+const fmtSec=v=>num1(Math.round(v*100)/100);
 // Текущая итоговая длительность анимации, сек (0 = анимации нет)
 const animTotal=el=>{ const n=animNatural(el); return n>0 ? n/animSpeed(el) : 0; };
 // Менять кадры/эффект, не трогая скорость: заданная длительность пересчитывается под новую естественную
