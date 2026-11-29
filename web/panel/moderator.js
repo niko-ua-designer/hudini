@@ -230,13 +230,22 @@ function renderConnPop(){
   if(m.strip?.why){ const w=document.createElement('div'); w.className='why'; w.textContent=m.strip.why; kids.push(w); }
   pop.replaceChildren(...kids);
 }
+// «Клик мимо» закрывает меню. Слушатель у меню один и снимается, как бы меню ни закрыли: кнопкой в нём, Escape, повторным нажатием
+const awayOff=new Map();   // меню → как снять его слушатель
+function closeOnAway(menu, open, inside, close){
+  awayOff.get(menu)?.(); awayOff.delete(menu);
+  if(!open) return;
+  const away=e=>{ if(!inside(e.target)) close(); };
+  const t=setTimeout(()=>addEventListener('pointerdown', away, true), 0);   // нажатие, открывшее меню, не считается
+  awayOff.set(menu, ()=>{ clearTimeout(t); removeEventListener('pointerdown', away, true); });
+}
 function toggleConnPop(force){
   const pop=$('connPop'), open=force ?? pop.hidden;
-  pop.hidden=!open; if(!open) return;
+  pop.hidden=!open;
+  closeOnAway(pop, open, n=>pop.contains(n) || $('status').contains(n), ()=>toggleConnPop(false));
+  if(!open) return;
   renderConnPop();
   const r=$('status').getBoundingClientRect(); pop.style.left=Math.max(8, Math.min(innerWidth-pop.offsetWidth-8, r.left))+'px'; pop.style.top=(r.bottom+6)+'px';
-  const away=e=>{ if(pop.contains(e.target) || $('status').contains(e.target)) return; pop.hidden=true; removeEventListener('pointerdown', away, true); };
-  setTimeout(()=>addEventListener('pointerdown', away, true), 0);
 }
 $('csRetry').onclick=()=>{ hostNote=''; relayInfo=null; dropHome(); reopenHome(); };
 // the streamer's answer to our request to show something is heard as well
@@ -1182,9 +1191,7 @@ $('hdrMute').onclick=()=>{ beginChange(); if(num(state.vol,1,0,1)<0.005) state.v
 // меню «⋯ Ещё»: рамка, пароль, имя, очистка
 function toggleMore(force){
   const m=$('moreMenu'), open=force ?? m.hidden; m.hidden=!open; $('moreBtn').classList.toggle('on', open);
-  if(!open) return;
-  const away=e=>{ if(m.contains(e.target) || $('moreBtn').contains(e.target)) return; toggleMore(false); removeEventListener('pointerdown', away, true); };
-  setTimeout(()=>addEventListener('pointerdown', away, true), 0);
+  closeOnAway(m, open, n=>m.contains(n) || $('moreBtn').contains(n), ()=>toggleMore(false));
 }
 $('moreBtn').onclick=()=>toggleMore();
 $('moreMenu').addEventListener('click', e=>{ if(e.target.closest('button')) setTimeout(()=>toggleMore(false), 0); });
@@ -2819,10 +2826,9 @@ applyGrid();
 // «Холст»: сетка и курсоры модераторов в одном меню
 function toggleView(force){
   const m=$('viewMenu'), b=$('viewBtn'), open=force ?? m.hidden; m.hidden=!open; b.classList.toggle('k-on', open); b.setAttribute('aria-expanded', String(open));
+  closeOnAway(m, open, n=>m.contains(n) || b.contains(n) || !!$('tipPop')?.contains(n), ()=>toggleView(false));
   if(!open) return;
   const r=b.getBoundingClientRect(); m.style.top=(r.bottom+6)+'px'; m.style.left=Math.max(8, Math.min(innerWidth-m.offsetWidth-8, r.right-m.offsetWidth))+'px';
-  const away=e=>{ if(m.contains(e.target) || b.contains(e.target) || $('tipPop')?.contains(e.target)) return; toggleView(false); removeEventListener('pointerdown', away, true); };
-  setTimeout(()=>addEventListener('pointerdown', away, true), 0);
 }
 $('viewBtn').onclick=()=>toggleView();
 addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('viewMenu').hidden){ e.stopImmediatePropagation(); toggleView(false); } }, true);
@@ -3885,7 +3891,7 @@ function migrateCurName(){
   if(!modName()) setModName(old);
   lsSet('overlay.curName', '');
 }
-function openNameDlg(){ $('moreMenu').hidden=true; $('nameIn').value=modName(); $('nameDlg').hidden=false; $('nameIn').focus(); $('nameIn').select(); }
+function openNameDlg(){ toggleMore(false); $('nameIn').value=modName(); $('nameDlg').hidden=false; $('nameIn').focus(); $('nameIn').select(); }
 function closeNameDlg(){ $('nameDlg').hidden=true; localSet(NAME_ASKED, '1'); }
 // при первом входе модератора в комнату; пульт стримера не спрашивает (имя там можно задать в меню «Ещё»)
 function askNameOnce(){

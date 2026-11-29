@@ -91,6 +91,28 @@ const { step, check, eq, until, sleep } = T;
     await p.context().close();
   });
 
+  await step('a menu closed in any way leaves no «press outside» listener behind', async () => {
+    const p = await open();
+    await p.evaluate(() => {
+      const live = window.__away = new Set(), add = window.addEventListener, del = window.removeEventListener;
+      window.addEventListener = function(t, f, o){ if(t === 'pointerdown' && o === true && f.toString().includes('inside')) live.add(f); return add.call(this, t, f, o); };
+      window.removeEventListener = function(t, f, o){ if(t === 'pointerdown' && o === true) live.delete(f); return del.call(this, t, f, o); };
+    });
+    const count = async () => { await sleep(60); return p.evaluate(() => window.__away.size); };
+    const open_ = async (btn, menu) => { await p.click(btn); eq([await shown(p, menu), await count()], [true, 1], menu + ' open: one listener'); };
+    const closed = async (menu, how) => eq([await shown(p, menu), await count()], [false, 0], menu + ', closed by ' + how);
+    await open_('#moreBtn', '#moreMenu'); await p.click('#moreBtn'); await closed('#moreMenu', 'its button');
+    await open_('#moreBtn', '#moreMenu'); await p.keyboard.press('Escape'); await closed('#moreMenu', 'Escape');
+    await open_('#moreBtn', '#moreMenu'); await p.click('#nameBtn'); await closed('#moreMenu', 'a button inside'); await p.click('#nameSkip');
+    await open_('#moreBtn', '#moreMenu'); await p.mouse.click(700, 500); await closed('#moreMenu', 'a press outside');
+    await open_('#viewBtn', '#viewMenu'); await p.keyboard.press('Escape'); await closed('#viewMenu', 'Escape');
+    await open_('#viewBtn', '#viewMenu'); await p.click('#viewBtn'); await closed('#viewMenu', 'its button');
+    await open_('#viewBtn', '#viewMenu'); await p.mouse.click(700, 500); await closed('#viewMenu', 'a press outside');
+    await p.evaluate(() => toggleConnPop()); eq(await count(), 1, 'the connection window: one listener');
+    await p.evaluate(() => toggleConnPop()); eq(await count(), 0, 'closed by a second call');
+    await p.context().close();
+  });
+
   await step('names are asked in the panel\'s own window; cancelling changes nothing', async () => {
     const p = await open();
     await p.evaluate(() => addText('A'));
