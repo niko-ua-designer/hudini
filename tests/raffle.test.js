@@ -227,6 +227,67 @@ const { step, check, eq, until, sleep } = T;
     await clean(); await sleep(500);
   });
 
+  // one view of a giveaway: on stream, in the layers of both panels and in their states
+  const oneView = async (what, want) => {
+    const front = page => page.evaluate(() => drawList(state).filter(e => isGive(e) && !isParked(e)).map(e => e.type === 'roulette' ? e.view : e.type));
+    const ok = await until(async () => { const [a, b, s] = [await front(p), await front(p2), await onStream()]; return a.length === 1 && s.length === 1 && JSON.stringify(a) === JSON.stringify(b) && JSON.stringify(a) === JSON.stringify(s) && (!want || s[0] === want); }, 8000);
+    check(ok, what, [await front(p), await front(p2), await onStream()]);
+    await sleep(1200);
+    check((await onStream()).length === 1 && (await layers()).length === 1, what + ': and it stays so', [await onStream(), await layers()]);
+  };
+
+  await step('two panels change the view at the same moment: one view stays', async () => {
+    await tab(); await p.click('#gNew [data-v=reel]');
+    check(await until(() => p2.evaluate(() => !!state.raffle)), 'both see the reel');
+    await Promise.all([p.evaluate(() => switchView('case')), p2.evaluate(() => switchView('wheel'))]);
+    await oneView('the first change of a new giveaway');
+    await Promise.all([p.evaluate(() => switchView('capsule')), p2.evaluate(() => switchView('reel'))]);
+    await oneView('a change of views that already exist');
+    await clean(); await sleep(500);
+  });
+
+  await step('a view changed without a connection meets another change: one view stays', async () => {
+    await tab(); await p.click('#gNew [data-v=reel]');
+    check(await until(() => p2.evaluate(() => !!state.raffle)), 'both see the reel');
+    await p2.evaluate(() => { dropHome(); switchView('wheel'); });
+    await p.evaluate(() => switchView('case')); await sleep(700);
+    await T.attach(p2, host);
+    await oneView('after the offline panel is back');
+    await clean(); await sleep(500);
+  });
+
+  await step('an automation that names a view which got parked acts on the view on screen', async () => {
+    await tab(); await p.click('#gNew [data-v=case]');
+    const caseId = await p.evaluate(() => giveCurrent().id);
+    await p.click('#gViews [data-v=wheel]');
+    for (const t of ['show', 'flash', 'toggle', 'show']) await p.evaluate(([t, el]) => runAction({ t, el, secs: 30 }, {}), [t, caseId]);
+    await oneView('show, flash and toggle', 'wheel');
+    await p.evaluate(el => runAction({ t: 'hide', el }, {}), caseId);
+    await stream([], '«hide» hides the wheel');
+    await clean(); await sleep(500);
+  });
+
+  await step('«Hide all», another view, «Show all»: the view of now comes back', async () => {
+    await tab(); await p.click('#gNew [data-v=wheel]');
+    await p.evaluate(() => toggleHideAll()); await stream([], 'hidden');
+    await p.click('#gViews [data-v=case]');
+    await p.evaluate(() => toggleHideAll());
+    await oneView('shown again', 'case');
+    eq(await p.evaluate(() => state.els.filter(e => e.parked && !e.hidden).length), 0, 'the old view is not opened');
+    await clean(); await sleep(500);
+  });
+
+  await step('the delete question is open while the other panel changes the view: the whole giveaway goes', async () => {
+    await tab(); await p.click('#gNew [data-v=wheel]');
+    check(await until(() => p2.evaluate(() => state.els.length === 1)), 'both see the wheel');
+    await p.click('#gDelete'); await p.waitForSelector('dialog.k-dialog[open]');
+    await p2.evaluate(() => switchView('case'));
+    check(await until(() => p.evaluate(() => state.els.some(e => e.type === 'case'))), 'the change arrived');
+    await yes();
+    check(await until(async () => !(await onStream()).length && !(await p.evaluate(() => drawList(state).length)) && !(await p2.evaluate(() => drawList(state).length))), 'nothing is left', await p.evaluate(() => drawList(state).map(e => [e.type, e.hidden, e.parked])));
+    await clean(); await sleep(500);
+  });
+
   await step('a panel of an older version in the room does not spoil a giveaway', async () => {
     await p2.context().close();
     await tab(); await p.click('#gNew [data-v=reel]'); await p.click('#gMode [data-v=prize]');
@@ -248,6 +309,16 @@ const { step, check, eq, until, sleep } = T;
     eq(now, want, 'everything it dropped is back');
     check(await until(() => wid.evaluate(() => lastState.raffle?.gw && lastState.raffle.parked && lastState.els[0].fxc === true && !!lastState.els[0].prizes[0].img)), 'and reaches the stream again');
     eq(await layers(), ['Колесо'], 'no second row appears in the layers');
+    // an older panel shows the parked view as a hidden row, and its eye opens it
+    await p.evaluate(() => {
+      const old = JSON.parse(JSON.stringify({ els: state.els, raffle: state.raffle }));
+      for (const e of [...old.els, old.raffle]) { delete e.gw; delete e.parked; }
+      old.raffle.hidden = false;
+      sealedPublish(topics(room).state, { v: 2, wv: 25, from: 'mod_oldpanel', t: Date.now() + 50, visible: true, ...old }, { qos: 1, retain: true });
+    });
+    await stream(['raffle'], 'the view it opened takes the stream alone');
+    await sleep(800);
+    eq([await onStream(), await layers()], [['raffle'], ['Лента']], 'one view on stream, one row');
     await clean();
   });
 

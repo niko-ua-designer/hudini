@@ -19,7 +19,8 @@ const giveSibs=el=>el?.gw ? giveEls().filter(x=>x.id!==el.id && x.gw===el.gw) : 
 // Отложен: скрыт, помечен и рядом есть другой вид того же розыгрыша. Остался один (остальные удалили) — обычный скрытый элемент
 const isParked=el=>!!(el?.parked && el.hidden) && giveSibs(el).some(x=>!(x.parked && x.hidden));
 const shownList=()=>drawList(state).filter(e=>!isParked(e));
-const giveLink=(a, b)=>{ if(!a.gw) a.gw=rid(8); b.gw=a.gw; };
+// Общий gw берётся из id первого вида: два пульта, одновременно меняющие вид одного розыгрыша, связывают его одинаково
+const giveLink=(a, b)=>{ if(!a.gw){ const own=a.id.replace(/[^a-z0-9]/gi,'').slice(0,12); a.gw=own && !giveEls().some(x=>x.gw===own) ? own : rid(8); } b.gw=a.gw; };
 const park=el=>{ el.hidden=true; el.parked=true; delete el.ttl; };
 const unpark=(el, visible)=>{ el.parked=false; el.hidden=!visible; delete el.ttl; };
 // карточка сбора стоит вместо вида, для которого собирает
@@ -29,6 +30,27 @@ function giveTarget(el){
 }
 // что от розыгрыша G сейчас на экране
 const stageOf=G=>{ const c=raf(); return c && c!==G && c.to===G.id ? c : G; };
+// тот вид розыгрыша, что на экране вместо отложенного el; сам el, если он не отложен
+const giveFront=el=>isParked(el) ? giveSibs(el).find(x=>!isParked(x)) || el : el;
+// В каждом розыгрыше на экране один вид. Одновременные правки двух пультов, слияние после работы без связи, отмена и пульт
+// старой версии могут оставить два: один остаётся, остальные откладываются. Выбор зависит только от самого экрана, поэтому
+// все пульты выбирают одно и то же. true: экран изменён.
+function giveNormalize(s){
+  const groups=new Map(), now=nowMs(); let did=false;
+  for(const e of drawList(s)) if(isGive(e) && e.gw && !(e.parked && e.hidden)){ if(!groups.has(e.gw)) groups.set(e.gw, []); groups.get(e.gw).push(e); }
+  // parked, но не скрыт: отложенный вид открыл пульт, который не знает об отложенных, это самое новое решение
+  const rank=e=>[e.parked, giveBusy(e, now), e.type==='raffle' && !e.hidden && (e.phase==='collect' || !!e.to), !e.hidden].reduce((a, x)=>a*2+(x ? 1 : 0), 0);
+  for(const list of groups.values()){
+    list.sort((a, b)=>rank(b)-rank(a) || (a.id<b.id ? -1 : 1));
+    const [front, ...rest]=list;
+    if(front.parked){ front.parked=false; did=true; }
+    for(const e of rest){
+      if(e.type==='raffle'){ stopCollect(e); e.to=''; }   // карточка уходит с экрана вместе со своим сбором
+      park(e); did=true;
+    }
+  }
+  return did;
+}
 let givePick=null;   // { id, view }: что в этом пульте выбрали во вкладке
 function setPick(el){ givePick={ id:el.id, view:viewOf(el) }; lsSet('hudini.gpick', givePick); }
 // С каким розыгрышем работает вкладка: выделенный на холсте, иначе выбранный раньше, иначе первый на экране

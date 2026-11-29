@@ -440,10 +440,13 @@ function acceptState(s, t){
   if(mergeClaims(s)) scheduleSend();
   if(mergeChat(s, t)) scheduleSend();   // наши голоса и сообщения, которых в чужом экране ещё нет: дошлём
   if(window.Draw?.merge(s)) scheduleSend();   // наши штрихи рисунка, которых там ещё нет
+  if(giveNormalize(s)) scheduleSend();
   if(changeOpen) rebaseChange(s);
   state=s; if(state.lang) STREAM_LANG=state.lang;
   syncedIds=new Set(drawList(state).map(e=>e.id));
   if(selectedId && !byId(selectedId)) selectedId=null;
+  // вид выделенного розыгрыша сменили в другом пульте: выделение идёт за ним
+  { const sel=byId(selectedId); if(sel && isGive(sel)) selectedId=giveFront(sel).id; }
   renderAll();
 }
 // Первый экран комнаты после подключения, когда у нас есть изменения без связи.
@@ -596,7 +599,7 @@ function beginChange(){
   changeOpen=true; openChange={ before:JSON.stringify(state), acc:null };
 }
 function changed(){ renderAll(); scheduleSend(); }
-function commit(){ closeChange(); renderAll(); publishNow(1); }
+function commit(){ giveNormalize(state); closeChange(); renderAll(); publishNow(1); }
 // копия want, но голоса и счёт из чата остаются текущими, если сама правка их не меняла
 function keepVolatile(want, expect, cur){
   const v=cloneJ(want);
@@ -639,6 +642,7 @@ function applyStep(e, to){
   }
   if(selectedId && !byId(selectedId)) selectedId=null;
   for(const id of [...msel]) if(!byId(id)) msel.delete(id);
+  giveNormalize(state);
   renderAll(); publishNow(1);
   if(skip) toast('Часть правок пропущена: их уже поменял другой модератор', 3500);
   return skip;
@@ -1771,7 +1775,8 @@ $('clearAll').onclick=async()=>{
 };
 // «Скрыть всё» закрывает глазки у видимых элементов и запоминает их в state.hidAll; «Показать всё» открывает ровно их.
 // Открытое вручную в промежутке остаётся открытым, а то, что скрыли руками, «Показать всё» не трогает.
-function hidAllList(){ const all=drawList(state); return (state.hidAll||[]).map(id=>all.find(e=>e.id===id)).filter(Boolean); }
+// скрытый вместе со всеми розыгрыш с тех пор мог сменить вид: открывается тот, что у него на экране сейчас
+function hidAllList(){ const all=drawList(state); return [...new Set((state.hidAll||[]).map(id=>all.find(e=>e.id===id)).filter(Boolean).map(giveFront))]; }
 function hidAllActive(){ return hidAllList().some(e=>e.hidden); }
 function allHiddenNow(){ return hidAllActive() && drawList(state).every(e=>e.hidden); }
 function toggleHideAll(){
@@ -2731,7 +2736,10 @@ function duplicate(){
 // cut: элементы уже в буфере обмена, спрашивать не о чем
 function removeIds(ids, cut){
   const set=cut ? new Set(ids) : giveWithSibs(new Set(ids)); if(!set.size) return;
+  const gwsOf=()=>[...set].map(byId).filter(isGive).map(e=>e.gw).filter(Boolean), asked=cut ? [] : gwsOf();
   const go=()=>{
+    // пока был открыт вопрос, другой модератор мог сменить вид (и тем связать виды): розыгрыш удаляется целиком
+    if(!cut){ const gws=new Set([...asked, ...gwsOf()]); for(const e of giveEls()) if(gws.has(e.gw)) set.add(e.id); }
     if(![...set].some(id=>byId(id))) return;
     beginChange();
     if(state.raffle && set.has(state.raffle.id)) stashRaffle();
@@ -3257,7 +3265,7 @@ loadScn();
 function fillTpl(t, ctx){ return String(t).replace(/\{(user|args|msg|name|n)\}/g, (_,k)=>String(ctx[k]??'')); }
 function flashFor(el, secs){ beginChange(); el.hidden=false; if(el.parked) el.parked=false; el.ttl=Date.now()+secs*1000; if(el.type==='video'||el.type==='web') el.restart=Date.now(); if(el.kf){ el.kf.playing=true; el.kf.start=Date.now(); } commit(); }
 async function runAction(a, ctx){
-  const el=a.el ? byId(a.el) : null;
+  const named=a.el ? byId(a.el) : null, el=named && isGive(named) ? giveFront(named) : named;   // у розыгрыша мог смениться вид
   switch(a.t){
     case 'flash': if(el) flashFor(el, num(a.secs,5,0.5,600)); break;
     case 'show': if(el) act1(el, x=>{ x.hidden=false; if(x.parked) x.parked=false; delete x.ttl; if(x.kf){ x.kf.playing=true; x.kf.start=Date.now(); } if(x.type==='video'||x.type==='web') x.restart=Date.now(); }); break;
