@@ -182,6 +182,12 @@ const { step, check, eq, until, sleep } = T;
     await tab('ppl');
     const t = await until(async () => { const t = await dock.textContent('#ppl'); return /Модератор/.test(t) && t; });
     check(/127\.x\.x\.1/.test(t) && !/127\.0\.0\.1/.test(t), 'the moderator is listed with a masked address: ' + t);
+    const same = await dock.evaluate(() => {
+      const b = document.querySelector('#ppl .kick'), p = s.ppl.find(x => !x.me);
+      p.rtt = 1234; renderPpl();
+      return [b.isConnected, b === document.querySelector('#ppl .kick'), /1234/.test(b.closest('.row').textContent), b.closest('.row').querySelector('.dot').classList.contains('bad')];
+    });
+    eq(same, [true, true, true, true], 'a new ping is written in place: the button is not made again');
     await dock.click('#ppl .kick');
     check(await until(() => /Streamer disconnected a moderator/.test(host.log())), 'kick is logged');
     check(await until(async () => !await online()), 'the panel is off');
