@@ -249,7 +249,7 @@
   // the windows' stylesheet: a file, the app's policy refuses styles made by a script
   function styles(){
     if($('auCss')) return;
-    const css = document.createElement('link'); css.id = 'auCss'; css.rel = 'stylesheet'; css.href = new URL('updates.css?v=1', SRC).href; document.head.append(css);
+    const css = document.createElement('link'); css.id = 'auCss'; css.rel = 'stylesheet'; css.href = new URL('updates.css?v=2', SRC).href; document.head.append(css);
   }
   tauri?.event?.listen('hudini-confirm', e => onConfirm(e.payload));
 
