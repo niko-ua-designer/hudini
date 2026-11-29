@@ -38,8 +38,10 @@ body.compact .k-tile{min-height:46px;padding-top:5px;padding-bottom:4px}
 .pair{display:flex;flex-wrap:wrap;gap:var(--gap);min-width:0}
 .pair>.k-btn{flex:1 1 auto}
 .pair>.k-inp{flex:1 1 7em;width:auto}
-.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+/* buttons of the timer: one step between them, equal columns while the captions fit */
+.trio{display:grid;grid-template-columns:repeat(3,minmax(max-content,1fr));gap:var(--k-s2)}
 .trio>.k-btn{padding:0 2px}
+.pair.pair2{display:grid;grid-template-columns:repeat(2,minmax(max-content,1fr));gap:var(--k-s2)}
 .k-tiles.tiles2{--k-cols:2}
 .k-tiles.tiles3{--k-cols:3}
 .k-col>.k-more{margin-bottom:0}
