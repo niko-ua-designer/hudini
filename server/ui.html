@@ -123,9 +123,7 @@ body.modal .global{position:fixed;left:0;right:0;top:0;z-index:1500;max-height:4
 .pgroup>.k-h{margin-bottom:2px}
 .perms .k-tg.over{opacity:.5}
 /* место для файлов */
-.lim{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.lim label{font-size:12px;color:var(--k-muted);display:flex;flex-direction:column;justify-content:flex-end;gap:4px}
-.lim label .k-inp{flex:none}
+.lim{display:flex;flex-direction:column;gap:6px;flex:none}
 .meter,.updbar{height:6px;border-radius:99px;background:var(--k-line);overflow:hidden;flex:none}
 .meter i,.updbar i{display:block;height:100%;width:0;border-radius:99px;background:var(--k-acc)}
 .updbar i{transition:width .3s}
@@ -226,7 +224,6 @@ dialog.k-dialog>p:empty{display:none}
   .page{padding:12px 14px 18px;--gap:10px}
 }
 @media (max-width:720px){
-  .lim{grid-template-columns:1fr}
   .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (max-height:600px){
@@ -475,9 +472,9 @@ dialog.k-dialog>p:empty{display:none}
             <div class="k-cb">
               <p class="k-text" id="limAsk"><b>Сколько места им дать?</b></p>
               <div class="lim">
-                <label>Один файл до, МБ<input class="k-inp" type="number" id="limFile" min="1" max="4096"></label>
-                <label>Всего места, МБ<input class="k-inp" type="number" id="limTotal" min="10"></label>
-                <label>Файлов не больше<input class="k-inp" type="number" id="limFiles" min="1" max="100000"></label>
+                <div class="k-fld k-num"><div class="k-fl"><span>Один файл до</span></div><div class="k-fc"><label class="k-inp"><input type="number" id="limFile" min="1" max="4096" aria-label="Один файл до"><em class="k-suf">МБ</em></label></div></div>
+                <div class="k-fld k-num"><div class="k-fl"><span>Всего места</span></div><div class="k-fc"><label class="k-inp"><input type="number" id="limTotal" min="10" aria-label="Всего места"><em class="k-suf">МБ</em></label></div></div>
+                <div class="k-fld k-num"><div class="k-fl"><span>Файлов не больше</span></div><div class="k-fc"><input class="k-inp" type="number" id="limFiles" min="1" max="100000" aria-label="Файлов не больше"></div></div>
               </div>
               <div class="meter" aria-hidden="true"><i id="limMeter"></i></div>
               <div class="k-row k-wrap"><button type="button" id="limSave" class="k-btn k-primary">Сохранить</button><span class="k-hint" id="limUsed"></span></div>
@@ -815,7 +812,7 @@ async function refresh(){
   light('lCs', s.cs2Online?'ok':'', csTxt, csTxt);
   setText($('obsTag'), s.obsOnline?'виджет подключён':'виджет не подключён'); $('obsTag').className='k-tag '+(s.obsOnline?'k-ok':'k-warn');
   if(!obsStepsSet && s.room){ obsStepsSet=true; $('obsSteps').open=!s.obsOnline; }   // the steps start open while OBS does not have the link
-  const g=s.storage||{}, L=s.limits||{}, mb=b=>(b/1048576).toFixed(b<10485760?1:0), U=['ru','uk'].includes(uiLang())?'МБ':'MB';
+  const g=s.storage||{}, L=s.limits||{}, mb=b=>{ const d=b<10485760?1:0; return (b/1048576).toLocaleString(uiLang(), { minimumFractionDigits:d, maximumFractionDigits:d, useGrouping:false }); }, U=['ru','uk'].includes(uiLang())?'МБ':'MB';
   st('sFiles', g.used>0.9*g.limitBytes||g.files>=g.maxFiles?'warn':'ok', `${mb(g.used||0)} / ${L.totalMB} ${U} · файлов: ${g.files||0} / ${L.files}`);
   setText($('limUsed'), `Сейчас занято: ${mb(g.used||0)} ${U} · файлов: ${g.files||0}`);
   $('limMeter').style.width=g.limitBytes ? Math.min(100, 100*(g.used||0)/g.limitBytes)+'%' : '0';

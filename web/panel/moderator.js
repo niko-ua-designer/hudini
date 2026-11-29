@@ -905,12 +905,14 @@ let storage=null, storageToast=false;
 const fmtBytes=b=>{ const lang=window.HudiniI18n?.lang||'ru', nf=new Intl.NumberFormat(lang, { maximumFractionDigits:1 });
   const [k,m,g] = lang==='ru'||lang==='uk' ? ['КБ','МБ','ГБ'] : ['KB','MB','GB'];
   return b>=1073741824 ? nf.format(b/1073741824)+' '+g : b>=1048576 ? nf.format(Math.round(b/1048576))+' '+m : nf.format(Math.round(b/1024))+' '+k; };
+const fmtMb=b=>{ const d=b<10485760 ? 1 : 0; return (b/1048576).toLocaleString(window.HudiniI18n?.lang||'ru', { minimumFractionDigits:d, maximumFractionDigits:d, useGrouping:false }); };
 function renderStorage(){
   const el=$('storageInfo'), row=$('storageRow');
   if(!storage){ row.hidden=true; return; }
   row.hidden=false;
   const full=storage.used>=storage.limitBytes*0.9 || storage.files>=storage.maxFiles;
-  el.textContent=`Место: ${fmtBytes(storage.used)} / ${fmtBytes(storage.limitBytes)} · файлов: ${storage.files} / ${storage.maxFiles}`;
+  // тот же вид, что в окне Host и в доке: мегабайты и число файлов
+  el.textContent=`Место: ${fmtMb(storage.used)} / ${fmtMb(storage.limitBytes)} ${window.HudiniI18n?.t('МБ')||'МБ'} · файлов: ${storage.files} / ${storage.maxFiles}`;
   el.title=`Файлы хранятся у стримера в программе Hudini Host. Один файл до ${fmtBytes(storage.maxFileBytes)}. Лимиты меняет стример на странице программы.`;
   el.classList.toggle('warnText', full);
 }
@@ -3417,13 +3419,16 @@ function elSelect(kind, value){
   s.value=value||''; return s;
 }
 // строка редактора «подпись / значение»
-function field(label, node){
-  const w=document.createElement('div'); w.className='k-fld';
+// suf: число в узком поле справа; непустая строка встаёт внутри поля после значения
+function field(label, node, suf){
+  const w=document.createElement('div'); w.className=suf===undefined ? 'k-fld' : 'k-fld k-num';
   const l=document.createElement('div'); l.className='k-fl'; const t=document.createElement('span'); t.textContent=label; l.appendChild(t);
   const c=document.createElement('div'); c.className='k-fc';
   if(node.matches('input[type=range]')){ node.className='k-rng'; node.setAttribute('aria-label', label); }
   else if(node.matches('input,select,textarea')){ node.classList.add('k-inp'); node.setAttribute('aria-label', label); }
-  c.appendChild(node); w.append(l, c); return w;
+  if(suf){ const box=document.createElement('label'); box.className='k-inp'; node.classList.remove('k-inp'); const e=document.createElement('em'); e.className='k-suf'; e.textContent=suf; box.append(node, e); c.appendChild(box); }
+  else c.appendChild(node);
+  w.append(l, c); return w;
 }
 function inp(type, value, ph){ const i=document.createElement('input'); i.type=type; i.value=value??''; if(ph) i.placeholder=ph; return i; }
 function editScn(orig){
@@ -3449,13 +3454,13 @@ function editScn(orig){
     if(t.type==='cs2'){
       tf.ev=document.createElement('select'); for(const [k,v] of Object.entries(CS2EV)) opt(tf.ev,k,v); tf.ev.value=t.ev||'multikill';
       tf.n=inp('number', t.n||3); tf.n.min=2; tf.n.max=5;
-      const nWrap=field('Убийств за раунд (от)', tf.n); nWrap.hidden=tf.ev.value!=='multikill';
+      const nWrap=field('Убийств за раунд (от)', tf.n, ''); nWrap.hidden=tf.ev.value!=='multikill';
       tf.ev.onchange=()=>nWrap.hidden=tf.ev.value!=='multikill';
       tbox.append(field('Событие', tf.ev), nWrap);
     }
     if(t.type==='timer'){ tf.el=elSelect('trigger-timer', t.el); tbox.append(field('Какой таймер', tf.el)); }
     if(t.type==='counter'){ tf.el=elSelect('trigger-counter', t.el); const c=field('Какой счётчик', tf.el); c.title='Нужна цель в его настройках'; tbox.append(c); }
-    if(t.type!=='manual'){ tf.cd=inp('number', t.cd??10); tf.cd.min=0; const c=field('Пауза между срабатываниями, сек', tf.cd); c.title='Чтобы не спамили'; tbox.append(c); }
+    if(t.type!=='manual'){ tf.cd=inp('number', t.cd??10); tf.cd.min=0; const c=field('Пауза между срабатываниями', tf.cd, 'сек'); c.title='Чтобы не спамили'; tbox.append(c); }
   }
   ttype.onchange=drawTrig; drawTrig();
   head('…то сделать по порядку');
@@ -3473,8 +3478,8 @@ function editScn(orig){
       top.append(n, ts, up, rm); row.appendChild(top);
       const d=Object.hasOwn(ACTS, a.t) ? ACTS[a.t] : {};
       if(d.el){ const s=elSelect(d.el, a.el); s.onchange=()=>a.el=s.value; row.appendChild(field('Элемент', s)); }
-      if(d.secs!=null){ const x=inp('number', a.secs??d.secs); x.step='0.5'; x.min='0'; x.oninput=()=>a.secs=Number(x.value); row.appendChild(field('Секунд', x)); }
-      if(d.num!=null){ const x=inp('number', a.num??d.num); x.title='на сколько (можно минус)'; x.oninput=()=>a.num=Number(x.value); row.appendChild(field('На сколько', x)); }
+      if(d.secs!=null){ const x=inp('number', a.secs??d.secs); x.step='0.5'; x.min='0'; x.oninput=()=>a.secs=Number(x.value); row.appendChild(field('Время', x, 'сек')); }
+      if(d.num!=null){ const x=inp('number', a.num??d.num); x.title='на сколько (можно минус)'; x.oninput=()=>a.num=Number(x.value); row.appendChild(field('На сколько', x, '')); }
       if(d.url){ const x=inp('url', a.url, 'ссылка на звук'); x.oninput=()=>a.url=x.value; row.appendChild(field('Звук', x));
         const v=inp('range', a.vol??0.8); v.min=0; v.max=1; v.step=0.05; v.value=a.vol??0.8; v.oninput=()=>a.vol=Number(v.value); row.appendChild(field('Громкость', v)); }
       if(d.scene){ const s=document.createElement('select'); opt(s,'','— сцена —'); for(const x of (scenes[room]||[])) opt(s,x.name,x.name); s.value=a.scene||''; s.onchange=()=>a.scene=s.value; row.appendChild(field('Сцена', s)); }
