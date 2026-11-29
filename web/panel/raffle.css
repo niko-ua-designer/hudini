@@ -22,23 +22,26 @@ body.compact #gHead{top:-8px;margin-top:-8px;padding-top:8px}
 #gRoot .g-right{justify-content:flex-end}
 /* список призов: цвет (или редкость), название, шанс, картинка, убрать */
 #gRoot .g-prizes{display:flex;flex-direction:column;gap:6px}
-#gRoot .g-prize{display:grid;grid-template-columns:20px minmax(0,1fr) 70px auto;grid-template-areas:"color name pct del";align-items:center;column-gap:4px;row-gap:3px}
-#gRoot .g-prize:has(.g-img){grid-template-columns:20px minmax(0,1fr) 70px 24px auto;grid-template-areas:"color name pct img del"}
-#gRoot .g-prize.g-case:has(.g-rar){grid-template-areas:"color name pct img del" ". rar rar rar ."}
-#gRoot .g-prize>.k-swatch,#gRoot .g-prize>.g-gem{grid-area:color}
-#gRoot .g-gem{width:12px;height:12px;margin-left:4px;border-radius:4px}
-#gRoot .g-prize>.k-inp[data-f=n]{grid-area:name}
-#gRoot .g-prize>.g-pct{grid-area:pct;width:100%;padding:0 6px;gap:2px}
+#gRoot .g-prize{display:grid;grid-template-columns:18px minmax(0,1fr) 62px 22px;grid-template-areas:"color name pct del";align-items:center;column-gap:4px;row-gap:3px}
+#gRoot .g-prize:has(.g-img){grid-template-columns:18px minmax(0,1fr) 62px 22px 22px;grid-template-areas:"color name pct img del"}
+/* у кейса вторая строка: редкость и картинка предмета */
+#gRoot .g-prize.g-case:has(.g-rar){grid-template-columns:18px minmax(0,1fr) 62px 22px;grid-template-areas:"color name pct del" ". rar img ."}
+#gRoot .g-prize>.k-swatch{grid-area:color;width:18px;min-width:18px;height:18px;min-height:18px}
+#gRoot .g-prize>.g-gem{grid-area:color}
+#gRoot .g-gem{width:12px;height:12px;margin-left:3px;border-radius:4px}
+#gRoot .g-prize>.k-inp[data-f=n]{grid-area:name;padding:0 8px}
+#gRoot .g-prize>.g-pct{grid-area:pct;width:100%;padding:0 4px;gap:1px}
 #gRoot .g-pct input{text-align:right}
-#gRoot .g-prize>.g-img{grid-area:img;overflow:hidden}
-#gRoot .g-img img{width:22px;height:20px;object-fit:contain}
-#gRoot .g-prize>[data-act=del]{grid-area:del}
+#gRoot .g-prize>.g-img{grid-area:img;justify-self:center;width:22px;min-width:22px;overflow:hidden}
+#gRoot .g-img img{width:20px;height:18px;object-fit:contain}
+#gRoot .g-prize>[data-act=del]{grid-area:del;width:22px;min-width:22px}
 #gRoot .g-prize>.g-rar{grid-area:rar;height:var(--k-h-sm);font-size:12px}
 #gRoot .g-prize>.g-real{grid-column:2/-1;color:var(--k-muted);font-size:11px;font-style:normal;line-height:1.2}
 #gRoot .g-prize>.g-real[hidden]{display:none}
 #gRoot .g-prize.unused{opacity:.45}
-/* узкая колонка: название приза занимает строку целиком */
-@container (max-width:250px){
-  #gRoot .g-prize,#gRoot .g-prize:has(.g-img){grid-template-columns:20px 70px minmax(0,1fr) auto auto;grid-template-areas:"color name name name name" ". pct . img del"}
-  #gRoot .g-prize.g-case:has(.g-rar){grid-template-areas:"color name name name name" ". rar rar rar rar" ". pct . img del"}
+/* узкая колонка: виды в два ряда, название приза на всю строку */
+@container (max-width:260px){
+  #gRoot #gViews{--k-cols:2}
+  #gRoot .g-prize,#gRoot .g-prize:has(.g-img){grid-template-columns:18px 62px minmax(0,1fr) 22px 22px;grid-template-areas:"color name name name name" ". pct . img del"}
+  #gRoot .g-prize.g-case:has(.g-rar){grid-template-columns:18px 62px minmax(0,1fr) 22px 22px;grid-template-areas:"color name name name name" ". rar rar rar rar" ". pct . img del"}
 }

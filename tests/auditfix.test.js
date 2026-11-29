@@ -52,8 +52,10 @@ const { step, check, eq, until, sleep } = T;
     await p.evaluate(() => { undo(); undo(); });
     eq((await screen()).raffle, { id: 'raffle', phase: 'closed', in: 2 }, 'two steps back: the old giveaway still has its entrants');
     // a second round: the other id
-    await p.evaluate(() => { document.getElementById('clearAll').click(); addRaffle(); rafEntries(state.raffle.id).set('carl', { user: 'carl', color: '#ffffff', sub: false }); state.raffle.n = 1; document.getElementById('clearAll').click(); });
-    check(await until(() => p.evaluate(() => !state.raffle)), 'cleared after the question');
+    const clear = async () => { await p.evaluate(() => document.getElementById('clearAll').click()); await until(() => p.evaluate(() => !state.raffle && !state.els.length)); };
+    await clear();
+    await p.evaluate(() => { addRaffle(); rafEntries(state.raffle.id).set('carl', { user: 'carl', color: '#ffffff', sub: false }); state.raffle.n = 1; });
+    await clear();
     await p.evaluate(() => addRaffle());
     eq((await screen()).raffle?.in, 0, 'also empty after clearing twice');
     await p.evaluate(() => { undo(); undo(); });
