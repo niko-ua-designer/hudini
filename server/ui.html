@@ -206,15 +206,9 @@ pre{background:#0b0d11;border:1px solid var(--k-line);border-radius:var(--k-r);p
 #liveModal p.later{color:var(--k-muted);font-size:12px}
 dialog.k-dialog>p{white-space:pre-line}
 dialog.k-dialog>p:empty{display:none}
-/* тур по окну */
-.tour{position:fixed;inset:0;top:var(--askh);z-index:1100}
-.spot{position:fixed;border:2px solid var(--k-acc);border-radius:var(--k-r-card);box-shadow:0 0 0 200vmax #05060ac4;pointer-events:none}
-.spot.none{border:0}
-.tour .tourbox{position:fixed;width:min(350px,calc(100vw - 24px));max-height:calc(100vh - var(--askh) - 16px)}
-.tourbox small{display:block;color:var(--k-muted);font-size:12px}
-.tourbox>b{display:block;font-size:16px}
-.tourbox>p{margin:0;color:var(--k-soft);line-height:1.5}
-.tourbox #tourSkip{margin-right:auto}
+/* тур по окну: вид из kit.css, здесь только место под плашкой запроса */
+.tour.k-tour{top:var(--askh);z-index:1100}
+.tour .k-tour-box.k-dialog{max-height:calc(100vh - var(--askh) - 16px)}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);display:none;z-index:3000;width:max-content}
 /* focus rings, scrollbars, narrow and low windows */
 *{scrollbar-width:thin;scrollbar-color:#3a3f4c transparent}
@@ -642,14 +636,14 @@ dialog.k-dialog>p:empty{display:none}
   </div>
 </div>
 
-<div class="tour" id="tour" hidden>
-  <div class="spot" id="tourSpot"></div>
-  <div class="tourbox k-dialog" id="tourBox" role="dialog" aria-modal="true" aria-labelledby="tourTitle" aria-describedby="tourText">
-    <small id="tourCount" data-i18n-skip></small>
-    <b id="tourTitle"></b>
+<div class="tour k-tour" id="tour" hidden>
+  <div class="k-tour-hole" id="tourSpot"></div>
+  <div class="k-tour-box k-dialog" id="tourBox" role="dialog" aria-modal="true" aria-labelledby="tourTitle" aria-describedby="tourText">
+    <small class="k-tour-n" id="tourCount" data-i18n-skip></small>
+    <h3 class="k-title" id="tourTitle"></h3>
     <p id="tourText" aria-live="polite"></p>
     <div class="k-row k-wrap" id="tourSound" hidden><button type="button" class="k-btn" id="tourMute">🔇 Без звуков</button><button type="button" class="k-btn k-primary" id="tourSoundOn">🔊 Включить звуки</button></div>
-    <div class="k-row k-wrap k-end" id="tourNav"><button type="button" class="k-btn" id="tourSkip">Пропустить тур</button><button type="button" class="k-btn" id="tourBack">Назад</button><button type="button" class="k-btn k-primary" id="tourNext">Далее</button></div>
+    <div class="k-row k-wrap k-end k-tour-nav" id="tourNav"><button type="button" class="k-btn k-tour-skip" id="tourSkip">Пропустить тур</button><button type="button" class="k-btn" id="tourBack">Назад</button><button type="button" class="k-btn k-primary" id="tourNext">Далее</button></div>
   </div>
 </div>
 
@@ -1151,14 +1145,14 @@ function placeTour(){
   setRaw($('tourCount'), fmt('{n} из {m}', { n:tour.i+1, m:tour.steps.length }));
   setText($('tourTitle'), s.title); setText($('tourText'), s.text);
   const last=tour.i===tour.steps.length-1;
-  $('tourSound').hidden=!s.sound; $('tourNext').hidden=!!s.sound; $('tourSkip').hidden=!!s.sound;
+  $('tourSound').hidden=!s.sound; $('tourNext').hidden=!!s.sound; $('tourSkip').hidden=last || !!s.sound;
   $('tourBack').hidden=tour.i===0; setText($('tourNext'), last ? 'Готово' : 'Далее');
   const targets=s.at.map(q=>document.querySelector(q)).filter(visible);
   if(moved && targets[0]){ targets[0].scrollIntoView({ block:$('scroll').contains(targets[0]) ? 'start' : 'nearest' }); }
   tour.placed=tour.i;
   const spot=$('tourSpot'), box=$('tourBox'), W=innerWidth, H=innerHeight, top=$('tour').getBoundingClientRect().top;
   const bw=box.offsetWidth, bh=box.offsetHeight, fit=(v, lo, hi)=>Math.max(lo, Math.min(v, hi));
-  spot.classList.toggle('none', !targets.length);
+  spot.classList.toggle('k-none', !targets.length);
   let x=(W-bw)/2, y=top+(H-top-bh)/2;
   if(targets.length){
     const r=targets.map(e=>e.getBoundingClientRect()), pad=4;

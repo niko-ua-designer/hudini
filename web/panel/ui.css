@@ -68,15 +68,7 @@ body.swap #emptyHint .arrow{transform:scaleX(-1)}
 #helpDrawer .hd-body .hint{color:var(--muted);font-size:12px}
 
 /* ---------- guided tour ---------- */
-#tour{position:fixed;inset:0;z-index:100004;pointer-events:auto}
-#tourHole{position:fixed;border-radius:10px;box-shadow:0 0 0 9999px #05060ac4;transition:all .3s cubic-bezier(.2,.8,.2,1);pointer-events:none;outline:2px solid var(--acc);outline-offset:2px}
-#tourHole.center{left:50%!important;top:50%!important;width:0!important;height:0!important;outline:0}
-#tourBox{position:fixed;width:min(350px,92vw);transition:left .3s cubic-bezier(.2,.8,.2,1),top .3s cubic-bezier(.2,.8,.2,1)}
-#tourBox p{color:var(--k-soft);line-height:1.5}
-#tourBox .foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end}
-#tourBox .dots{flex:1 0 100%;display:flex;gap:4px;margin-bottom:2px}
-#tourBox .dots i{width:6px;height:6px;border-radius:50%;background:var(--line);transition:background .2s,transform .2s}
-#tourBox .dots i.on{background:var(--acc);transform:scale(1.3)}
+#tour{z-index:100004;pointer-events:auto}
 #tourBox .extra{display:flex;flex-direction:column;gap:8px}
 #tourBox .extra:empty{display:none}
 .tset{display:flex;flex-direction:column;gap:4px}

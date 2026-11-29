@@ -74,7 +74,7 @@ const cut = (p, sel) => p.evaluate(sel => { const s = document.querySelector(sel
         const t = await p.evaluate(() => { const h = document.getElementById('tourHole'), a = h.getBoundingClientRect(), b = document.getElementById('tourBox').getBoundingClientRect();
           const inWin = b.left >= 0 && b.top >= 0 && b.right <= innerWidth && b.bottom <= innerHeight;
           const x = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)), y = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
-          return { inWin, center: h.classList.contains('center'), covered: Math.round(x * y / (a.width * a.height || 1) * 100), title: document.querySelector('#tourBox h3').textContent }; });
+          return { inWin, center: h.classList.contains('k-none'), covered: Math.round(x * y / (a.width * a.height || 1) * 100), title: document.querySelector('#tourBox h3').textContent }; });
         if(!t.inWin || (!t.center && t.covered > 5)) bad.push(t);
         if(await p.$('#tourMute')) await p.click('#tourMute'); else await p.click('#tourNext');
       }

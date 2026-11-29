@@ -347,20 +347,22 @@
     const s = steps[i]; if(!s){ endTour(); return; }
     if(s.tab) showTab(s.tab);
     const t = document.createElement('div'); t.id = 'tour';
-    t.innerHTML = '<div id="tourHole"></div><div id="tourBox" class="k-dialog" role="dialog" aria-modal="true"><h3 class="k-title"></h3><p></p><div class="extra"></div><div class="foot"><div class="dots"></div><button type="button" id="tourSkip" class="k-btn">Пропустить</button><button type="button" id="tourBack" class="k-btn">Назад</button><button type="button" id="tourNext" class="k-btn k-primary"></button></div></div>';
+    t.className = 'k-tour';
+    t.innerHTML = '<div id="tourHole" class="k-tour-hole"></div><div id="tourBox" class="k-tour-box k-dialog" role="dialog" aria-modal="true"><small id="tourCount" class="k-tour-n" data-i18n-skip></small><h3 class="k-title"></h3><p></p><div class="extra"></div><div class="k-row k-wrap" id="tourSound" hidden></div><div class="k-row k-wrap k-end k-tour-nav"><button type="button" id="tourSkip" class="k-btn k-tour-skip">Пропустить тур</button><button type="button" id="tourBack" class="k-btn">Назад</button><button type="button" id="tourNext" class="k-btn k-primary"></button></div></div>';
     document.body.appendChild(t);
     t.querySelector('h3').textContent = s.title; t.querySelector('p').textContent = s.text;
-    const dots = t.querySelector('.dots'); steps.forEach((_, k) => { const d = document.createElement('i'); if(k === i) d.className = 'on'; dots.appendChild(d); });
+    $('tourCount').textContent = (window.HudiniI18n?.t('{n} из {m}') || '{n} из {m}').replace('{n}', i + 1).replace('{m}', steps.length);
+    const last = i === steps.length - 1;
     $('tourBack').hidden = i === 0;
-    $('tourNext').textContent = i === 0 ? 'Поехали' : i === steps.length - 1 ? 'Готово' : 'Далее';
-    $('tourSkip').hidden = i === steps.length - 1 || !!s.sound; $('tourNext').hidden = !!s.sound;
+    $('tourNext').textContent = last ? 'Готово' : 'Далее';
+    $('tourSkip').hidden = last || !!s.sound; $('tourNext').hidden = !!s.sound; $('tourSound').hidden = !s.sound;
     $('tourNext').onclick = () => tour(i + 1); $('tourBack').onclick = () => { skipped = false; tour(i - 1); };
     // skipping still asks about sounds when that was never answered
     $('tourSkip').onclick = () => { const k = steps.findIndex(x => x.sound); if(k >= 0 && soundsOpen()){ skipped = true; tour(k); } else endTour(); };
     if(s.sound) for(const [id, on, label] of [['tourMute', false, '🔇 Без звуков'], ['tourSoundOn', true, '🔊 Включить звуки']]){
-      const b = document.createElement('button'); b.type = 'button'; b.id = id; b.textContent = label; b.className = on ? 'k-btn k-primary k-multi' : 'k-btn k-multi';
+      const b = document.createElement('button'); b.type = 'button'; b.id = id; b.textContent = label; b.className = on ? 'k-btn k-primary' : 'k-btn';
       b.onclick = () => { window.HudiniSounds.setOn(on); syncSettings(); if(skipped) endTour(); else tour(i + 1); };
-      t.querySelector('.extra').appendChild(b);
+      $('tourSound').appendChild(b);
     }
     if(s.setup){
       const ex = t.querySelector('.extra');
@@ -388,7 +390,8 @@
     const target = s.sel && [...document.querySelectorAll(s.sel)].find(n => n.offsetParent);
     const hole = $('tourHole'), box = $('tourBox');
     const place = () => {
-      if(!target){ hole.className = 'center'; box.style.left = (innerWidth - box.offsetWidth) / 2 + 'px'; box.style.top = (innerHeight - box.offsetHeight) / 2 + 'px'; return; }
+      hole.classList.toggle('k-none', !target);
+      if(!target){ Object.assign(hole.style, { left:'50%', top:'50%', width:'0px', height:'0px' }); box.style.left = (innerWidth - box.offsetWidth) / 2 + 'px'; box.style.top = (innerHeight - box.offsetHeight) / 2 + 'px'; return; }
       const r = target.getBoundingClientRect(), pad = 6;
       Object.assign(hole.style, { left:r.left - pad + 'px', top:r.top - pad + 'px', width:r.width + pad * 2 + 'px', height:r.height + pad * 2 + 'px' });
       const bw = box.offsetWidth, bh = box.offsetHeight;
