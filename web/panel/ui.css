@@ -9,17 +9,23 @@ body.web.swap{grid-template-columns:var(--cR) 1fr var(--cL) max(240px,min(var(--
 /* side panels hidden by the header buttons: the column collapses and the canvas takes the room */
 body.hide-left{--cL:0px}body.hide-right{--cR:0px}
 body.hide-left #left,body.hide-right #right,body.hide-left #rzL,body.hide-right #rzR{display:none}
+/* a window too narrow for both: the browser column takes the place of the right panel until its button asks it back */
+@media (max-width:1700px){
+  body.web.web-auto{--cR:0px;grid-template-columns:var(--cL) 1fr 0px max(280px,min(var(--bw,360px),30vw))}
+  body.web.web-auto.swap{grid-template-columns:0px 1fr var(--cL) max(280px,min(var(--bw,360px),30vw))}
+  body.web.web-auto #right,body.web.web-auto #rzR{display:none}
+  body.web.web-auto.swap #rzR{display:none}
+}
 body.free.web #web{position:fixed;z-index:61;right:0;top:48px;bottom:0;width:var(--bw,360px)}
 #rzB{position:absolute;top:0;bottom:0;left:0;width:6px;cursor:col-resize;z-index:50;touch-action:none}
 #rzB:hover,#rzB.on{background:var(--acc)}
 body.free #rzB{display:none}
 body.swap #left{border-right:0;border-left:1px solid var(--line)}
 body.swap #right{border-left:0;border-right:1px solid var(--line)}
-body.compact aside{padding:6px 8px 30px}
-body.compact h2{margin:10px 0 5px}
-body.compact .row{margin:4px 0}
-body.compact button{padding:4px 8px}
-body.compact header{padding:5px 10px;gap:6px}
+body.compact header{--hx:10px;--hy:5px;gap:6px}
+body.compact #panes{padding:6px 6px 30px}
+body.compact #right{padding:5px 6px 30px}
+body.compact #tabs .k-item{padding:6px 1px}
 .rz{position:absolute;top:0;bottom:0;width:8px;cursor:col-resize;z-index:50;touch-action:none}
 .rz::after{content:"";position:absolute;top:0;bottom:0;left:3px;width:2px;background:transparent;transition:background .15s}
 .rz:hover::after,.rz.on::after{background:var(--acc)}
@@ -30,27 +36,13 @@ body.swap #rzL{left:auto;right:-4px}body.swap #rzR{right:auto;left:-4px}
 .winbar{display:none}
 body.free{grid-template-columns:0 1fr 0;grid-template-areas:"top top top" "main main main"}
 body.free main{z-index:0;isolation:isolate}
-body.free aside{position:fixed;z-index:60;border:1px solid var(--line)!important;border-radius:12px;box-shadow:0 14px 50px #000c;resize:both;overflow:auto;padding-top:0;min-width:220px;min-height:200px}
-body.free .winbar{display:flex;align-items:center;justify-content:space-between;gap:6px;position:sticky;top:0;z-index:3;margin:0 -12px 8px;padding:7px 10px 7px 12px;background:#20242e;border-bottom:1px solid var(--line);cursor:grab;user-select:none;font-size:12px;color:var(--muted);touch-action:none}
+body.free #left,body.free #right{position:fixed;z-index:60;border:1px solid var(--line);border-radius:var(--k-r-card);box-shadow:0 14px 50px #000c;resize:both;overflow:auto;padding-top:0;min-width:220px;min-height:200px}
+body.free #left{overflow:hidden}
+body.free .winbar{display:flex;flex:none;align-items:center;justify-content:space-between;gap:6px;position:sticky;top:0;z-index:3;padding:4px 6px 4px 12px;background:#20242e;border-bottom:1px solid var(--line);cursor:grab;user-select:none;font-size:12px;color:var(--muted);touch-action:none}
+body.free #right .winbar{margin:0 -8px}
+#left .winbar{grid-column:1/-1;grid-row:1}
 body.free .winbar:active{cursor:grabbing}
-body.free .winbar button{padding:2px 7px;font-size:12px}
 body.free .rz{display:none}
-#uiPresets button.on,.tchips button.on{background:var(--acc);border-color:var(--acc);color:#fff}
-.tset{margin:8px 0}
-.tchips{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
-.tchips button{padding:5px 9px;font-size:12px}
-#uiExport,#uiImport{white-space:normal;grid-column:span 2}   /* на всю ширину: «Завантажити вигляд» в половину колонки ломается на три строки */
-
-/* tabs can be dragged into another order */
-#tabs button.drag-over{box-shadow:inset 0 3px 0 var(--acc)}
-#tabs button.dragging{opacity:.4}
-
-/* sections in the left panel fold */
-aside section h2.fold{cursor:pointer;user-select:none;display:flex;align-items:center;gap:6px}
-aside section h2.fold::after{content:"▾";font-size:11px;transition:transform .18s;margin-left:auto;opacity:.6}
-aside section h2.fold.closed::after{transform:rotate(-90deg)}
-aside section h2.fold:hover{color:var(--text)}
-.sec-hide{display:none!important}
 
 /* ---------- empty stage ---------- */
 #emptyHint{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;pointer-events:none;z-index:2;color:#c9cede;text-align:center;font-size:15px}
@@ -60,50 +52,35 @@ body.swap #emptyHint .arrow{transform:scaleX(-1)}
 @keyframes nudge{0%,100%{translate:0 0}50%{translate:-10px 0}}
 
 /* ---------- help menu ---------- */
-#helpMenu{position:fixed;z-index:100005;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px;box-shadow:0 10px 40px #000a;display:flex;flex-direction:column;min-width:230px}
-#helpMenu button,#helpMenu a{all:unset;cursor:pointer;padding:8px 10px;border-radius:6px;font-size:13px;color:var(--text)}
-#helpMenu button:hover,#helpMenu a:hover{background:var(--panel2)}
-#helpBtn{font-weight:700;min-width:34px}
+#helpMenu{position:fixed;z-index:100005;display:flex;flex-direction:column;gap:2px;width:290px;max-width:calc(100vw - 16px);padding:6px;box-shadow:0 14px 50px #000c}
+#helpMenu .k-item{justify-content:flex-start;padding-top:4px;padding-bottom:4px}
 
 /* ---------- help drawer ---------- */
 #helpDrawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,96vw);z-index:100003;background:var(--panel);border-left:1px solid var(--line);box-shadow:-20px 0 60px #0009;display:flex;flex-direction:column;animation:slideIn .22s ease-out}
 @keyframes slideIn{from{translate:40px 0;opacity:0}to{translate:0 0;opacity:1}}
 #helpDrawer .help-bar{display:flex;gap:6px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
-#helpDrawer .help-bar input{flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 8px;color:var(--text);outline:none}
-#helpDrawer .help-bar input:focus{border-color:var(--acc)}
-#helpDrawer .help-bar a{color:var(--acc2,#b9a8ff);text-decoration:none;padding:4px 8px}
-#helpDrawer .hd-body{overflow:auto;padding:8px 14px 40px;font-size:13px;line-height:1.55}
-#helpDrawer details{border-bottom:1px solid var(--line);padding:6px 0}
-#helpDrawer summary{cursor:pointer;font-weight:600;font-size:14px;padding:4px 0}
-#helpDrawer details>div{color:#c9cede}
-#helpDrawer a{color:#b9a8ff}
-#helpDrawer code,#helpDrawer kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:12px}
-#helpDrawer li{margin:3px 0}
+#helpDrawer .help-bar .k-inp{flex:1}
+#helpDrawer .hd-body{display:flex;flex-direction:column;gap:8px;overflow:auto;padding:10px 12px 40px;font-size:13px;line-height:1.55}
+#helpDrawer .hd-body .k-cb{display:block;color:var(--k-soft)}
+#helpDrawer .hd-body a{color:#b9a8ff}
+#helpDrawer .hd-body code,#helpDrawer .hd-body kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:12px}
+#helpDrawer .hd-body li{margin:3px 0}
 
 /* ---------- guided tour ---------- */
 #tour{position:fixed;inset:0;z-index:100004;pointer-events:auto}
 #tourHole{position:fixed;border-radius:10px;box-shadow:0 0 0 9999px #05060ac4;transition:all .3s cubic-bezier(.2,.8,.2,1);pointer-events:none;outline:2px solid var(--acc);outline-offset:2px}
 #tourHole.center{left:50%!important;top:50%!important;width:0!important;height:0!important;outline:0}
-#tourBox{position:fixed;width:min(340px,92vw);background:var(--panel);border:1px solid #3a3f4c;border-radius:12px;padding:16px 18px;box-shadow:0 12px 40px #000b;transition:left .3s cubic-bezier(.2,.8,.2,1),top .3s cubic-bezier(.2,.8,.2,1)}
-#tourBox h3{margin:0 0 6px;font-size:16px}
-#tourBox p{margin:0 0 12px;color:#c9cede;font-size:13px;line-height:1.5}
-#tourBox .foot{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end}
-#tourBox .foot button{flex:0 1 auto;min-width:0;white-space:normal}
-#tourBox .dots{flex:1 0 100%;display:flex;gap:4px;margin-bottom:4px}
+#tourBox{position:fixed;width:min(350px,92vw);transition:left .3s cubic-bezier(.2,.8,.2,1),top .3s cubic-bezier(.2,.8,.2,1)}
+#tourBox p{color:var(--k-soft);line-height:1.5}
+#tourBox .foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end}
+#tourBox .dots{flex:1 0 100%;display:flex;gap:4px;margin-bottom:2px}
 #tourBox .dots i{width:6px;height:6px;border-radius:50%;background:var(--line);transition:background .2s,transform .2s}
 #tourBox .dots i.on{background:var(--acc);transform:scale(1.3)}
-#tourBox .extra{margin:-4px 0 12px}
-#tourBox .extra button{max-width:100%;white-space:normal;text-align:left}
-
-/* ---------- settings section ---------- */
-.uiset .row label{flex:1}
-.uiset select{width:auto}
-#uiTour,#uiUpdates{display:block;width:100%;margin-top:8px}
-#uiUpdates[hidden]{display:none}
-label.chk.mod-only{margin-top:10px}
-body.streamer-panel .mod-only{display:none}   /* the streamer's panel window: the Host window has these settings */
-/* the Host runs on this computer: no steps for connecting a streamer */
-body.streamer-panel #hostTipNoHost{display:none}
+#tourBox .extra{display:flex;flex-direction:column;gap:8px}
+#tourBox .extra:empty{display:none}
+.tset{display:flex;flex-direction:column;gap:4px}
+.tset .k-tiles{--k-cols:2}
+.tset .k-seg{flex-wrap:wrap}
 
 /* ---------- motion: short and contextual, off with "Анимации: выкл" or the system setting ---------- */
 @keyframes paneIn{from{opacity:0;translate:0 6px}to{opacity:1;translate:0 0}}
@@ -116,209 +93,27 @@ section[data-pane]:not([hidden]){animation:paneIn .2s ease-out}
 .lockbox,#tourBox,#helpMenu,#lvlPop{animation:popIn .18s ease-out}
 #hostTip,#lock,#pwDlg,#nameDlg,#tour{animation:fadeIn .2s ease-out}
 #storageRow:not([hidden]){animation:fadeIn .4s ease-out}
-.pill.changed{animation:pulse .7s ease-out}
+#status.changed,#obsStatus.changed{animation:pulse .7s ease-out}
 .layer.fresh{animation:rowIn 1s ease-out}
 .el.born .fx{animation:bornIn .25s cubic-bezier(.2,.9,.3,1.3)}
-button{transition:border-color .15s,background-color .15s,transform .08s}
-button:active:not(:disabled){transform:scale(.97)}
-#tabs button{transition:color .15s,background-color .15s}
 #upBar{transition:width .2s}
+
 /* предупреждение: ключи комнат без пароля */
-#vaultWarn{position:fixed;left:16px;bottom:16px;z-index:2147483000;isolation:isolate;width:360px;max-width:calc(100vw - 32px);box-sizing:border-box;
-  background:linear-gradient(180deg,#2e2110,#21180c);border:1px solid #f5a62399;border-radius:14px;padding:14px 16px 12px;
-  box-shadow:0 14px 40px #000b,inset 0 1px 0 #ffffff14;color:#f3dcb4;font-size:13px;line-height:1.5;animation:vw-in .35s cubic-bezier(.2,.9,.3,1.1)}
-#vaultWarn b{display:flex;align-items:center;gap:6px;color:#ffc35c;font-size:14px;margin-bottom:6px}
-#vaultWarn p{margin:0 0 12px;color:#e9d3ad}
-#vaultWarn .vw-main{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:10px 14px;border-radius:10px;border:0;cursor:pointer;
-  font:inherit;font-size:14px;font-weight:700;color:#1d1405;background:linear-gradient(180deg,#ffcf6b,#f5a623);box-shadow:0 4px 14px #f5a62340,inset 0 1px 0 #fff6;transition:transform .12s,filter .12s}
-#vaultWarn .vw-main:hover{filter:brightness(1.06);transform:translateY(-1px)}
-#vaultWarn .vw-main:active{transform:translateY(0)}
-#vaultWarn .vw-alt{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
-#vaultWarn .vw-alt button{padding:7px 8px;border-radius:8px;border:1px solid #ffffff1f;background:#ffffff08;color:#d9c39d;font:inherit;font-size:12.5px;cursor:pointer;transition:background .12s,color .12s,border-color .12s}
-#vaultWarn .vw-alt button:hover{background:#ffffff14;color:#fff;border-color:#ffffff38}
-#vaultWarn button:focus-visible{outline:2px solid #ffc35c;outline-offset:2px}
+#vaultWarn{position:fixed;left:16px;bottom:16px;z-index:2147483000;display:flex;flex-direction:column;gap:8px;width:360px;max-width:calc(100vw - 32px);padding:10px;border-color:#6b5420;box-shadow:0 14px 40px #000b;animation:vw-in .35s cubic-bezier(.2,.9,.3,1.1)}
+#vaultWarn>p{margin:0 2px;color:var(--k-soft);line-height:1.45}
+#vaultWarn .pair>.k-btn{flex:1 1 40%}
 @keyframes vw-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-#passBtn.warn{border-color:#f5a623;color:#ffc35c;background:#f5a62322}
-#toast{transition:transform .25s cubic-bezier(.2,.8,.2,1),opacity .25s}
+
 /* bright: a little more life */
-body.bright #tabs button:hover span:first-child,body.bright #tabs button:hover{animation:wiggle .4s ease}
-body.bright button:hover:not(:disabled){transform:translateY(-1px)}
-body.bright .pill.changed{animation:pulse 1s ease-out 2}
+body.bright #tabs button:hover{animation:wiggle .4s ease}
+body.bright .k-btn:hover:not(:disabled),body.bright .k-tile:hover:not(:disabled){transform:translateY(-1px)}
+body.bright #status.changed,body.bright #obsStatus.changed{animation:pulse 1s ease-out 2}
 body.bright section[data-pane]:not([hidden]){animation:paneIn .3s cubic-bezier(.2,.9,.3,1.2)}
 @keyframes wiggle{0%,100%{rotate:0deg}30%{rotate:-4deg}60%{rotate:3deg}}
 #cheer{position:fixed;inset:0;pointer-events:none;z-index:100006}
 body.nomotion *,body.nomotion *::before,body.nomotion *::after{animation:none!important;transition:none!important}
 
-
-/* long labels (German, Ukrainian) wrap instead of sticking out of the panel, but never inside a word:
-   a row of buttons that does not fit moves the last ones to the next line */
-aside button:not(#tabs button):where(:not(.k-btn,.k-tile,.k-q,.k-x,.k-seg>button)),#pTimed{white-space:normal;overflow-wrap:break-word;line-height:1.25}
-aside .row:has(>button){flex-wrap:wrap}
-aside .row>button.grow{flex:1 1 auto;min-width:auto}
-aside .grid2,aside .grid3{min-width:0}
-/* a list beside its label moves to its own line when the chosen value would be cut */
-aside .row:has(>.hint+select.grow){flex-wrap:wrap}
-aside .row>.hint+select.grow{flex:1 1 9.5em}
-aside .row:has(>select.grow+input),aside .row:has(>.tgl.grow),aside .row:has(>#kDonor){flex-wrap:wrap}
-aside .row>select.grow:has(+input){flex:1 1 9.5em}
-aside .row>.tgl.grow{flex:1 1 11em}
-#kDonor,#kAmount{flex:1 1 7.5em}
-/* rows with several fields wrap before a field is squeezed to nothing */
-#rKeyRow,#rouViewers .row{flex-wrap:wrap}
-#rKeyRow>input[type=range]{flex:1 1 6em}
-aside .row>select#kfPreset{flex:1 1 9.5em}
-#rouViewers .row>input[type=number]{flex:none}
-/* two buttons side by side while both labels fit, otherwise one under the other */
-aside .grid2:not(.tiles){display:flex;flex-wrap:wrap}
-aside .grid2:not(.tiles)>button{flex:1 1 40%}
-aside .grid2:not(.tiles)>.u-grid-column-span-2,aside .grid2>#uiExport,aside .grid2>#uiImport{flex-basis:100%}
-/* buttons that hold names typed by people may break anywhere */
-aside button.mxn:not(#tabs button){min-width:0;overflow-wrap:anywhere}
-#webTabs button{min-width:0}
-#panes .rseg button{flex:1 1 auto;padding:7px 4px}
-
-/* переключатель вкл/выкл */
-.tgl{display:flex;align-items:center;gap:.6em;cursor:pointer;user-select:none}
-.tgl input{position:absolute;opacity:0;width:0;height:0}
-.tgl-k{flex:none;position:relative;width:2.4em;height:1.35em;border-radius:1em;background:#ffffff26;transition:background .2s}
-.tgl-k::after{content:"";position:absolute;top:.15em;left:.15em;width:1.05em;height:1.05em;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0008;transition:transform .2s}
-.tgl input:checked+.tgl-k{background:var(--acc)}
-.tgl input:checked+.tgl-k::after{transform:translateX(1.05em)}
-.tgl input:focus-visible+.tgl-k{outline:2px solid #fff;outline-offset:2px}
-
-/* ---------- phase 6: header, rail of tabs, tiles ---------- */
-header{--hx:16px;--hy:10px;padding:var(--hy) var(--hx);gap:10px;position:relative}
-header h1{font-size:17px}
-header button,#toSessions{padding:9px 14px;border-radius:10px;font-size:14px}
-.conn{display:flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 8px}
-.conn .pill{background:none;padding:5px 8px;font-size:14px;font-weight:600}
-.conn .sep{width:1px;height:18px;background:var(--line)}
-#status.sig{padding-right:10px}
-.bars{height:16px}.bars i{width:5px}
-.bars i:nth-child(1){height:6px}.bars i:nth-child(2){height:10px}.bars i:nth-child(3){height:13px}.bars i:nth-child(4){height:16px}
-.hvol{display:flex;align-items:center;gap:8px;color:var(--muted)}
-.hvol input{width:110px;accent-color:var(--acc)}
-.hvol #hdrVolV{min-width:38px;font-size:13px}
-.hvol .ico{border:0;background:none;padding:6px;font-size:18px}
-#moreMenu{position:absolute;top:100%;right:12px;margin-top:4px;z-index:100020;min-width:300px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px;box-shadow:0 14px 50px #000c;display:flex;flex-direction:column;gap:4px}
-#moreMenu[hidden]{display:none}
-#moreMenu button{justify-content:flex-start;text-align:left}
-#moreMenu hr{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
-/* the strip takes the whole width under the header: it grows by the header's side padding that its margins cancel */
-#connStrip{flex:1 1 100%;margin:var(--hy) calc(-1 * var(--hx)) calc(-1 * var(--hy));padding:9px 16px}
-body.compact header{--hx:10px;--hy:5px}
-/* the connection pill gives way first: a long status is cut with an ellipsis instead of pushing buttons to a second line */
-#conn{flex:1000 1 250px;max-width:max-content;min-width:0}
-#conn .pill{white-space:nowrap}
-#status{display:block;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
-#status .bars{margin-right:6px;vertical-align:-2px}
-#obsStatus{flex:none}
-
-/* rail of tabs on the left */
-#left{display:grid;grid-template-columns:var(--rail,100px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);padding:0;overflow:hidden}
-#left .winbar{grid-column:1/-1;grid-row:1;margin:0}
-#tabs{grid-column:1;grid-row:2;display:flex;flex-direction:column;gap:4px;padding:10px 8px;overflow-y:auto;background:#12151c;border-right:1px solid var(--line)}
-#tabs button{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 2px;font-size:26px;border:0;border-radius:12px;background:none;color:var(--muted);white-space:normal;hyphens:auto}
-#tabs button span{font-size:11.5px;line-height:1.15;overflow-wrap:break-word;word-break:normal;text-align:center;max-width:100%}
-#tabs button:hover{background:var(--panel2);color:var(--text)}
-#tabs button.on{color:#fff;background:#2a2250}
-#tabs .lvl{top:4px;right:6px}
-#panes{grid-column:2;grid-row:2;overflow-y:auto;padding:12px 12px 40px;min-width:0}
-body.compact #panes{padding:8px 8px 30px}
-body.compact #tabs button{padding:8px 2px}
-section[data-pane][hidden]{display:none}
-#panes button:where(:not(.k-btn,.k-tile,.k-q,.k-x,.k-seg>button)){padding:9px 12px;border-radius:9px}
-#panes button.primary{font-weight:600}
-
-/* widget tiles */
-.tiles{gap:8px}
-.tiles button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;min-height:78px;font-size:13px;white-space:normal;text-align:center}
-.tiles button svg.ic{width:26px;height:26px}
-.tiles button.wide{flex-direction:row;min-height:54px;gap:10px;font-size:14px}
-.tiles button.wide svg.ic{width:22px;height:22px}
-
-/* one look for every sub-section: boxes and collapsible blocks share the same card and header */
-aside .box,aside details:where(:not(.k-card,.k-more)){border:1px solid var(--line);border-radius:10px;background:#13161c;padding:10px 12px;margin-top:10px}
-aside .box .box,aside .box details,aside details details{background:var(--panel2);margin-top:8px}
-aside .box>.t,aside details:where(:not(.k-card,.k-more))>summary{display:flex;align-items:center;gap:6px;margin:0;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;line-height:1.3}
-aside .box>.t{margin-bottom:6px}
-aside details:where(:not(.k-card,.k-more))>summary{list-style:none;cursor:pointer;padding:0;user-select:none}
-aside details:where(:not(.k-card,.k-more))>summary::-webkit-details-marker{display:none}
-aside details:where(:not(.k-card,.k-more))>summary::after{content:"";margin-left:auto;width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .15s}
-aside details[open]:where(:not(.k-card,.k-more))>summary::after{transform:rotate(45deg)}
-aside details[open]:where(:not(.k-card,.k-more))>summary{margin-bottom:6px}
-aside details:where(:not(.k-card,.k-more))>summary:hover{color:var(--text)}
-
-/* right panel and canvas toolbar: larger targets */
-/* low specificity on purpose: compact rows (.kf, .kit, .lib, .mx, .cnt) keep their own sizes */
-:where(#right button){padding:9px 12px;border-radius:8px;font-size:14px}
-:where(#right input[type=text],#right input[type=number],#right input[type=url],#right select,#right textarea){padding:8px 10px;border-radius:8px}
-:where(#right .layer){padding:6px 8px}
-:where(#right .layer button){padding:6px 9px;font-size:15px}
-#right #bigEye{padding:12px;font-size:15px}
-/* an item takes two lines: picture and name, then rarity, chance and the remove button */
-#kItems .kit{display:grid;grid-template-columns:auto minmax(0,1fr) 60px auto;grid-template-areas:"pic name name name" "rar rar pct del";gap:4px;margin:8px 0}
-#kItems .kit button{padding:6px 7px;min-width:0}
-#kItems .kit input,#kItems .kit select{padding:6px}
-#kItems .kit .kpic{grid-area:pic}
-#kItems .kit input[data-f=n]{grid-area:name}
-#kItems .kit select{grid-area:rar;width:100%!important}
-#kItems .kit input[data-f=p]{grid-area:pct;width:100%!important}
-#kItems .kit button[data-act=del]{grid-area:del}
-#right .row.wrap{flex-wrap:wrap}
-#toolbar{gap:8px;padding:8px 12px;min-height:52px}
-#toolbar .tgrp{border-radius:9px}
-#toolbar .tgrp button{padding:8px 11px;min-width:38px;font-size:17px;border-radius:8px}
-#toolbar select{padding:6px 8px;font-size:13px}
-
-@media (max-width:1560px){
-  .hvol #hdrVolV{display:none}.hvol input{width:84px}
-  header{--hx:12px;--hy:8px;gap:8px}
-  header button,#toSessions{padding:8px 10px}
-  .conn .pill{font-size:13px;padding:5px 6px}
-  /* with the update button there is no room for the volume slider: the speaker button stays */
-  header:has(#updBanner:not([hidden])) .hvol input{display:none}
-}
-
-/* undo / redo arrows: one pair */
-.ugrp{display:flex;flex:none}
-header .ugrp button{line-height:0;padding:7px 9px}
-header .ugrp button:first-child{border-radius:10px 0 0 10px}
-header .ugrp button:last-child{border-radius:0 10px 10px 0;margin-left:-1px}
-.ugrp svg.ic{width:19px;height:19px;vertical-align:0}
-.ugrp button:hover:not(:disabled){position:relative}
-
-/* «?»: a long explanation on demand (ui.js helpTip) */
-[data-tip]{display:none}
-.htip{display:inline-flex;vertical-align:middle;margin-left:6px;flex:none;text-transform:none;letter-spacing:0;font-weight:400}
-.htip .htip-q,#panes .htip .htip-q,#right .htip .htip-q{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;padding:0;margin:-4px 0;border:0;border-radius:50%;background:none;color:var(--muted);cursor:help}
-.htip-q svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.htip .htip-q:hover,.htip .htip-q:focus-visible,.htip .htip-q[aria-expanded=true]{color:var(--text);background:var(--panel2)}
-.lbl:has(.htip){justify-content:flex-start;align-items:center;gap:6px}
-.lbl .htip{margin-left:0}
-.row>.hint+.htip{margin-left:0}
-#tipPop{position:fixed;z-index:100030;width:max-content;max-width:min(290px,calc(100vw - 16px));background:#171a21;border:1px solid #3a3f4c;border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.45;color:var(--text);box-shadow:0 8px 30px #000a;animation:fadeIn .12s ease-out}
-#tipPop>span{display:block}
-#tipPop>span+span{margin-top:6px}
-
-/* header buttons that hide the side panels */
-.pbtn{padding:5px 7px;line-height:0}
-.pbtn svg.ic{width:20px;height:20px;vertical-align:0}
-.pbtn .pn{fill:currentColor;stroke:none;opacity:0}
-.pbtn.on .pn{opacity:.32}
-.pbtn.on{border-color:var(--acc)}
-
 /* ---- Трансляция: камера, экран, микрофон ---- */
-#bcTiles button.on{border-color:var(--acc);background:#7c5cff33;color:#fff}
-#bcTiles button:disabled{opacity:.45;cursor:not-allowed}
-#bcList{display:flex;flex-direction:column;gap:6px;margin:8px 0}
-/* name and stop button, then the device across the row, then path and delay */
-.bcrow{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name stop" "dev dev" "info info";column-gap:6px;align-items:center;font-size:12px;background:#1d212a;border-radius:8px;padding:5px 8px}
-.bcrow .bcn{grid-area:name}
-.bcrow .bcdev{grid-area:dev;min-width:0;font-size:12px;margin-top:4px}
-.bcrow .bcp{grid-area:info;margin:3px 0 0}
-.bcrow .bcp:empty{display:none}
-.bcrow .bcstop{grid-area:stop;padding:2px 8px}
 #streamBg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;opacity:.8;background:#000}
 #streamBg[hidden]{display:none}
 /* слой потока в пульте: заглушка, пока сигнала нет, и строка с путём и задержкой */
@@ -331,48 +126,63 @@ header .ugrp button:last-child{border-radius:0 10px 10px 0;margin-left:-1px}
 .el[data-type="stream"].s-mic .body::after{content:"🎙";font-size:26px;position:static;display:block;inset:auto;outline:0;background:none}
 .el.s-mic.nosig .body{outline-style:dashed}
 
-/* UX polish: panel chrome (menus, drawer, tour, windows) */
-#helpMenu :is(button,a){transition:background-color .15s}
-#helpMenu :is(button,a):active{background:#262b36}
-#helpMenu :is(button,a):focus-visible{background:var(--panel2)}
-#helpDrawer summary:hover{color:#fff}
-#helpDrawer summary:focus-visible{outline-offset:2px}
-#helpDrawer .hd-body{scrollbar-width:thin}
-#tourBox button.primary{background:var(--acc-btn)}
-body.free .winbar button:active{transform:scale(.94)}
-.tchips button,#uiPresets button{min-height:30px}
-@media (pointer:coarse){.tchips button,#uiPresets button,#helpMenu :is(button,a){min-height:40px;display:flex;align-items:center}}
 @media (prefers-reduced-motion:reduce){#emptyHint .arrow,#vaultWarn,#fightBar{animation:none!important}}
 
 /* ---------- narrow windows (the app's smallest is 900x600): the side columns shrink, the canvas keeps the room ---------- */
 @media (max-width:1280px){
-  body{--cL:calc(clamp(212px,23vw,var(--lw,300px)) + var(--rail,100px));--cR:clamp(220px,24.5vw,var(--rw,310px))}
+  body{--cL:calc(clamp(212px,23vw,var(--lw,300px)) + var(--rail,100px));--cR:clamp(240px,24.5vw,var(--rw,310px))}
 }
 @media (max-width:1100px){
-  body{--rail:76px}
-  header{--hx:10px;--hy:6px;gap:6px}
-  header button,#toSessions{padding:6px 9px;font-size:13px}
-  .hvol input{width:64px}
-  #conn{flex-basis:auto}   /* two header lines are expected here, so the status stays readable */
+  body{--rail:80px}
   #tabs{padding:6px 2px;gap:2px}
-  #tabs button{font-size:22px;padding:8px 1px}
-  #tabs button span{font-size:10.5px}
-  #panes,body.compact #panes{padding:8px 8px 30px}
-  #right{padding-left:7px;padding-right:7px}
-  /* narrow layer rows: tighter buttons leave room for the name */
-  #right .layer{gap:2px;padding:5px 4px}
-  #right .layer button{padding:4px 3px;min-width:0}
-  #right .layer .ico{width:16px}
-  #panes button:where(:not(.k-btn,.k-tile,.k-q,.k-x,.k-seg>button)){padding:7px 8px}
-  .tiles button{font-size:12px}
-  #serNa,#serNb{padding-left:4px;padding-right:2px;font-size:12px}
-  /* one row of tools that scrolls sideways; the padding keeps the badges inside the scrolled box */
+  /* narrow columns: widget tiles in two, smaller captions in the inspector */
+  #panes .k-tiles.tiles3.widgets{--k-cols:2}
+  #right .k-tiles{gap:2px}
+  :root body #right .k-tile>span:not(.k-ti){font-size:10px;letter-spacing:-.25px}
+  #inspActs .k-tile{padding-left:0;padding-right:0}
+  #tabs .k-item{padding:7px 0;font-size:20px}
+  #tabs .k-item>span:not(.lvl){font-size:10px}
+  /* narrow columns: smaller tile captions, fields of the inspector on their own line */
+  :root body #panes .k-tile>span:not(.k-ti){font-size:10px;letter-spacing:-.25px}
+  #panes .k-tile{padding-left:0;padding-right:0}
+  #panes .k-tiles{gap:3px}
+  #insp .k-fld>.k-fc:has(>input[type=text],>select){flex-basis:100%}
+  :root body #right select.k-inp{font-size:12px;padding-left:8px}
+  :root body #panes select.k-inp{font-size:12px;padding-left:8px}
+  #panes input.k-inp::placeholder{font-size:11px;letter-spacing:-.2px}
+  :root #panes input.k-inp:is(#newUrl,#soundUrl){padding-left:8px;padding-right:6px}
+  #newText{min-height:76px}
+  .scn{flex-wrap:wrap;row-gap:2px}
+  .scn .nm{flex-basis:calc(100% - 60px)}
+  .scn [data-a=run]{margin-left:auto}
+  .ser-names>.k-inp{padding-left:4px;padding-right:4px;font-size:12px}
+  select.k-inp:is(#iCsPa,#iCsPb){padding-right:20px}
+  .pair>.k-inp{flex-basis:8em}
+  header:has(#updBanner:not([hidden])) h1 .logo{display:none}
+  #panes{padding:8px 6px 30px}
+  #panes .k-cb{padding-left:8px;padding-right:8px}
+  #panes .k-more{margin-left:-8px;margin-right:-8px}
+  #panes .k-ch{padding-left:8px;padding-right:8px}
+  #right{padding-left:4px;padding-right:4px}
+  #right .k-cb{padding-left:8px;padding-right:8px}
+  #right .lsec>.k-cb{padding-left:3px;padding-right:3px}
+  #right .k-ch{padding-left:8px;padding-right:8px}
+  .flashset .lb{display:none}
+  .layer.k-item{gap:2px}
+  .layer.k-item .k-x{width:19px;min-width:19px}
+  .layer .ico{width:16px}
+  /* one row of tools that scrolls sideways */
   #toolbar{flex-wrap:nowrap;overflow-x:auto;gap:6px;padding:8px;min-height:0}
   #toolbar>*{flex:none}
   #toolbar>.spacer{flex:1 0 0}
+  #toolbar #viewBtn{position:sticky;right:0;width:var(--k-h);padding:0;box-shadow:-8px 0 8px #13161c}
+  #viewBtn .lb,#dDone .lb{display:none}
+  #dDone{width:var(--k-h);padding:0}
   #toolbar #selInfo{min-width:0;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  #toolbar label.chk{white-space:nowrap}
+  #drawBar{padding:8px}
+  #drawBar .dscroll{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}
+  #drawBar .dscroll>*{flex:none}
 }
 @media (max-width:1100px) and (max-height:700px){
-  #tabs button{font-size:20px;padding:6px 1px;gap:2px}
+  #tabs .k-item{padding:4px 0;gap:2px;font-size:18px}
 }

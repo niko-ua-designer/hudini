@@ -77,14 +77,15 @@ function stub(initial){
     const p = await open();
     const st = () => p.evaluate(() => { const b = [...document.querySelectorAll('#inspActs button')]; const top = e => e.getBoundingClientRect().top;
       return { n:b.length, off:b.filter(x => x.disabled).length, above:top(document.getElementById('inspActs')) < top(document.getElementById(document.getElementById('insp').hidden ? 'insp-empty' : 'insp')) }; });
-    eq(await st(), { n:7, off:7, above:true }, 'nothing selected');
+    eq(await st(), { n:8, off:8, above:true }, 'nothing selected');
     await p.fill('#newText', 'A'); await p.click('#addText');
     await p.evaluate(() => select(state.els[0].id));
-    eq(await st(), { n:7, off:0, above:true }, 'selected');
+    eq(await st(), { n:8, off:0, above:true }, 'selected');
+    eq(await p.evaluate(() => [...document.querySelectorAll('#inspActs button')].map(b => b.id)), ['bigEye', 'flashBtn', 'bCenter', 'bRot0', 'bUp', 'bDown', 'bDup', 'bLib'], 'on stream, show for a while, center, rotation, order, copy, library: no delete tile');
     await p.context().close();
   });
 
-  await step('the room tab keeps only the data backup; saved rooms appear only when there is more than the session list', async () => {
+  await step('the settings tab keeps only the data backup; saved rooms appear only when there is more than the session list', async () => {
     const p = await open();
     await p.click('[data-tab=room]');
     for(const id of ['roomNew', 'roomRename', 'roomInvite', 'roomJoin', 'roomRekey', 'roomDel']) check(!(await p.$('#' + id)), id + ' is gone');
@@ -244,26 +245,29 @@ function stub(initial){
   await step('long explanations are behind a "?": hover shows, a click keeps, nothing folds or ticks', async () => {
     const p = await open();
     await p.click('[data-tab=chat]');
-    eq(await p.evaluate(() => [...document.querySelectorAll('[data-pane=chat] > .hint:not(.hostnote)')].filter(n => n.textContent.includes('аккаунт') || n.textContent.includes('серверов')).length), 0, 'the long hints are gone from the tab');
-    const q = '[data-pane=chat] h2 .htip-q >> nth=0';
+    eq(await p.evaluate(() => [...document.querySelectorAll('[data-pane=chat] .k-hint:not(.hostnote)')].filter(n => n.offsetParent && (n.textContent.includes('аккаунт') || n.textContent.includes('серверов'))).length), 0, 'the long hints are gone from the tab');
+    const q = '[data-pane=chat] .phead .k-q';
     await p.hover(q);
     check((await p.textContent('#tipPop')).includes('без входа в аккаунт'), 'hover shows the text');
     await p.mouse.move(700, 500); await p.waitForTimeout(400);
     check(!(await p.$('#tipPop')), 'and it goes away');
     await p.click(q); await p.mouse.move(700, 500); await p.waitForTimeout(400);
     check(await shown(p, '#tipPop'), 'a click keeps it');
-    check(!(await p.evaluate(() => document.querySelector('[data-pane=chat] h2').classList.contains('closed'))), 'the heading is not folded');
     await p.keyboard.press('Escape');
     check(!(await p.$('#tipPop')), 'Escape closes');
+    await p.click('[data-fold="chat.emotes"] .k-q');
+    eq(await p.evaluate(() => [document.querySelector('[data-fold="chat.emotes"]').open, !!document.getElementById('tipPop')]), [false, true], 'in the header of a card: the card stays closed');
+    await p.mouse.click(700, 500);
     await p.click('[data-tab=raffle]'); await p.click('#gNew [data-v=wheel]'); await p.evaluate(() => { gMore1.open = true; });
     await p.click('#gMore1 [data-gshow="src-list,src-one"] .k-q');
     eq(await p.evaluate(() => [gMore1.open, document.querySelectorAll('#tipPop > span').length]), [true, 2], 'in the giveaway tab: two paragraphs, the block stays as it was');
     await p.mouse.click(700, 500);
     check(!(await p.$('#tipPop')), 'a click elsewhere closes');
     await p.click('[data-tab=add]');
-    await p.click('#bcBgViewRow .htip-q');
+    await p.click('#bgCard>summary');
+    await p.click('#bcBgViewRow .k-q');
     eq(await p.evaluate(() => [bcBgView.checked, !!document.getElementById('tipPop')]), [true, true], 'in a label: the tick stays');
-    eq(await p.evaluate(() => { const t = helpTip('Проверка'); return [t.className, t.querySelector('.htip-text').textContent]; }), ['htip', 'Проверка'], 'helpTip(text)');
+    eq(await p.evaluate(() => { const t = helpTip('Проверка', { kit:true }); return [t.className, t.querySelector('.htip-text').textContent]; }), ['k-help', 'Проверка'], 'helpTip(text)');
     await p.context().close();
     const en = await open({ lang:'en' });
     await en.click('[data-tab=chat]'); await en.hover(q);

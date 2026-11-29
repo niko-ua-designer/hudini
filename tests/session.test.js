@@ -35,7 +35,7 @@ const cls = p => p.getAttribute('#status', 'class');
     eq(await p.evaluate(() => curRoom().k), k.k, 'room has the keys from the session');
     const call = await p.evaluate(() => window.__calls.find(c => c[0] === 'relay_open'));
     eq(call?.[1], { addrs: [{ h: '127.0.0.1', port: host.modPort, net: 'tailscale' }], fp: FP }, 'relay_open got the addresses and the fingerprint');
-    check(/Tailscale/.test(await status(p)) && /4 ms/.test(await status(p)), 'status names the network and the delay: ' + await status(p));
+    check(/Tailscale/.test(await status(p)) && /4 мс/.test(await status(p)), 'status names the network and the delay: ' + await status(p));
     check(!(await p.isHidden('#toSessions')), '← Сессии is shown in the app');
     eq(await p.getAttribute('#toSessions', 'href'), '../app/start.html', '← Сессии leads back to the list');
     eq(new URL(p.url()).search, '', 'the session id is gone from the address bar');
@@ -52,10 +52,10 @@ const cls = p => p.getAttribute('#status', 'class');
     await st(120); check(await until(async () => (await cls(p)).includes('warn')), '120 ms is yellow: ' + await status(p));
     await st(450); check(await until(async () => (await cls(p)).includes('bad')), '450 ms is red');
     await st(30); check(await until(async () => (await cls(p)).includes('ok')), '30 ms is green');
-    check(/30 ms/.test(await status(p)) && /Локальная сеть/.test(await status(p)), 'text follows the relay: ' + await status(p));
+    check(/30 мс/.test(await status(p)) && /Локальная сеть/.test(await status(p)), 'text follows the relay: ' + await status(p));
     await p.click('#status');
     const pop = await p.textContent('#connPop');
-    check(!(await p.isHidden('#connPop')) && /127\.0\.0\.1:1/.test(pop) && /Локальная сеть/.test(pop) && /30 ms/.test(pop), 'click opens the details: ' + pop);
+    check(!(await p.isHidden('#connPop')) && /127\.0\.0\.1:1/.test(pop) && /Локальная сеть/.test(pop) && /30 мс/.test(pop), 'click opens the details: ' + pop);
     check(/Переподключений2/.test(pop.replace(/\s/g, '')), 'details show the reconnects');
     check(!/ошибок нет/.test(pop) === false, 'no last error');
     await p.waitForTimeout(100);
@@ -103,8 +103,8 @@ const cls = p => p.getAttribute('#status', 'class');
 
   await step('keys of a room the panel already has are not replaced by a session', async () => {
     const k1 = await keysFrom(), k2 = await keysFrom();
-    const p = await T.newPage('panel-s7'); let alerted = '';
-    p.removeAllListeners('dialog'); p.on('dialog', d => { alerted = d.message(); d.accept(); });
+    const p = await T.newPage('panel-s7');
+    await p.addInitScript(T.kitWatch, {});
     await p.goto(base); await p.waitForFunction(() => window.hudiniReady);
     await p.evaluate(async ([id, k1, s2]) => {
       rooms.push(cleanRoom({ code: id, name: 'Старая', ...k1 })); await saveRooms();
@@ -113,7 +113,8 @@ const cls = p => p.getAttribute('#status', 'class');
     }, ['room_sam7', k1, { fp: FP, addrs: [{ h: '127.0.0.1', port: host.modPort, net: 'lan' }], keys: k2 }]);
     await p.goto(base + '?session=room_sam7'); await p.waitForFunction(() => window.hudiniReady);
     eq(await p.evaluate(() => curRoom().k), k1.k, 'the saved room kept its keys');
-    check(/другими ключами/.test(alerted), 'the moderator was told: ' + alerted);
+    const told = await p.evaluate(() => (window.__asked || []).join(' '));
+    check(/другими ключами/.test(told), 'the moderator was told: ' + told);
     await p.context().close();
   });
 

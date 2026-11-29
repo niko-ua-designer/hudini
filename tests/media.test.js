@@ -505,19 +505,21 @@ async function stubHost(port){
 
   // ---------- the panel background ----------
   await step('the streamer\'s screen as a backdrop in a moderator\'s panel', async () => {
-    check(await mod.evaluate(() => $('bcBgShareRow').hidden), 'a moderator has no "share my screen as a backdrop" box');
-    check(await panel.evaluate(() => !$('bcBgShareRow').hidden), 'the streamer has it');
+    check(await mod.evaluate(() => $('bcBack').hidden), 'a moderator has no «show to moderators» card');
+    check(await panel.evaluate(() => !$('bcBack').hidden), 'the streamer has it');
     await panel.click('#bcScreen');
     check(await until(() => panel.evaluate(() => !!hudiniBroadcast.hub.local('screen'))), 'the streamer shares the screen');
     await sleep(4500);
     check(await mod.evaluate(() => $('streamBg').hidden), 'no backdrop while the streamer has not allowed it');
-    await panel.evaluate(() => { $('bcBgShare').checked = true; $('bcBgShare').dispatchEvent(new Event('change')); });
+    await panel.evaluate(() => $('bcBgCamGo').click());
     check(await until(() => mod.evaluate(() => { const v = $('streamBg'); return !v.hidden && v.videoWidth > 0; }), 30000), 'the backdrop shows the streamer\'s screen');
     await mod.screenshot({ path: shot('media-bg') }).catch(() => {});
     await mod.evaluate(() => { $('bcBgView').checked = false; $('bcBgView').dispatchEvent(new Event('change')); });
     check(await until(() => mod.evaluate(() => $('streamBg').hidden), 5000), 'the moderator can switch the backdrop off for himself');
     check(await mod.evaluate(() => ![...hudiniBroadcast.hub.recvs.values()].some(e => e.purpose === 'bg')), 'and no separate backdrop stream is kept (the layer\'s own stream serves it when there is one)');
-    await panel.evaluate(() => { $('bcBgShare').checked = false; $('bcBgShare').dispatchEvent(new Event('change')); });
+    check(await until(() => panel.evaluate(() => /мой экран/.test($('bcBgCamState').textContent))), 'the streamer reads what the moderators see');
+    await panel.evaluate(() => $('bcBgCamGo').click());
+    check(await panel.evaluate(() => !!hudiniBroadcast.hub.local('screen') && !hudiniBroadcast.hub.local('screen').bg && /ничего не видят/.test($('bcBgCamState').textContent)), '«stop showing» keeps the screen on stream and takes the backdrop back');
   });
 
   // Not checked here (needs the real Host, see media-host.test.js): authorizePublish for `rtc` against the header, the dock confirmation,

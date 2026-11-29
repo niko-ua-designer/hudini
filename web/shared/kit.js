@@ -1,5 +1,5 @@
 // Behaviour of the shared components (kit.css), for the panel, the Host window, the OBS dock and the app screens:
-// the «?» hint, the filled part of a slider and the confirmation dialog. Loading this file does nothing until one of them is on the page.
+// the «?» hint, the filled part of a slider and the confirmation and question dialogs. Loading this file does nothing until one of them is on the page.
 (function(){
   'use strict';
   const $ = id => document.getElementById(id);
@@ -103,7 +103,12 @@
       if(field){ field.focus(); field.select(); } else (danger && cancel ? no : yes).focus();
     });
   }
+  // kitPrompt(question, value, { ok }) -> Promise<string | null>: one text field instead of window.prompt; null: cancelled
+  async function kitPrompt(q, value = '', opts = {}){
+    const a = await kitConfirm(q, { ok:'Сохранить', ...opts, input:{ value } });
+    return a === false ? null : a;
+  }
 
-  window.helpTip = helpTip; window.helpTips = helpTips; window.kitConfirm = kitConfirm;
-  window.HudiniKit = { helpTip, helpTips, hideTip, fill, confirm:kitConfirm };
+  window.helpTip = helpTip; window.helpTips = helpTips; window.kitConfirm = kitConfirm; window.kitPrompt = kitPrompt;
+  window.HudiniKit = { helpTip, helpTips, hideTip, fill, confirm:kitConfirm, prompt:kitPrompt };
 })();

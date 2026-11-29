@@ -351,7 +351,7 @@ const C = box.C;
   await step('series: a map with a side switch and a second map give 1:1, saved in data/cs2-series.json', async () => {
     const file = () => { try{ return JSON.parse(fs.readFileSync(path.join(s.host.dir, 'cs2-series.json'), 'utf8')); }catch{ return null; } };
     await gsi(spec({ map: 'de_mirage', phase: 'warmup', ct: 0, tt: 0, round: 0 }));   // Dust2 of the steps above is recorded here: start the series over
-    await s.panel.click('#serReset');
+    await T.autoKit(s.panel); await s.panel.click('#serReset');
     check(await until(() => file()?.maps?.length === 0, 3000), 'series reset from the panel');
     await gsi(spec({ map: 'de_mirage', ct: 0, tt: 0, round: 0 }));
     await gsi(spec({ map: 'de_mirage', phase: 'intermission', ct: 9, tt: 3, round: 12 }));
@@ -377,7 +377,7 @@ const C = box.C;
     await s.panel.click('#serSave');
     check(await until(() => file().names.a === 'Alpha' && file().maps[1].a.score === 7 && file().maps[1].win === 'b', 4000), 'manual edit: name and score, winner from the score', file());
     check(await until(() => s.panel.evaluate(() => document.getElementById('serScore').textContent === '1 : 1'), 4000), 'panel shows 1 : 1');
-    await s.panel.click('#serReset');
+    await T.autoKit(s.panel); await s.panel.click('#serReset');
     check(await until(() => file().maps.length === 0, 4000), 'reset');
     check(/CS2 series/.test(s.host.log()), 'Host log mentions series commands');
   });

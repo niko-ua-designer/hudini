@@ -80,6 +80,7 @@ const { step, check, eq, until, sleep } = T;
     const id = await mod.evaluate(() => { const e = state.els.at(-1); selectedId = e.id; msel.clear(); renderAll(); return e.id; });
     await sleep(300);
     eq(await mod.$$eval('#iAnim', n => n.length), 0, 'no separate effect select any more');
+    await mod.click('#kfBox>summary');   // «Animation» is folded until asked for
     await mod.click('#kfAdd'); await mod.evaluate(i => { beginChange(); const e = state.els.find(x => x.id === i); e.x = 20; commit(); }, id); await mod.click('#kfAdd');
     eq(await mod.evaluate(i => state.els.find(x => x.id === i).kf.f.length, id), 2, 'two keyframes added');
     await mod.click('#kfDelLast');
@@ -373,7 +374,7 @@ const { step, check, eq, until, sleep } = T;
 
   await step('HUD styles and flip digits, line icons in the panel', async () => {
     await mod.click('[data-tab=add]'); await mod.click('[data-add=cs2]'); await mod.selectOption('#iCsView', 'card');
-    await mod.selectOption('#iCsTheme', 'ko'); await mod.click('label.tgl:has(#iCsFlip)');
+    await mod.selectOption('#iCsTheme', 'ko'); await mod.click('label.k-tg:has(#iCsFlip)');
     const el = await mod.evaluate(() => state.els.at(-1));
     eq([el.theme, el.flip, el.font], ['ko', true, 'russo'], 'KO style, flip on, blocky font picked for it');
     check(await until(() => wid.evaluate(() => [...document.querySelectorAll('.cs2')].some(c => c.dataset.theme === 'ko'))), 'style reaches the stream');
@@ -396,6 +397,7 @@ const { step, check, eq, until, sleep } = T;
     check(await until(async () => /⏳ 0:[23]\d/.test((await wid.$$eval('.poll', n => n.map(x => x.textContent)))[0] || '')), 'countdown on stream');
     await irc('ModGuy', '!опрос стоп', 'moderator/1');
     eq((await poll()).running, false, '!опрос стоп closes it');
+    await mod.evaluate(() => { document.querySelector('[data-fold="chat.cmd"]').open = true; });
     await mod.selectOption('#cmdMode', 'broadcaster');
     await irc('ModGuy', '!poll', 'moderator/1');
     eq((await poll()).running, false, 'mode "only the streamer" ignores mods');
@@ -456,7 +458,7 @@ const { step, check, eq, until, sleep } = T;
     check(await until(() => wid.$('.sb-time')), 'score bar on stream');
     const t1 = await wid.$eval('.sb-time', x => x.textContent); await sleep(2100); const t2 = await wid.$eval('.sb-time', x => x.textContent);
     check(t1 !== t2, `bomb timer ticks ${t1} → ${t2}`);
-    check((await mod.$eval('#iCsView option[value=teams]', o => o.textContent)).startsWith('α'), 'observer views carry the α mark');
+    check((await mod.$eval('#iCsView option[value=teams]', o => o.textContent)).includes('α'), 'observer views carry the α mark');
   });
 
   await step('CS2 fight hint: a plate over the panel canvas, nothing on stream', async () => {
@@ -489,7 +491,7 @@ const { step, check, eq, until, sleep } = T;
     eq(await until(() => wid.$$eval('.hd-card', n => n.length || 0)), 10, 'tournament HUD shows 10 player cards');
     eq(await wid.$$eval('.hd-feed', n => n.length), 0, 'Hudini kill feed is off by default');
     check(await mod.isVisible('#csKfRow'), 'kill feed toggle shown for the tournament HUD');
-    await mod.click('#csKfRow .tgl-k');
+    await mod.click('#csKfRow .k-sw');
     check(await until(async () => (await wid.$$eval('.hd-kill', n => n.map(x => x.textContent))).some(t => t.includes('a1') && t.includes('b1'))), 'kill feed: a1 killed b1');
     check(await until(async () => /ADR\s*100/.test(await wid.$eval('.hd-big', x => x.textContent).catch(() => ''))), 'observed card shows ADR 100 after one round');
     await mod.selectOption('#iCsView', 'table');
@@ -858,10 +860,11 @@ const { step, check, eq, until, sleep } = T;
   });
 
   await step('scenes: save and restore the screen', async () => {
-    mod.removeAllListeners('dialog'); mod.on('dialog', d => d.accept('Начало'));
+    await T.autoKit(mod, 'Начало');
     await mod.click('[data-tab=scenes]'); await mod.click('#sceneSave');
+    check(await until(() => mod.evaluate(() => (scenes[room] || []).some(x => x.name === 'Начало'))), 'the scene is saved under the typed name');
     const n = await mod.evaluate(() => state.els.length);
-    await mod.click('#moreBtn'); await mod.click('#clearAll'); await mod.click('.scene');
+    await mod.click('#moreBtn'); await mod.click('#clearAll'); await sleep(200); await mod.click('.scene [data-a=show]'); await sleep(200);
     eq(await mod.evaluate(() => state.els.length), n, 'scene brings the elements back');
     check(await until(async () => (await wid.$$eval('.el', x => x.length)) >= n), 'widget shows the scene');
   });
@@ -1045,7 +1048,6 @@ const { step, check, eq, until, sleep } = T;
 
   await step('a hostile backup or broken stored data cannot stop the panel', async () => {
     const p = await T.newPage('hostile', { app: false });
-    const dialogs = []; p.removeAllListeners('dialog'); p.on('dialog', d => { dialogs.push(d.message()); d.accept(); });
     await p.goto(`${S.web.url}/panel/moderator.html`); await p.waitForFunction(() => window.hudiniReady, null, { timeout: 15000 });
     const code = await p.evaluate(() => room);
     const file = path.join(fs.mkdtempSync(path.join(require('os').tmpdir(), 'hudini-bk-')), 'backup.json');
@@ -1055,8 +1057,9 @@ const { step, check, eq, until, sleep } = T;
       scenes: { [code]: [{ name: 's', els: [{ id: 'k', type: 'text', text: 'ok' }, { type: 'nope' }, 5] }] },
       library: [{ name: 'l', room: code, el: { type: 'text', text: 'lib', items: 7 } }, { name: 'bad', room: code, el: { type: 'web', url: 'http://127.0.0.1:7777/' } }],
     }));
+    await T.autoKit(p);
     await p.setInputFiles('#roomFile', file);
-    check(await until(() => dialogs.some(m => /без пароля/.test(m))), 'a backup without a password asks first');
+    check(await until(() => p.evaluate(() => __asked.some(m => /без пароля/.test(m)))), 'a backup without a password asks first');
     const got = await until(() => p.evaluate(() => scnStore[room]?.length && { scn: scnStore[room], scenes: scenes[room].map(s => s.els.map(e => e.text)), lib: library.map(l => l.el.text), toStr: scnStore.toString?.length, used: usedAssets().size }));
     eq(got?.scn, [{ id: 'x1', name: 'pack', on: true, trig: { type: 'manual' }, acts: [{ t: 'flash', el: 'q', secs: 9 }] }], 'only known actions and fields of a scenario are kept');
     eq([got?.scenes, got?.lib, got?.used], [[['ok']], ['lib'], 0], 'scene and library elements are checked like screen elements');

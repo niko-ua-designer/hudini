@@ -50,7 +50,7 @@ const { step, check, eq, until, sleep } = T;
   await step('«Сайты и файлы» off hides pictures; «Звуки и видео» off hides video and mutes sounds', async () => {
     await perms({ web: false, av: false });
     check(await until(async () => { const s = await shown(); return !s.im1 && !s.vi1 && s.tx1; }), 'picture and video are hidden');
-    check(await until(() => panel.evaluate(() => document.getElementById('addUrl').closest('.row').classList.contains('perm-off') && document.getElementById('playSound').classList.contains('perm-off'))), 'link, file and sound buttons are hidden in the panel');
+    check(await until(() => panel.evaluate(() => document.getElementById('addUrl').closest('[data-permrow]').classList.contains('perm-off') && document.getElementById('playSound').classList.contains('perm-off'))), 'link, file and sound buttons are hidden in the panel');
     await widget.evaluate(() => { window.__snd = 0; const A = window.Audio; window.Audio = function(...a){ window.__snd++; return new A(...a); }; });
     await panel.evaluate(() => sendFx({ type: 'sound', src: 'https://example.com/a.mp3', vol: 0.5 }));
     await sleep(800);

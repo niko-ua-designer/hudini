@@ -147,6 +147,8 @@ async function newPage(name, { w = 1600, h = 900, lang = 'ru', irc = false, tour
   if(irc) await ctx.addInitScript(() => { const Real = window.WebSocket; window.WebSocket = function(url, p){ if(!String(url).includes('irc-ws')) return new Real(url, p);
     const ws = { send(m){ if(m.startsWith('JOIN')) setTimeout(() => ws.onmessage && ws.onmessage({ data: ':tmi.twitch.tv 366 justinfan #chan :End' }), 10); }, close(){} };
     window.__irc = line => ws.onmessage && ws.onmessage({ data: line }); setTimeout(() => ws.onopen && ws.onopen(), 5); return ws; }; });
+  // an invitation opened by its link is accepted, as the browser's own questions are below
+  await ctx.addInitScript(kitWatch, { only: 'приглашени|Приглашени|nvitation|Einladung|апрошенн' });
   const p = await ctx.newPage();
   p.on('pageerror', e => pageErrors.push(name + ': ' + e.message));
   p.on('console', m => { if(m.type() === 'error' && !/Failed to load resource|ERR_|WebSocket connection/.test(m.text())) pageErrors.push(name + ' console: ' + m.text()); });
@@ -203,6 +205,28 @@ async function stack({ hostEnv, irc = false, lang = 'ru', w = 1600, h = 900 } = 
   return { web, host, panel, widget, link, online, obsLink: set.obsLink,
     async close(){ await host.stop(); await web.close(); await closeRelays(); } };
 }
+// The panel's own questions (kitConfirm, kitPrompt) answered by the page itself. Each answered one is recorded in window.__asked;
+// window.__answer decides: false presses «cancel», anything else the main button; a string is typed into a question first.
+// only: a pattern of the dialog's text, other dialogs are left alone. Runs in the page: autoKit() now, or as an init script.
+function kitWatch({ answer = true, only = '' } = {}){
+  window.__asked ||= [];
+  if(!only) window.__answer = answer;
+  const key = only ? '__kitOnly' : '__kitWatch';
+  if(window[key]) return;
+  const look = () => {
+    for(const d of document.querySelectorAll('dialog.k-dialog[open]:not([data-done])')){
+      if(only && !new RegExp(only).test(d.textContent)) continue;
+      const a = only ? true : window.__answer;
+      d.dataset.done = '1'; __asked.push(d.textContent);
+      const field = d.querySelector('input'), buttons = d.querySelectorAll('.k-row button');
+      if(field && typeof a === 'string') field.value = a;
+      (a === false ? buttons[0] : buttons[buttons.length - 1]).click();
+    }
+  };
+  window[key] = new MutationObserver(look);
+  window[key].observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['open'] });
+}
+const autoKit = (p, answer = true) => p.evaluate(kitWatch, { answer });
 // Fills in the panel's password dialog (#pwDlg) by itself: every item of `list` holds the values of one dialog, in order
 async function answerPw(p, list){
   await p.evaluate(list => {
@@ -224,4 +248,4 @@ function finish(){
   return bad.length ? 1 : 0;
 }
 // A sealed asset made the same way the panel does it, using core.js inside a page
-module.exports = { panelLink, fakeWidget, extraArgs, answerPw, ROOT, ADMIN_TOKEN, attach, PORTS, sleep, until, check, eq, step, stored, webServer, startHost, newPage, closeBrowser, stack, finish, pageErrors };
+module.exports = { autoKit, kitWatch, panelLink, fakeWidget, extraArgs, answerPw, ROOT, ADMIN_TOKEN, attach, PORTS, sleep, until, check, eq, step, stored, webServer, startHost, newPage, closeBrowser, stack, finish, pageErrors };

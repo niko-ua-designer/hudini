@@ -1,7 +1,7 @@
 // No button sticks out of its panel or gets cut off, in every language, on a laptop and a Full HD screen.
 'use strict';
 const T = require('./lib');
-const { step, check } = T;
+const { step, check, eq } = T;
 (async () => {
   const web = await T.webServer();
   for(const lang of ['ru', 'en', 'uk', 'de']) for(const [w, h] of [[1366, 768], [1920, 1080]]) await step(`${lang} ${w}×${h}`, async () => {
@@ -18,7 +18,7 @@ const { step, check } = T;
     const bad = [];
     for(const tab of ['add', 'scenes', 'chat', 'auto', 'raffle', 'sound', 'room']){
       await p.click(`[data-tab=${tab}]`); await p.waitForTimeout(120);
-      bad.push(...await p.evaluate(tab => [...document.querySelectorAll('button, select, .pill, input')].filter(b => {
+      bad.push(...await p.evaluate(tab => [...document.querySelectorAll('button, select, .k-tag, input')].filter(b => {
         if(!b.offsetParent) return false;
         const r = b.getBoundingClientRect(), box = b.closest('aside, header, #toolbar'); if(r.width < 4 || !box) return false;
         const pr = box.getBoundingClientRect();
@@ -29,6 +29,16 @@ const { step, check } = T;
       }).map(b => tab + ': ' + (b.id || b.textContent.trim().slice(0, 30))), tab));
     }
     check(!bad.length, 'every control fits', [...new Set(bad)]);
+    // below 1700 px the open browser column stands in for the right panel; its button brings the panel back
+    const covered = () => p.evaluate(() => [document.getElementById('right').offsetParent !== null, document.getElementById('hideRBtn').getAttribute('aria-pressed')]);
+    eq(await covered(), w <= 1700 ? [false, 'false'] : [true, 'true'], 'the right panel beside the browser column');
+    if(w <= 1700){
+      await p.click('#hideRBtn'); await p.waitForTimeout(250);
+      eq(await covered(), [true, 'true'], 'asked back');
+      check(await p.evaluate(() => document.getElementById('stageBox').clientWidth) > 150, 'and the canvas is still there');
+    }
+    await p.click('#webBtn'); await p.waitForTimeout(250);
+    eq(await covered(), [true, 'true'], 'without the browser column the panel is there');
     // two header buttons hide the left and the right panel; the canvas takes the room; the choice is remembered
     const hb = await p.evaluate(() => ['hideLBtn', 'hideRBtn'].map(id => { const b = document.getElementById(id), r = b?.getBoundingClientRect(), h = document.querySelector('header').getBoundingClientRect(); return !!b && b.offsetParent !== null && r.width > 8 && r.left >= h.left && r.right <= h.right + 1 && r.right <= innerWidth && /\S/.test(b.title); }));
     check(hb[0] && hb[1], 'both panel buttons are in the header, fit, and have a title', hb);

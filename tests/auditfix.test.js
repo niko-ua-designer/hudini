@@ -9,10 +9,9 @@ const { step, check, eq, until, sleep } = T;
   const S = await T.stack({ hostEnv: { OVERLAY_SITE: 'off' } });
   const { panel: p, widget: wid, web } = S;
   // every question of the panel is recorded; __answer decides it
-  // the giveaway questions are the panel's own dialog: it is read and answered the same way
-  await p.evaluate(() => { window.__asked = []; window.__answer = true; window.confirm = t => { __asked.push(t); return __answer; };
-    new MutationObserver(() => { const d = document.querySelector('dialog.k-dialog[open]'); if(!d || d._seen) return; d._seen = true; __asked.push(d.textContent); d.querySelectorAll('.k-row .k-btn')[__answer ? 1 : 0].click(); }).observe(document.body, { childList: true }); });
-  const asked = async () => { await sleep(150); return p.evaluate(() => __asked.splice(0)); };
+  await T.autoKit(p);
+  await p.evaluate(() => { window.confirm = t => { __asked.push(t); return __answer; }; });
+  const asked = async () => { await sleep(150); return p.evaluate(() => __asked.splice(0)); };   // a question of the panel is answered a moment after the click
   const answer = v => p.evaluate(v => { __answer = v; __asked.length = 0; }, v);
   const screen = () => p.evaluate(() => ({ els: state.els.map(e => e.type), raffle: state.raffle && { id: state.raffle.id, phase: state.raffle.phase, in: rafEntries(state.raffle.id).size } }));
   const onStream = () => wid.evaluate(() => [document.querySelectorAll('.el .txt').length, document.querySelectorAll('.el .raf').length]);
@@ -81,12 +80,12 @@ const { step, check, eq, until, sleep } = T;
   await step('a scene replaces the giveaway too; adding on top and scenarios keep it', async () => {
     await reset(); await p.evaluate(() => { addText('SCENE'); scenes[room] = [{ name: 'S1', els: snapshotEls() }]; saveScenes(); renderScenes(); });
     await p.click('#tabs [data-tab=scenes]');
-    await setup(); await answer(false); await p.click('#sceneList .scene .name');
+    await setup(); await answer(false); await p.click('#sceneList .scene [data-a=show]');
     eq([(await asked()).length, !!(await screen()).raffle], [1, true], '«no» keeps the screen');
     eq(await p.evaluate(() => state.els[0].text), 'HELLO', 'the scene is not applied');
-    await answer(true); await p.click('#sceneList .scene .name', { modifiers: ['Shift'] });
-    eq([(await asked()).length, (await screen()).els.length, !!(await screen()).raffle], [0, 2, true], 'Shift+click adds on top and keeps the giveaway');
-    await p.click('#sceneList .scene .name');
+    await answer(true); await p.click('#sceneList .scene [data-a=add]');
+    eq([(await asked()).length, (await screen()).els.length, !!(await screen()).raffle], [0, 2, true], '«Add» puts it on top and keeps the giveaway');
+    await p.click('#sceneList .scene [data-a=show]');
     eq([(await asked()).length, await screen()], [1, { els: ['text'], raffle: null }], '«yes»: only the scene remains');
     await p.evaluate(() => undo());
     eq((await screen()).raffle, { id: await p.evaluate(() => state.raffle.id), phase: 'closed', in: 2 }, 'undo returns the giveaway with its entrants');
