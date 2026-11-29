@@ -3583,7 +3583,8 @@ $('sceneList').addEventListener('click', async e=>{
   const b=e.target.closest('[data-a]'), a=b?.dataset.a;   // клик приходит на иконку внутри кнопки
   if(a==='more'){ const m=row.querySelector('.scene-more'); m.hidden=!m.hidden; b.setAttribute('aria-expanded', String(!m.hidden)); return; }
   if(a==='show' || a==='add') return useScene(sc, a==='add');
-  if(a==='del'){ if(await kitConfirm(`Удалить сцену «${sc.name}»?`, { title:'Удалить сцену', ok:'Удалить', danger:true })){ const i=list.indexOf(sc); if(i>=0){ list.splice(i,1); saveScenes(); renderScenes(); } } return; }
+  if(a==='del'){ // имя сцены вписывается после перевода; Ctrl+Z список сцен не возвращает
+    if(await kitConfirm(gT('Сцена «{n}» пропадёт. Это нельзя отменить.').replace('{n}', ()=>sc.name), { title:gT('Удалить сцену'), ok:gT('Удалить'), cancel:gT('Отмена'), danger:true, raw:true })){ const i=list.indexOf(sc); if(i>=0){ list.splice(i,1); saveScenes(); renderScenes(); } } return; }
   if(a==='upd' && await kitConfirm(`Перезаписать «${sc.name}» текущим экраном?`, { title:'Перезаписать сцену', ok:'Перезаписать' }) && list.includes(sc)){ sc.els=snapshotEls(); saveScenes(); renderScenes(); toast('Сцена сохранена'); }
 });
 // id элементов сохраняем: так сценарии продолжают работать после смены сцены.
