@@ -200,10 +200,13 @@ const SHOTS = process.env.HUDINI_SHOTS || '';   // folder for screenshots (optio
     check(g.crop[0] === 0 && g.crop[1] === 0 && g.crop[3] === 0, 'other sides are not cropped');
     check(near(g.w, g0.w, 0.001) && near(g.x, g0.x, 0.001), 'the element itself did not resize or move');
     eq(await mod.evaluate(() => undoStack.length), n0 + 1, 'one undo step for the crop');
-    const clip = await until(() => wid.$eval(`.el[data-id="${id}"] .content`, c => c.style.clipPath).catch(() => ''));
+    // the stream also gets the screens sent in the middle of the drag: wait for it to arrive where the panel stopped
+    const vis = await mod.evaluate(() => document.querySelector('.el .content').style.clipPath);
+    const onStream = () => wid.$eval(`.el[data-id="${id}"] .content`, c => c.style.clipPath).catch(() => '');
+    const same = await until(async () => await onStream() === vis);
+    const clip = await onStream();
     check(/inset\(0(px|%)? [\d.]+% 0(px|%)? 0(px|%)?\)/.test(clip), 'the stream cuts the picture with inset(): ' + clip);
-    const vis = await mod.evaluate(() => { const n = document.querySelector('.el .content'); return n.style.clipPath; });
-    check(vis === clip, 'panel and widget cut the same way');
+    check(same, 'panel and widget cut the same way', { panel: vis, stream: clip });
     check(await mod.evaluate(() => getComputedStyle(document.querySelector('.el.sel .rz-e')).left) !== '0px', 'handles follow the cropped box');
     await dragH('nw', 30, 20, ['Alt']);
     g = await geom();
