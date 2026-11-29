@@ -26,8 +26,8 @@ for e,n in M.items():
     inner=re.sub(r'\s*\n\s*','',inner).replace(' />','/>')
     icons[e]=inner
 print('missing',miss, file=sys.stderr)
-# свой цилиндр для бренда
-icons['🎩']='<path d="M7 4h10l-1 11H8z"/><path d="M8 11h8"/><path d="M2 17.5c0-1.4 4.5-2.5 10-2.5s10 1.1 10 2.5S17.5 20 12 20 2 18.9 2 17.5z"/>'
+# свой цилиндр для бренда: форма web/site/favicon.svg одним цветом
+icons['🎩']='<g fill="currentColor" stroke="none"><path d="M6.5 2.7h11a1.1 1.1 0 0 1 1.1 1.1v10.3H5.4V3.8a1.1 1.1 0 0 1 1.1-1.1z"/><path d="M5.4 16.4h13.2v1.6H5.4z"/><rect x="1" y="17.9" width="22" height="3.4" rx="1.7"/></g>'
 # свои значки: по центру, лента с указателем сверху, колесо, капсула-шарик
 icons['⊡']='<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="12" r="3"/>'
 icons['📼']='<path d="M8.5 2h7L12 6.5z" fill="currentColor"/><rect x="1.5" y="9" width="21" height="12" rx="2"/><path d="M8.5 9v12M15.5 9v12"/>'

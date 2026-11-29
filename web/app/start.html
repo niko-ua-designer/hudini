@@ -16,63 +16,65 @@
 <script src="sessions.js"></script>
 <script src="updates.js"></script>
 </head>
-<body>
+<body class="k-root">
 <aside class="rail">
   <div class="brand">
-    <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#a78bfa" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10l-1 11H8z"/><path d="M8 11h8"/><path d="M2 17.5c0-1.4 4.5-2.5 10-2.5s10 1.1 10 2.5S17.5 20 12 20 2 18.9 2 17.5z"/></svg></div>
-    <b>Hudini</b>
+    <div class="logo" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="36" height="36"><rect width="512" height="512" rx="112" fill="#7c5cff"/><g transform="translate(256 256) scale(1.16) translate(-256 -250.5)"><path d="M175 113h162a16 16 0 0 1 16 16v211H159V129a16 16 0 0 1 16-16z" fill="#fff"/><rect x="159" y="282" width="194" height="34" fill="#0f1115"/><rect x="93" y="338" width="326" height="50" rx="25" fill="#fff"/></g></svg></div>
+    <b data-i18n-skip>Hudini</b>
   </div>
-  <button class="tab" id="tabStr" data-tab="str" type="button"><span class="ti">🎬</span><span><b>Стример</b><small>этот ПК</small></span></button>
-  <button class="tab" id="tabMod" data-tab="mod" type="button"><span class="ti">🛡</span><span><b>Модератор</b><small>пульт и стримеры</small></span></button>
+  <button class="k-item tab" id="tabStr" data-tab="str" type="button"><span class="ti">🎬</span><span class="tl"><b>Стример</b><small>этот ПК</small></span></button>
+  <button class="k-item tab" id="tabMod" data-tab="mod" type="button"><span class="ti">🛡</span><span class="tl"><b>Модератор</b><small>пульт и стримеры</small></span></button>
   <div class="grow"></div>
-  <label class="chk"><input type="checkbox" id="remember"> Запоминать роль</label>
-  <button class="linkbtn" id="updOpen" type="button" hidden>🔄 Обновления</button>
-  <button class="linkbtn" id="logsBtn" type="button" hidden>📁 Журналы</button>
-  <div class="foot"><span data-i18n-switch></span><small id="ver" data-i18n-skip></small></div>
+  <label class="k-tg remember" title="Запоминать роль"><span class="k-tl">Запоминать роль</span><input type="checkbox" class="k-sw" id="remember"></label>
+  <button class="k-item k-sm linkbtn" id="updOpen" type="button" title="Обновления" hidden><span>🔄</span><span class="lt">Обновления</span></button>
+  <button class="k-item k-sm linkbtn" id="logsBtn" type="button" title="Журналы" hidden><span>📁</span><span class="lt">Журналы</span></button>
+  <div class="foot"><span data-i18n-switch="kit"></span><small id="ver" data-i18n-skip></small></div>
 </aside>
 
 <main>
-  <div class="banner crash" id="crashBanner" hidden>
-    <span>Прошлый запуск завершился ошибкой</span>
-    <span class="btns"><button id="crashCopy" type="button">Скопировать</button><button id="crashHide" type="button">Скрыть</button></span>
+  <div class="k-banner k-bad" id="crashBanner" hidden>
+    <span aria-hidden="true">⚠</span>
+    <p class="k-txt">Прошлый запуск завершился ошибкой</p>
+    <button type="button" class="k-btn k-sm" id="crashCopy">Скопировать</button><button type="button" class="k-btn k-sm" id="crashHide">Скрыть</button>
   </div>
-  <div class="banner" id="updBanner" hidden>
-    <span><span>Доступна новая версия</span> <b id="updVer" data-i18n-skip></b></span>
-    <button class="pri" id="updBtn" type="button">Обновить</button>
+  <div class="k-banner k-info" id="updBanner" hidden>
+    <span aria-hidden="true">🛈</span>
+    <p class="k-txt"><span>Доступна новая версия</span> <b id="updVer" data-i18n-skip></b></p>
+    <button type="button" class="k-btn k-primary" id="updBtn">Обновить</button>
   </div>
 
   <section id="paneStr" hidden>
     <div class="hero">
       <div class="big">🎬</div>
-      <h1>Оверлей на этом ПК</h1>
-      <p class="muted">Сервер, ссылка для OBS и код для модераторов: всё в одном окне.</p>
-      <button class="pri lg" id="startBtn" type="button">Запустить</button>
-      <p class="err" id="startErr" hidden data-i18n-skip></p>
+      <h1 class="k-title">Оверлей на этом ПК</h1>
+      <p class="k-hint">Сервер, ссылка для OBS и код для модераторов: всё в одном окне.</p>
+      <button type="button" class="k-btn k-primary k-lg" id="startBtn">Запустить</button>
+      <div class="k-banner k-bad err" id="startErr" role="alert" data-i18n-skip hidden></div>
     </div>
   </section>
 
   <section id="paneMod" hidden>
-    <div class="toolbar">
-      <input id="codeIn" placeholder="Вставь код hudini1:… и нажми Enter" autocomplete="off" spellcheck="false">
-      <button id="codeAdd" type="button">➕ Добавить</button>
+    <div class="k-row toolbar">
+      <input class="k-inp k-grow" id="codeIn" placeholder="Вставь код hudini1:… и нажми Enter" aria-label="Код для модератора" autocomplete="off" spellcheck="false">
+      <button type="button" class="k-btn" id="codeAdd">➕ Добавить</button>
     </div>
     <div id="list"></div>
     <div class="empty" id="empty" hidden>
       <div class="big">🛡</div>
-      <h2>Пока нет ни одного стримера</h2>
-      <p class="muted">Попроси стримера прислать код для модератора. Вставь его выше, нажми Ctrl+V или перетащи сюда.</p>
+      <h2 class="k-title">Пока нет ни одного стримера</h2>
+      <p class="k-hint">Попроси стримера прислать код для модератора. Вставь его выше, нажми Ctrl+V или перетащи сюда.</p>
     </div>
   </section>
 </main>
 
 <div class="drop" id="drop" hidden><div>Отпусти код здесь</div></div>
-<div class="menu" id="menu" hidden>
-  <button type="button" data-act="rename">✎ Переименовать</button>
-  <button type="button" data-act="pin">📌 Закрепить</button>
-  <button type="button" data-act="unpin">📌 Открепить</button>
-  <button type="button" data-act="del" class="bad">🗑 Удалить</button>
+<div class="k-card menu" id="menu" hidden>
+  <button type="button" class="k-item" data-act="rename"><span>✎ Переименовать</span></button>
+  <button type="button" class="k-item" data-act="pin"><span>📌 Закрепить</span></button>
+  <button type="button" class="k-item" data-act="unpin"><span>📌 Открепить</span></button>
+  <button type="button" class="k-item bad" data-act="del"><span>🗑 Удалить</span></button>
 </div>
-<div id="toast"></div>
+<div id="toast" role="status"></div>
 <script src="start.js"></script>
 </body>
 </html>

@@ -2612,7 +2612,7 @@ const local = http.createServer(async (req, res) => {
       if(p==='/api/status') return send(res, 200, JSON.stringify({ version:VERSION, upd:updStatus(req.headers['x-hudini-lang']), app:APP, standalone:compiled && !APP, ui:uiState(), notify:notifyState(), room:ROOM?.room||null, obsLink:obsLink(),
         storage:storage(ROOM?.room), limits:cfg.limits, mport:MPORT, code:modCode(), ctl, perms:cfg.perms, fp:TLS.fp, addrs:addresses(), extAddr:cfg.extAddr, modsOn:cfg.modsOn, name:cfg.name, cfNotice:!!cfg.cfNotice, roomNotice:!!cfg.roomNotice, ownRoom:!!cfg.room?.s,
         channel:cfg.twitch || '', emotes:emotes.list().length, beta:betaBar(), media:mediaInfo(),
-        modList:[...modList.values()].map(m => ({ ip:m.ip, net:m.net, since:m.since, rtt:m.rtt, me:m.me, name:m.name, ver:m.ver || '', old:isOld(m) })), role:ROLE_MOD ? 'mod' : 'streamer', panel:APP || !!panelUrl(),
+        modList:[...modList].map(([id, m]) => ({ id, ip:m.ip, net:m.net, since:m.since, rtt:m.rtt, me:m.me, name:m.name, ver:m.ver || '', old:isOld(m) })), role:ROLE_MOD ? 'mod' : 'streamer', panel:APP || !!panelUrl(),
         ...status, obsOnline: Date.now()-status.obsSeen < 9000, cs2Online: Date.now()-status.cs2Seen < 15000, live:liveState(), fight:fightNow(), logs:logs.slice(-40), connLogs:connLogs.slice(-40) }), 'application/json');
       if(req.method==='POST' && p==='/api/link'){ const { link } = JSON.parse(await readBody(req, 8192)); await setRoom(link); cfg.linkSet = true; saveCfg(); return send(res, 200, JSON.stringify({ ok:true, obsLink:obsLink() }), 'application/json'); }
       if(req.method==='POST' && p==='/api/gsi/install'){ const f = await installGsi(); return send(res, 200, JSON.stringify({ ok:true, file:f }), 'application/json'); }
@@ -2736,6 +2736,11 @@ function listenMod(){
 }
 let modTries = 0;
 modSrv.on('error', e => { if(e.code==='EADDRINUSE' && process.env.OVERLAY_UPDATED && modTries++ < 30) setTimeout(listenMod, 500); });   // старая версия ещё закрывается
+// Рамка приветствия в чёрном окне: ширина по самой длинной строке (номер версии бывает длинным)
+function startBox(lines){
+  const w = Math.max(42, ...lines.map(l => l.length));
+  return ['╔'+'═'.repeat(w+4)+'╗', ...lines.map(l => '║  '+l.padEnd(w)+'  ║'), '╚'+'═'.repeat(w+4)+'╝'].map(l => '  '+l).join('\n');
+}
 if(ROLE_MOD){
   // Роль модератора: ни одного порта, только проверка и установка обновлений
   log('Role: moderator (not opening ports)');
@@ -2745,7 +2750,7 @@ if(ROLE_MOD){
   local.listen(PORT, '127.0.0.1', async () => {
     listenMod();
     // Программа с окном пишет stdout в краш-отчёт: ссылку входа (в ней токен) туда не выводим, окно входит само
-    if(!APP) console.log(`\n  ╔══════════════════════════════════════════════╗\n  ║  Hudini ${VERSION}                                ║\n  ║  Не закрывай это окно, пока идёт стрим       ║\n  ╚══════════════════════════════════════════════╝\n  Управление (ссылка входа): ${AUTH_URL()}\n`);
+    if(!APP) console.log(`\n${startBox(['Hudini '+VERSION, 'Не закрывай это окно, пока идёт стрим'])}\n  Управление (ссылка входа): ${AUTH_URL()}\n`);
     log('Settings folder:', BASE);
     lastAddrs = addrKey(); log('🌐 Moderator addresses:', addrText());
     // Комната из конфига старой версии (ссылка без закрытого ключа): код для модератора вышел бы без ключей и модератор не вошёл бы.

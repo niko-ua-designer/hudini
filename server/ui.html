@@ -11,71 +11,45 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <style>
-:root{--bg:#0f1115;--panel:#171a21;--panel2:#1d212a;--line:#2a2f3a;--text:#e6e8ee;--muted:#8b91a1;--acc:#7c5cff;--acc2:#a78bfa;--acc-btn:#6d4dff;--focus:#a78bfa;--ok:#2ecc71;--warn:#f5a623;--bad:#ff4d5e;--gap:12px;--askh:0px}
+/* Buttons, fields, switches, cards, tags, banners, hints and dialogs come from /shared/kit.css.
+   Here: the layout of this window and the things that exist nowhere else (sidebar status, tables, log, tour). */
+:root{--gap:12px;--askh:0px}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html{background:var(--bg);color-scheme:dark;height:100%}
-body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+html{background:var(--k-bg);color-scheme:dark;height:100%}
+body{margin:0;height:100%;overflow:hidden;background:var(--k-bg)}
+h1,h2,h3,p{margin:0}
+a{color:var(--k-acc2);text-underline-offset:2px}
+code{background:var(--k-panel2);padding:1px 5px;border-radius:4px;font-size:12px;overflow-wrap:anywhere}
+ol{margin:0;padding:0 0 0 18px}li{margin:3px 0}
 /* раскладка: боковое меню и прокручиваемая страница */
 .shell{display:flex;height:100vh;min-height:0}
 body.modal .shell{padding-top:var(--askh)}
-.side{width:224px;flex:none;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:12px 10px 10px;gap:8px;min-height:0}
+.side{width:224px;flex:none;background:var(--k-panel);border-right:1px solid var(--k-line);display:flex;flex-direction:column;padding:12px 10px 10px;gap:8px;min-height:0}
 .brand{display:flex;align-items:center;gap:10px;flex:none;padding:0 4px 4px}
-.logo{width:36px;height:36px;border-radius:9px;background:var(--acc);display:grid;place-items:center;flex:none}
-.brand>div:nth-child(2){min-width:0}
+.logo{width:36px;height:36px;flex:none;display:flex}
+.brand>div:nth-child(2){flex:1;min-width:0}
 .brand b{display:block;font-size:16px;line-height:1.2;white-space:nowrap}
-.exitbtn{margin-left:auto;flex:none;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:var(--muted);border:1px solid var(--line);background:var(--panel2)}
-.exitbtn:hover,.exitbtn:focus-visible{color:var(--text);border-color:var(--acc)}
-.exitbtn:active{transform:scale(.95)}
-.brand small{display:block;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.brand small{display:block;color:var(--k-muted);font-size:12px;font-variant-numeric:tabular-nums}
 nav{display:flex;flex-direction:column;gap:2px;flex:1;min-height:0;overflow:auto}
 nav h6{margin:9px 0 2px 10px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#7b8192}
-nav button{position:relative;justify-content:flex-start;gap:10px;background:none;border-color:transparent;color:#b6bbc8;padding:6px 10px;font-size:13.5px;flex:none;min-width:0}
-nav button .lbl{overflow:hidden;text-overflow:ellipsis}
-nav button:hover{background:var(--panel2);color:var(--text);border-color:transparent}
-nav button[aria-current=page]{background:#7c5cff2e;border-color:#7c5cff80;color:#fff}
-nav button[aria-current=page] .ico{color:var(--acc2)}
-nav em{font-style:normal;font-size:11px;background:var(--acc);color:#fff;border-radius:99px;padding:0 6px;line-height:17px;margin-left:auto}
+.side nav .k-item{position:relative;flex:none}
+nav .lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+nav [aria-current] .ico{color:var(--k-acc2)}
 nav .sdot{position:absolute;right:5px;top:calc(50% - 4px)}
 .panelbtn{flex:none;display:flex}
-.panelbtn button{flex:1;min-width:0}
 .panelbtn .lbl{overflow:hidden;text-overflow:ellipsis}
-.status{display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:4px;flex:none}
-.stat{justify-content:flex-start;gap:8px;background:none;border-color:transparent;padding:2px 6px;font-size:12px;min-width:0}
+.status{display:flex;flex-direction:column;background:var(--k-bg);border:1px solid var(--k-line);border-radius:var(--k-r-card);padding:4px;flex:none}
+.status .k-item{gap:8px;min-height:22px;padding:0 6px;font-size:12px}
 .stat i,.sdot{width:8px;height:8px;border-radius:50%;background:#4a5060;flex:none;display:inline-block}
-.stat.ok i,.sdot.ok{background:var(--ok);box-shadow:0 0 6px #2ecc7188}
-.stat.warn i,.sdot.warn{background:var(--warn)}.stat.bad i{background:var(--bad)}
-.stat .nm{flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.stat.ok i,.sdot.ok{background:var(--k-ok)}
+.stat.warn i,.sdot.warn{background:var(--k-warn)}.stat.bad i{background:var(--k-bad)}
+.stat .nm{flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .stat .sh{display:none}
-.stat small{margin-left:auto;min-width:0;color:var(--muted);font-size:11px;overflow:hidden;text-overflow:ellipsis}
-.stat.bad small{color:var(--bad)}
+.stat small{margin-left:auto;min-width:0;color:var(--k-muted);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stat.bad small{color:var(--k-bad)}
 .foot{display:flex;gap:6px;flex:none;min-width:0}
 .foot>[data-i18n-switch]{flex:1;display:flex;min-width:0}
-.foot select{flex:1;width:100%;min-width:0}
-.rolelink{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:12px;text-decoration:none;border:1px solid var(--line);border-radius:6px;padding:3px 9px;white-space:nowrap}
-.rolelink:hover,.rolelink:focus-visible{color:var(--text);border-color:var(--acc);text-decoration:underline}
-.rolelink:active{background:var(--panel2)}
-/* плашка беты: сверху окна в любом разделе */
-.betabar{flex:none;display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap;background:#2b2210;border-bottom:1px solid #6b5420;color:#f3d28a;padding:7px 20px;font-size:13px}
-.betabar>.txt{flex:1;min-width:220px}
-.betabar b{font-weight:600;color:#ffe2a3}
-.betabar a{color:#fff;text-decoration:underline}
-.betabar .btns{display:flex;gap:8px;flex-wrap:wrap}
-/* эмоуты вручную */
-.emybox{width:min(620px,100%)}
-.emybox ol{margin-bottom:12px}
-.emybox ol li span a{color:var(--acc2)}
-.emyrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;margin-bottom:10px}
-.rbox>.emylist,.rbox>#emySkipped{flex:0 1 auto}
-.emylist{min-height:60px;max-height:260px;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;align-content:start;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:12px}
-.emylist>.hint{grid-column:1/-1;margin:0;align-self:center;text-align:center}
-.emy{display:flex;gap:8px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:4px 4px 4px 8px;min-width:0}
-.emy img{width:28px;height:28px;object-fit:contain;flex:none}
-.emy span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px}
-.emy button{padding:2px 8px;flex:none}
-#emySkipped{text-align:left;margin:0 0 10px;max-height:110px;min-height:44px;overflow:auto}
-.tbl td .tag{margin-left:8px;vertical-align:1px}
-.tbl td:first-child{overflow-wrap:anywhere}
 .main{flex:1;min-width:0;display:flex;flex-direction:column}
 .scroll{flex:1;overflow:auto;min-height:0;min-width:0}
 .page{max-width:860px;min-height:100%;margin:0 auto;padding:14px 20px 22px;display:flex;flex-direction:column;gap:var(--gap)}
@@ -83,245 +57,178 @@ nav .sdot{position:absolute;right:5px;top:calc(50% - 4px)}
 .sec{display:flex;flex-direction:column;gap:var(--gap);min-width:0}
 .page>.sec[data-page=log]{flex:1 0 auto}
 .slot{display:contents}
-.sec h1{margin:0;font-size:19px;line-height:1.3}
+.titlerow{display:flex;align-items:center;gap:8px}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:var(--gap);align-items:start}
 .stack{display:flex;flex-direction:column;gap:var(--gap);min-width:0}
+/* плашки: беты сверху окна, остальные в странице */
+.main>.k-banner{flex:none;border-width:0 0 1px;border-radius:0;padding-left:20px;padding-right:12px}
+.k-banner b{font-weight:600}
+.k-banner a{color:#fff}
+.k-banner a.k-btn{text-decoration:none}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
 /* запросы модераторов: закреплены сверху в любом разделе и поверх окон */
 .global{flex:none;max-height:50vh;overflow:auto;padding:10px 20px 4px}
-body.modal .global{position:fixed;left:0;right:0;top:0;z-index:1500;max-height:45vh;background:var(--bg);padding-bottom:10px;border-bottom:1px solid var(--line)}
-.ask{max-width:820px;margin:0 auto;background:linear-gradient(90deg,#33216f,#2a1c4f);border:1px solid var(--acc);box-shadow:0 0 0 1px var(--acc),0 8px 26px -10px #7c5cffaa;border-radius:12px;padding:10px 14px}
-.askrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.askrow+.askrow{margin-top:8px;padding-top:8px;border-top:1px solid #ffffff1f}
-.askrow .ico{width:34px;height:34px;border-radius:10px;background:var(--acc);display:grid;place-items:center;font-size:16px;flex:none;animation:pulse 1.6s ease-in-out infinite}
-.askrow .txt{flex:1;min-width:200px}
-.askrow .txt small{display:block;color:#c4bbe8;font-size:12px}
-.askrow .btns{display:flex;gap:8px;margin-left:auto}
-@keyframes pulse{50%{box-shadow:0 0 0 6px #7c5cff33}}
-/* баннеры */
-.banner{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#221b3f;border:1px solid #4b3aa3;border-radius:12px;padding:9px 14px;font-size:13px}
-.banner>span{flex:1;min-width:150px}
-.banner a{color:#fff;background:var(--acc-btn);border:1px solid var(--acc-btn);border-radius:8px;padding:7px 14px;text-decoration:none;white-space:nowrap}
-.banner.warn{background:#2b2210;border-color:#6b5420;color:#f3d28a}
-.banner .btns{display:flex;gap:8px;flex-wrap:wrap}
-.perms .tgl.over{opacity:.5}
-/* карточки и элементы */
-.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0;transition:border-color .2s;scroll-margin-top:10px}
-.card.first{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
-.card h2{font-size:15px;margin:0 0 10px;display:flex;align-items:center;gap:8px;line-height:1.3}
-.card h2>.ico{color:var(--acc2);display:inline-flex;flex:none}
-.card h2>span:nth-child(2){min-width:0}
-.card h2 .right{margin-left:auto;font-weight:400}
-input{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 11px;color:var(--text);font:inherit;font-size:13px;min-width:0;text-overflow:ellipsis}
-input:focus{outline:none;border-color:var(--acc)}
-input[readonly]{color:#c9cdd8}
-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 14px;color:var(--text);font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
-button:hover{border-color:var(--acc)}
-button:disabled{opacity:.5;cursor:not-allowed}
-button.primary{background:var(--acc-btn);border-color:var(--acc-btn);color:#fff}
-button.done{border-color:var(--ok);color:var(--ok)}
-button.primary.done{background:#1f6f45;border-color:#1f6f45;color:#fff}
-button.sm{padding:3px 10px;font-size:12px;border-radius:6px}
-.row{display:flex;gap:8px;align-items:center;margin-top:10px}
-.row>input{flex:1}
-.row.wrap{flex-wrap:wrap}
-.row.top{margin-top:0}
-.grow{flex:1;min-width:180px}
-.hint{color:var(--muted);font-size:13px;margin-top:6px}
-.hint.tight{margin:0}
-.hint b{color:#c3c7d3;font-weight:600}
-.small{font-size:12px}
+body.modal .global{position:fixed;left:0;right:0;top:0;z-index:1500;max-height:45vh;background:var(--k-bg);padding-bottom:10px;border-bottom:1px solid var(--k-line)}
+#askBox{display:flex;flex-direction:column;gap:6px;max-width:820px;margin:0 auto}
+#askBox .k-banner{border-color:var(--k-acc);box-shadow:0 0 0 1px var(--k-acc);padding:8px 10px}
+.askrow .ico{width:30px;height:30px;border-radius:var(--k-r);background:var(--k-acc);color:#fff;display:grid;place-items:center;flex:none;animation:pulse 1.6s ease-in-out infinite}
+.askrow .k-txt small{display:block;color:#c4bbe8;font-size:12px}
+.askrow .btns{margin-left:auto}
+@keyframes pulse{50%{box-shadow:0 0 0 5px #7c5cff33}}
+/* карточки */
+.page .k-card{scroll-margin-top:10px}
+.k-card.short .full{display:none}
+.k-more-body .k-btn{align-self:flex-start}
+.k-more-body ol{color:var(--k-soft)}
+.k-row>.k-inp.k-grow{width:0}
+.split{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;border-top:1px solid var(--k-line);padding-top:8px}
+.split>.k-hint{flex:1 1 220px}
 .wrapany{overflow-wrap:anywhere}
-ol{margin:8px 0 0 18px;padding:0}li{margin:3px 0}
-code{background:var(--panel2);padding:1px 5px;border-radius:4px;font-size:12.5px;overflow-wrap:anywhere}
-.codebox{font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;background:#0b0d11;border:1px solid var(--line);border-radius:8px;padding:8px 12px;color:#8f96a8;word-break:break-all;height:3.9em;overflow:hidden;position:relative}
-.codebox::after{content:'';position:absolute;inset:auto 0 0 0;height:1.4em;background:linear-gradient(transparent,#0b0d11)}
-#codeCard .row .tgl{flex-basis:100%;margin-top:4px}
-#codeCard.short .full,#obsCard.short .full{display:none}
-#codeCard.short .row .tgl{flex-basis:auto;margin:0 0 0 auto}
-.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);font-weight:500;white-space:nowrap}
-.tag.ok{color:var(--ok);border-color:#2ecc7155}
-.tag.warn{color:var(--warn);border-color:#f5a62355}
-.tbl{width:100%;border-collapse:collapse;font-size:13px}
-.tbl td,.tbl th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
-.tbl th{color:var(--muted);font-weight:500;font-size:12px;padding-top:0}
-.tbl td:first-child,.tbl th:first-child{padding-left:0}
+.wrapany:empty{display:none}
+/* что идёт сейчас: крупная строка состояния сверху обзора */
+.hero{display:flex;align-items:center;gap:14px;border-radius:var(--k-r-card);padding:10px 14px;background:var(--k-panel);border:1px solid var(--k-line);min-width:0}
+.hero.ok{background:linear-gradient(100deg,#13291f,var(--k-panel) 60%);border-color:#2ecc7144}
+.hero.warn{background:linear-gradient(100deg,#2b2210,var(--k-panel) 60%);border-color:#f5a62366}
+.hero.bad{background:linear-gradient(100deg,#2f1419,var(--k-panel) 60%);border-color:#ff4d5e66}
+.hero .big{width:12px;height:12px;border-radius:50%;background:var(--k-muted);flex:none;margin:0 4px}
+.hero.ok .big{background:var(--k-ok);box-shadow:0 0 0 5px #2ecc7122}
+.hero.warn .big{background:var(--k-warn);box-shadow:0 0 0 5px #f5a62322}
+.hero.bad .big{background:var(--k-bad);box-shadow:0 0 0 5px #ff4d5e22}
+.hero .txt{flex:1;min-width:0}
+.hero .txt b{display:block;font-size:16px;line-height:1.3}
+.hero .txt>span{display:block;color:var(--k-muted)}
+/* таблицы: кто на связи и адреса */
+.tbl{width:100%;border-collapse:collapse}
+.tbl td,.tbl th{padding:5px 8px;border-bottom:1px solid var(--k-line-soft);text-align:left;vertical-align:middle}
+.tbl th{color:var(--k-muted);font-weight:500;font-size:12px;padding-top:0}
+.tbl td:first-child,.tbl th:first-child{padding-left:0;overflow-wrap:anywhere}
 .tbl td:last-child,.tbl th:last-child{padding-right:0}
 .tbl tr:last-child td{border-bottom:0}
-.tbl small{display:block;color:var(--muted);font-size:12px}
-.tbl button{padding:3px 10px;font-size:12px}
-.tbl input{padding:3px 8px}
-.tbl tr:hover td{background:#ffffff05}
+.tbl small{display:block;color:var(--k-muted);font-size:12px}
+.tbl td .k-tag{margin-left:8px}
+.tbl td.act{text-align:right;width:1%;white-space:nowrap}
 .tbl.addr code{white-space:nowrap}
 .tbl.addr td:last-child{text-align:right}
 .tbl.addr td:nth-child(2){min-width:150px}
+.tbl.addr td.need{color:var(--k-muted);font-size:12px}
 .spark{display:inline-flex;gap:2px;align-items:flex-end;height:18px;margin-left:8px;vertical-align:-3px}
 .spark i{width:4px;border-radius:1px;display:block}
-.good{color:var(--ok)}.mid{color:var(--warn)}.slow{color:var(--bad)}
+.good{color:var(--k-ok)}.mid{color:var(--k-warn)}.slow{color:var(--k-bad)}
 .lat{white-space:nowrap;font-variant-numeric:tabular-nums}
-.warnbox{background:#2b2210;border:1px solid #6b5420;border-radius:10px;padding:9px 13px;color:#f3d28a;font-size:13px;margin-top:10px}
-.warnbox code{background:#0003;color:inherit}
-.perms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px 16px;margin-top:12px}
-.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--muted);flex:none}
-.dot.on,.ok>.dot{background:var(--ok)}.dot.off{background:#4a5060}.warn>.dot{background:var(--warn)}.bad>.dot{background:var(--bad)}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.st{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-size:13px;overflow-wrap:anywhere}
-.st b{display:block;font-size:12px;color:var(--muted);font-weight:500;margin-bottom:2px}
-.logcard{flex:1 0 auto;display:flex;flex-direction:column}
-pre{background:#0b0d11;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12px;line-height:1.55;overflow:auto;white-space:pre-wrap;margin:10px 0 0;color:#b9bfcc;height:0;min-height:200px;flex:1}
-.cs2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-variant-numeric:tabular-nums;margin-top:10px}
-.cs2:empty{display:none}
-.cs2 span.v{display:block;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 10px;color:var(--muted);font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cs2 span.v b{display:block;color:var(--text);font-size:14px;overflow:hidden;text-overflow:ellipsis}
-.cs2home h2{margin-bottom:0}
-.cs2home .hint{margin-top:8px}
-@media (min-width:861px){.cs2home .cs2{grid-template-columns:repeat(6,minmax(0,1fr))}}
-.lim{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
-.lim label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;justify-content:flex-end;gap:4px}
-.meter{height:6px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:10px}
-.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7c5cff,#a78bfa)}
-/* переключатель */
-.tgl{display:flex;gap:12px;align-items:center;cursor:pointer;user-select:none}
-.tgl input{position:absolute;opacity:0;width:1px;height:1px}
-.tgl .sw{position:relative;width:38px;height:22px;border-radius:11px;background:#3a3f4c;transition:background .15s;flex:none;box-shadow:inset 0 0 0 1px #ffffff14}
-.tgl .sw::after{content:'';position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .15s}
-.tgl input:checked+.sw{background:var(--acc)}
-.tgl input:checked+.sw::after{transform:translateX(16px)}
-.tgl:hover .sw{background:#4a5060}.tgl:hover input:checked+.sw{background:#8566ff}
-.tgl input:disabled+.sw{opacity:.45}
-.tgl:has(input:disabled){cursor:not-allowed}
-.check{display:flex;gap:8px;align-items:center;cursor:pointer}
-.check input{width:auto;accent-color:var(--acc)}
-.links{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-/* уведомления */
-.note{display:flex;gap:10px;align-items:flex-start;background:#221b3f;border:1px solid #4b3aa3;border-radius:10px;padding:9px 13px;font-size:13px}
-.note .ico{color:var(--acc2)}
-.list{padding:4px 16px}
-.list:empty{display:none}
-.ng{min-width:0;padding:11px 0;border-bottom:1px solid var(--line)}
-.ng:last-child{border-bottom:0}
-.ng-head{display:flex;align-items:center;gap:10px}
-.ng-open{flex:1;min-width:0;gap:10px;background:none;border:0;padding:0;text-align:left;justify-content:flex-start;white-space:normal;border-radius:6px}
-.ng-open:active:not(:disabled){transform:none}
-.ng-ico{width:32px;height:32px;border-radius:9px;background:var(--panel2);border:1px solid var(--line);display:grid;place-items:center;color:var(--acc2);flex:none;font-size:15px}
-.ng-title{min-width:0;flex:1}
-.ng-title b{display:block;font-size:14px;line-height:1.3}
-.ng-title small{display:block;color:var(--muted);font-size:12px;line-height:1.35}
-.chev{width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);flex:none;margin:0 4px 4px}
-.ng-open[aria-expanded=true] .chev{transform:rotate(225deg);margin-bottom:-2px}
-.ng-body{margin:9px 0 0 15px;padding-left:26px;border-left:1px solid var(--line);display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:7px 28px}
-.ng-body .hint{grid-column:1/-1;margin:0;font-size:12px}
-.ng-body .tgl{justify-content:space-between;font-size:13px;min-height:24px}
-.ng-body.off .tgl .name{color:var(--muted)}
-.tgl.mini .sw{width:32px;height:18px}
-.tgl.mini .sw::after{width:12px;height:12px}
-.tgl.mini input:checked+.sw::after{transform:translateX(14px)}
-.lockrow{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:13px;min-height:24px}
-.lockrow .ico{color:var(--acc2);margin:0 9px}
-.locked{display:inline-flex;align-items:center;justify-content:center;color:var(--acc2);font-size:12px;border:1px solid #4b3aa3;border-radius:999px;width:38px;height:22px;flex:none}
-/* обновления и список изменений */
-.updbar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:10px 0 2px}
-.updbar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#7c5cff,#a78bfa);transition:width .3s}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--k-muted);flex:none}
+.dot.on,.ok>.dot{background:var(--k-ok)}.dot.off{background:#4a5060}.warn>.dot{background:var(--k-warn)}.bad>.dot{background:var(--k-bad)}
+/* права: две группы переключателей */
+.perms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px 24px}
+.pgroup{min-width:0}
+.pgroup>.k-h{margin-bottom:2px;font-size:13px}
+.perms .k-tg.over{opacity:.5}
+/* место для файлов */
+.lim{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.lim label{font-size:12px;color:var(--k-muted);display:flex;flex-direction:column;justify-content:flex-end;gap:4px}
+.lim label .k-inp{flex:none}
+.meter,.updbar{height:6px;border-radius:99px;background:var(--k-line);overflow:hidden;flex:none}
+.meter i,.updbar i{display:block;height:100%;width:0;border-radius:99px;background:var(--k-acc)}
+.updbar i{transition:width .3s}
 .updbar.busy i{width:35%;animation:updSlide 1.2s ease-in-out infinite}
 @keyframes updSlide{0%{margin-left:-35%}100%{margin-left:100%}}
-.setrow{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
-.seg{display:inline-flex;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:3px;gap:3px}
-.seg label{position:relative;cursor:pointer}
-.seg input{position:absolute;opacity:0;width:1px;height:1px}
-.seg span{display:block;padding:4px 14px;border-radius:6px;font-size:13px;color:var(--muted)}
-.seg label:hover span{color:var(--text)}
-.seg input:checked+span{background:var(--acc-btn);color:#fff}
-#updAutoRow{margin-top:12px}
-.rollbox{margin-top:12px;background:#2b2210;border:1px solid #6b5420;border-radius:10px;padding:10px 14px;font-size:13px;color:#f3d28a}
-.rollbox b{display:block;margin-bottom:2px}
-.notes{margin-top:10px;font-size:13px}
-.notes h3{font-size:13px;margin:12px 0 4px;color:var(--acc2)}
+/* уведомления: группы строками одной карточки */
+.list:empty{display:none}
+.ng{min-width:0;padding:5px 12px 5px 5px;border-bottom:1px solid var(--k-line-soft)}
+.ng:last-child{border-bottom:0}
+.ng-head{display:flex;align-items:center;gap:10px}
+.ng-head .ng-open{flex:1;padding-top:4px;padding-bottom:4px}
+.ng-ico{width:30px;height:30px;border-radius:var(--k-r);background:var(--k-panel2);display:grid;place-items:center;color:var(--k-acc2);flex:none}
+.ng-title{min-width:0;flex:1}
+.ng-title b{display:block;color:var(--k-text);font-size:13px;line-height:1.3}
+.ng-title small{display:block;color:var(--k-muted);font-size:12px;line-height:1.35}
+.chev{width:7px;height:7px;border-right:1.8px solid var(--k-muted);border-bottom:1.8px solid var(--k-muted);transform:rotate(45deg);flex:none;margin:0 4px 4px}
+.ng-open[aria-expanded=true] .chev{transform:rotate(225deg);margin-bottom:-2px}
+.ng-body{margin:2px 0 4px 20px;padding-left:24px;border-left:1px solid var(--k-line);display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));column-gap:28px}
+.ng-body .k-hint{grid-column:1/-1}
+.ng-body.off .k-tl{color:var(--k-muted)}
+.lockrow{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:30px;color:var(--k-soft)}
+.lockrow .ico{color:var(--k-acc2);margin:0 11px}
+.locked{display:inline-flex;align-items:center;justify-content:center;color:var(--k-acc2);border:1px solid var(--k-sel-line);border-radius:999px;width:38px;height:22px;flex:none}
+/* обновления и список изменений */
+#updState .k-txt{margin:0}
+.k-banner.rollbox{flex-direction:column;align-items:flex-start;padding:8px 12px}
+.notes h3{font-size:13px;margin:10px 0 4px;color:var(--k-acc2)}
 .notes h4{font-size:13px;margin:8px 0 2px}
-.notes ul{margin:2px 0 0 18px;padding:0;color:#c3c7d3}
+.notes ul{margin:2px 0 0;padding-left:18px;color:var(--k-soft)}
 .notes>:first-child{margin-top:0}
 .notes li{overflow-wrap:anywhere}
-.ver{border-top:1px solid var(--line);padding:8px 0}
+.ver{border-top:1px solid var(--k-line-soft);padding:7px 0}
 .ver:first-child{border-top:0;padding-top:0}
 .ver:last-child{padding-bottom:0}
-.ver summary{display:flex;align-items:center;gap:8px;flex-wrap:wrap;cursor:pointer;list-style:none;font-weight:600;border-radius:6px}
+.ver summary{display:flex;align-items:center;gap:8px;flex-wrap:wrap;cursor:pointer;list-style:none;font-weight:600;border-radius:var(--k-r-sm)}
 .ver summary::-webkit-details-marker{display:none}
-.ver summary .when{color:var(--muted);font-weight:400;font-size:12px}
-.ver summary::after{content:'';margin-left:auto;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin-right:4px}
+.ver summary .when{color:var(--k-muted);font-weight:400;font-size:12px}
+.ver summary::after{content:'';margin-left:auto;width:7px;height:7px;border-right:1.8px solid var(--k-muted);border-bottom:1.8px solid var(--k-muted);transform:rotate(45deg);margin-right:4px}
 .ver[open] summary::after{transform:rotate(225deg)}
 .ver .notes{margin-top:6px}
-/* сводка состояния */
-.hero{display:flex;align-items:center;gap:14px;border-radius:12px;padding:12px 16px;background:var(--panel);border:1px solid var(--line);min-width:0}
-.hero.ok{background:linear-gradient(100deg,#13291f,var(--panel) 60%);border-color:#2ecc7144}
-.hero.warn{background:linear-gradient(100deg,#2b2210,var(--panel) 60%);border-color:#f5a62366}
-.hero.bad{background:linear-gradient(100deg,#2f1419,var(--panel) 60%);border-color:#ff4d5e66}
-.hero .big{width:14px;height:14px;border-radius:50%;background:var(--muted);flex:none;margin:0 4px}
-.hero.ok .big{background:var(--ok);box-shadow:0 0 0 6px #2ecc7122,0 0 14px #2ecc71}
-.hero.warn .big{background:var(--warn);box-shadow:0 0 0 6px #f5a62322}
-.hero.bad .big{background:var(--bad);box-shadow:0 0 0 6px #ff4d5e22}
-.hero .txt{flex:1;min-width:0}
-.hero .txt b{display:block;font-size:17px;line-height:1.3}
-.hero .txt>span{display:block;color:var(--muted);font-size:13px}
-/* окна поверх программы */
-.rmodal{position:fixed;left:0;right:0;bottom:0;top:var(--askh);z-index:1000;display:flex;padding:14px;overflow:auto;background:#07080be6;backdrop-filter:blur(6px)}
-.rbox{margin:auto;width:min(560px,100%);max-height:100%;overflow:auto;display:flex;flex-direction:column;background:linear-gradient(var(--panel),var(--panel)) padding-box,linear-gradient(135deg,#9b7dff,#ff5c9a,#ffb36b) border-box;border:2px solid transparent;border-radius:18px;padding:22px 26px;box-shadow:0 30px 90px -20px #7c5cffaa,0 0 0 1px #0006;text-align:center}
-.rbox>*{flex:none}
-.rico{width:56px;height:56px;margin:0 auto 8px;border-radius:16px;display:grid;place-items:center;font-size:28px;background:linear-gradient(135deg,#7c5cff,#ff5c9a);box-shadow:0 12px 30px -8px #ff5c9a99;color:#fff}
-.rbox h2{margin:0 0 6px;font-size:22px;line-height:1.3;background:linear-gradient(90deg,#b9a3ff,#ff8fb8,#ffc58f);-webkit-background-clip:text;background-clip:text;color:transparent}
-.rbox p{margin:0 0 14px;color:var(--text);opacity:.9}
-.rbox ol{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:8px;text-align:left;counter-reset:s}
-.rbox ol li{counter-increment:s;display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0}
-.rbox ol li:before{content:counter(s);flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--acc);color:#fff}
-.rbox ol li span{flex:1;min-width:180px}
-.rbox #roomOk{align-self:center;min-width:160px;font-size:15px;padding:10px 22px}
-.rbox .mscroll{flex:0 1 auto;min-height:90px;overflow:auto;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:0 0 12px}
-.rbox .vers{color:var(--muted);font-size:13px;margin-bottom:10px;font-variant-numeric:tabular-nums}
-.rbox .tag{align-self:center;margin-bottom:6px;color:var(--acc2);border-color:#4b3aa3}
-.mbtns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
-.mbtns button{padding:9px 18px}
+.links{display:flex;gap:8px;flex-wrap:wrap}
+.links .k-btn.k-multi{min-height:var(--k-h-sm);padding-top:3px;padding-bottom:3px}
+/* состояние, CS2 и журнал */
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.st{background:var(--k-panel2);border-radius:var(--k-r);padding:7px 12px;overflow-wrap:anywhere}
+.st b{display:block;font-size:12px;color:var(--k-muted);font-weight:500;margin-bottom:2px}
+.cs2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-variant-numeric:tabular-nums}
+.cs2:empty{display:none}
+.cs2 span.v{display:block;background:var(--k-panel2);border-radius:var(--k-r);padding:5px 10px;color:var(--k-muted);font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cs2 span.v b{display:block;color:var(--k-text);font-size:14px;overflow:hidden;text-overflow:ellipsis}
+.sec>.logcard{flex:1 0 auto;display:flex;flex-direction:column}
+.logcard>.k-cb{flex:1}
+.logbar .k-tg{flex:1 1 200px}
+.logbar .k-tl{flex:0 1 auto}
+pre{background:#0b0d11;border:1px solid var(--k-line);border-radius:var(--k-r);padding:10px;font-size:12px;line-height:1.55;overflow:auto;white-space:pre-wrap;margin:0;color:#b9bfcc;height:0;min-height:200px;flex:1}
+/* окна поверх программы: под запросами модераторов */
+.rmodal.k-overlay{top:var(--askh);z-index:1000;overflow:auto}
+.rmodal .rbox{width:min(480px,100%);max-height:calc(100vh - var(--askh) - 24px)}
+.rbox>.k-tag{align-self:flex-start}
+.rbox .mscroll{flex:0 1 auto;min-height:80px;overflow:auto;background:var(--k-bg);border:1px solid var(--k-line);border-radius:var(--k-r);padding:8px 12px}
+.rbox .vers{color:var(--k-acc2);font-weight:600;font-variant-numeric:tabular-nums}
+.rbox .rsteps{list-style:none;padding:0;display:flex;flex-direction:column;gap:8px;counter-reset:s}
+.rsteps li{counter-increment:s;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;background:var(--k-panel2);border-radius:var(--k-r);padding:8px 10px;margin:0}
+.rsteps li::before{content:counter(s);flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:12px;background:var(--k-acc);color:#fff}
+.rsteps li span{flex:1;min-width:180px}
+.rsteps li .k-btn{margin-left:auto}
+.rmodal .emybox{width:min(620px,100%)}
+.rbox>.emylist,.rbox>#emySkipped{flex:0 1 auto}
+.emylist{min-height:60px;max-height:260px;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;align-content:start;background:var(--k-bg);border:1px solid var(--k-line);border-radius:var(--k-r);padding:8px}
+.emylist>.k-hint{grid-column:1/-1;align-self:center;text-align:center}
+.emy{display:flex;gap:8px;align-items:center;background:var(--k-panel2);border-radius:var(--k-r);padding:3px 4px 3px 8px;min-width:0}
+.emy img{width:28px;height:28px;object-fit:contain;flex:none}
+.emy span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.rbox>#emySkipped{display:block;max-height:110px;min-height:44px;overflow:auto;padding:6px 12px}
 /* вопрос перед перезапуском во время стрима */
-#liveModal p.warn{text-align:left;border-left:3px solid var(--warn);padding-left:10px;color:#f5c268}
-#liveModal p.later{color:var(--muted);font-size:13px}
-#lvNo:focus{outline:2px solid var(--focus);outline-offset:2px}
-button.stop{border-color:#8a3440;color:#ff8a95}
-button.stop:hover{border-color:var(--bad)}
+#lvBody{display:flex;flex-direction:column;gap:8px}
+#liveModal p.warn{border-left:3px solid var(--k-warn);padding-left:10px;color:#f5c268}
+#liveModal p.later{color:var(--k-muted);font-size:12px}
+dialog.k-dialog>p{white-space:pre-line}
+dialog.k-dialog>p:empty{display:none}
 /* тур по окну */
 .tour{position:fixed;inset:0;top:var(--askh);z-index:1100}
-.spot{position:fixed;border:2px solid var(--acc2);border-radius:12px;box-shadow:0 0 0 200vmax #07080bc9,0 0 24px #7c5cffaa;pointer-events:none}
+.spot{position:fixed;border:2px solid var(--k-acc2);border-radius:var(--k-r-card);box-shadow:0 0 0 200vmax #07080bc9;pointer-events:none}
 .spot.none{border:0}
-.tourbox{position:fixed;width:min(340px,calc(100vw - 24px));max-height:calc(100vh - var(--askh) - 16px);overflow:auto;background:var(--panel);border:1px solid var(--acc);border-radius:14px;padding:14px 16px;box-shadow:0 20px 60px -10px #000c}
-.tourbox small{display:block;color:var(--muted);font-size:12px}
-.tourbox b{display:block;font-size:16px;margin:2px 0 4px}
-.tourbox p{margin:0 0 12px;font-size:13px;color:#c9cdd8}
-.tourbox .mbtns{justify-content:flex-end}
-.tourbox .mbtns button{padding:6px 12px}
-.tourbox .mbtns+.mbtns{margin-top:8px}
-.tourbox #tourSound:not([hidden])+.mbtns{justify-content:flex-start}
-.tourbox #tourSkip{margin-right:auto;background:none;color:var(--muted)}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#000e;border:1px solid var(--line);padding:8px 14px;border-radius:8px;display:none;z-index:3000;font-size:13px;width:max-content;max-width:90vw}
-/* UX polish: focus rings, press/hover/disabled states, touch targets, contrast, scrollbars (looks only) */
+.tour .tourbox{position:fixed;width:min(340px,calc(100vw - 24px));max-height:calc(100vh - var(--askh) - 16px);border-color:var(--k-acc);gap:6px}
+.tourbox small{display:block;color:var(--k-muted);font-size:12px}
+.tourbox>b{display:block;font-size:16px}
+.tourbox>p{margin:0 0 6px;color:var(--k-soft)}
+.tourbox #tourSkip{margin-right:auto}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#000e;border:1px solid var(--k-line);padding:8px 14px;border-radius:var(--k-r);display:none;z-index:3000;width:max-content;max-width:90vw}
+/* focus rings, scrollbars, narrow and low windows */
 *{scrollbar-width:thin;scrollbar-color:#3a3f4c transparent}
 ::selection{background:#7c5cff80;color:#fff}
-::placeholder{color:var(--muted);opacity:1}
-:is(button,a,input,select,textarea,summary,[tabindex]):focus-visible{outline:2px solid var(--focus)!important;outline-offset:2px}
-nav button:focus-visible,.stat:focus-visible{outline-offset:-2px!important}
-.tgl input:focus-visible+.sw,.seg input:focus-visible+span{outline:2px solid var(--focus);outline-offset:2px}
-.tgl input:focus-visible,.seg input:focus-visible{outline:none!important}
-button,a,summary,label,select{touch-action:manipulation;-webkit-tap-highlight-color:#7c5cff30}
-button,.banner a,.rolelink,.exitbtn,input{transition:border-color .15s,background-color .15s,color .15s,box-shadow .15s,opacity .15s,transform .1s}
-button:active:not(:disabled),.banner a:active{transform:scale(.97)}
-button.primary:hover:not(:disabled),.banner a:hover{filter:brightness(1.12)}
-button.primary:active:not(:disabled){filter:brightness(.94)}
-input:disabled{opacity:.5;cursor:not-allowed}
-input:user-invalid,input[aria-invalid=true]{border-color:var(--bad)}
-input:hover:not(:focus):not(:disabled):not([readonly]){border-color:#3a4050}
-a{text-underline-offset:2px}
+::placeholder{color:var(--k-muted);opacity:1}
+:is(a,summary,[tabindex]):focus-visible{outline:2px solid var(--k-acc2);outline-offset:2px}
 @media (max-width:860px){
   .side{width:204px;padding:10px 8px 8px}
-  nav button{gap:8px;padding-left:8px;padding-right:8px}
+  .side nav .k-item{gap:8px;padding-left:8px;padding-right:8px}
   .stat small{display:none}
   .stat .nm{flex:1;text-align:left}
-  .global,.betabar{padding-left:14px;padding-right:14px}
-  .askrow .txt{min-width:140px}
-  .askrow button{padding:6px 10px}
+  .global{padding-left:14px;padding-right:14px}
+  .main>.k-banner{padding-left:14px}
+  .askrow .k-txt{flex-basis:140px}
   .page{padding:12px 14px 18px;--gap:10px}
 }
 @media (max-width:720px){
@@ -332,73 +239,53 @@ a{text-underline-offset:2px}
   .side{gap:5px;padding-top:8px}
   .brand{padding-bottom:0}
   .brand small{display:none}
-  .logo{width:28px;height:28px}
-  nav{gap:1px}
+  .logo,.logo svg{width:28px;height:28px}
+  .brand .k-btn{height:28px;width:28px}
+  nav{gap:0}
   nav h6{margin-top:3px;margin-bottom:0;font-size:10px}
-  nav button{padding-top:2px;padding-bottom:2px;font-size:13px}
-  .panelbtn button{padding:5px 8px}
+  .side nav .k-item{min-height:24px}
   .status{display:grid;grid-template-columns:1fr 1fr}
   .stat .nm,.stat small{display:none}
-  .stat .sh{display:inline;overflow:hidden;text-overflow:ellipsis}
-  .foot select{padding-top:2px!important;padding-bottom:2px!important}
-  .exitbtn{width:26px;height:26px}
-  .betabar{padding-top:4px;padding-bottom:4px}
+  .stat .sh{display:inline;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .foot select.k-inp{height:26px}
   .page{padding-top:10px}
-  .hero{padding:8px 14px}
-  .card{padding:10px 14px}
-  .card h2{margin-bottom:6px}
-  .codebox{height:auto;white-space:nowrap;text-overflow:ellipsis;padding-top:7px;padding-bottom:7px}
-  .codebox::after{display:none}
+  .hero{padding:6px 14px}
   .tbl td{padding-top:3px;padding-bottom:3px}
   .tbl th{padding-bottom:3px}
   #modBox .tbl small{display:inline;margin-left:8px}
   .global{padding-top:7px}
-  .ask,.banner{padding-top:6px;padding-bottom:6px}
-  .askrow .txt small{display:none}
-  .rbox{padding:14px 20px}
-  .rico{display:none}
-  .rbox ol li{padding:6px 10px}
+  .askrow .k-txt small{display:none}
+  .rsteps li{padding:5px 10px}
   .emybox>p{display:none}
-  .emybox ol{margin-bottom:8px;gap:4px}
-  .emybox ol li{padding:3px 10px;font-size:12.5px}
-  .emyrow{margin-bottom:6px}
+  .emybox>ol{font-size:12px}
 }
 @media (max-width:620px){
-  .side{width:60px;padding:8px 3px}
-  .brand div,nav h6,nav .lbl,.panelbtn .lbl{display:none}
+  .side{width:60px;padding:8px 6px}
+  .brand>div:nth-child(2),nav h6,nav .lbl,.panelbtn .lbl{display:none}
   .brand{flex-direction:column;justify-content:center;gap:6px;padding:0}
-  .exitbtn{margin:0}
-  nav button,.panelbtn button{justify-content:center;padding:7px 0}
-  nav h6+button{margin-top:4px}
-  nav em{position:absolute;right:1px;top:1px;padding:0 4px;line-height:14px;font-size:10px}
+  .side nav .k-item,.status .k-item{justify-content:center;padding-left:0;padding-right:0}
+  nav h6+.k-item{margin-top:4px}
+  nav .k-badge{position:absolute;right:0;top:0;padding:0 4px;line-height:14px;font-size:10px}
   nav .sdot{right:6px;top:5px}
-  .status{display:flex;flex-direction:column;align-items:center}
+  .status{display:flex;flex-direction:column;align-items:stretch}
   .stat .nm,.stat .sh,.stat small{display:none}
-  .stat{padding:5px}
-  .foot{flex-direction:column}
-  .foot select{padding:3px 1px!important;font-size:9px!important;background-image:none!important;text-align:center}
-  .betabar{padding-left:12px;padding-right:12px}
+  .foot select.k-inp{padding:0 2px;font-size:9px;background-image:none;text-align:center}
   .grid{grid-template-columns:minmax(0,1fr)}
-  .global{padding-left:12px;padding-right:12px}
-  .page{padding-left:12px;padding-right:12px}
+  .global,.page,.main>.k-banner{padding-left:12px;padding-right:12px}
 }
 @media (max-width:700px){
   .tbl.addr thead{display:none}
   .tbl.addr,.tbl.addr tbody{display:block}
-  .tbl.addr tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:8px 0;border-bottom:1px solid var(--line)}
+  .tbl.addr tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:8px 0;border-bottom:1px solid var(--k-line)}
   .tbl.addr tr:last-child{border-bottom:0}
   .tbl.addr td{border:0;padding:0;min-width:0}
   .tbl.addr td:nth-child(1){grid-column:1/-1;font-weight:600}
   .tbl.addr td:nth-child(2){grid-column:1;min-width:0}
   .tbl.addr td:nth-child(3){grid-column:1/-1;grid-row:3}
   .tbl.addr td:nth-child(4){grid-column:2;grid-row:2}
-  .tbl.addr tr:hover td{background:none}
 }
 @media (pointer:coarse){
-  .page button,.page input:not([type=checkbox]):not([type=radio]){min-height:36px}
-  .page .tgl{min-height:36px}
-  .page button.sm,.page .tbl button{min-height:32px}
-  .page .ng-open{min-height:40px}
+  .page .k-btn:not(.k-sm),.page input.k-inp,.page .k-tg{min-height:36px}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{transition-duration:.001ms!important;scroll-behavior:auto!important}
@@ -406,335 +293,363 @@ a{text-underline-offset:2px}
 }
 </style>
 </head>
-<body>
+<body class="k-root">
 <div class="shell">
   <aside class="side" id="side">
     <div class="brand">
-      <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10l-1 11H8z" fill="#fff"/><path d="M8 11h8" stroke="#1d1840" stroke-width="2.2"/><path d="M2 17.5c0-1.4 4.5-2.5 10-2.5s10 1.1 10 2.5S17.5 20 12 20 2 18.9 2 17.5z" fill="#fff"/></svg></div>
+      <div class="logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="36" height="36" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#7c5cff"/><g transform="translate(256 256) scale(1.16) translate(-256 -250.5)"><path d="M175 113h162a16 16 0 0 1 16 16v211H159V129a16 16 0 0 1 16-16z" fill="#fff"/><rect x="159" y="282" width="194" height="34" fill="#0f1115"/><rect x="93" y="338" width="326" height="50" rx="25" fill="#fff"/></g></svg></div>
       <div><b>Hudini Host</b><small id="ver" data-i18n-skip>—</small></div>
-      <a href="/__role" id="roleLink" class="exitbtn" title="Выйти: вернуться к выбору роли (стример или модератор)" aria-label="Выйти" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></a>
+      <a href="/__role" id="roleLink" class="k-btn k-icon" title="Выйти: вернуться к выбору роли (стример или модератор)" aria-label="Выйти" hidden>🚪</a>
     </div>
     <nav id="nav" aria-label="Разделы программы">
-      <button type="button" data-go="home" title="Обзор"><span class="ico" aria-hidden="true">🏠</span><span class="lbl">Обзор</span></button>
+      <button type="button" class="k-item" data-go="home" title="Обзор"><span class="ico" aria-hidden="true">🏠</span><span class="lbl k-grow">Обзор</span></button>
       <h6>Стрим</h6>
-      <button type="button" data-go="obs" title="OBS и CS2"><span class="ico" aria-hidden="true">📺</span><span class="lbl">OBS и CS2</span></button>
-      <button type="button" id="navRaffle" title="Открыть пульт на вкладке розыгрышей" hidden><span class="ico" aria-hidden="true">🎁</span><span class="lbl">Розыгрыши</span></button>
+      <button type="button" class="k-item" data-go="obs" title="OBS и CS2"><span class="ico" aria-hidden="true">📺</span><span class="lbl k-grow">OBS и CS2</span></button>
+      <button type="button" class="k-item" id="navRaffle" title="Открыть пульт на вкладке «Розыгрыш»" hidden><span class="ico" aria-hidden="true">🎁</span><span class="lbl k-grow">Розыгрыш</span></button>
       <h6>Модераторы</h6>
-      <button type="button" data-go="code" title="Код и адреса"><span class="ico" aria-hidden="true">🔑</span><span class="lbl">Код и адреса</span><em id="navMods" data-i18n-skip hidden></em></button>
-      <button type="button" data-go="rights" title="Права и файлы"><span class="ico" aria-hidden="true">🔒</span><span class="lbl">Права и файлы</span></button>
+      <button type="button" class="k-item" data-go="code" title="Код и адреса"><span class="ico" aria-hidden="true">🔑</span><span class="lbl k-grow">Код и адреса</span><em class="k-badge" id="navMods" data-i18n-skip hidden></em></button>
+      <button type="button" class="k-item" data-go="rights" title="Права и файлы"><span class="ico" aria-hidden="true">🔒</span><span class="lbl k-grow">Права и файлы</span></button>
       <h6>Программа</h6>
-      <button type="button" data-go="notify" id="navNotify" title="Уведомления" hidden><span class="ico" aria-hidden="true">🔔</span><span class="lbl">Уведомления</span></button>
-      <button type="button" data-go="app" title="Запуск и обновления"><span class="ico" aria-hidden="true">⚙</span><span class="lbl">Запуск и обновления</span><i class="sdot warn" id="navUpd" title="Обновление готово" hidden></i></button>
-      <button type="button" data-go="log" title="Состояние и журнал"><span class="ico" aria-hidden="true">📊</span><span class="lbl">Состояние и журнал</span></button>
+      <button type="button" class="k-item" data-go="notify" id="navNotify" hidden title="Уведомления"><span class="ico" aria-hidden="true">🔔</span><span class="lbl k-grow">Уведомления</span></button>
+      <button type="button" class="k-item" data-go="app" title="Запуск и обновления"><span class="ico" aria-hidden="true">⚙</span><span class="lbl k-grow">Запуск и обновления</span><i class="sdot warn" id="navUpd" title="Обновление готово" hidden></i></button>
+      <button type="button" class="k-item" data-go="log" title="Состояние и журнал"><span class="ico" aria-hidden="true">📊</span><span class="lbl k-grow">Состояние и журнал</span></button>
     </nav>
-    <div class="panelbtn" id="panelCard" hidden><button type="button" id="openPanel" class="primary" title="Пульт на этом компьютере: без кода и пароля"><span class="ico" aria-hidden="true">🎛</span><span class="lbl">Открыть пульт</span></button></div>
+    <div class="panelbtn" id="panelCard" hidden><button type="button" id="openPanel" class="k-btn k-primary k-grow" title="Пульт на этом компьютере: без кода и пароля"><span class="ico" aria-hidden="true">🎛</span><span class="lbl">Открыть пульт</span></button></div>
     <div class="status" id="lights">
-      <button type="button" class="stat" id="lRoom" data-go="code"><i></i><span class="nm">Комната</span><span class="sh">Комната</span><small></small></button>
-      <button type="button" class="stat" id="lObs" data-go="obs"><i></i><span class="nm" data-i18n-skip>OBS</span><span class="sh" data-i18n-skip>OBS</span><small></small></button>
-      <button type="button" class="stat" id="lTun" data-go="code"><i></i><span class="nm">Порт модераторов</span><span class="sh">Порт</span><small></small></button>
-      <button type="button" class="stat" id="lCs" data-go="obs"><i></i><span class="nm" data-i18n-skip>CS2</span><span class="sh" data-i18n-skip>CS2</span><small></small></button>
+      <button type="button" class="k-item k-sm stat" id="lRoom" data-go="code"><i></i><span class="nm">Комната</span><span class="sh">Комната</span><small></small></button>
+      <button type="button" class="k-item k-sm stat" id="lObs" data-go="obs"><i></i><span class="nm" data-i18n-skip>OBS</span><span class="sh" data-i18n-skip>OBS</span><small></small></button>
+      <button type="button" class="k-item k-sm stat" id="lTun" data-go="code"><i></i><span class="nm">Порт модераторов</span><span class="sh">Порт</span><small></small></button>
+      <button type="button" class="k-item k-sm stat" id="lCs" data-go="obs"><i></i><span class="nm" data-i18n-skip>CS2</span><span class="sh" data-i18n-skip>CS2</span><small></small></button>
     </div>
     <div class="foot">
-      <span data-i18n-switch></span>
+      <span data-i18n-switch="kit"></span>
     </div>
   </aside>
 
   <div class="main">
-    <div class="betabar" id="betaBar" hidden role="note">
-      <span class="txt"><b>Бета-версия: возможны ошибки.</b> <a href="https://t.me/Hudini_DEV?direct" target="_blank" rel="noopener">Сообщи о проблеме</a></span>
-      <div class="btns"><button type="button" class="sm" id="betaClose" title="Скрыть до перезапуска программы">Закрыть</button><button type="button" class="sm" id="betaHide" title="Не показывать до следующей версии">Больше не показывать</button></div>
+    <div class="k-banner k-warn" id="betaBar" hidden role="note">
+      <span aria-hidden="true">⚠</span>
+      <p class="k-txt"><b>Бета-версия: возможны ошибки.</b> <a href="https://t.me/Hudini_DEV?direct" target="_blank" rel="noopener">Сообщи о проблеме</a></p>
+      <div class="btns"><button type="button" class="k-btn k-sm" id="betaClose" title="Скрыть до перезапуска программы">Закрыть</button><button type="button" class="k-btn k-sm" id="betaHide" title="Не показывать до следующей версии">Больше не показывать</button></div>
     </div>
     <div class="global" id="global" hidden>
-      <div class="ask" id="askCard" hidden role="alert" aria-label="Модератор просит разрешение"><div id="askBox"></div></div>
+      <div id="askCard" hidden role="alert" aria-label="Модератор просит разрешение"><div id="askBox"></div></div>
     </div>
     <main class="scroll" id="scroll">
       <div class="page">
-        <div class="banner warn" id="crashBanner" hidden>
-          <span>Прошлый запуск завершился ошибкой. Если это повторяется, скопируй отчёт и пришли разработчику.</span>
-          <button id="crashCopy" type="button">Скопировать</button>
-          <button id="crashHide" type="button">Скрыть</button>
+        <div class="k-banner k-warn" id="crashBanner" hidden>
+          <p class="k-txt">Прошлый запуск завершился ошибкой. Если это повторяется, скопируй отчёт и пришли разработчику.</p>
+          <div class="btns"><button type="button" class="k-btn k-sm" id="crashCopy">Скопировать</button><button type="button" class="k-btn k-sm" id="crashHide">Скрыть</button></div>
         </div>
-        <div class="banner" id="legacyBanner" hidden>
-          <span>Новая версия Hudini Host работает в своём окне и сворачивается в трей.</span>
-          <a href="https://github.com/niko-ua-designer/hudini/releases/latest" target="_blank" rel="noopener">⬇ Скачать новую версию</a>
+        <div class="k-banner k-info" id="legacyBanner" hidden>
+          <p class="k-txt">Новая версия Hudini Host работает в своём окне и сворачивается в трей.</p>
+          <a class="k-btn k-primary k-sm" href="https://github.com/niko-ua-designer/hudini/releases/latest" target="_blank" rel="noopener">⬇ Скачать новую версию</a>
         </div>
-        <div class="banner" id="cfNotice" hidden>
-          <span><b>Cloudflare больше нет.</b> Модераторы подключаются напрямую. Скопируй новый код и отправь его модератору: старые ссылки перестали работать.</span>
-          <div class="btns"><button id="cfCopy" type="button">Скопировать код</button><button class="primary" id="cfOk" type="button">Понятно</button></div>
+        <div class="k-banner k-info" id="cfNotice" hidden>
+          <p class="k-txt"><b>Cloudflare больше нет.</b> Модераторы подключаются напрямую. Скопируй новый код и отправь его модератору: старые ссылки перестали работать.</p>
+          <div class="btns"><button type="button" class="k-btn k-sm" id="cfCopy">Скопировать код</button><button type="button" class="k-btn k-sm k-primary" id="cfOk">Понятно</button></div>
         </div>
         <!-- что стример выключил кнопками дока OBS: видно в любом разделе, пока не вернуть -->
-        <div class="banner warn" id="stHidden" role="status" hidden><span><b>Оверлей спрятан: зрители его не видят.</b></span><button type="button" class="primary" data-ctl="show">Вернуть</button></div>
-        <div class="banner warn" id="stPaused" role="status" hidden><span><b>Модераторы на паузе.</b> <span>Они не могут зайти и менять экран.</span></span><button type="button" class="primary" data-ctl="resume">Вернуть</button></div>
-        <div class="banner warn" id="stMedia" role="status" hidden><span><b>Трансляции модераторов выключены.</b> <span>Их камера, экран и микрофон не идут на стрим.</span></span><button type="button" class="primary" data-ctl="mediaon">Вернуть</button></div>
+        <div class="k-banner k-warn" id="stHidden" role="status" hidden><span aria-hidden="true">🙈</span><p class="k-txt"><b>Оверлей спрятан: зрители его не видят.</b></p><button type="button" class="k-btn k-primary" data-ctl="show">Вернуть</button></div>
+        <div class="k-banner k-warn" id="stPaused" role="status" hidden><span aria-hidden="true">⏸</span><p class="k-txt"><b>Модераторы на паузе.</b> <span>Они не могут зайти и менять экран.</span></p><button type="button" class="k-btn k-primary" data-ctl="resume">Вернуть</button></div>
+        <div class="k-banner k-warn" id="stMedia" role="status" hidden><span aria-hidden="true">⛔</span><p class="k-txt"><b>Трансляции модераторов выключены.</b> <span>Их камера, экран и микрофон не идут на стрим.</span></p><button type="button" class="k-btn k-primary" data-ctl="mediaon">Вернуть</button></div>
 
         <!-- Overview -->
         <section class="sec" data-page="home" aria-label="Обзор">
-          <div class="banner warn" id="tipPanel" hidden><span><b>Пульт на этом компьютере недоступен.</b> <span id="panelHint"></span></span></div>
-          <div class="banner" id="tipLimits" hidden><span>Сколько места дать файлам модераторов? Настрой один раз.</span><button type="button" class="primary" data-go="rights">Настроить</button></div>
-          <div class="banner" id="tipUpd" hidden><span id="tipUpdTxt"></span><div class="btns"><button type="button" class="primary" id="tipApply">🔄 Обновить сейчас</button><button type="button" data-go="app">Подробнее</button></div></div>
+          <div class="k-banner k-warn" id="tipPanel" hidden><span aria-hidden="true">⚠</span><p class="k-txt"><b>Пульт на этом компьютере недоступен.</b> <span id="panelHint"></span></p></div>
+          <div class="k-banner k-info" id="tipLimits" hidden><span aria-hidden="true">📁</span><p class="k-txt">Сколько места дать файлам модераторов? Настрой один раз.</p><button type="button" class="k-btn k-primary" data-go="rights">Настроить</button></div>
+          <div class="k-banner k-info" id="tipUpd" hidden><span aria-hidden="true">🛈</span><p class="k-txt" id="tipUpdTxt"></p><div class="btns"><button type="button" class="k-btn k-primary" id="tipApply">🔄 Обновить сейчас</button><button type="button" class="k-btn" data-go="app">Подробнее</button></div></div>
           <div class="hero" id="hero"><i class="big"></i><div class="txt"><b id="heroTitle">—</b><span id="heroSub"></span></div></div>
           <div class="slot" data-slot="codeCard" data-in="home">
-            <div class="card first short" id="codeCard">
-              <h2><span class="ico" aria-hidden="true">🔑</span><span>Код для модератора</span><span class="right tag warn" id="modsClosed" hidden>вход закрыт</span></h2>
-              <div class="codebox" id="codeBox" data-i18n-skip>—</div>
-              <div class="row wrap"><button type="button" id="copyCode" class="primary">📋 Скопировать код</button><button type="button" id="newPass" class="full">↻ Новый код</button><button type="button" id="newRoom" class="full">♻ Пересоздать комнату</button><label class="tgl"><input type="checkbox" id="modsOn"><span class="sw"></span><span>Пускать модераторов</span></label></div>
-              <div class="hint full">Модератор вставляет код в Hudini (вкладка «Модератор» → вставь код → «Добавить»). Показывай его только модератору. Отпечаток сертификата: <code id="fpTxt" data-i18n-skip>—</code></div>
-            </div>
+            <section class="k-card k-accent short" id="codeCard">
+              <div class="k-ch"><span class="k-hic" aria-hidden="true">🔑</span><div class="k-chw"><h2 class="k-h">Код для модератора</h2><span class="k-tag k-warn" id="modsClosed" hidden>вход закрыт</span><span data-tip class="k-help"><b>Код для модератора</b><span>Модератор вставляет код в Hudini (вкладка «Модератор» → вставь код → «Добавить»). Показывай его только модератору.</span></span></div></div>
+              <div class="k-cb">
+                <div class="k-codebox"><div id="codeBox" data-i18n-skip>—</div></div>
+                <label class="k-tg"><span class="k-tl">Пускать модераторов</span><input type="checkbox" class="k-sw" id="modsOn"></label>
+                <div class="k-row k-wrap"><button type="button" id="copyCode" class="k-btn k-primary">📋 Скопировать код</button></div>
+                <p class="k-hint full">Отпечаток сертификата: <code id="fpTxt" data-i18n-skip>—</code></p>
+                <details class="k-more full" id="codeLeak"><summary><span><b>Если код утёк</b> новый код или новая комната</span></summary><div class="k-more-body">
+                  <button type="button" class="k-btn k-danger k-multi" id="newPass">↻ Новый код</button>
+                  <p class="k-hint">Все модераторы отключатся, старый код перестанет работать. Ссылка для OBS не меняется.</p>
+                  <button type="button" class="k-btn k-danger k-multi" id="newRoom">♻ Пересоздать комнату</button>
+                  <p class="k-hint">Новые ключи: ссылку в OBS придётся вставить заново, модераторам нужен новый код.</p>
+                </div></details>
+              </div>
+            </section>
           </div>
           <div class="slot" data-slot="obsCard" data-in="home">
-            <div class="card short" id="obsCard">
-              <h2><span class="ico" aria-hidden="true">🔗</span><span>Ссылка для OBS</span><span class="right tag" id="obsTag">—</span></h2>
-              <div class="row top"><input id="obs" readonly placeholder="Появится, когда запустится комната" aria-label="Ссылка для OBS"><button type="button" id="copyObs" class="primary">📋 Копировать</button></div>
-              <ol class="hint full">
-                <li>OBS → Источники → <b>+</b> → <b>Браузер</b> (или открой уже созданный)</li>
-                <li>В поле <b>URL</b> вставь эту ссылку, ширина и высота = разрешению холста (обычно 1920×1080)</li>
-                <li>Выдели источник и нажми <b>Ctrl+F</b>, чтобы растянуть его на весь экран</li>
-              </ol>
+            <section class="k-card short" id="obsCard">
+              <div class="k-ch"><span class="k-hic" aria-hidden="true">🔗</span><div class="k-chw"><h2 class="k-h">Ссылка для OBS</h2><span class="k-tag" id="obsTag">—</span></div></div>
+              <div class="k-cb">
+                <div class="k-row"><input class="k-inp k-grow" id="obs" readonly placeholder="Появится, когда запустится комната" aria-label="Ссылка для OBS"><button type="button" id="copyObs" class="k-btn k-primary">📋 Копировать</button></div>
+                <details class="k-more full" id="obsSteps"><summary><span><b>Как вставить в OBS</b></span></summary><div class="k-more-body"><ol>
+                  <li>OBS → Источники → <b>+</b> → <b>Браузер</b> (или открой уже созданный)</li>
+                  <li>В поле <b>URL</b> вставь эту ссылку, ширина и высота = разрешению холста (обычно 1920×1080)</li>
+                  <li>Выдели источник и нажми <b>Ctrl+F</b>, чтобы растянуть его на весь экран</li>
+                </ol></div></details>
+              </div>
+            </section>
+          </div>
+          <section class="k-card" id="twCard" hidden>
+            <div class="k-ch"><span class="k-hic" aria-hidden="true">💬</span><div class="k-chw"><h2 class="k-h">Канал Twitch</h2><span class="k-tag" id="twTag"></span><span data-tip class="k-help"><b>Канал Twitch</b><span>Канал сам попадает в чат пультов и в «Чат на стриме» у всех модераторов.</span><span>Эмоуты 7TV, BTTV и FFZ скачивает этот компьютер.</span></span></div></div>
+            <div class="k-cb">
+              <div class="k-fld"><div class="k-fl"><span>Имя или ссылка</span></div><div class="k-fc"><input class="k-inp" id="twChan" maxlength="200" autocomplete="off" spellcheck="false" placeholder="twitch.tv/…" aria-label="Канал Twitch (имя или ссылка)"><button type="button" id="twSave" class="k-btn k-primary">Сохранить</button></div></div>
+              <div class="split"><p class="k-hint">Эмоуты 7TV, BTTV и FFZ не загружаются? Добавь их вручную.</p><button type="button" class="k-btn k-multi" id="emyOpen"><span class="ico" aria-hidden="true">📥</span><span>Загрузить эмоуты вручную</span><span class="k-tag" id="emyCnt" data-i18n-skip hidden></span></button></div>
             </div>
-          </div>
-          <div class="card" id="twCard" hidden>
-            <h2><span class="ico" aria-hidden="true">💬</span><span>Канал Twitch</span><span class="right tag" id="twTag"></span></h2>
-            <div class="row top"><input id="twChan" maxlength="200" autocomplete="off" spellcheck="false" placeholder="Имя канала или ссылка twitch.tv/…" aria-label="Канал Twitch (имя или ссылка)"><button type="button" id="twSave" class="primary">Сохранить</button></div>
-            <div class="hint">Канал сам попадает в чат пультов и в «Чат на стриме» у всех модераторов.</div>
-            <div class="setrow"><span class="hint tight grow">Эмоуты 7TV, BTTV и FFZ скачивает этот компьютер. Не загружаются? Добавь их вручную.</span><button type="button" id="emyOpen"><span class="ico" aria-hidden="true">📥</span><span>Загрузить эмоуты вручную</span><span class="tag" id="emyCnt" data-i18n-skip hidden></span></button></div>
-          </div>
-          <div class="card" id="onlineCard">
-            <h2><span class="ico" aria-hidden="true">👥</span><span>На связи</span><span class="tag" id="modCnt" data-i18n-skip>0</span><button type="button" class="sm right" id="kickAll" hidden>⛔ Отключить всех</button></h2>
-            <div id="modBox"></div>
-          </div>
-          <div class="card cs2home" id="cs2HomeCard">
-            <h2><span class="ico" aria-hidden="true">🎯</span><span data-i18n-skip>CS2</span><button type="button" class="sm right" data-go="obs">Настроить</button></h2>
-            <div class="cs2" id="cs2Home"></div>
-            <div class="hint" id="cs2None">Данных из игры пока нет.</div>
-          </div>
+          </section>
+          <section class="k-card" id="onlineCard">
+            <div class="k-ch"><span class="k-hic" aria-hidden="true">👥</span><div class="k-chw"><h2 class="k-h">На связи</h2><span class="k-tag" id="modCnt" data-i18n-skip>0</span><button type="button" class="k-btn k-sm k-danger" id="kickAll" hidden>⛔ Отключить всех</button></div></div>
+            <div class="k-cb" id="modBox"></div>
+          </section>
+          <section class="k-card cs2home" id="cs2HomeCard">
+            <div class="k-ch"><span class="k-hic" aria-hidden="true">🎯</span><div class="k-chw"><h2 class="k-h"><span data-i18n-skip>CS2</span></h2><button type="button" class="k-btn k-sm" data-go="obs">Настроить</button></div></div>
+            <div class="k-cb">
+              <div class="cs2" id="cs2Home"></div>
+              <p class="k-hint" id="cs2None">Данных из игры пока нет.</p>
+            </div>
+          </section>
         </section>
 
         <!-- OBS & CS2 -->
         <section class="sec" data-page="obs" hidden>
-          <h1>OBS и CS2</h1>
+          <h1 class="k-title">OBS и CS2</h1>
           <div class="two">
             <div class="stack">
               <div class="slot" data-slot="obsCard" data-in="obs"></div>
-              <div class="card" id="dockCard">
-                <h2><span class="ico" aria-hidden="true">🎛</span><span>Панель в OBS (по желанию)</span></h2>
-                <div class="hint tight">Маленькая панель прямо в OBS: статус, быстрые выключатели, элементы на экране с глазиками, кто на связи и CS2 с подсказкой «файт».</div>
-                <ol class="hint">
-                  <li>В OBS: меню <b>Доки</b> → <b>Пользовательские доки браузера…</b></li>
-                  <li>Имя: <code data-i18n-skip>Hudini</code>, адрес: <code id="dockCode" data-i18n-skip>http://localhost:7777/dock</code> → <b>Применить</b></li>
-                  <li>Перетащи появившуюся панель, куда удобно</li>
-                </ol>
-                <div class="row"><input id="dockUrl" readonly aria-label="Панель в OBS (по желанию)"><button type="button" id="copyDock">📋 Копировать</button></div>
-              </div>
+              <section class="k-card" id="dockCard">
+                <div class="k-ch"><span class="k-hic" aria-hidden="true">🎛</span><div class="k-chw"><h2 class="k-h">Панель в OBS (по желанию)</h2><span data-tip class="k-help"><b>Панель в OBS (по желанию)</b><span>Маленькая панель прямо в OBS: статус, быстрые выключатели, элементы на экране, кто на связи и CS2 с подсказкой «файт».</span></span></div></div>
+                <div class="k-cb">
+                  <div class="k-row"><input class="k-inp k-grow" id="dockUrl" readonly aria-label="Панель в OBS (по желанию)"><button type="button" class="k-btn" id="copyDock">📋 Копировать</button></div>
+                  <details class="k-more"><summary><span><b>Как добавить панель</b></span></summary><div class="k-more-body"><ol>
+                    <li>В OBS: меню <b>Доки</b> → <b>Пользовательские доки браузера…</b></li>
+                    <li>Имя: <code data-i18n-skip>Hudini</code>, адрес: <code id="dockCode" data-i18n-skip>http://localhost:7777/dock</code> → <b>Применить</b></li>
+                    <li>Перетащи появившуюся панель, куда удобно</li>
+                  </ol></div></details>
+                </div>
+              </section>
             </div>
             <div class="stack">
-              <div class="card" id="csCard">
-                <h2><span class="ico" aria-hidden="true">🎯</span><span>CS2 на оверлее (по желанию)</span><span class="right tag" id="csTag">нет данных</span></h2>
-                <div class="hint tight">Чтобы на оверлее были твои K/D/A, HP, деньги, счёт и т.д. Нажми кнопку и перезапусти CS2.</div>
-                <div class="row wrap"><button type="button" id="gsiInstall" class="primary">🎯 Подключить CS2</button><button type="button" id="gsiDl">⬇ Скачать файл вручную</button></div>
-                <div class="hint small wrapany" id="gsiInfo"></div>
-                <div class="cs2" id="cs2"></div>
-              </div>
+              <section class="k-card" id="csCard">
+                <div class="k-ch"><span class="k-hic" aria-hidden="true">🎯</span><div class="k-chw"><h2 class="k-h">CS2 на оверлее (по желанию)</h2><span class="k-tag k-dot" id="csTag">нет данных</span><span data-tip class="k-help"><b>CS2 на оверлее (по желанию)</b><span>Чтобы на оверлее были твои K/D/A, HP, деньги, счёт и т.д. Нажми кнопку и перезапусти CS2.</span></span></div></div>
+                <div class="k-cb">
+                  <div class="k-row k-wrap"><button type="button" id="gsiInstall" class="k-btn k-primary">🎯 Подключить CS2</button><button type="button" class="k-btn" id="gsiDl">⬇ Скачать файл вручную</button></div>
+                  <p class="k-hint wrapany" id="gsiInfo"></p>
+                  <div class="cs2" id="cs2"></div>
+                </div>
+              </section>
             </div>
           </div>
         </section>
 
         <!-- Code & addresses -->
         <section class="sec" data-page="code" hidden>
-          <h1>Код и адреса</h1>
+          <h1 class="k-title">Код и адреса</h1>
           <div class="slot" data-slot="codeCard" data-in="code"></div>
-          <div class="card" id="addrCard">
-            <h2><span class="ico" aria-hidden="true">🌐</span><span>Адреса, по которым тебя можно найти</span></h2>
-            <table class="tbl addr"><thead><tr><th>Сеть</th><th>Адрес</th><th>Что нужно</th><th></th></tr></thead><tbody id="addrBody"></tbody></table>
-            <div class="warnbox">Через Porthole делись <b>только портом <span id="mpTxt" data-i18n-skip>7778</span></b>. Порт <span id="lpTxt" data-i18n-skip>7777</span> — это управление твоим Hudini, его не показывай никому.</div>
-          </div>
+          <section class="k-card" id="addrCard">
+            <div class="k-ch"><span class="k-hic" aria-hidden="true">🌐</span><div class="k-chw"><h2 class="k-h">Адреса, по которым тебя можно найти</h2></div></div>
+            <div class="k-cb">
+              <table class="tbl addr"><thead><tr><th>Сеть</th><th>Адрес</th><th>Что нужно</th><th></th></tr></thead><tbody id="addrBody"></tbody></table>
+              <div class="k-banner k-warn"><span aria-hidden="true">⚠</span><p class="k-txt">Через Porthole делись <b>только портом <span id="mpTxt" data-i18n-skip>7778</span></b>. Порт <span id="lpTxt" data-i18n-skip>7777</span> — это управление твоим Hudini, его не показывай никому.</p></div>
+            </div>
+          </section>
         </section>
 
         <!-- Permissions & files -->
         <section class="sec" data-page="rights" hidden>
-          <h1>Права и файлы</h1>
-          <div class="card" id="permCard">
-            <h2><span class="ico" aria-hidden="true">🔒</span><span>Что можно модераторам</span></h2>
-            <div class="hint tight">Выключенное пропадает из пульта модераторов и не попадает на стрим, даже если его уже добавили.</div>
-            <div class="perms">
-              <label class="tgl"><input type="checkbox" id="perm_av" data-perm="av"><span class="sw"></span><span>Звуки и видео</span></label>
-              <label class="tgl"><input type="checkbox" id="perm_web" data-perm="web"><span class="sw"></span><span>Сайты и файлы</span></label>
-              <label class="tgl"><input type="checkbox" id="perm_fx" data-perm="fx"><span class="sw"></span><span>Чат, рисование, эффекты</span></label>
-              <label class="tgl"><input type="checkbox" id="perm_games" data-perm="games"><span class="sw"></span><span>Кейсы, розыгрыши, опросы, CS2</span></label>
-              <label class="tgl"><input type="checkbox" id="perm_cam" data-perm="cam"><span class="sw"></span><span>Модераторы могут показывать камеру</span></label>
-              <label class="tgl"><input type="checkbox" id="perm_screen" data-perm="screen"><span class="sw"></span><span>Модераторы могут показывать экран</span></label>
-              <label class="tgl"><input type="checkbox" id="perm_mic" data-perm="mic"><span class="sw"></span><span>Модераторы могут говорить в микрофон</span></label>
+          <h1 class="k-title">Права и файлы</h1>
+          <section class="k-card" id="permCard">
+            <div class="k-ch"><span class="k-hic" aria-hidden="true">🔒</span><div class="k-chw"><h2 class="k-h">Что можно модераторам</h2><span data-tip class="k-help"><b>Что можно модераторам</b><span>Выключенное пропадает из пульта модераторов и не попадает на стрим, даже если его уже добавили.</span></span></div></div>
+            <div class="k-cb">
+              <div class="perms">
+                <div class="pgroup"><h3 class="k-h">Контент</h3><div class="k-togs">
+                  <label class="k-tg"><span class="k-tl">Звуки и видео</span><input type="checkbox" class="k-sw" id="perm_av" data-perm="av"></label>
+                  <label class="k-tg"><span class="k-tl">Сайты и файлы</span><input type="checkbox" class="k-sw" id="perm_web" data-perm="web"></label>
+                  <label class="k-tg"><span class="k-tl">Чат, рисование, эффекты</span><input type="checkbox" class="k-sw" id="perm_fx" data-perm="fx"></label>
+                  <label class="k-tg"><span class="k-tl">Кейсы, розыгрыши, опросы, CS2</span><input type="checkbox" class="k-sw" id="perm_games" data-perm="games"></label>
+                </div></div>
+                <div class="pgroup"><h3 class="k-h">Камера, экран, микрофон</h3><div class="k-togs">
+                  <label class="k-tg" id="mediaRow"><span class="k-tl">Трансляции модераторов</span><span data-tip class="k-help"><b>Трансляции модераторов</b><span>Общий выключатель, тот же, что в панели OBS. Выключенный сразу останавливает все трансляции и не даёт начать новые.</span></span><input type="checkbox" class="k-sw" id="mediaOn"></label>
+                  <label class="k-tg"><span class="k-tl">Модераторы могут показывать камеру</span><input type="checkbox" class="k-sw" id="perm_cam" data-perm="cam"></label>
+                  <label class="k-tg"><span class="k-tl">Модераторы могут показывать экран</span><input type="checkbox" class="k-sw" id="perm_screen" data-perm="screen"></label>
+                  <label class="k-tg"><span class="k-tl">Модераторы могут говорить в микрофон</span><input type="checkbox" class="k-sw" id="perm_mic" data-perm="mic"></label>
+                </div></div>
+              </div>
             </div>
-          </div>
-          <div class="card" id="limCard">
-            <h2><span class="ico" aria-hidden="true">📁</span><span>Место для файлов модераторов</span></h2>
-            <div class="hint tight">Модераторы загружают картинки, GIF и видео. Они хранятся на этом компьютере в папке программы, зашифрованными. <b id="limAsk">Сколько места им дать?</b></div>
-            <div class="lim">
-              <label>Один файл до, МБ<input type="number" id="limFile" min="1" max="4096"></label>
-              <label>Всего места, МБ<input type="number" id="limTotal" min="10"></label>
-              <label>Файлов не больше<input type="number" id="limFiles" min="1" max="100000"></label>
+          </section>
+          <section class="k-card" id="limCard">
+            <div class="k-ch"><span class="k-hic" aria-hidden="true">📁</span><div class="k-chw"><h2 class="k-h">Место для файлов модераторов</h2><span data-tip class="k-help"><b>Место для файлов модераторов</b><span>Модераторы загружают картинки, GIF и видео. Они хранятся на этом компьютере в папке программы, зашифрованными.</span></span></div></div>
+            <div class="k-cb">
+              <p class="k-text" id="limAsk"><b>Сколько места им дать?</b></p>
+              <div class="lim">
+                <label>Один файл до, МБ<input class="k-inp" type="number" id="limFile" min="1" max="4096"></label>
+                <label>Всего места, МБ<input class="k-inp" type="number" id="limTotal" min="10"></label>
+                <label>Файлов не больше<input class="k-inp" type="number" id="limFiles" min="1" max="100000"></label>
+              </div>
+              <div class="meter" aria-hidden="true"><i id="limMeter"></i></div>
+              <div class="k-row k-wrap"><button type="button" id="limSave" class="k-btn k-primary">Сохранить</button><span class="k-hint" id="limUsed"></span></div>
             </div>
-            <div class="meter" aria-hidden="true"><i id="limMeter"></i></div>
-            <div class="row wrap"><button type="button" id="limSave" class="primary">Сохранить</button><span class="hint tight" id="limUsed"></span></div>
-          </div>
+          </section>
         </section>
 
         <!-- Notifications: filled from /api/status -->
         <section class="sec" data-page="notify" hidden>
-          <h1>Уведомления</h1>
-          <div class="note" id="notifyNote" hidden><span class="ico" aria-hidden="true">🔔</span><span>Пока окно Hudini Host на виду, системными уведомлениями приходят <b>только запросы камеры, экрана и микрофона</b>. Остальные — когда окно свёрнуто или спрятано в трей.</span></div>
-          <div class="card list" id="notifyList"></div>
+          <div class="titlerow"><h1 class="k-title">Уведомления</h1><span id="notifyNote" hidden><span data-tip class="k-help"><b>Уведомления</b><span>Пока окно Hudini Host на виду, системными уведомлениями приходят <b>только запросы камеры, экрана и микрофона</b>. Остальные — когда окно свёрнуто или спрятано в трей.</span></span></span></div>
+          <div class="k-card list" id="notifyList"></div>
         </section>
 
         <!-- Startup & updates -->
         <section class="sec" data-page="app" hidden>
-          <h1>Запуск и обновления</h1>
-          <div class="card" id="updCard">
-            <h2><span class="ico" aria-hidden="true">🔄</span><span>Обновления</span><span class="right tag warn" id="updKind" hidden></span></h2>
-            <div class="row wrap top"><span id="updInfo" class="hint tight grow">—</span>
-              <button type="button" id="updCheck">Проверить</button><button type="button" id="updApply" class="primary" hidden>🔄 Обновить сейчас</button></div>
-            <div class="updbar" id="updBar" hidden><i id="updFill"></i></div>
-            <div class="hint small" id="updWhen"></div>
-            <div class="notes" id="updNotes" data-i18n-skip hidden></div>
-            <div class="rollbox" id="rollBox" hidden>
-              <b>Твоя версия новее последней стабильной</b>
-              <span id="rollTxt"></span>
-              <div class="row wrap"><button type="button" id="rollNow"></button><button type="button" id="rollWait">Ждать новую стабильную</button></div>
-            </div>
-            <div class="setrow" id="chanRow" hidden>
-              <span id="chanName">Канал обновлений</span>
-              <div class="seg" role="radiogroup" aria-labelledby="chanName">
-                <label><input type="radio" name="channel" value="stable"><span>Стабильная</span></label>
-                <label><input type="radio" name="channel" value="beta"><span>Бета</span></label>
+          <h1 class="k-title">Запуск и обновления</h1>
+          <section class="k-card" id="updCard">
+            <div class="k-ch"><span class="k-hic" aria-hidden="true">🔄</span><div class="k-chw"><h2 class="k-h">Обновления</h2><span class="k-tag k-warn" id="updKind" hidden></span></div></div>
+            <div class="k-cb">
+              <div id="updState" class="k-row"><span id="updMark" aria-hidden="true" hidden>🛈</span><p id="updInfo" class="k-txt">—</p></div>
+              <div class="updbar" id="updBar" hidden><i id="updFill"></i></div>
+              <p class="k-hint" id="updWhen"></p>
+              <div class="k-row k-wrap"><button type="button" class="k-btn" id="updCheck">🔄 Проверить</button><button type="button" id="updApply" class="k-btn k-primary" hidden>🔄 Обновить сейчас</button></div>
+              <div class="notes" id="updNotes" data-i18n-skip hidden></div>
+              <div class="k-banner k-warn rollbox" id="rollBox" hidden>
+                <b>Твоя версия новее последней стабильной</b>
+                <span id="rollTxt"></span>
+                <div class="k-row k-wrap"><button type="button" class="k-btn k-multi" id="rollNow"></button><button type="button" class="k-btn k-multi" id="rollWait">Ждать новую стабильную</button></div>
               </div>
-              <span class="hint tight small grow">Бета получает новое раньше, но в ней возможны ошибки.</span>
+              <div class="k-fld" id="chanRow" hidden>
+                <div class="k-fl"><span id="chanName">Канал обновлений</span><span data-tip class="k-help"><b>Канал обновлений</b><span>Бета получает новое раньше, но в ней возможны ошибки.</span></span></div>
+                <div class="k-fc"><div class="k-seg" role="radiogroup" aria-labelledby="chanName">
+                  <label><input type="radio" name="channel" value="stable"><span>Стабильная</span></label>
+                  <label><input type="radio" name="channel" value="beta"><span>Бета</span></label>
+                </div></div>
+              </div>
+              <label class="k-tg" id="updAutoRow"><span class="k-tl" id="updAutoTxt">Скачивать обновления автоматически</span><span id="updAutoHint" hidden><span data-tip class="k-help"><b>Скачивать обновления автоматически</b><span>Программа не перезапускается сама: когда обновление скачано, она спросит.</span></span></span><input type="checkbox" class="k-sw" id="updAuto"></label>
             </div>
-            <label class="tgl" id="updAutoRow"><input type="checkbox" id="updAuto"><span class="sw"></span><span id="updAutoTxt">Скачивать обновления автоматически</span></label>
-            <div class="hint small" id="updAutoHint" hidden>Программа не перезапускается сама: когда обновление скачано, она спросит.</div>
-          </div>
-          <div class="card" id="autoCard" hidden>
-            <h2><span class="ico" aria-hidden="true">🚀</span><span>Автозапуск</span></h2>
-            <label class="tgl"><input type="checkbox" id="autoStart"><span class="sw"></span><span>Запускать вместе с системой</span></label>
-            <div class="hint">Программа запустится свёрнутой в трей, когда ты включишь компьютер.</div>
-          </div>
-          <div class="card" id="uiCard" hidden>
-            <h2><span class="ico" aria-hidden="true">🔊</span><span>Звуки и тур</span></h2>
-            <label class="tgl" id="soundsRow"><input type="checkbox" id="soundsOn"><span class="sw"></span><span>Звуки программы</span></label>
-            <div class="row wrap"><button type="button" id="tourReplay">🧭 Показать тур по окну</button></div>
-          </div>
-          <div class="card" id="newsCard" hidden>
-            <h2><span class="ico" aria-hidden="true">✨</span><span>Что нового</span></h2>
-            <div id="newsList" data-i18n-skip></div>
-          </div>
-          <div class="card" id="aboutCard">
-            <h2><span class="ico" aria-hidden="true">❓</span><span>О программе</span></h2>
-            <div class="hint tight">Оверлей для стрима с пультом модератора. Бесплатно, с открытым кодом.</div>
-            <div class="hint" id="subBrowser">Сервер оверлея на этом компьютере. Не закрывай чёрное окно программы, пока идёт стрим.</div>
-            <div class="hint" id="subApp" hidden>Сервер оверлея на этом компьютере. Если закрыть окно, программа продолжит работать в трее.</div>
-            <div class="hint">Версия <b id="aboutVer" data-i18n-skip>—</b> · AGPL-3.0 / MIT</div>
-            <div class="links">
-              <a class="rolelink" href="https://niko-ua-designer.github.io/hudini/" target="_blank" rel="noopener">Сайт</a>
-              <a class="rolelink" href="https://niko-ua-designer.github.io/hudini/help.html" target="_blank" rel="noopener">Справка</a>
-              <a class="rolelink" href="https://github.com/niko-ua-designer/hudini" target="_blank" rel="noopener">Исходный код</a>
-              <a class="rolelink" id="reportLink" href="https://niko-ua-designer.github.io/hudini/report.html?lang=en" target="_blank" rel="noopener">Предложить идею или сообщить о проблеме</a>
-              <a class="rolelink" href="https://t.me/Hudini_DEV?direct" target="_blank" rel="noopener" data-i18n-skip>Telegram</a>
-              <a class="rolelink" href="https://github.com/niko-ua-designer/hudini/blob/main/LICENSE" target="_blank" rel="noopener">Лицензия</a>
+          </section>
+          <section class="k-card" id="autoCard" hidden>
+            <div class="k-ch"><span class="k-hic" aria-hidden="true">🚀</span><div class="k-chw"><h2 class="k-h">Автозапуск</h2></div></div>
+            <div class="k-cb"><label class="k-tg"><span class="k-tl">Запускать вместе с системой</span><span data-tip class="k-help"><b>Автозапуск</b><span>Программа запустится свёрнутой в трей, когда ты включишь компьютер.</span></span><input type="checkbox" class="k-sw" id="autoStart"></label></div>
+          </section>
+          <section class="k-card" id="uiCard" hidden>
+            <div class="k-ch"><span class="k-hic" aria-hidden="true">🔊</span><div class="k-chw"><h2 class="k-h">Звуки и тур</h2></div></div>
+            <div class="k-cb">
+              <label class="k-tg" id="soundsRow"><span class="k-tl">Звуки программы</span><input type="checkbox" class="k-sw" id="soundsOn"></label>
+              <div class="k-row k-wrap"><button type="button" class="k-btn" id="tourReplay">🧭 Показать тур по окну</button></div>
             </div>
-            <div class="hint">Спасибо тестерам: <b data-i18n-skip>Etsuitoku, SaiYeah1, 0_pelmechka_0, runorn</b></div>
-          </div>
+          </section>
+          <section class="k-card" id="newsCard" hidden>
+            <div class="k-ch"><span class="k-hic" aria-hidden="true">✨</span><div class="k-chw"><h2 class="k-h">Что нового</h2></div></div>
+            <div class="k-cb" id="newsList" data-i18n-skip></div>
+          </section>
+          <section class="k-card" id="aboutCard">
+            <div class="k-ch"><span class="k-hic" aria-hidden="true">❓</span><div class="k-chw"><h2 class="k-h">О программе</h2></div></div>
+            <div class="k-cb">
+              <p class="k-text">Оверлей для стрима с пультом модератора. Бесплатно, с открытым кодом.</p>
+              <p class="k-hint" id="subBrowser">Сервер оверлея на этом компьютере. Не закрывай чёрное окно программы, пока идёт стрим.</p>
+              <p class="k-hint" id="subApp" hidden>Сервер оверлея на этом компьютере. Если закрыть окно, программа продолжит работать в трее.</p>
+              <p class="k-hint">Версия <b id="aboutVer" data-i18n-skip>—</b> · AGPL-3.0 / MIT</p>
+              <div class="links">
+                <a class="k-btn k-sm" href="https://niko-ua-designer.github.io/hudini/" target="_blank" rel="noopener">Сайт</a>
+                <a class="k-btn k-sm" href="https://niko-ua-designer.github.io/hudini/help.html" target="_blank" rel="noopener">Справка</a>
+                <a class="k-btn k-sm" href="https://github.com/niko-ua-designer/hudini" target="_blank" rel="noopener">Исходный код</a>
+                <a class="k-btn k-sm k-multi" id="reportLink" href="https://niko-ua-designer.github.io/hudini/report.html?lang=en" target="_blank" rel="noopener">Предложить идею или сообщить о проблеме</a>
+                <a class="k-btn k-sm" href="https://t.me/Hudini_DEV?direct" target="_blank" rel="noopener" data-i18n-skip>Telegram</a>
+                <a class="k-btn k-sm" href="https://github.com/niko-ua-designer/hudini/blob/main/LICENSE" target="_blank" rel="noopener">Лицензия</a>
+              </div>
+              <p class="k-hint">Спасибо тестерам: <b data-i18n-skip>Etsuitoku, SaiYeah1, 0_pelmechka_0, runorn</b></p>
+            </div>
+          </section>
         </section>
 
         <!-- Status & log -->
         <section class="sec" data-page="log" hidden>
-          <h1>Состояние и журнал</h1>
-          <div class="card">
-            <h2><span class="ico" aria-hidden="true">📊</span><span>Состояние</span></h2>
-            <div class="grid">
-              <div class="st" id="sObs"><b data-i18n-skip>OBS</b><span class="dot"></span><span class="v">—</span></div>
-              <div class="st" id="sTun"><b>Порт для модераторов</b><span class="dot"></span><span class="v">—</span></div>
-              <div class="st" id="sMods"><b>Модераторы напрямую</b><span class="dot"></span><span class="v">—</span></div>
-              <div class="st" id="sFiles"><b>Файлы</b><span class="dot"></span><span class="v">—</span></div>
-              <div class="st" id="sCs"><b data-i18n-skip>CS2</b><span class="dot"></span><span class="v">—</span></div>
-              <div class="st" id="sRoom"><b>Комната</b><span class="dot"></span><span class="v">—</span></div>
+          <h1 class="k-title">Состояние и журнал</h1>
+          <section class="k-card">
+            <div class="k-ch"><span class="k-hic" aria-hidden="true">📊</span><div class="k-chw"><h2 class="k-h">Состояние</h2></div></div>
+            <div class="k-cb">
+              <div class="grid">
+                <div class="st" id="sObs"><b data-i18n-skip>OBS</b><span class="dot"></span><span class="v">—</span></div>
+                <div class="st" id="sTun"><b>Порт для модераторов</b><span class="dot"></span><span class="v">—</span></div>
+                <div class="st" id="sMods"><b>Модераторы напрямую</b><span class="dot"></span><span class="v">—</span></div>
+                <div class="st" id="sFiles"><b>Файлы</b><span class="dot"></span><span class="v">—</span></div>
+                <div class="st" id="sCs"><b data-i18n-skip>CS2</b><span class="dot"></span><span class="v">—</span></div>
+                <div class="st" id="sRoom"><b>Комната</b><span class="dot"></span><span class="v">—</span></div>
+              </div>
             </div>
-          </div>
-          <div class="card logcard">
-            <h2><span class="ico" aria-hidden="true">📝</span><span>Журнал</span></h2>
-            <div class="row wrap top"><label class="check hint tight grow"><input type="checkbox" id="logConn"><span>только подключения</span></label><button id="logFolder" type="button" hidden>📁 Открыть папку</button><button type="button" id="logCopy">📋 Скопировать</button></div>
-            <pre id="logs" data-i18n-skip tabindex="0"></pre>
-          </div>
+          </section>
+          <section class="k-card logcard">
+            <div class="k-ch"><span class="k-hic" aria-hidden="true">📝</span><div class="k-chw"><h2 class="k-h">Журнал</h2></div></div>
+            <div class="k-cb">
+              <div class="k-row k-wrap logbar"><label class="k-tg"><span class="k-tl">только подключения</span><input type="checkbox" class="k-sw" id="logConn"></label><button type="button" class="k-btn" id="logFolder" hidden>📁 Открыть папку</button><button type="button" class="k-btn" id="logCopy">📋 Скопировать</button></div>
+              <pre id="logs" data-i18n-skip tabindex="0"></pre>
+            </div>
+          </section>
         </section>
       </div>
     </main>
   </div>
 </div>
 
-<div class="rmodal" id="roomNotice" hidden role="dialog" aria-modal="true" aria-labelledby="roomTitle">
-  <div class="rbox">
-    <div class="rico" aria-hidden="true">🔑</div>
-    <h2 id="roomTitle">Комната обновлена</h2>
+<div class="rmodal k-overlay" id="roomNotice" hidden role="dialog" aria-modal="true" aria-labelledby="roomTitle">
+  <div class="rbox k-dialog">
+    <h2 class="k-title" id="roomTitle">Комната обновлена</h2>
     <p>Она осталась от старой версии Hudini, и модераторы не могли по ней войти. Hudini Host сделал новую комнату. Осталось два шага:</p>
-    <ol>
-      <li><span>Вставь в OBS новую ссылку (источник «Браузер»)</span><button type="button" id="roomObs">📋 Скопировать ссылку для OBS</button></li>
-      <li><span>Отправь модераторам новый код</span><button type="button" id="roomCode">📋 Скопировать код для модератора</button></li>
+    <ol class="rsteps">
+      <li><span>Вставь в OBS новую ссылку (источник «Браузер»)</span><button type="button" class="k-btn" id="roomObs">📋 Скопировать ссылку для OBS</button></li>
+      <li><span>Отправь модераторам новый код</span><button type="button" class="k-btn" id="roomCode">📋 Скопировать код для модератора</button></li>
     </ol>
-    <button type="button" class="primary" id="roomOk">Готово</button>
+    <div class="k-row k-end"><button type="button" class="k-btn k-primary" id="roomOk">Готово</button></div>
   </div>
 </div>
 
-<div class="rmodal" id="newsModal" hidden role="dialog" aria-modal="true" aria-labelledby="nwTitle">
-  <div class="rbox">
-    <div class="rico" aria-hidden="true">✨</div>
-    <h2 id="nwTitle"></h2>
+<div class="rmodal k-overlay" id="newsModal" hidden role="dialog" aria-modal="true" aria-labelledby="nwTitle">
+  <div class="rbox k-dialog">
+    <h2 class="k-title" id="nwTitle"></h2>
     <div class="mscroll notes" id="nwBody" tabindex="0" data-i18n-skip></div>
-    <div class="mbtns"><button type="button" id="nwAll">Все изменения</button><button type="button" class="primary" id="nwOk">Понятно</button></div>
+    <div class="k-row k-wrap k-end"><button type="button" class="k-btn" id="nwAll">Все изменения</button><button type="button" class="k-btn k-primary" id="nwOk">Понятно</button></div>
   </div>
 </div>
 
-<div class="rmodal" id="updOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="ovTitle">
-  <div class="rbox">
-    <div class="rico" aria-hidden="true">🔄</div>
-    <span class="tag" id="ovKind"></span>
-    <h2 id="ovTitle">Вышла новая версия</h2>
+<div class="rmodal k-overlay" id="updOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="ovTitle">
+  <div class="rbox k-dialog">
+    <span class="k-tag k-warn" id="ovKind"></span>
+    <h2 class="k-title" id="ovTitle">Вышла новая версия</h2>
     <div class="vers" id="ovVers" data-i18n-skip></div>
     <div class="mscroll notes" id="ovNotes" tabindex="0" data-i18n-skip></div>
     <p>Оверлей пропадёт со стрима на пару секунд.</p>
-    <div class="mbtns"><button type="button" id="ovLater">Позже</button><button type="button" class="primary" id="ovApply">🔄 Обновить и перезапустить</button></div>
+    <div class="k-row k-wrap k-end"><button type="button" class="k-btn" id="ovLater">Позже</button><button type="button" class="k-btn k-primary" id="ovApply">🔄 Обновить и перезапустить</button></div>
   </div>
 </div>
 
-<div class="rmodal" id="liveModal" hidden role="alertdialog" aria-modal="true" aria-labelledby="lvTitle" aria-describedby="lvBody">
-  <div class="rbox">
-    <div class="rico" aria-hidden="true">⚠</div>
-    <h2 id="lvTitle">Сейчас идёт стрим</h2>
+<div class="rmodal k-overlay" id="liveModal" hidden role="alertdialog" aria-modal="true" aria-labelledby="lvTitle" aria-describedby="lvBody">
+  <div class="rbox k-dialog">
+    <h2 class="k-title" id="lvTitle">Сейчас идёт стрим</h2>
     <div id="lvBody"></div>
-    <div class="mbtns"><button type="button" class="primary" id="lvNo">Отмена</button><button type="button" class="stop" id="lvYes">Всё равно перезапустить</button></div>
+    <div class="k-row k-wrap k-end"><button type="button" class="k-btn" id="lvNo">Отмена</button><button type="button" class="k-btn k-danger k-solid" id="lvYes">Всё равно перезапустить</button></div>
   </div>
 </div>
 
-<div class="rmodal" id="emyModal" hidden role="dialog" aria-modal="true" aria-labelledby="emyTitle">
-  <div class="rbox emybox">
-    <h2 id="emyTitle">Эмоуты вручную</h2>
+<div class="rmodal k-overlay" id="emyModal" hidden role="dialog" aria-modal="true" aria-labelledby="emyTitle">
+  <div class="rbox k-dialog emybox">
+    <h2 class="k-title" id="emyTitle">Эмоуты вручную</h2>
     <p>Если 7TV, BTTV или FFZ не открываются, скачай эмоуты сам и загрузи сюда. Загруженные важнее скачанных с тем же названием.</p>
     <ol>
       <li><span>Скачай картинки на странице своего канала: <a href="https://7tv.app/" target="_blank" rel="noopener" data-i18n-skip>7tv.app</a>, <a href="https://betterttv.com/" target="_blank" rel="noopener" data-i18n-skip>betterttv.com</a>, <a id="emyFfz" href="https://www.frankerfacez.com/" target="_blank" rel="noopener" data-i18n-skip>frankerfacez.com</a></span></li>
       <li><span>Назови каждый файл точно как эмоут. Большие и маленькие буквы различаются. Пример: <code data-i18n-skip>KEKW.png</code></span></li>
       <li><span>PNG, GIF или WebP до 1 МБ и 1024×1024, всего до 500. Можно сразу много файлов или один ZIP-архив.</span></li>
     </ol>
-    <div class="emyrow"><input type="file" id="emyFiles" accept=".png,.gif,.webp,.zip,image/png,image/gif,image/webp,application/zip" multiple hidden><button type="button" id="emyPick" class="primary">📤 Выбрать файлы</button><span class="hint tight" id="emyStatus" role="status" data-i18n-skip></span></div>
-    <div class="warnbox" id="emySkipped" hidden data-i18n-skip></div>
+    <div class="k-row k-wrap"><input type="file" id="emyFiles" accept=".png,.gif,.webp,.zip,image/png,image/gif,image/webp,application/zip" multiple hidden><button type="button" id="emyPick" class="k-btn k-primary">📤 Выбрать файлы</button><span class="k-hint" id="emyStatus" role="status" data-i18n-skip></span></div>
+    <div class="k-banner k-warn" id="emySkipped" hidden data-i18n-skip></div>
     <div class="emylist" id="emyList" tabindex="0"></div>
-    <div class="mbtns"><button type="button" id="emyDelAll" class="stop">Удалить все</button><button type="button" id="emyClose" class="primary">Готово</button></div>
+    <div class="k-row k-wrap k-end"><button type="button" id="emyDelAll" class="k-btn k-danger">Удалить все</button><button type="button" id="emyClose" class="k-btn k-primary">Готово</button></div>
   </div>
 </div>
 
 <div class="tour" id="tour" hidden>
   <div class="spot" id="tourSpot"></div>
-  <div class="tourbox" id="tourBox" role="dialog" aria-modal="true" aria-labelledby="tourTitle" aria-describedby="tourText">
+  <div class="tourbox k-dialog" id="tourBox" role="dialog" aria-modal="true" aria-labelledby="tourTitle" aria-describedby="tourText">
     <small id="tourCount" data-i18n-skip></small>
     <b id="tourTitle"></b>
     <p id="tourText" aria-live="polite"></p>
-    <div class="mbtns" id="tourSound" hidden><button type="button" id="tourMute">🔇 Без звуков</button><button type="button" class="primary" id="tourSoundOn">🔊 Включить звуки</button></div>
-    <div class="mbtns" id="tourNav"><button type="button" id="tourSkip">Пропустить тур</button><button type="button" id="tourBack">Назад</button><button type="button" class="primary" id="tourNext">Далее</button></div>
+    <div class="k-row k-wrap" id="tourSound" hidden><button type="button" class="k-btn" id="tourMute">🔇 Без звуков</button><button type="button" class="k-btn k-primary" id="tourSoundOn">🔊 Включить звуки</button></div>
+    <div class="k-row k-wrap k-end" id="tourNav"><button type="button" class="k-btn" id="tourSkip">Пропустить тур</button><button type="button" class="k-btn" id="tourBack">Назад</button><button type="button" class="k-btn k-primary" id="tourNext">Далее</button></div>
   </div>
 </div>
 
@@ -772,7 +687,7 @@ const sigs=new WeakMap();
 function changed(e, data){ const s=JSON.stringify(data); if(sigs.get(e)===s) return false; sigs.set(e, s); return true; }
 
 function st(id, cls, text){ const e=$(id); e.className='st '+cls; setText(e.querySelector('.v'), text); }
-function light(id, cls, title, value, isData){ const e=$(id); e.className='stat '+cls; if(wrote.get(e)!==title){ wrote.set(e, title); e.title=title; } (isData?setRaw:setText)(e.querySelector('small'), value); }
+function light(id, cls, title, value, isData){ const e=$(id); e.className='k-item k-sm stat '+cls; if(wrote.get(e)!==title){ wrote.set(e, title); e.title=title; } (isData?setRaw:setText)(e.querySelector('small'), value); }
 let writes=0;   // grows with every change sent to the program: a status answer asked for before it is stale
 async function api(p, body){
   if(body) writes++;
@@ -839,10 +754,10 @@ function renderAsk(s){
   if(!changed(box, list)) return;
   const had=box.contains(document.activeElement) ? document.activeElement.dataset.ask : null;
   box.replaceChildren(...list.map(q=>{
-    const row=el('div',null,'askrow'), txt=el('div',null,'txt');
+    const row=el('div',null,'k-banner k-info askrow'), txt=el('div',null,'k-txt');
     txt.append(tr_('Модератор')+' ', raw('b', q.ip), ' '+tr_(ASK_TXT[q.kind]||q.kind), el('small','Пока не ответишь, модератор ждёт. То же самое есть в панели OBS.'));
     const go=a=>send('/api/control', { action:a, key:q.key });
-    const ok=el('button','Разрешить','primary'), no=el('button','Отклонить');
+    const ok=el('button','Разрешить','k-btn k-primary'), no=el('button','Отклонить','k-btn');
     ok.type=no.type='button'; ok.dataset.ask='ok|'+q.key; no.dataset.ask='no|'+q.key;
     ok.onclick=()=>go('mediaallow'); no.onclick=()=>go('mediadeny');
     const btns=el('div',null,'btns'); btns.append(ok, no);
@@ -853,7 +768,7 @@ function renderAsk(s){
 
 // ---------- status ----------
 const WEAP={ak47:'AK-47',m4a1:'M4A4',m4a1_silencer:'M4A1-S',awp:'AWP',deagle:'Desert Eagle',usp_silencer:'USP-S',glock:'Glock-18'};
-let limFilled=false, limDirty=false, gsiDone=false;   // gsiDone: the line under the CS2 buttons shows the result of the install
+let limFilled=false, limDirty=false, obsStepsSet=false, gsiDone=false;   // gsiDone: the line under the CS2 buttons shows the result of the install
 let asked=0, answered=0;   // numbers of the status requests: the last one sent and the last one shown
 function hero(cls, title, parts){
   $('hero').className='hero '+cls; setText($('heroTitle'), title);
@@ -875,8 +790,10 @@ function renderHero(s){
 function renderDockState(s){
   const c=s.ctl||{};
   $('stHidden').hidden=!c.hidden; $('stPaused').hidden=!c.paused; $('stMedia').hidden=!c.mediaOff;
-  for(const k of ['cam','screen','mic']) $('perm_'+k).closest('.tgl').classList.toggle('over', !!c.mediaOff);
+  for(const k of ['cam','screen','mic']) $('perm_'+k).closest('.k-tg').classList.toggle('over', !!c.mediaOff);
+  $('mediaRow').hidden=c.mediaOff===undefined; $('mediaOn').checked=!c.mediaOff;
 }
+$('mediaOn').onchange=e=>send('/api/control', { action:e.target.checked ? 'mediaon' : 'mediaoff' });
 for(const b of document.querySelectorAll('[data-ctl]')) b.onclick=()=>send('/api/control', { action:b.dataset.ctl });
 async function refresh(){
   const my=++asked, before=writes;
@@ -902,7 +819,8 @@ async function refresh(){
   light('lObs', s.obsOnline?'ok':(s.room?'warn':''), obsTxt, s.obsOnline?'подключён':'не подключён');
   light('lTun', s.modErr?'bad':'ok', tunTxt, s.modErr?'ошибка':String(s.mport), !s.modErr);
   light('lCs', s.cs2Online?'ok':'', csTxt, csTxt);
-  setText($('obsTag'), s.obsOnline?'виджет подключён':'виджет не подключён'); $('obsTag').className='right tag '+(s.obsOnline?'ok':'warn');
+  setText($('obsTag'), s.obsOnline?'виджет подключён':'виджет не подключён'); $('obsTag').className='k-tag '+(s.obsOnline?'k-ok':'k-warn');
+  if(!obsStepsSet && s.room){ obsStepsSet=true; $('obsSteps').open=!s.obsOnline; }   // the steps start open while OBS does not have the link
   const g=s.storage||{}, L=s.limits||{}, mb=b=>(b/1048576).toFixed(b<10485760?1:0), U=['ru','uk'].includes(uiLang())?'МБ':'MB';
   st('sFiles', g.used>0.9*g.limitBytes||g.files>=g.maxFiles?'warn':'ok', `${mb(g.used||0)} / ${L.totalMB} ${U} · файлов: ${g.files||0} / ${L.files}`);
   setText($('limUsed'), `Сейчас занято: ${mb(g.used||0)} ${U} · файлов: ${g.files||0}`);
@@ -910,7 +828,7 @@ async function refresh(){
   if(!limFilled || !g.limitsSet){
     if(!limDirty && !['limFile','limTotal','limFiles'].includes(document.activeElement?.id)){ $('limFile').value=L.fileMB; $('limTotal').value=L.totalMB; $('limFiles').value=L.files; limFilled=true; }
   }
-  $('limAsk').hidden = !!g.limitsSet; $('limCard').classList.toggle('first', !g.limitsSet);
+  $('limAsk').hidden = !!g.limitsSet; $('limCard').classList.toggle('k-accent', !g.limitsSet);
   setText($('limSave'), g.limitsSet ? 'Сохранить' : 'Сохранить и продолжить');
   $('tipLimits').hidden = !!g.limitsSet || !s.limits;
   lastS=s;
@@ -923,7 +841,7 @@ async function refresh(){
 }
 function renderCs2(s, csTxt){
   st('sCs', s.cs2Online?'ok':'warn', csTxt);
-  setText($('csTag'), csTxt); $('csTag').className='right tag'+(s.cs2Online?' ok':'');
+  setText($('csTag'), csTxt); $('csTag').className='k-tag '+(s.cs2Online?'k-ok':'k-dot');
   if(s.gsiPath && !gsiDone && changed($('gsiInfo'), s.gsiPath)) $('gsiInfo').replaceChildren(el('span','Файл:'), ' ', raw('span', s.gsiPath));
   const c=s.cs2, live=!!(c && s.cs2Online);
   $('cs2None').hidden=live;
@@ -952,8 +870,11 @@ const reportHref=(s)=>{ const q=new URLSearchParams({ lang:window.HudiniI18n?.la
 $('reportLink').href=reportHref();
 // «Выйти» (к выбору роли) останавливает сервер: во время стрима переспрашиваем
 const streaming=()=>!!(lastS && (lastS.obsOnline || lastS.mods>0 || (lastS.media?.live||[]).length));
-$('roleLink').onclick=e=>{
-  if(streaming() && !confirm('Сейчас идёт стрим: OBS или модераторы подключены. Если сменить роль, программа остановит сервер и оверлей пропадёт. Сменить?')) e.preventDefault();
+$('roleLink').onclick=async e=>{
+  if(!streaming()) return;
+  e.preventDefault();
+  const to=$('roleLink').href;
+  if(await kitConfirm('Сейчас идёт стрим: OBS или модераторы подключены. Если сменить роль, программа остановит сервер и оверлей пропадёт.', { title:'Сменить роль?', ok:'Сменить роль', danger:true })) location.href=to;
 };
 
 // ---------- updates ----------
@@ -977,6 +898,7 @@ function renderUpdate(s){
   if(manual && u.compiled && u.state==='ready') setRaw($('updInfo'), fmt('Скачана версия {v}. Перезапусти программу, когда будет удобно.', { v:u.latest }));
   else if(u.compiled && found) setRaw($('updInfo'), fmt('Вышла версия {v}. Программа скачает её, когда нажмёшь кнопку.', { v:u.latest }));
   else setText($('updInfo'), info);
+  const news=!!(u.compiled && offer); $('updState').className=news ? 'k-banner k-info' : 'k-row'; $('updMark').hidden=!news;
   const dl=u.state==='downloading'; $('updBar').hidden=!(dl||u.state==='checking'); $('updBar').classList.toggle('busy', !(dl && u.prog?.total));
   $('updFill').style.width = dl && u.prog?.total ? Math.round(100*u.prog.done/u.prog.total)+'%' : '';
   setText($('updWhen'), !u.compiled ? '' : u.checkedAt ? 'Последняя проверка: '+new Date(u.checkedAt).toLocaleString(uiLocale(), { dateStyle:'medium', timeStyle:'short' }) : 'Ещё не проверялось');
@@ -1047,21 +969,27 @@ async function doRollback(confirmed){
   catch(e){ if(e.ask) return askLive(e.ask); toastErr(e); }
   await refresh();
 }
-function applyUpdate(ask){
-  const u=lastS?.upd, found=u?.state==='available', live=liveNow();
-  if(live) return askLive({ action:'apply', live, ver:u?.latest, download:found });
-  if(ask && !confirm(found ? 'Скачать новую версию и перезапустить программу? Оверлей пропадёт со стрима на пару секунд.' : 'Перезапустить программу с новой версией? Оверлей пропадёт со стрима на пару секунд.')) return;
+async function applyUpdate(ask){
+  const now=()=>{ const u=lastS?.upd, found=u?.state==='available', live=liveNow(); return { found, live, q:{ action:'apply', live, ver:u?.latest, download:found } }; };
+  let n=now();
+  if(n.live) return askLive(n.q);
+  if(ask){
+    if(!await kitConfirm('Оверлей пропадёт со стрима на пару секунд.', n.found ? { title:'Скачать новую версию и перезапустить программу?', ok:'Скачать и перезапустить' } : { title:'Перезапустить программу с новой версией?', ok:'Обновить и перезапустить' })) return;
+    n=now(); if(n.live) return askLive(n.q);   // the stream may have started while the question was open
+  }
   doApply(false);
 }
 $('updCheck').onclick=async()=>{ toast('Проверяю…'); await send('/api/update/check', {}); };
 $('updApply').onclick=$('tipApply').onclick=()=>applyUpdate(true);
 $('updAuto').onchange=e=>send('/api/update/auto', { auto:e.target.checked });
 for(const r of document.querySelectorAll('input[name=channel]')) r.onchange=()=>{ if(r.checked) send('/api/update/channel', { channel:r.value }); };
-$('rollNow').onclick=()=>{
+$('rollNow').onclick=async()=>{
   const v=lastS?.upd?.rollback?.ver; if(!v) return;
-  const live=liveNow(); if(live) return askLive({ action:'rollback', live, ver:String(v), download:true });
-  const note=idleNote(String(v));
-  if(confirm(fmt('Откатиться на версию {v}? Сначала сохранится копия настроек. При перезапуске оверлей пропадёт со стрима на пару секунд.', { v })+(note ? '\n\n'+note : ''))) doRollback(false);
+  const asked=()=>{ const live=liveNow(); if(live) askLive({ action:'rollback', live, ver:String(v), download:true }); return !!live; };
+  if(asked()) return;
+  const note=idleNote(String(v)), text=tr_('Сначала сохранится копия настроек. При перезапуске оверлей пропадёт со стрима на пару секунд.')+(note ? '\n\n'+note : '');
+  if(!await kitConfirm(text, { raw:true, title:fmt('Откатиться на версию {v}?', { v }), ok:tr_('Откатиться'), cancel:tr_('Отмена'), danger:true })) return;
+  if(!asked() && lastS?.upd?.rollback?.ver===v) doRollback(false);   // the stream may have started while the question was open
 };
 $('rollWait').onclick=()=>{ const v=lastS?.upd?.rollback?.ver; if(!v) return; keep('localStorage','hudini.host.rbWait', String(v)); if(lastS) renderUpdate(lastS); $('rollNow').focus(); };
 
@@ -1087,8 +1015,8 @@ function renderChangelog(j){
   $('newsList').replaceChildren(...list.map(e=>{
     const d=el('details',null,'ver'), sum=el('summary'), body=el('div',null,'notes'); d.open=e.ver===openVer;
     sum.append(el('span','v'+e.ver));
-    if(e.beta) sum.append(el('span', tr_('бета'), 'tag warn'));
-    if(e.ver===j.current) sum.append(el('span', tr_('установлена'), 'tag ok'));
+    if(e.beta) sum.append(el('span', tr_('бета'), 'k-tag k-warn'));
+    if(e.ver===j.current) sum.append(el('span', tr_('установлена'), 'k-tag k-ok'));
     sum.append(el('span', niceDate(e.date), 'when'));
     entryBody(body, e, false); d.append(sum, body); return d;
   }));
@@ -1125,25 +1053,21 @@ const NGROUPS=[
 let openGroups=(()=>{ try{ const a=JSON.parse(keep('localStorage','hudini.host.groups')); if(Array.isArray(a)) return new Set(a); }catch{} return new Set(['moderators','media','obs']); })();
 function notifyGroup([id, icon, name, kinds], locked){
   const box=el('div',null,'ng'); box.dataset.group=id;
-  const head=el('div',null,'ng-head'), btn=el('button',null,'ng-open'), title=el('span',null,'ng-title'), body=el('div',null,'ng-body');
+  const head=el('div',null,'ng-head'), btn=el('button',null,'k-item ng-open'), title=el('span',null,'ng-title'), body=el('div',null,'ng-body');
   const mark=el('span',null,'ng-ico'); mark.append(ico(icon));
   title.append(el('b', name), el('small',''));
   btn.type='button'; btn.id='ng_'+id; btn.setAttribute('aria-expanded', openGroups.has(id)); body.hidden=!openGroups.has(id);
   btn.append(mark, title, el('span',null,'chev'));
   btn.onclick=()=>{ openGroups.has(id) ? openGroups.delete(id) : openGroups.add(id); body.hidden=!openGroups.has(id); btn.setAttribute('aria-expanded', !body.hidden); keep('localStorage','hudini.host.groups', JSON.stringify([...openGroups])); };
   head.append(btn);
-  const toggle=(inputId, onchange, label, cls)=>{
-    const l=el('label',null,cls), inp=el('input'); inp.type='checkbox'; inp.id=inputId; inp.onchange=()=>onchange(inp.checked);
-    if(label) l.append(el('span', label, 'name'));
-    l.append(inp, el('span',null,'sw')); return l;
-  };
+  const toggle=(inputId, onchange)=>{ const c=el('input',null,'k-sw'); c.type='checkbox'; c.id=inputId; c.onchange=()=>onchange(c.checked); return c; };
   if(locked){ const mk=el('span',null,'locked'); mk.title='Нельзя выключить'; mk.append(ico('🔒')); head.append(mk); }
-  else{ const l=toggle('nt_'+id, on=>send('/api/notify', { group:id, on }), null, 'tgl'); l.title='Вся группа'; l.querySelector('input').setAttribute('aria-label', name); head.append(l); }
+  else{ const c=toggle('nt_'+id, on=>send('/api/notify', { group:id, on })); c.title='Вся группа'; c.setAttribute('aria-label', name); head.append(c); }
   for(const [kind, label] of kinds){
     if(locked){ const r=el('div',null,'lockrow'); r.dataset.kind=kind; r.append(el('span', label), ico('🔒')); body.append(r); }
-    else body.append(toggle('nt_'+id+'_'+kind, on=>send('/api/notify', { group:id, kind, on }), label, 'tgl mini'));
+    else{ const l=el('label',null,'k-tg'); l.append(el('span', label, 'k-tl'), toggle('nt_'+id+'_'+kind, on=>send('/api/notify', { group:id, kind, on }))); body.append(l); }
   }
-  if(locked) body.append(el('div','Нельзя выключить: модератор ждёт ответа.','hint'));
+  if(locked) body.append(el('p','Нельзя выключить: модератор ждёт ответа.','k-hint'));
   box.append(head, body); return box;
 }
 function renderNotify(s){
@@ -1313,39 +1237,48 @@ function renderConnect(s){
   setText($('panelHint'), s.ownRoom ? '' : 'Работает с комнатой, которую создал Hudini Host, а не со ссылкой из пульта модератора.');
   for(const c of document.querySelectorAll('[data-perm]')) c.checked=['cam','screen','mic'].includes(c.dataset.perm) ? s.perms?.[c.dataset.perm]===true : s.perms?.[c.dataset.perm]!==false;
   $('cfNotice').hidden=!s.cfNotice;
-  // модераторы
-  const list=s.modList||[]; setRaw($('modCnt'), String(list.length)); $('modCnt').className='tag'+(list.length?' ok':'');
-  setRaw($('navMods'), String(s.mods||0)); $('navMods').hidden=!s.mods;
-  $('kickAll').hidden=!list.length;
-  const live=new Set();
+  // модераторы: счётчики считают только модераторов (пульт стримера есть в таблице, в числе его нет)
+  const list=s.modList||[], count=list.filter(m=>!m.me).length;
+  setRaw($('modCnt'), String(count)); $('modCnt').className='k-tag'+(count?' k-ok':'');
+  setRaw($('navMods'), String(count)); $('navMods').hidden=!count;
+  $('kickAll').hidden=!count;
+  const live=new Set(), keyOf=m=>[m.id, m.ip, m.since].join('|');
   for(const m of list){
-    const key=m.ip+'|'+m.since; live.add(key);
+    const key=keyOf(m); live.add(key);
     const h=hist.get(key)||[]; if(m.rtt!=null){ h.push(m.rtt); if(h.length>10) h.shift(); } hist.set(key,h);
   }
   for(const k of [...hist.keys()]) if(!live.has(k)) hist.delete(k);
   const box=$('modBox');
-  if(changed(box, list.map(m=>[m, hist.get(m.ip+'|'+m.since)]))){
+  // rows are rebuilt only when somebody comes or goes: the latency is written in place, so a button stays under the pointer
+  if(changed(box, list.map(m=>[keyOf(m), m.me, m.name, m.old, m.ver, m.net]))){
     box.replaceChildren();
-    if(!list.length) box.append(el('div','Пока никого. Когда модератор зайдёт, он появится здесь.','hint tight'));
+    if(!list.length) box.append(el('p','Пока никого. Когда модератор зайдёт, он появится здесь.','k-hint'));
     else{
-      const t=el('table',null,'tbl'), head=el('tr'); for(const h of ['Кто','Сеть','Задержка']) head.append(el('th',h)); t.append(head);
+      const t=el('table',null,'tbl'), head=el('tr'); for(const h of ['Кто','Сеть','Задержка']) head.append(el('th',h)); head.append(el('th')); t.append(head);
       for(const m of list){
         const row=el('tr'), who=el('td'), since=fmt('с {t}', { t:new Date(m.since).toLocaleTimeString(uiLocale(),{hour:'2-digit',minute:'2-digit'}) });
+        row.dataset.key=keyOf(m);
         // имя, которое назвал модератор (чужой текст: только textContent, без перевода); адрес и сеть второй строкой и в подсказке
         if(m.me) who.append(el('span','Пульт стримера (этот компьютер)'));
         else{
           who.append(m.name ? raw('b', m.name, 'modname') : el('span','Модератор'));
           who.title=m.ip+' · '+tr_(NET[m.net]||m.net);
-          if(m.old){ const tag=el('span','старая версия','tag warn'); tag.title=m.ver ? fmt('У модератора Hudini {v}: пусть обновит программу', { v:m.ver }) : tr_('Пульт модератора старой версии: пусть обновит программу'); who.append(tag); }
+          if(m.old){ const tag=el('span','старая версия','k-tag k-warn'); tag.title=m.ver ? fmt('У модератора Hudini {v}: пусть обновит программу', { v:m.ver }) : tr_('Пульт модератора старой версии: пусть обновит программу'); who.append(tag); }
         }
         who.append(raw('small', m.me ? since : since+' · '+m.ip));
-        const lat=el('td', null, 'lat '+rttCls(m.rtt)), sp=el('span',null,'spark');
-        lat.append(raw('span', m.rtt==null?'…':m.rtt+' '+tr_('мс')));
-        for(const v of hist.get(m.ip+'|'+m.since)){ const i=el('i'); i.style.height=Math.max(3,Math.min(18,Math.round(v/10)))+'px'; i.style.background='var(--'+(v<80?'ok':v<200?'warn':'bad')+')'; sp.append(i); } lat.append(sp);
-        row.append(who, el('td', m.me?'—':NET[m.net]||m.net), lat); t.append(row);
+        const act=el('td',null,'act');
+        if(!m.me && m.id){ const b=el('button','Отключить','k-btn k-sm k-danger'); b.type='button'; b.dataset.kick=m.id; b.title='Он сможет зайти снова с тем же кодом.'; b.onclick=()=>send('/api/control', { action:'kick', key:m.id }); act.append(b); }
+        row.append(who, el('td', m.me?'—':NET[m.net]||m.net), el('td', null, 'lat'), act); t.append(row);
       }
       box.append(t);
     }
+  }
+  const rows=[...box.querySelectorAll('tr[data-key]')];
+  for(const m of list){
+    const lat=rows.find(r=>r.dataset.key===keyOf(m))?.querySelector('.lat'); if(!lat) continue;
+    const sp=el('span',null,'spark');
+    for(const v of hist.get(keyOf(m))){ const i=el('i'); i.style.height=Math.max(3,Math.min(18,Math.round(v/10)))+'px'; i.style.background='var(--k-'+(v<80?'ok':v<200?'warn':'bad')+')'; sp.append(i); }
+    lat.className='lat '+rttCls(m.rtt); lat.replaceChildren(raw('span', m.rtt==null?'…':m.rtt+' '+tr_('мс')), sp);
   }
   renderAddrs(s);
 }
@@ -1358,19 +1291,19 @@ function renderAddrs(s){
   for(const a of (s.addrs||[])){
     const row=el('tr'), n=el('td'); n.append(el('span',null,'dot on'), document.createTextNode(NET[a.net]||a.net));
     const c=el('td'); c.append(raw('code', a.h+':'+a.port));
-    const b=el('button','Копировать'); b.type='button'; b.onclick=()=>copy(b, a.h+':'+a.port);
-    const bt=el('td'); bt.append(b); row.append(n, c, el('td', a.net==='porthole' ? tr_('открой в Porthole порт')+' '+a.port : NEED[a.net]||'', 'hint'), bt); body.append(row);
+    const b=el('button','Копировать','k-btn k-sm'); b.type='button'; b.onclick=()=>copy(b, a.h+':'+a.port);
+    const bt=el('td'); bt.append(b); row.append(n, c, el('td', a.net==='porthole' ? tr_('открой в Porthole порт')+' '+a.port : NEED[a.net]||'', 'need'), bt); body.append(row);
   }
   const own=(s.addrs||[]).some(a=>a.net==='ext');
   const row=el('tr'), n=el('td'); n.append(el('span',null,'dot '+(own?'on':'off')), document.createTextNode(NET.ext));
-  const inp=el('input'); inp.id='extAddr'; inp.placeholder='my-pc.example.com:7778'; inp.setAttribute('aria-label', NET.ext); inp.value=typed ? typed[0] : s.extAddr ?? '';
-  const sv=el('button','Сохранить'); sv.type='button'; sv.onclick=async()=>{ try{ await api('/api/extaddr', { addr:inp.value }); toast('Адрес сохранён ✓'); refresh(); }catch(e){ toastErr(e); } };
+  const inp=el('input',null,'k-inp'); inp.id='extAddr'; inp.placeholder='my-pc.example.com:7778'; inp.setAttribute('aria-label', NET.ext); inp.value=typed ? typed[0] : s.extAddr ?? '';
+  const sv=el('button','Сохранить','k-btn k-sm'); sv.type='button'; sv.onclick=async()=>{ try{ await api('/api/extaddr', { addr:inp.value }); toast('Адрес сохранён ✓'); refresh(); }catch(e){ toastErr(e); } };
   const ic=el('td'), sc=el('td'); ic.append(inp); sc.append(sv);
-  row.append(n, ic, el('td', NEED.ext, 'hint'), sc); body.append(row);
+  row.append(n, ic, el('td', NEED.ext, 'need'), sc); body.append(row);
   if(typed){ inp.focus({ preventScroll:true }); inp.setSelectionRange(typed[1], typed[2]); }
 }
 for(const c of document.querySelectorAll('[data-perm]')) c.onchange=()=>send('/api/perms', { perms:{ [c.dataset.perm]:c.checked } });
-$('kickAll').onclick=async()=>{ if(!confirm('Отключить всех модераторов? Они смогут зайти снова с тем же кодом.')) return; try{ await api('/api/mods/kick', {}); toast('Отключены'); refresh(); }catch(e){ toastErr(e); } };
+$('kickAll').onclick=async()=>{ if(!await kitConfirm('Они смогут зайти снова с тем же кодом.', { title:'Отключить всех модераторов?', ok:'Отключить всех', danger:true })) return; try{ await api('/api/mods/kick', {}); toast('Отключены'); refresh(); }catch(e){ toastErr(e); } };
 // «Открыть пульт»: программа сама передаёт окну пульта одноразовый ключ. Без приложения (разработка) ключ идёт во фрагменте адреса.
 // tab: на какой вкладке открыть (пункт «Розыгрыши»)
 async function openPanel(tab){
@@ -1389,8 +1322,8 @@ $('modsOn').onchange=async e=>{
   try{ if(!lastS.modsOn) await api('/api/mods', { on:true }); await api('/api/control', { action:'resume' }); }catch(err){ toastErr(err); }
   await refresh();
 };
-$('newPass').onclick=async()=>{ if(!confirm('Выдать новый код? Все модераторы отключатся, старый код перестанет работать.')) return; try{ await api('/api/code/new', {}); toast('Новый код ✓'); refresh(); }catch(e){ toastErr(e); } };
-$('newRoom').onclick=async()=>{ if(!confirm('Пересоздать комнату? Появятся новые ключи и новая ссылка для OBS, модераторам нужен новый код.')) return; try{ await api('/api/room/new', {}); toast('Комната создана ✓ (обнови ссылку в OBS)'); refresh(); }catch(e){ toastErr(e); } };
+$('newPass').onclick=async()=>{ if(!await kitConfirm('Все модераторы отключатся, старый код перестанет работать.', { title:'Выдать новый код?', ok:'Выдать новый код', danger:true })) return; try{ await api('/api/code/new', {}); toast('Новый код ✓'); refresh(); }catch(e){ toastErr(e); } };
+$('newRoom').onclick=async()=>{ if(!await kitConfirm('Появятся новые ключи и новая ссылка для OBS, модераторам нужен новый код.', { title:'Пересоздать комнату?', ok:'Пересоздать комнату', danger:true })) return; try{ await api('/api/room/new', {}); toast('Комната создана ✓ (обнови ссылку в OBS)'); refresh(); }catch(e){ toastErr(e); } };
 $('copyCode').onclick=()=>copy($('copyCode'), ()=>lastCode);
 $('cfCopy').onclick=()=>copy($('cfCopy'), ()=>lastCode);
 $('cfOk').onclick=()=>send('/api/notice', { id:'cf' });
@@ -1405,7 +1338,7 @@ function renderTwitch(s){
   $('twCard').hidden=!known; if(!known) return;
   const box=$('twChan');
   if(!twDirty && document.activeElement!==box && box.value!==s.channel) box.value=s.channel;
-  setText($('twTag'), s.channel ? 'канал задан' : 'канал не задан'); $('twTag').className='right tag '+(s.channel?'ok':'warn');
+  setText($('twTag'), s.channel ? 'канал задан' : 'канал не задан'); $('twTag').className='k-tag '+(s.channel?'k-ok':'k-warn');
   setRaw($('emyCnt'), String(s.emotes||0)); $('emyCnt').hidden=!s.emotes;
   const ffz='https://www.frankerfacez.com/'+(s.channel ? 'channel/'+encodeURIComponent(s.channel) : '');
   if($('emyFfz').href!==ffz) $('emyFfz').href=ffz;
@@ -1427,9 +1360,9 @@ function renderEmotes(){
   const box=$('emyList');
   $('emyDelAll').hidden=!emyList.length;
   if(!changed(box, [emyList, uiLang()])) return;
-  if(!emyList.length){ box.replaceChildren(el('div','Пока ничего не загружено.','hint')); return; }
+  if(!emyList.length){ box.replaceChildren(el('p','Пока ничего не загружено.','k-hint')); return; }
   box.replaceChildren(...emyList.slice().sort((a,b)=>a.code.localeCompare(b.code)).map(e=>{
-    const row=el('div',null,'emy'), img=el('img'), x=el('button','✕'); img.loading='lazy'; img.alt=''; img.src='/emotes/img/my/'+encodeURIComponent(e.id)+'?s='+e.size;
+    const row=el('div',null,'emy'), img=el('img'), x=el('button','✕','k-x k-del'); img.loading='lazy'; img.alt=''; img.src='/emotes/img/my/'+encodeURIComponent(e.id)+'?s='+e.size;
     x.type='button'; x.title=fmt('Удалить {n}', { n:e.code }); x.setAttribute('aria-label', x.title); x.dataset.id=e.id;
     row.append(img, raw('span', e.code), x); row.title=e.code; return row;
   }));
@@ -1463,7 +1396,7 @@ $('emyPick').onclick=()=>$('emyFiles').click();
 $('emyFiles').onchange=e=>{ const files=[...e.target.files]; e.target.value=''; emyUpload(files); };
 async function emyDelete(body){ try{ emyList=(await api('/api/emotes/delete', body)).list||[]; renderEmotes(); refresh(); }catch(e){ toastErr(e); } }
 $('emyList').addEventListener('click', e=>{ const b=e.target.closest('button[data-id]'); if(b) emyDelete({ id:b.dataset.id }); });
-$('emyDelAll').onclick=()=>{ if(confirm('Удалить все загруженные эмоуты?')) emyDelete({ all:true }); };
+$('emyDelAll').onclick=async()=>{ if(await kitConfirm('', { title:'Удалить все загруженные эмоуты?', ok:'Удалить все', danger:true })) emyDelete({ all:true }); };
 
 // ---------- плашка беты ----------
 $('betaClose').onclick=()=>{ $('betaBar').hidden=true; send('/api/ui', { betaClose:true }); };
@@ -1498,6 +1431,7 @@ if(TAURI){
     if(url.origin!==location.origin){ e.preventDefault(); location.href=url.href; }
   });
 }
+helpTips();
 show(view);
 refresh(); setInterval(refresh, 2000);
 </script>

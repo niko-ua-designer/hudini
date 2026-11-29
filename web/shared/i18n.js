@@ -52,16 +52,13 @@ const HUDINI_DICT = {
     "Кто": "Who",
     "Отключены": "Disconnected",
     "Копировать": "Copy",
-    "Выдать новый код? Все модераторы отключатся, старый код перестанет работать.": "Issue a new code? All moderators will be disconnected and the old code will stop working.",
     "Скопировано ✓": "Copied ✓",
     "Комната создаётся…": "Creating the room…",
     "Комната создаётся": "Creating the room",
     "Комната ещё создаётся": "The room is still being created",
     "Отключить всех": "Disconnect everyone",
-    "Отключить всех модераторов? Они смогут зайти снова с тем же кодом.": "Disconnect all moderators? They can join again with the same code.",
     "Адрес сохранён ✓": "Address saved ✓",
     "Новый код ✓": "New code ✓",
-    "Пересоздать комнату? Появятся новые ключи и новая ссылка для OBS, модераторам нужен новый код.": "Recreate the room? New keys and a new OBS link appear, moderators need a new code.",
     "Комната создана ✓ (обнови ссылку в OBS)": "Room created ✓ (update the link in OBS)",
     "Журнал скопирован": "Log copied",
     "Применится сама, когда стрим не идёт, или нажми кнопку.": "It will apply itself when no stream is running, or press the button.",
@@ -81,7 +78,6 @@ const HUDINI_DICT = {
     "Новый код": "New code",
     "Пересоздать комнату": "Recreate room",
     "Пускать модераторов": "Let moderators in",
-    "Модератор вставляет код в Hudini (вкладка «Модератор» → вставь код → «Добавить»). Показывай его только модератору. Отпечаток сертификата:": "The moderator pastes the code in Hudini (“Moderator” tab → paste the code → “Add”). Show it only to the moderator. Certificate fingerprint:",
     "👥 На связи": "👥 Online",
     "🌐 Адреса, по которым тебя можно найти": "🌐 Addresses where you can be found",
     "Что нужно": "What is needed",
@@ -136,9 +132,6 @@ const HUDINI_DICT = {
     "Это не код для модератора Hudini": "This is not a Hudini moderator code",
     "Стример добавлен": "Streamer added",
     "Стример уже есть: адреса и пароль обновлены": "Streamer is already in the list: addresses and password updated",
-    "Стример с таким кодом уже есть, но с другими ключами.\nКод не принят: сохранённый остался как был.": "A streamer with this code already exists, but with different keys.\nThe code was not accepted: the saved one is unchanged.",
-    "Новое имя стримера:": "New name for the streamer:",
-    "Удалить стримера из списка? Код придётся вставить заново.": "Remove the streamer from the list? You will have to paste the code again.",
     "!команда": "!command",
     "% высоты": "% of height",
     "% ширины": "% of width",
@@ -505,7 +498,6 @@ const HUDINI_DICT = {
     "Перезаписать «": "Overwrite «",
     "Перезаписать текущим экраном": "Overwrite with the current screen",
     "Перезапуск… страница обновится сама": "Restarting… the page will reload by itself",
-    "Перезапустить программу с новой версией? Оверлей пропадёт со стрима на пару секунд.": "Restart the app with the new version? The overlay will disappear from the stream for a couple of seconds.",
     "Перезарядка, сек (чтобы не спамили)": "Cooldown, sec (against spam)",
     "переподключение…": "reconnecting…",
     "Пиши в чат цифру 1–": "Type a number in chat 1–",
@@ -1506,7 +1498,6 @@ const HUDINI_DICT = {
     "Люди": "People",
     "Быстрые выключатели": "Quick switches",
     "На экране": "On screen",
-    "Глазик прячет элемент только на стриме. Экран модераторов не меняется, в пульте он помечен.": "The eye hides an element on stream only. The moderators' screen does not change; the panel marks it.",
     "Кто на связи": "Who is online",
     "Файт:": "Fight:",
     "Чат на стриме": "Chat on stream",
@@ -1540,7 +1531,6 @@ const HUDINI_DICT = {
     "Файт: тихо": "Fight: quiet",
     "Hudini Host не отвечает": "Hudini Host is not responding",
     "🙈 скрыто стримером": "🙈 hidden by the streamer",
-    "Маленькая панель прямо в OBS: статус, быстрые выключатели, элементы на экране с глазиками, кто на связи и CS2 с подсказкой «файт».": "A small panel right in OBS: status, quick switches, elements on screen with eyes, who is online and CS2 with the «fight» hint.",
     "🎛 Пульт на этом компьютере": "🎛 Panel on this computer",
     "Полный пульт в отдельном окне, без кода и пароля. Модераторы могут работать одновременно с тобой.": "The full panel in its own window, without a code or password. Moderators can work at the same time as you.",
     "🎛 Открыть пульт": "🎛 Open the panel",
@@ -1782,7 +1772,6 @@ const HUDINI_DICT = {
     "открой в Porthole порт": "open in Porthole: port",
     "🎥 Модератор просит разрешение": "🎥 A moderator asks for permission",
     "То же самое есть в панели OBS. Пока не ответишь, модератор ждёт.": "The same request is in the OBS dock. The moderator waits until you answer.",
-    "Сейчас идёт стрим: OBS или модераторы подключены. Если сменить роль, программа остановит сервер и оверлей пропадёт. Сменить?": "A stream is running: OBS or moderators are connected. Changing the role stops the server and the overlay disappears. Change it?",
     "⚙ Настройки: в окне Hudini Host": "⚙ Settings: in the Hudini Host window",
     "Показывать на стриме": "Show on stream",
     "комната ещё не создана": "the room is not created yet",
@@ -1907,7 +1896,6 @@ const HUDINI_DICT = {
     "Вышла версия {v}. Программа скачает её, когда нажмёшь кнопку.": "Version {v} is out. The app downloads it when you press the button.",
     "Вышла версия {v}.": "Version {v} is out.",
     "⬇ Скачать и перезапустить": "⬇ Download and restart",
-    "Скачать новую версию и перезапустить программу? Оверлей пропадёт со стрима на пару секунд.": "Download the new version and restart the app? The overlay disappears from the stream for a couple of seconds.",
     "Скачиваю обновление…": "Downloading the update…",
     "откатываться некуда": "there is no version to roll back to",
     "канал обновлений сменили, откат отменён": "the update channel was changed, rollback cancelled",
@@ -1917,7 +1905,6 @@ const HUDINI_DICT = {
     "Сейчас стоит {cur}, а последняя стабильная — {v}. Можно откатиться сейчас (сначала сохранится копия настроек) или дождаться новой стабильной.": "You have {cur}, the latest stable is {v}. Roll back now (a copy of the settings is saved first) or wait for the next stable release.",
     "Ждём новую стабильную версию. Откатиться на {v} можно в любой момент.": "Waiting for the next stable release. You can roll back to {v} at any time.",
     "Откатиться на {v}": "Roll back to {v}",
-    "Откатиться на версию {v}? Сначала сохранится копия настроек. При перезапуске оверлей пропадёт со стрима на пару секунд.": "Roll back to version {v}? A copy of the settings is saved first. During the restart the overlay disappears from the stream for a couple of seconds.",
     "Ждать новую стабильную": "Wait for the next stable",
     "Канал обновлений": "Update channel",
     "Стабильная": "Stable",
@@ -2004,16 +1991,13 @@ const HUDINI_DICT = {
     "Кто": "Хто",
     "Отключены": "Відключені",
     "Копировать": "Копіювати",
-    "Выдать новый код? Все модераторы отключатся, старый код перестанет работать.": "Видати новий код? Усі модератори відключаться, старий код перестане працювати.",
     "Скопировано ✓": "Скопійовано ✓",
     "Комната создаётся…": "Кімната створюється…",
     "Комната создаётся": "Кімната створюється",
     "Комната ещё создаётся": "Кімната ще створюється",
     "Отключить всех": "Відключити всіх",
-    "Отключить всех модераторов? Они смогут зайти снова с тем же кодом.": "Відключити всіх модераторів? Вони зможуть зайти знову з тим самим кодом.",
     "Адрес сохранён ✓": "Адресу збережено ✓",
     "Новый код ✓": "Новий код ✓",
-    "Пересоздать комнату? Появятся новые ключи и новая ссылка для OBS, модераторам нужен новый код.": "Перестворити кімнату? З’являться нові ключі й нове посилання для OBS, модераторам потрібен новий код.",
     "Комната создана ✓ (обнови ссылку в OBS)": "Кімнату створено ✓ (онови посилання в OBS)",
     "Журнал скопирован": "Журнал скопійовано",
     "Применится сама, когда стрим не идёт, или нажми кнопку.": "Застосується сама, коли стрім не йде, або натисни кнопку.",
@@ -2033,7 +2017,6 @@ const HUDINI_DICT = {
     "Новый код": "Новий код",
     "Пересоздать комнату": "Перестворити кімнату",
     "Пускать модераторов": "Пускати модераторів",
-    "Модератор вставляет код в Hudini (вкладка «Модератор» → вставь код → «Добавить»). Показывай его только модератору. Отпечаток сертификата:": "Модератор вставляє код у Hudini (вкладка «Модератор» → встав код → «Додати»). Показуй його лише модератору. Відбиток сертифіката:",
     "👥 На связи": "👥 На зв’язку",
     "🌐 Адреса, по которым тебя можно найти": "🌐 Адреси, за якими тебе можна знайти",
     "Что нужно": "Що потрібно",
@@ -2088,9 +2071,6 @@ const HUDINI_DICT = {
     "Это не код для модератора Hudini": "Це не код для модератора Hudini",
     "Стример добавлен": "Стрімера додано",
     "Стример уже есть: адреса и пароль обновлены": "Стрімер уже є: адреси й пароль оновлено",
-    "Стример с таким кодом уже есть, но с другими ключами.\nКод не принят: сохранённый остался как был.": "Стрімер із таким кодом уже є, але з іншими ключами.\nКод не прийнято: збережений залишився як був.",
-    "Новое имя стримера:": "Нове ім'я стрімера:",
-    "Удалить стримера из списка? Код придётся вставить заново.": "Видалити стрімера зі списку? Код доведеться вставити заново.",
     "!команда": "!команда",
     "% высоты": "% висоти",
     "% ширины": "% ширини",
@@ -2457,7 +2437,6 @@ const HUDINI_DICT = {
     "Перезаписать «": "Перезаписати «",
     "Перезаписать текущим экраном": "Перезаписати поточним екраном",
     "Перезапуск… страница обновится сама": "Перезапуск… сторінка оновиться сама",
-    "Перезапустить программу с новой версией? Оверлей пропадёт со стрима на пару секунд.": "Перезапустити програму з новою версією? Оверлей зникне зі стріму на пару секунд.",
     "Перезарядка, сек (чтобы не спамили)": "Перезарядка, с (щоб не спамили)",
     "переподключение…": "перепідключення…",
     "Пиши в чат цифру 1–": "Пиши в чат цифру 1–",
@@ -3458,7 +3437,6 @@ const HUDINI_DICT = {
     "Люди": "Люди",
     "Быстрые выключатели": "Швидкі вимикачі",
     "На экране": "На екрані",
-    "Глазик прячет элемент только на стриме. Экран модераторов не меняется, в пульте он помечен.": "Око ховає елемент лише на стрімі. Екран модераторів не змінюється, у пульті він позначений.",
     "Кто на связи": "Хто на зв'язку",
     "Файт:": "Файт:",
     "Чат на стриме": "Чат на стрімі",
@@ -3492,7 +3470,6 @@ const HUDINI_DICT = {
     "Файт: тихо": "Файт: тихо",
     "Hudini Host не отвечает": "Hudini Host не відповідає",
     "🙈 скрыто стримером": "🙈 сховано стрімером",
-    "Маленькая панель прямо в OBS: статус, быстрые выключатели, элементы на экране с глазиками, кто на связи и CS2 с подсказкой «файт».": "Маленька панель прямо в OBS: статус, швидкі вимикачі, елементи на екрані з очима, хто на зв'язку і CS2 з підказкою «файт».",
     "🎛 Пульт на этом компьютере": "🎛 Пульт на цьому комп'ютері",
     "Полный пульт в отдельном окне, без кода и пароля. Модераторы могут работать одновременно с тобой.": "Повний пульт в окремому вікні, без коду й пароля. Модератори можуть працювати одночасно з тобою.",
     "🎛 Открыть пульт": "🎛 Відкрити пульт",
@@ -3734,7 +3711,6 @@ const HUDINI_DICT = {
     "открой в Porthole порт": "відкрий у Porthole порт",
     "🎥 Модератор просит разрешение": "🎥 Модератор просить дозвіл",
     "То же самое есть в панели OBS. Пока не ответишь, модератор ждёт.": "Те саме є в панелі OBS. Доки не відповіш, модератор чекає.",
-    "Сейчас идёт стрим: OBS или модераторы подключены. Если сменить роль, программа остановит сервер и оверлей пропадёт. Сменить?": "Зараз іде стрім: OBS або модератори підключені. Якщо змінити роль, програма зупинить сервер і оверлей зникне. Змінити?",
     "⚙ Настройки: в окне Hudini Host": "⚙ Налаштування: у вікні Hudini Host",
     "Показывать на стриме": "Показувати на стрімі",
     "комната ещё не создана": "кімнату ще не створено",
@@ -3859,7 +3835,6 @@ const HUDINI_DICT = {
     "Вышла версия {v}. Программа скачает её, когда нажмёшь кнопку.": "Вийшла версія {v}. Програма завантажить її, коли натиснеш кнопку.",
     "Вышла версия {v}.": "Вийшла версія {v}.",
     "⬇ Скачать и перезапустить": "⬇ Завантажити й перезапустити",
-    "Скачать новую версию и перезапустить программу? Оверлей пропадёт со стрима на пару секунд.": "Завантажити нову версію і перезапустити програму? Оверлей зникне зі стріму на кілька секунд.",
     "Скачиваю обновление…": "Завантажую оновлення…",
     "откатываться некуда": "відкочуватися нікуди",
     "канал обновлений сменили, откат отменён": "канал оновлень змінили, відкат скасовано",
@@ -3869,7 +3844,6 @@ const HUDINI_DICT = {
     "Сейчас стоит {cur}, а последняя стабильная — {v}. Можно откатиться сейчас (сначала сохранится копия настроек) или дождаться новой стабильной.": "Зараз стоїть {cur}, а остання стабільна — {v}. Можна відкотитися зараз (спершу збережеться копія налаштувань) або дочекатися нової стабільної.",
     "Ждём новую стабильную версию. Откатиться на {v} можно в любой момент.": "Чекаємо на нову стабільну версію. Відкотитися до {v} можна будь-коли.",
     "Откатиться на {v}": "Відкотитися до {v}",
-    "Откатиться на версию {v}? Сначала сохранится копия настроек. При перезапуске оверлей пропадёт со стрима на пару секунд.": "Відкотитися до версії {v}? Спершу збережеться копія налаштувань. Під час перезапуску оверлей зникне зі стріму на кілька секунд.",
     "Ждать новую стабильную": "Чекати на нову стабільну",
     "Канал обновлений": "Канал оновлень",
     "Стабильная": "Стабільна",
@@ -3956,16 +3930,13 @@ const HUDINI_DICT = {
     "Кто": "Wer",
     "Отключены": "Getrennt",
     "Копировать": "Kopieren",
-    "Выдать новый код? Все модераторы отключатся, старый код перестанет работать.": "Neuen Code ausgeben? Alle Moderatoren werden getrennt, der alte Code funktioniert nicht mehr.",
     "Скопировано ✓": "Kopiert ✓",
     "Комната создаётся…": "Raum wird erstellt…",
     "Комната создаётся": "Raum wird erstellt",
     "Комната ещё создаётся": "Der Raum wird noch erstellt",
     "Отключить всех": "Alle trennen",
-    "Отключить всех модераторов? Они смогут зайти снова с тем же кодом.": "Alle Moderatoren trennen? Sie können mit demselben Code wieder beitreten.",
     "Адрес сохранён ✓": "Adresse gespeichert ✓",
     "Новый код ✓": "Neuer Code ✓",
-    "Пересоздать комнату? Появятся новые ключи и новая ссылка для OBS, модераторам нужен новый код.": "Raum neu erstellen? Es gibt neue Schlüssel und einen neuen OBS-Link, Moderatoren brauchen einen neuen Code.",
     "Комната создана ✓ (обнови ссылку в OBS)": "Raum erstellt ✓ (Link in OBS aktualisieren)",
     "Журнал скопирован": "Protokoll kopiert",
     "Применится сама, когда стрим не идёт, или нажми кнопку.": "Wird von selbst angewendet, wenn kein Stream läuft, oder drück den Knopf.",
@@ -3985,7 +3956,6 @@ const HUDINI_DICT = {
     "Новый код": "Neuer Code",
     "Пересоздать комнату": "Raum neu erstellen",
     "Пускать модераторов": "Moderatoren hereinlassen",
-    "Модератор вставляет код в Hudini (вкладка «Модератор» → вставь код → «Добавить»). Показывай его только модератору. Отпечаток сертификата:": "Der Moderator fügt den Code in Hudini ein (Tab „Moderator“ → Code einfügen → „Hinzufügen“). Zeig ihn nur dem Moderator. Zertifikat-Fingerabdruck:",
     "👥 На связи": "👥 Online",
     "🌐 Адреса, по которым тебя можно найти": "🌐 Adressen, unter denen man dich findet",
     "Что нужно": "Was nötig ist",
@@ -4040,9 +4010,6 @@ const HUDINI_DICT = {
     "Это не код для модератора Hudini": "Das ist kein Hudini-Moderatorcode",
     "Стример добавлен": "Streamer hinzugefügt",
     "Стример уже есть: адреса и пароль обновлены": "Streamer ist schon in der Liste: Adressen und Passwort aktualisiert",
-    "Стример с таким кодом уже есть, но с другими ключами.\nКод не принят: сохранённый остался как был.": "Ein Streamer mit diesem Code existiert schon, aber mit anderen Schlüsseln.\nDer Code wurde nicht angenommen: der gespeicherte bleibt unverändert.",
-    "Новое имя стримера:": "Neuer Name des Streamers:",
-    "Удалить стримера из списка? Код придётся вставить заново.": "Streamer aus der Liste entfernen? Der Code muss dann neu eingefügt werden.",
     "!команда": "!befehl",
     "% высоты": "% der Höhe",
     "% ширины": "% der Breite",
@@ -4409,7 +4376,6 @@ const HUDINI_DICT = {
     "Перезаписать «": "Überschreiben «",
     "Перезаписать текущим экраном": "Mit dem aktuellen Bildschirm überschreiben",
     "Перезапуск… страница обновится сама": "Neustart… die Seite lädt sich selbst neu",
-    "Перезапустить программу с новой версией? Оверлей пропадёт со стрима на пару секунд.": "Programm mit der neuen Version neu starten? Das Overlay verschwindet für ein paar Sekunden aus dem Stream.",
     "Перезарядка, сек (чтобы не спамили)": "Cooldown, Sek. (gegen Spam)",
     "переподключение…": "verbinde neu…",
     "Пиши в чат цифру 1–": "Schreib eine Zahl in den Chat 1–",
@@ -5410,7 +5376,6 @@ const HUDINI_DICT = {
     "Люди": "Leute",
     "Быстрые выключатели": "Schnellschalter",
     "На экране": "Auf dem Bildschirm",
-    "Глазик прячет элемент только на стриме. Экран модераторов не меняется, в пульте он помечен.": "Das Auge versteckt ein Element nur im Stream. Der Bildschirm der Mods ändert sich nicht, im Panel ist es markiert.",
     "Кто на связи": "Wer ist online",
     "Файт:": "Fight:",
     "Чат на стриме": "Chat im Stream",
@@ -5444,7 +5409,6 @@ const HUDINI_DICT = {
     "Файт: тихо": "Fight: ruhig",
     "Hudini Host не отвечает": "Hudini Host antwortet nicht",
     "🙈 скрыто стримером": "🙈 vom Streamer versteckt",
-    "Маленькая панель прямо в OBS: статус, быстрые выключатели, элементы на экране с глазиками, кто на связи и CS2 с подсказкой «файт».": "Ein kleines Panel direkt in OBS: Status, Schnellschalter, Elemente auf dem Bildschirm mit Augen, wer online ist und CS2 mit dem «Fight»-Hinweis.",
     "🎛 Пульт на этом компьютере": "🎛 Panel auf diesem Computer",
     "Полный пульт в отдельном окне, без кода и пароля. Модераторы могут работать одновременно с тобой.": "Das volle Panel in einem eigenen Fenster, ohne Code und Passwort. Mods können gleichzeitig mit dir arbeiten.",
     "🎛 Открыть пульт": "🎛 Panel öffnen",
@@ -5686,7 +5650,6 @@ const HUDINI_DICT = {
     "открой в Porthole порт": "öffne in Porthole den Port",
     "🎥 Модератор просит разрешение": "🎥 Ein Moderator bittet um Erlaubnis",
     "То же самое есть в панели OBS. Пока не ответишь, модератор ждёт.": "Dasselbe steht im OBS-Dock. Der Moderator wartet, bis du antwortest.",
-    "Сейчас идёт стрим: OBS или модераторы подключены. Если сменить роль, программа остановит сервер и оверлей пропадёт. Сменить?": "Gerade läuft ein Stream: OBS oder Moderatoren sind verbunden. Beim Rollenwechsel stoppt das Programm den Server und das Overlay verschwindet. Wechseln?",
     "⚙ Настройки: в окне Hudini Host": "⚙ Einstellungen: im Hudini-Host-Fenster",
     "Показывать на стриме": "Im Stream zeigen",
     "комната ещё не создана": "der Raum ist noch nicht erstellt",
@@ -5811,7 +5774,6 @@ const HUDINI_DICT = {
     "Вышла версия {v}. Программа скачает её, когда нажмёшь кнопку.": "Version {v} ist da. Das Programm lädt sie, wenn du auf den Knopf drückst.",
     "Вышла версия {v}.": "Version {v} ist da.",
     "⬇ Скачать и перезапустить": "⬇ Laden und neu starten",
-    "Скачать новую версию и перезапустить программу? Оверлей пропадёт со стрима на пару секунд.": "Neue Version laden und das Programm neu starten? Das Overlay verschwindet für ein paar Sekunden aus dem Stream.",
     "Скачиваю обновление…": "Update wird geladen…",
     "откатываться некуда": "es gibt keine Version zum Zurückgehen",
     "канал обновлений сменили, откат отменён": "der Update-Kanal wurde geändert, Zurücksetzen abgebrochen",
@@ -5821,7 +5783,6 @@ const HUDINI_DICT = {
     "Сейчас стоит {cur}, а последняя стабильная — {v}. Можно откатиться сейчас (сначала сохранится копия настроек) или дождаться новой стабильной.": "Installiert ist {cur}, die letzte stabile Version ist {v}. Du kannst jetzt zurücksetzen (vorher wird eine Kopie der Einstellungen gespeichert) oder auf die nächste stabile Version warten.",
     "Ждём новую стабильную версию. Откатиться на {v} можно в любой момент.": "Wir warten auf die nächste stabile Version. Auf {v} zurücksetzen geht jederzeit.",
     "Откатиться на {v}": "Auf {v} zurücksetzen",
-    "Откатиться на версию {v}? Сначала сохранится копия настроек. При перезапуске оверлей пропадёт со стрима на пару секунд.": "Auf Version {v} zurücksetzen? Vorher wird eine Kopie der Einstellungen gespeichert. Beim Neustart verschwindet das Overlay für ein paar Sekunden aus dem Stream.",
     "Ждать новую стабильную": "Auf die nächste stabile warten",
     "Канал обновлений": "Update-Kanal",
     "Стабильная": "Stabil",
@@ -5865,15 +5826,12 @@ for(const [lang, more] of Object.entries({
   en:{
     "Выйти: вернуться к выбору роли (стример или модератор)": "Exit: back to the role choice (streamer or moderator)",
     "Выйти": "Exit",
-    "Открыть пульт на вкладке розыгрышей": "Open the panel on the giveaways tab",
     "Бета-версия: возможны ошибки.": "Beta version: there may be bugs.",
     "Сообщи о проблеме": "Report a problem",
     "Скрыть до перезапуска программы": "Hide until the program restarts",
     "Не показывать до следующей версии": "Do not show until the next version",
-    "Имя канала или ссылка twitch.tv/…": "Channel name or twitch.tv/… link",
     "Канал Twitch (имя или ссылка)": "Twitch channel (name or link)",
     "Канал сам попадает в чат пультов и в «Чат на стриме» у всех модераторов.": "Every moderator gets this channel in the panel chat and in “Chat on stream”.",
-    "Эмоуты 7TV, BTTV и FFZ скачивает этот компьютер. Не загружаются? Добавь их вручную.": "This computer downloads the 7TV, BTTV and FFZ emotes. Not loading? Add them by hand.",
     "Загрузить эмоуты вручную": "Upload emotes by hand",
     "Эмоуты вручную": "Emotes by hand",
     "Если 7TV, BTTV или FFZ не открываются, скачай эмоуты сам и загрузи сюда. Загруженные важнее скачанных с тем же названием.": "If 7TV, BTTV or FFZ do not open, download the emotes yourself and upload them here. Uploaded ones win over downloaded ones with the same name.",
@@ -5909,15 +5867,12 @@ for(const [lang, more] of Object.entries({
   uk:{
     "Выйти: вернуться к выбору роли (стример или модератор)": "Вийти: повернутися до вибору ролі (стример або модератор)",
     "Выйти": "Вийти",
-    "Открыть пульт на вкладке розыгрышей": "Відкрити пульт на вкладці розіграшів",
     "Бета-версия: возможны ошибки.": "Бета-версія: можливі помилки.",
     "Сообщи о проблеме": "Повідом про проблему",
     "Скрыть до перезапуска программы": "Сховати до перезапуску програми",
     "Не показывать до следующей версии": "Не показувати до наступної версії",
-    "Имя канала или ссылка twitch.tv/…": "Назва каналу або посилання twitch.tv/…",
     "Канал Twitch (имя или ссылка)": "Канал Twitch (назва або посилання)",
     "Канал сам попадает в чат пультов и в «Чат на стриме» у всех модераторов.": "Канал сам потрапляє в чат пультів і в «Чат на стрімі» в усіх модераторів.",
-    "Эмоуты 7TV, BTTV и FFZ скачивает этот компьютер. Не загружаются? Добавь их вручную.": "Емоути 7TV, BTTV і FFZ завантажує цей комп’ютер. Не вантажаться? Додай їх вручну.",
     "Загрузить эмоуты вручную": "Завантажити емоути вручну",
     "Эмоуты вручную": "Емоути вручну",
     "Если 7TV, BTTV или FFZ не открываются, скачай эмоуты сам и загрузи сюда. Загруженные важнее скачанных с тем же названием.": "Якщо 7TV, BTTV або FFZ не відкриваються, завантаж емоути сам і додай сюди. Додані вручну важливіші за скачані з тією самою назвою.",
@@ -5953,15 +5908,12 @@ for(const [lang, more] of Object.entries({
   de:{
     "Выйти: вернуться к выбору роли (стример или модератор)": "Beenden: zurück zur Rollenwahl (Streamer oder Moderator)",
     "Выйти": "Beenden",
-    "Открыть пульт на вкладке розыгрышей": "Panel im Tab für Verlosungen öffnen",
     "Бета-версия: возможны ошибки.": "Beta-Version: Fehler sind möglich.",
     "Сообщи о проблеме": "Problem melden",
     "Скрыть до перезапуска программы": "Bis zum Neustart des Programms ausblenden",
     "Не показывать до следующей версии": "Bis zur nächsten Version nicht anzeigen",
-    "Имя канала или ссылка twitch.tv/…": "Kanalname oder twitch.tv/…-Link",
     "Канал Twitch (имя или ссылка)": "Twitch-Kanal (Name oder Link)",
     "Канал сам попадает в чат пультов и в «Чат на стриме» у всех модераторов.": "Der Kanal landet bei allen Moderatoren automatisch im Panel-Chat und im „Chat im Stream“.",
-    "Эмоуты 7TV, BTTV и FFZ скачивает этот компьютер. Не загружаются? Добавь их вручную.": "Die 7TV-, BTTV- und FFZ-Emotes lädt dieser Computer. Sie laden nicht? Füge sie von Hand hinzu.",
     "Загрузить эмоуты вручную": "Emotes von Hand hochladen",
     "Эмоуты вручную": "Emotes von Hand",
     "Если 7TV, BTTV или FFZ не открываются, скачай эмоуты сам и загрузи сюда. Загруженные важнее скачанных с тем же названием.": "Wenn 7TV, BTTV oder FFZ nicht erreichbar sind, lade die Emotes selbst herunter und hier hoch. Hochgeladene haben Vorrang vor heruntergeladenen mit gleichem Namen.",
@@ -6204,6 +6156,134 @@ Object.assign(HUDINI_DICT.de, {
     "вход модераторам закрыт": "Zugang für Moderatoren geschlossen",
 });
 // ---------- /rc2 audit fixes ----------
+// ---------- rc2-host: Host window, OBS dock, app screens ----------
+Object.assign(HUDINI_DICT.en, {
+    "Имя или ссылка": "Name or link",
+    "Открыть пульт на вкладке «Розыгрыш»": "Open the panel on the “Giveaway” tab",
+    "Эмоуты 7TV, BTTV и FFZ скачивает этот компьютер.": "This computer downloads the 7TV, BTTV and FFZ emotes.",
+    "Эмоуты 7TV, BTTV и FFZ не загружаются? Добавь их вручную.": "7TV, BTTV and FFZ emotes not loading? Add them by hand.",
+    "Модератор вставляет код в Hudini (вкладка «Модератор» → вставь код → «Добавить»). Показывай его только модератору.": "The moderator pastes the code into Hudini (the “Moderator” tab → paste the code → “Add”). Show it to your moderator only.",
+    "Отпечаток сертификата:": "Certificate fingerprint:",
+    "Если код утёк": "If the code leaked",
+    "новый код или новая комната": "a new code or a new room",
+    "Все модераторы отключатся, старый код перестанет работать. Ссылка для OBS не меняется.": "All moderators are disconnected and the old code stops working. The OBS link stays the same.",
+    "Новые ключи: ссылку в OBS придётся вставить заново, модераторам нужен новый код.": "New keys: paste the OBS link again; moderators need a new code.",
+    "Как вставить в OBS": "How to add it to OBS",
+    "Как добавить панель": "How to add the dock",
+    "Маленькая панель прямо в OBS: статус, быстрые выключатели, элементы на экране, кто на связи и CS2 с подсказкой «файт».": "A small panel right in OBS: status, quick switches, the elements on screen, who is online and CS2 with the “fight” hint.",
+    "Контент": "Content",
+    "Камера, экран, микрофон": "Camera, screen, microphone",
+    "Трансляции модераторов": "Moderator broadcasts",
+    "Общий выключатель, тот же, что в панели OBS. Выключенный сразу останавливает все трансляции и не даёт начать новые.": "The main switch, the same as in the OBS dock. Turned off, it stops all broadcasts at once and blocks new ones.",
+    "Он сможет зайти снова с тем же кодом.": "They can come back with the same code.",
+    "Они смогут зайти снова с тем же кодом.": "They can come back with the same code.",
+    "Отключить всех модераторов?": "Disconnect all moderators?",
+    "Выдать новый код?": "Issue a new code?",
+    "Выдать новый код": "Issue a new code",
+    "Все модераторы отключатся, старый код перестанет работать.": "All moderators are disconnected and the old code stops working.",
+    "Пересоздать комнату?": "Recreate the room?",
+    "Появятся новые ключи и новая ссылка для OBS, модераторам нужен новый код.": "You get new keys and a new OBS link; moderators need a new code.",
+    "Сменить роль?": "Change role?",
+    "Сейчас идёт стрим: OBS или модераторы подключены. Если сменить роль, программа остановит сервер и оверлей пропадёт.": "The stream is live: OBS or moderators are connected. If you change role, the program stops the server and the overlay disappears.",
+    "Скачать новую версию и перезапустить программу?": "Download the new version and restart the program?",
+    "Перезапустить программу с новой версией?": "Restart the program with the new version?",
+    "Обновить и перезапустить": "Update and restart",
+    "Скачать и перезапустить": "Download and restart",
+    "Откатиться на версию {v}?": "Roll back to version {v}?",
+    "Сначала сохранится копия настроек. При перезапуске оверлей пропадёт со стрима на пару секунд.": "A copy of the settings is saved first. During the restart the overlay disappears from the stream for a few seconds.",
+    "Откатиться": "Roll back",
+    "Новое имя стримера": "New name of the streamer",
+    "Удалить стримера из списка?": "Remove the streamer from the list?",
+    "Код придётся вставить заново.": "You will have to paste the code again.",
+    "Стример с таким кодом уже есть, но с другими ключами.": "A streamer with this code is already saved, but with different keys.",
+    "Код не принят: сохранённый остался как был.": "The code was not accepted: the saved one stays as it was.",
+    "Кнопка 📺 у элемента прячет его только на стриме. Экран модераторов не меняется, в пульте элемент помечен.": "The 📺 button of an element hides it on stream only. The moderators’ screen does not change; the panel marks the element.",
+});
+Object.assign(HUDINI_DICT.uk, {
+    "Имя или ссылка": "Ім’я або посилання",
+    "Открыть пульт на вкладке «Розыгрыш»": "Відкрити пульт на вкладці «Розіграш»",
+    "Эмоуты 7TV, BTTV и FFZ скачивает этот компьютер.": "Емоути 7TV, BTTV і FFZ завантажує цей комп’ютер.",
+    "Эмоуты 7TV, BTTV и FFZ не загружаются? Добавь их вручную.": "Емоути 7TV, BTTV і FFZ не завантажуються? Додай їх вручну.",
+    "Модератор вставляет код в Hudini (вкладка «Модератор» → вставь код → «Добавить»). Показывай его только модератору.": "Модератор вставляє код у Hudini (вкладка «Модератор» → встав код → «Додати»). Показуй його лише модератору.",
+    "Отпечаток сертификата:": "Відбиток сертифіката:",
+    "Если код утёк": "Якщо код витік",
+    "новый код или новая комната": "новий код або нова кімната",
+    "Все модераторы отключатся, старый код перестанет работать. Ссылка для OBS не меняется.": "Усі модератори від’єднаються, старий код перестане працювати. Посилання для OBS не змінюється.",
+    "Новые ключи: ссылку в OBS придётся вставить заново, модераторам нужен новый код.": "Нові ключі: посилання в OBS доведеться вставити заново, модераторам потрібен новий код.",
+    "Как вставить в OBS": "Як вставити в OBS",
+    "Как добавить панель": "Як додати панель",
+    "Маленькая панель прямо в OBS: статус, быстрые выключатели, элементы на экране, кто на связи и CS2 с подсказкой «файт».": "Маленька панель прямо в OBS: статус, швидкі вимикачі, елементи на екрані, хто на зв’язку та CS2 з підказкою «файт».",
+    "Контент": "Контент",
+    "Камера, экран, микрофон": "Камера, екран, мікрофон",
+    "Трансляции модераторов": "Трансляції модераторів",
+    "Общий выключатель, тот же, что в панели OBS. Выключенный сразу останавливает все трансляции и не даёт начать новые.": "Загальний вимикач, той самий, що в панелі OBS. Вимкнений одразу зупиняє всі трансляції й не дає почати нові.",
+    "Он сможет зайти снова с тем же кодом.": "Він зможе зайти знову з тим самим кодом.",
+    "Они смогут зайти снова с тем же кодом.": "Вони зможуть зайти знову з тим самим кодом.",
+    "Отключить всех модераторов?": "Відключити всіх модераторів?",
+    "Выдать новый код?": "Видати новий код?",
+    "Выдать новый код": "Видати новий код",
+    "Все модераторы отключатся, старый код перестанет работать.": "Усі модератори від’єднаються, старий код перестане працювати.",
+    "Пересоздать комнату?": "Перестворити кімнату?",
+    "Появятся новые ключи и новая ссылка для OBS, модераторам нужен новый код.": "З’являться нові ключі й нове посилання для OBS, модераторам потрібен новий код.",
+    "Сменить роль?": "Змінити роль?",
+    "Сейчас идёт стрим: OBS или модераторы подключены. Если сменить роль, программа остановит сервер и оверлей пропадёт.": "Зараз іде стрім: OBS або модератори підключені. Якщо змінити роль, програма зупинить сервер і оверлей зникне.",
+    "Скачать новую версию и перезапустить программу?": "Завантажити нову версію та перезапустити програму?",
+    "Перезапустить программу с новой версией?": "Перезапустити програму з новою версією?",
+    "Обновить и перезапустить": "Оновити та перезапустити",
+    "Скачать и перезапустить": "Завантажити та перезапустити",
+    "Откатиться на версию {v}?": "Відкотитися на версію {v}?",
+    "Сначала сохранится копия настроек. При перезапуске оверлей пропадёт со стрима на пару секунд.": "Спочатку збережеться копія налаштувань. Під час перезапуску оверлей зникне зі стріму на кілька секунд.",
+    "Откатиться": "Відкотитися",
+    "Новое имя стримера": "Нове ім’я стрімера",
+    "Удалить стримера из списка?": "Прибрати стрімера зі списку?",
+    "Код придётся вставить заново.": "Код доведеться вставити заново.",
+    "Стример с таким кодом уже есть, но с другими ключами.": "Стрімер з таким кодом уже є, але з іншими ключами.",
+    "Код не принят: сохранённый остался как был.": "Код не прийнято: збережений лишився як був.",
+    "Кнопка 📺 у элемента прячет его только на стриме. Экран модераторов не меняется, в пульте элемент помечен.": "Кнопка 📺 біля елемента ховає його лише на стрімі. Екран модераторів не змінюється, в пульті елемент позначено.",
+});
+Object.assign(HUDINI_DICT.de, {
+    "Имя или ссылка": "Name oder Link",
+    "Открыть пульт на вкладке «Розыгрыш»": "Pult im Tab „Gewinnspiel“ öffnen",
+    "Эмоуты 7TV, BTTV и FFZ скачивает этот компьютер.": "Die 7TV-, BTTV- und FFZ-Emotes lädt dieser Computer herunter.",
+    "Эмоуты 7TV, BTTV и FFZ не загружаются? Добавь их вручную.": "7TV-, BTTV- und FFZ-Emotes laden nicht? Füge sie von Hand hinzu.",
+    "Модератор вставляет код в Hudini (вкладка «Модератор» → вставь код → «Добавить»). Показывай его только модератору.": "Der Moderator fügt den Code in Hudini ein (Tab „Moderator“ → Code einfügen → „Hinzufügen“). Zeig ihn nur deinem Moderator.",
+    "Отпечаток сертификата:": "Zertifikat-Fingerabdruck:",
+    "Если код утёк": "Wenn der Code geleakt ist",
+    "новый код или новая комната": "neuer Code oder neuer Raum",
+    "Все модераторы отключатся, старый код перестанет работать. Ссылка для OBS не меняется.": "Alle Moderatoren werden getrennt und der alte Code funktioniert nicht mehr. Der OBS-Link bleibt gleich.",
+    "Новые ключи: ссылку в OBS придётся вставить заново, модераторам нужен новый код.": "Neue Schlüssel: Der OBS-Link muss neu eingefügt werden, Moderatoren brauchen einen neuen Code.",
+    "Как вставить в OBS": "So fügst du es in OBS ein",
+    "Как добавить панель": "So fügst du das Dock hinzu",
+    "Маленькая панель прямо в OBS: статус, быстрые выключатели, элементы на экране, кто на связи и CS2 с подсказкой «файт».": "Ein kleines Panel direkt in OBS: Status, Schnellschalter, Elemente auf dem Bildschirm, wer verbunden ist und CS2 mit dem „Fight“-Hinweis.",
+    "Контент": "Inhalte",
+    "Камера, экран, микрофон": "Kamera, Bildschirm, Mikrofon",
+    "Трансляции модераторов": "Moderator-Übertragungen",
+    "Общий выключатель, тот же, что в панели OBS. Выключенный сразу останавливает все трансляции и не даёт начать новые.": "Der Hauptschalter, derselbe wie im OBS-Dock. Ausgeschaltet beendet er sofort alle Übertragungen und lässt keine neuen zu.",
+    "Он сможет зайти снова с тем же кодом.": "Mit demselben Code kann er wieder beitreten.",
+    "Они смогут зайти снова с тем же кодом.": "Mit demselben Code können sie wieder beitreten.",
+    "Отключить всех модераторов?": "Alle Moderatoren trennen?",
+    "Выдать новый код?": "Neuen Code ausgeben?",
+    "Выдать новый код": "Neuen Code ausgeben",
+    "Все модераторы отключатся, старый код перестанет работать.": "Alle Moderatoren werden getrennt und der alte Code funktioniert nicht mehr.",
+    "Пересоздать комнату?": "Raum neu erstellen?",
+    "Появятся новые ключи и новая ссылка для OBS, модераторам нужен новый код.": "Es gibt neue Schlüssel und einen neuen OBS-Link, Moderatoren brauchen einen neuen Code.",
+    "Сменить роль?": "Rolle wechseln?",
+    "Сейчас идёт стрим: OBS или модераторы подключены. Если сменить роль, программа остановит сервер и оверлей пропадёт.": "Der Stream läuft: OBS oder Moderatoren sind verbunden. Wenn du die Rolle wechselst, stoppt das Programm den Server und das Overlay verschwindet.",
+    "Скачать новую версию и перезапустить программу?": "Neue Version herunterladen und das Programm neu starten?",
+    "Перезапустить программу с новой версией?": "Programm mit der neuen Version neu starten?",
+    "Обновить и перезапустить": "Aktualisieren und neu starten",
+    "Скачать и перезапустить": "Herunterladen und neu starten",
+    "Откатиться на версию {v}?": "Auf Version {v} zurücksetzen?",
+    "Сначала сохранится копия настроек. При перезапуске оверлей пропадёт со стрима на пару секунд.": "Zuerst wird eine Kopie der Einstellungen gespeichert. Beim Neustart verschwindet das Overlay für ein paar Sekunden aus dem Stream.",
+    "Откатиться": "Zurücksetzen",
+    "Новое имя стримера": "Neuer Name des Streamers",
+    "Удалить стримера из списка?": "Streamer aus der Liste entfernen?",
+    "Код придётся вставить заново.": "Du musst den Code dann neu einfügen.",
+    "Стример с таким кодом уже есть, но с другими ключами.": "Ein Streamer mit diesem Code ist schon gespeichert, aber mit anderen Schlüsseln.",
+    "Код не принят: сохранённый остался как был.": "Der Code wurde nicht übernommen: Der gespeicherte bleibt unverändert.",
+    "Кнопка 📺 у элемента прячет его только на стриме. Экран модераторов не меняется, в пульте элемент помечен.": "Die Taste 📺 eines Elements versteckt es nur im Stream. Der Bildschirm der Moderatoren ändert sich nicht, im Pult ist das Element markiert.",
+});
+// ---------- /rc2-host ----------
 // ---------- runtime ----------
 // The UI is written in Russian. This script translates it in place, using the dictionaries above:
 // whole phrases first, then known fragments inside dynamic text (numbers, names, file names stay as they are).
@@ -6318,31 +6398,43 @@ Object.assign(HUDINI_DICT.de, {
   }
 
   // ---- language picker (first start) and switcher ----
+  // A window with the shared components (kit.css) gets their dialog and buttons; the inline styles are for a page without them
+  const hasKit = () => !!document.querySelector('link[href*="kit.css"]');
   const css = 'position:fixed;inset:0;z-index:2147483000;background:#0b0d11f0;display:flex;align-items:center;justify-content:center;font:15px/1.4 system-ui,sans-serif;color:#e6e8ee';
   function picker(){
-    const wrap = document.createElement('div');
-    wrap.id = 'langPick'; wrap.setAttribute('data-i18n-skip', ''); wrap.style.cssText = css;
+    const kit = hasKit(), wrap = document.createElement('div');
+    wrap.id = 'langPick'; wrap.setAttribute('data-i18n-skip', '');
     const box = document.createElement('div');
-    box.style.cssText = 'background:#171a21;border:1px solid #2a2f3a;border-radius:14px;padding:26px 28px;width:min(340px,90vw);display:flex;flex-direction:column;gap:10px;text-align:center';
-    box.innerHTML = '<svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="#a78bfa" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10l-1 11H8z"/><path d="M8 11h8"/><path d="M2 17.5c0-1.4 4.5-2.5 10-2.5s10 1.1 10 2.5S17.5 20 12 20 2 18.9 2 17.5z"/></svg><b></b><div></div>';
-    box.firstElementChild.style.margin = '0 auto';
-    const title = box.children[1], sub = box.children[2];
-    title.textContent = 'Hudini'; title.style.fontSize = '18px';
-    sub.textContent = 'Language · Язык · Мова · Sprache'; sub.style.cssText = 'color:#8b91a1;font-size:13px;margin-bottom:6px';
+    if(kit){ wrap.className = 'k-overlay'; box.className = 'k-dialog'; }
+    else{
+      wrap.style.cssText = css;
+      box.style.cssText = 'background:#171a21;border:1px solid #2a2f3a;border-radius:14px;padding:26px 28px;width:min(340px,90vw);display:flex;flex-direction:column;gap:10px;text-align:center';
+    }
+    box.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="48" height="48" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#7c5cff"/><g transform="translate(256 256) scale(1.16) translate(-256 -250.5)"><path d="M175 113h162a16 16 0 0 1 16 16v211H159V129a16 16 0 0 1 16-16z" fill="#fff"/><rect x="159" y="282" width="194" height="34" fill="#0f1115"/><rect x="93" y="338" width="326" height="50" rx="25" fill="#fff"/></g></svg><b></b><div></div>';
+    const mark = box.firstElementChild, title = box.children[1], sub = box.children[2];
+    mark.style.margin = '0 auto'; title.textContent = 'Hudini'; sub.textContent = 'Language · Язык · Мова · Sprache';
+    title.style.fontSize = '18px'; title.style.textAlign = sub.style.textAlign = 'center';
+    sub.style.color = '#8b91a1'; sub.style.fontSize = '13px';
+    // the picker stays above every window of the program
+    if(kit){ wrap.style.zIndex = '2147483000'; wrap.style.background = '#0b0d11f0'; box.style.width = '340px'; }
+    else sub.style.marginBottom = '6px';
     const pre = 'en';   // English is the default; the other languages are one click away
     for(const [code, name] of LANGS){
       const b = document.createElement('button');
       b.type = 'button'; b.textContent = name;
-      b.style.cssText = 'font:inherit;padding:10px;border-radius:8px;cursor:pointer;color:#fff;border:1px solid ' + (code === pre ? '#7c5cff;background:#7c5cff' : '#2a2f3a;background:#1d212a');
+      if(kit) b.className = 'k-btn k-lg' + (code === pre ? ' k-primary' : '');
+      else b.style.cssText = 'font:inherit;padding:10px;border-radius:8px;cursor:pointer;color:#fff;border:1px solid ' + (code === pre ? '#7c5cff;background:#7c5cff' : '#2a2f3a;background:#1d212a');
       b.onclick = () => { setLang(code); wrap.remove(); };
       box.appendChild(b);
     }
     wrap.appendChild(box); document.body.appendChild(wrap);
   }
+  // data-i18n-switch="kit": the list of the shared components; otherwise a small list with its own look
   function mountSwitch(host){
     const s = document.createElement('select');
     s.setAttribute('data-i18n-skip', ''); s.title = 'Language';
-    s.style.cssText = 'font:inherit;font-size:12px;padding:3px 22px 3px 6px;border-radius:6px;-webkit-appearance:none;appearance:none;background:#1d212a url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'10\' height=\'6\'%3E%3Cpath d=\'M0 0h10L5 6z\' fill=\'%238b91a1\'/%3E%3C/svg%3E") no-repeat right 7px center;color:#e6e8ee;border:1px solid #2a2f3a;cursor:pointer;color-scheme:dark';
+    if(host.getAttribute('data-i18n-switch') === 'kit') s.className = 'k-inp';
+    else s.style.cssText = 'font:inherit;font-size:12px;padding:3px 22px 3px 6px;border-radius:6px;-webkit-appearance:none;appearance:none;background:#1d212a url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'10\' height=\'6\'%3E%3Cpath d=\'M0 0h10L5 6z\' fill=\'%238b91a1\'/%3E%3C/svg%3E") no-repeat right 7px center;color:#e6e8ee;border:1px solid #2a2f3a;cursor:pointer;color-scheme:dark';
     for(const [code, name] of LANGS){ const o = document.createElement('option'); o.value = code; o.textContent = name; o.selected = code === lang; s.appendChild(o); }
     s.onchange = () => setLang(s.value);
     host.appendChild(s);

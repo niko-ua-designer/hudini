@@ -124,7 +124,7 @@ const { step, check, eq, until, sleep } = T;
   await step('dock: four tabs, status pills and the quick switches', async () => {
     eq(await dock.$$eval('#tabs button', b => b.map(x => x.textContent)), ['Статус', 'Элементы', 'Люди', 'CS2'], 'tabs as in the chosen design');
     check(await until(async () => /OBS видит оверлей/.test(await dock.textContent('#pills'))), 'status pills: ' + await dock.textContent('#pills'));
-    eq(await dock.$$eval('#togs .sw', b => b.map(x => x.dataset.tog + ':' + x.classList.contains('on'))), ['chat:true', 'cs2:true', 'sound:true', 'draw:true', 'fx:true', 'tab:true'], 'six switches (with the CS2 auto tab), all on');
+    eq(await dock.$$eval('#togs .k-sw', b => b.map(x => x.dataset.tog + ':' + x.getAttribute('aria-checked'))), ['chat:true', 'cs2:true', 'sound:true', 'draw:true', 'fx:true', 'tab:true'], 'six switches (with the CS2 auto tab), all on');
     await dock.click('#togs [data-tog="tab"]');
     check(await until(() => /Streamer turned off on stream: CS2 auto-tab/.test(host.log())), 'the auto tab switch is logged by its name');
     check(await until(() => panel.evaluate(() => !$('taOffNote').hidden)), 'the panel says the auto tab is off on stream');
@@ -132,7 +132,7 @@ const { step, check, eq, until, sleep } = T;
     check(await until(() => panel.evaluate(() => $('taOffNote').hidden)), 'and that it is back');
     await dock.click('#togs [data-tog="chat"]');
     check(await until(async () => !(await shown()).ms1), 'the chat switch in the dock hides the message on stream');
-    check(await until(() => dock.$eval('#togs [data-tog="chat"]', b => !b.classList.contains('on'))), 'the switch shows it is off');
+    check(await until(() => dock.$eval('#togs [data-tog="chat"]', b => b.getAttribute('aria-checked') === 'false')), 'the switch shows it is off');
     await dock.click('#togs [data-tog="chat"]');
     check(await until(async () => (await shown()).ms1), 'and brings it back');
   });
