@@ -141,7 +141,21 @@ function blockedEmbed(url){
   if(u.origin===HUDINI_SITE) return true;
   return typeof location!=='undefined' && /^https?:$/.test(location.protocol) && u.origin===location.origin;
 }
-function safeSrc(u){ return assetId(u) ? u : safeUrl(u); }
+// Картинки, видео и звуки по адресу из локальной сети не берутся: OBS у стримера обращался бы к его роутеру и программам.
+// Свои адреса остаются: картинки эмоутов и общие файлы Hudini Host на этом компьютере и файлы самой страницы.
+// Файлы, загруженные в Hudini, идут не по адресу, а как asset:<id>.
+const HOST_MEDIA_PATH = /^\/(emotes\/img|shared)\//;
+function localMedia(url){
+  let u; try{ u = new URL(url); }catch{ return true; }
+  const h = u.hostname.toLowerCase().replace(/^\[|\]$/g, '').replace(/\.$/, '');
+  if(typeof location!=='undefined' && u.origin===location.origin) return false;
+  const loop = h==='localhost' || h==='::1' || /^127\.\d+\.\d+\.\d+$/.test(h);
+  if(loop) return !HOST_MEDIA_PATH.test(u.pathname);
+  // имя без точки и *.local, *.lan — тоже домашняя сеть
+  return LOCAL_DNS.test(h) || localHost(h) || !h.includes('.') && !h.includes(':') || /\.(local|lan|internal|home\.arpa)$/.test(h);
+}
+function safeMediaUrl(u){ const href = safeUrl(u); return href && !localMedia(href) ? href : null; }
+function safeSrc(u){ return assetId(u) ? u : safeMediaUrl(u); }
 function isVideoUrl(u){ try{ return /\.(mp4|webm|mov|m4v)$/i.test(new URL(u).pathname); }catch{ return false; } }
 function rgba(h, a){ const n = parseInt(h.slice(1),16); return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`; }
 const tzOk = new Map();
@@ -393,7 +407,7 @@ function sanitizeEl(e){
       o.dur=num(e.dur,300000,0,864e6); o.left=num(e.left,o.dur,0,864e6); o.endAt=num(e.endAt,0,0,1e15);
       o.acc=num(e.acc,0,0,1e13); o.target=num(e.target,0,0,1e15);
       o.tz=validTz(str(e.tz,50)); o.secs=e.secs!==false;
-      o.endText=str(e.endText,40); o.endSound=safeUrl(e.endSound)||'';
+      o.endText=str(e.endText,40); o.endSound=safeMediaUrl(e.endSound)||'';
       o.endConfetti=!!e.endConfetti; o.endBlink=e.endBlink!==false; o.vol=num(e.vol,0.8,0,1);
     } else {
       o.value=Math.round(num(e.value,0,-1e9,1e9)); o.step=Math.round(num(e.step,1,1,1e6));

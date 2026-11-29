@@ -6833,6 +6833,7 @@ Object.assign(HUDINI_DICT.en, {
     "Не сможет зайти 10 минут. Чтобы убрать насовсем, выдай новый код.": "They can't come back for 10 minutes. To remove them for good, issue a new code.",
     "Отключён на 10 минут. Чтобы убрать насовсем, выдай новый код.": "Disconnected for 10 minutes. To remove them for good, issue a new code.",
     "«Тест» недоступен, пока на экране сбор участников": "“Test” is off while the entry card is on screen",
+    "Адреса из локальной сети на экране не работают: загрузи файл с компьютера": "Addresses from the local network don't work on screen: upload the file from your computer",
 });
 Object.assign(HUDINI_DICT.uk, {
     "Пустить снова": "Пустити знову",
@@ -6840,6 +6841,7 @@ Object.assign(HUDINI_DICT.uk, {
     "Не сможет зайти 10 минут. Чтобы убрать насовсем, выдай новый код.": "Не зможе зайти 10 хвилин. Щоб прибрати назовсім, видай новий код.",
     "Отключён на 10 минут. Чтобы убрать насовсем, выдай новый код.": "Відключений на 10 хвилин. Щоб прибрати назовсім, видай новий код.",
     "«Тест» недоступен, пока на экране сбор участников": "«Тест» недоступний, поки на екрані збір учасників",
+    "Адреса из локальной сети на экране не работают: загрузи файл с компьютера": "Адреси з локальної мережі на екрані не працюють: завантаж файл з комп’ютера",
 });
 Object.assign(HUDINI_DICT.de, {
     "Пустить снова": "Wieder zulassen",
@@ -6847,6 +6849,7 @@ Object.assign(HUDINI_DICT.de, {
     "Не сможет зайти 10 минут. Чтобы убрать насовсем, выдай новый код.": "10 Minuten lang kein Zutritt. Um die Person dauerhaft auszusperren, gib einen neuen Code aus.",
     "Отключён на 10 минут. Чтобы убрать насовсем, выдай новый код.": "Für 10 Minuten getrennt. Um die Person dauerhaft auszusperren, gib einen neuen Code aus.",
     "«Тест» недоступен, пока на экране сбор участников": "„Test“ geht nicht, solange die Teilnahmekarte auf dem Bildschirm ist",
+    "Адреса из локальной сети на экране не работают: загрузи файл с компьютера": "Adressen aus dem lokalen Netz funktionieren auf dem Bildschirm nicht: Lade die Datei vom Computer hoch",
 });
 // ---------- /rc2-fixes ----------
 // ---------- runtime ----------

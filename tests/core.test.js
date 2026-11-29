@@ -56,6 +56,42 @@ const IMG = path.join(__dirname, 'fixtures/img.png'), GIF = path.join(__dirname,
     eq(r, { thrown: 0, bad: [], ids: ['a:text', 'raffle1:text', 'raffle2:raffle'] }, 'fuzzed elements never break the screen; duplicate ids keep the first, a colliding raffle is renamed');
   });
 
+  await step('pictures, video and sounds from the local network are not taken, the Host\'s own files are', async () => {
+    const local = ['http://192.168.1.1/a.png', 'http://10.0.0.2:8080/cgi?x=1', 'http://127.0.0.1:9/a.png', 'http://localhost:3000/a.png', 'http://2130706433/a.png', 'http://[::1]:9/a.png', 'http://[::ffff:192.168.1.1]/a.png', 'http://100.101.102.103/a.png', 'http://router/a.png', 'http://nas.local/a.mp4', 'http://192.168.1.1.nip.io/a.png', 'http://127.0.0.1:9/emotes/../api', 'http://127.0.0.1:9/emotes/set/stv/g', 'http://169.254.169.254/latest'];
+    const fine = ['https://example.com/a.png', 'http://93.184.216.34/a.png', 'asset:abcdef12', host.base + '/emotes/img/stv/abc', `http://127.0.0.1:${host.port}/emotes/img/my/abc`, host.base + '/shared/icons/x.png'];
+    // every field that holds the address of a picture, a video or a sound
+    const run = urls => urls.map(u => {
+      const got = [
+        sanitizeEl({ id: 'a', type: 'image', src: u })?.src, sanitizeEl({ id: 'a', type: 'video', src: u })?.src,
+        ...(c => [c.logo, c.items[0].img, c.snd.win, c.vfx])(sanitizeEl({ id: 'c', type: 'case', logo: u, items: [{ n: 'x', img: u }], snd: { win: u }, vfx: u })),
+        ...(r => [r.prizes[0].img, r.segs[0].img, r.wsnd, r.vfx])(sanitizeEl({ id: 'r', type: 'roulette', prizes: [{ n: 'x', img: u }], segs: [{ n: 'x', img: u }], wsnd: u, vfx: u })),
+        ...(r => [r.pimg, r.keep.pimg, r.snd, r.vfx])(sanitizeEl({ id: 'raffle', type: 'raffle', pimg: u, keep: { pimg: u }, snd: u, vfx: u })),
+        ...(c => [c.av.nick, c.lgCT, c.lgT])(sanitizeEl({ id: 's', type: 'cs2', av: { nick: u }, lgCT: u, lgT: u })),
+        safeSrc(u),
+      ];
+      if(!u.startsWith('asset:')) got.push(sanitizeEl({ id: 't', type: 'timer', endSound: u }).endSound);
+      return [u, got.filter(Boolean).length, got.length];
+    });
+    for(const [name, page] of [['widget', widget], ['panel', panel]]){
+      eq((await page.evaluate(run, local)).filter(r => r[1]).map(r => r[0]), [], name + ': nothing local gets through, in any field');
+      eq((await page.evaluate(run, fine)).filter(r => r[1] !== r[2]).map(r => r[0]), [], name + ': public addresses, own files and the Host\'s pictures pass');
+    }
+    // a hostile panel sends them as they are: the OBS browser asks for none of them
+    const asked = []; const watch = r => { if(/192\.168\.77\.|:9\/lan/.test(r.url())) asked.push(r.url()); };
+    widget.on('request', watch);
+    await panel.evaluate(async () => {
+      beginChange();
+      state.els.push({ id: 'lan1', type: 'image', src: 'http://192.168.77.1/a.png', x: 50, y: 50, w: 10, rot: 0, op: 1 }, { id: 'lan2', type: 'video', src: 'http://127.0.0.1:9/lan.mp4', x: 50, y: 50, w: 10, rot: 0, op: 1 });
+      commit(); sendFx({ type: 'sound', src: 'http://192.168.77.1/s.mp3', vol: 1 });
+    });
+    await sleep(1500);
+    widget.off('request', watch);
+    eq(asked, [], 'no request leaves OBS for the local network');
+    await panel.evaluate(() => { beginChange(); state.els = state.els.filter(e => !e.id.startsWith('lan')); commit(); });
+    await panel.fill('#newUrl', 'http://192.168.77.1/a.png'); await panel.click('#addUrl');
+    check(await until(async () => (await panel.textContent('#toast')).includes('локальной сети')), 'a moderator who types such a link is told why: ' + await panel.textContent('#toast'));
+  });
+
   await step('files are stored encrypted on disk and shown in OBS', async () => {
     await panel.setInputFiles('#fileInput', IMG);
     const img = await until(() => widget.$$eval('img.content', n => n.filter(i => i.src.startsWith('blob:') && i.naturalWidth > 0).length), 10000);

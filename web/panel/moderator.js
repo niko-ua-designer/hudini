@@ -106,7 +106,7 @@ function cancelOfflineWait(){
   clearTimeout(offlineWait.timer); pendingOffline=offlineWait.room; offlineWait=null;
 }
 // Виджеты (OBS), которые сейчас подключены к комнате
-const WIDGET_VER = 28, widgets=new Map();
+const WIDGET_VER = 29, widgets=new Map();
 // Идёт ли стрим, по словам виджетов стримера ('on', 'unknown' или null). Нужен окну «перезапустить?» в роли модератора
 window.hudiniStreamLive=()=>{
   const list=[...widgets.values()].filter(h=>Date.now()-h.at<=9000);
@@ -795,10 +795,12 @@ function probeImage(src){
   return new Promise(res=>{ const i=new Image(); const t=setTimeout(()=>{ i.src=''; res(false); }, 5000);
     i.onload=()=>{ clearTimeout(t); res(true); }; i.onerror=()=>{ clearTimeout(t); res(false); }; i.src=src; });
 }
+const LOCAL_MEDIA_NOTE='Адреса из локальной сети на экране не работают: загрузи файл с компьютера';
 async function addUrl(url, x, y){
   const src=safeUrl(url);
   if(!src) return toast('Нужна ссылка http(s)://…');
   if(parseEmbed(src).kind!=='site') return addWeb(src, x, y);
+  if(localMedia(src)) return toast(LOCAL_MEDIA_NOTE, 5000);
   if(isVideoUrl(src)) return addEl({ type:'video', src, ...place(x,y), w:35, sound:false });
   if(/\.(png|jpe?g|gif|webp|avif|svg|bmp)$/i.test(new URL(src).pathname) || await probeImage(src))
     return addEl({ type:'image', src, ...place(x,y), w:25 });
@@ -1760,7 +1762,7 @@ $('soundFile').onchange=async e=>{
   catch(err){ if(!err.shown) toast('Не загрузилось: '+(err.message||err)); }
   hideUpload();
 };
-$('playSound').onclick=()=>{ const src=safeSrc($('soundUrl').value.trim()); if(!src) return toast('Вставь ссылку на звук или выбери файл'); if(sendFx({ type:'sound', src, vol:0.8 })) toast('🔊 Звук отправлен'); };   // громкость одна: «Громкость» эффектов (state.fxVol)
+$('playSound').onclick=()=>{ const u=$('soundUrl').value.trim(), src=safeSrc(u); if(!src && safeUrl(u)) return toast(LOCAL_MEDIA_NOTE, 5000); if(!src) return toast('Вставь ссылку на звук или выбери файл'); if(sendFx({ type:'sound', src, vol:0.8 })) toast('🔊 Звук отправлен'); };   // громкость одна: «Громкость» эффектов (state.fxVol)
 $('stopSounds').onclick=()=>{ if(sendFx({ type:'stopsounds' })) toast('⏹ Звуки остановлены'); };
 $('confetti').onclick=()=>{ if(sendFx({ type:'confetti' })) toast('🎉'); };
 $('shake').onclick=()=>{ if(sendFx({ type:'shake' })) toast('💥'); };
@@ -2479,7 +2481,7 @@ bindInput('iTarget', (el,f)=>{ const t=new Date(f.value).getTime(); if(Number.is
 bindInput('iSecs',   (el,f)=>el.secs=f.checked);
 bindInput('iTz',     (el,f)=>el.tz=validTz(f.value.trim()), 'change');
 bindInput('iEndText',(el,f)=>el.endText=f.value.slice(0,40));
-bindInput('iEndSound',(el,f)=>el.endSound=safeUrl(f.value)||'', 'change');
+bindInput('iEndSound',(el,f)=>{ if(safeUrl(f.value) && !safeMediaUrl(f.value)) toast(LOCAL_MEDIA_NOTE, 5000); el.endSound=safeMediaUrl(f.value)||''; }, 'change');
 bindInput('iEndConfetti',(el,f)=>el.endConfetti=f.checked);
 bindInput('iEndBlink',(el,f)=>el.endBlink=f.checked);
 bindInput('iValue',  (el,f)=>{ const v=Math.round(num(f.value,0,-1e9,1e9)); if(el.cmode==='interval' && el.running){ el.startAt=Date.now(); } el.value=v; }, 'change');
@@ -2588,7 +2590,7 @@ $('csAvFile').onchange=async e=>{
   hideUpload();
 };
 $('csAvUrl').onclick=async()=>{ const n=$('csAvName').value; if(!n.trim()) return toast('Впиши ник игрока');
-  const u=safeUrl(await kitPrompt('Ссылка на картинку:', '', { ok:'Добавить' })||''); if(u){ setAvatar(n, u); $('csAvName').value=''; } };
+  const u=safeUrl(await kitPrompt('Ссылка на картинку:', '', { ok:'Добавить' })||''); if(u && localMedia(u)) return toast(LOCAL_MEDIA_NOTE, 5000); if(u){ setAvatar(n, u); $('csAvName').value=''; } };
 async function pickLogo(side){
   const inp=document.createElement('input'); inp.type='file'; inp.accept='image/*';
   inp.onchange=async()=>{ const f=inp.files[0]; if(!f) return;
