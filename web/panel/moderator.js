@@ -3408,7 +3408,7 @@ $('scnList').addEventListener('click', e=>{
   if(a==='on'){ sc.on=e.target.checked; saveScn(); renderScn(); }
   else if(a==='run') runScenario(sc, { user:'тест', msg:'', args:'', name:'тест', n:3 });
   else if(a==='edit') editScn(sc);
-  else if(a==='del') kitConfirm(gT('Удалить сценарий «{n}»?').replace('{n}', ()=>sc.name), { title:gT('Удалить сценарий'), ok:gT('Удалить'), cancel:gT('Отмена'), danger:true, raw:true }).then(yes=>{ const i=list.indexOf(sc); if(yes && i>=0){ list.splice(i,1); saveScn(); renderScn(); } });
+  else if(a==='del') kitConfirm(gT('Удалить сценарий «{n}»?').replace('{n}', ()=>gT(sc.name)), { title:gT('Удалить сценарий'), ok:gT('Удалить'), cancel:gT('Отмена'), danger:true, raw:true }).then(yes=>{ const i=list.indexOf(sc); if(yes && i>=0){ list.splice(i,1); saveScn(); renderScn(); } });
 });
 $('scnNew').onclick=()=>editScn(null);
 function opt(sel, v, t){ const o=document.createElement('option'); o.value=v; o.textContent=t; sel.appendChild(o); return o; }
