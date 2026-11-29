@@ -646,7 +646,7 @@ function giveName(el){
   return s;
 }
 // текст и значения меняем, только когда они другие: перевод и значки переписывают узел после этого
-function setText(n, t){ if(n._t!==t){ n._t=t; n.textContent=t; } }
+function rafText(n, t){ if(n._t!==t){ n._t=t; n.textContent=t; } }
 const press=(box, v)=>{ for(const b of box.children) b.setAttribute('aria-pressed', String(b.dataset.v===v)); };
 const hhmm=t=>new Date(t).toLocaleTimeString(uiLocale(),{ hour:'2-digit', minute:'2-digit' });
 const mmss=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
@@ -672,24 +672,24 @@ function giveInfo(G){
 }
 function renderHead(G){
   const st_=$('gStatus'), [label, cls]=giveStatus(G);
-  setText(st_, label); const want='k-tag '+cls; if(st_.className!==want) st_.className=want;
+  rafText(st_, label); const want='k-tag '+cls; if(st_.className!==want) st_.className=want;
   const busy=giveBusy(G), again=reelNames(G) && G.phase==='spin';
-  setText($('gSpin'), again ? '🎰 Ещё победитель' : '🎰 Крутить');
+  rafText($('gSpin'), again ? '🎰 Ещё победитель' : '🎰 Крутить');
   $('gSpin').disabled=busy && !reelNames(G); $('gTest').disabled=busy;
   const c=raf(), people=c && (G===c || G.source==='chat') && (rafEntries(c.id).size>0 || c.winners.length>0 || c.phase!=='idle');
   $('gReset').disabled=!hasResult(G) && !people;
   const tip=hasResult(G) ? 'Убрать результат' : 'Новый розыгрыш';
   if($('gReset').dataset.tipNow!==tip){ $('gReset').dataset.tipNow=tip; $('gReset').title=tip; $('gReset').setAttribute('aria-label', tip); }
-  const info=giveInfo(G); setText($('gInfo'), info); $('gInfo').hidden=!info;
+  const info=giveInfo(G); rafText($('gInfo'), info); $('gInfo').hidden=!info;
 }
 function renderPeople(G, C){
   const chat=G.source==='chat';
   if(chat){
     const m=state.raffle ? rafEntries(state.raffle.id) : new Map();
-    setText($('gN'), String(m.size));
+    rafText($('gN'), String(m.size));
     const left=C.phase==='collect' && C.closeAt ? Math.max(0, Math.ceil((C.closeAt-nowMs())/1000)) : 0;
-    $('gLeftRow').hidden=!left; if(left) setText($('gLeft'), mmss(left));
-    setText($('gCollect'), C.phase==='collect' ? '⏹ Закрыть сбор' : '▶ Начать сбор');
+    $('gLeftRow').hidden=!left; if(left) rafText($('gLeft'), mmss(left));
+    rafText($('gCollect'), C.phase==='collect' ? '⏹ Закрыть сбор' : '▶ Начать сбор');
     $('gChatOff').hidden=!!chatWs;
     const all=[...m].reverse(), shown=gPoolAll ? all.slice(0,300) : all.slice(0,4), box=$('gPool');
     const sig=shown.map(([l])=>l).join()+'|'+gPoolAll;
@@ -704,14 +704,14 @@ function renderPeople(G, C){
       }));
     }
     $('gPoolAll').hidden=all.length<=4;
-    setText($('gPoolAll'), gPoolAll ? 'Свернуть список' : `Показать всех: ${all.length}`);
+    rafText($('gPoolAll'), gPoolAll ? 'Свернуть список' : `Показать всех: ${all.length}`);
     setField($('gKw'), C.kw); $('gKw').placeholder=cmdWord('!участвую', streamLang()); $('gKwRow').hidden=C.entry!=='word';
     setField($('gSecs'), String(C.secs||120));
     press($('gEntry'), C.entry); $('gSubs').checked=C.subs; $('gSubx2').checked=C.subx2; $('gAuto').checked=C.auto;
   }
   if(G.source==='list'){
     setField($('gPeople'), peopleText(G.people));
-    setText($('gPeopleN'), `Участников: ${G.people.length} / ${ROU_PEOPLE}`+(G.used.length ? ` · выбыло: ${G.used.length}` : ''));
+    rafText($('gPeopleN'), `Участников: ${G.people.length} / ${ROU_PEOPLE}`+(G.used.length ? ` · выбыло: ${G.used.length}` : ''));
     $('gFull').hidden=G.people.length<ROU_PEOPLE;
     $('gOnce').checked=G.once; $('gBack').hidden=!G.used.length;
   }
@@ -780,9 +780,9 @@ function renderPrizes(G){
       else if(!url && !img.firstChild) img.textContent='🖼';
     }
     const real=row.querySelector('.g-real'), pct=off && total>0 && p.w>0 && !unused ? p.w/total*100 : null;
-    setText(real, pct==null ? '' : `выпадет: ${pct.toFixed(pct<10 ? 1 : 0)}%`); real.hidden=pct==null;
+    rafText(real, pct==null ? '' : `выпадет: ${pct.toFixed(pct<10 ? 1 : 0)}%`); real.hidden=pct==null;
   });
-  const sum=$('gSum'); setText(sum, `Всего: ${+total.toFixed(2)}%`); sum.classList.toggle('warn', off);
+  const sum=$('gSum'); rafText(sum, `Всего: ${+total.toFixed(2)}%`); sum.classList.toggle('warn', off);
   $('gFix').hidden=!off || !total;
   $('gSumNote').hidden=!off || !total;
 }
@@ -796,7 +796,7 @@ function renderHistory(G){
   const b=$('gHist'); b.dataset.i18nSkip=''; if(b.textContent!==t) b.textContent=t;
 }
 // «сводка» закрытого раздела: части переводятся по отдельности
-const sumText=(id, parts)=>{ const s=parts.filter(Boolean).map(trp).join(' · '); setText($(id), s.charAt(0).toUpperCase()+s.slice(1)); };
+const sumText=(id, parts)=>{ const s=parts.filter(Boolean).map(trp).join(' · '); rafText($(id), s.charAt(0).toUpperCase()+s.slice(1)); };
 function renderGive(){
   if(!$('gRoot') || $('gRoot').hidden) return;   // вкладка закрыта: нарисуется, когда её откроют
   const G=giveCurrent();
@@ -819,7 +819,7 @@ function renderGive(){
   // 1. участники
   press($('gSrc'), G.source);
   renderPeople(G, C);
-  setText($('gMore1Sum'), G.source==='chat' ? 'подписчики, шанс x2, автокрутка' : 'запуск зрителями');
+  rafText($('gMore1Sum'), G.source==='chat' ? 'подписчики, шанс x2, автокрутка' : 'запуск зрителями');
   const nPeople=G.source==='chat' ? (c ? rafEntries(c.id).size : 0) : G.source==='list' ? G.people.length : 0;
   sumText('gSum1', G.source==='chat' ? ['Из чата', String(nPeople), c?.phase==='collect' ? 'идёт сбор' : ''] : G.source==='list' ? ['Список', String(nPeople)] : ['Один ник']);
   // 2. как выбрать
@@ -838,14 +838,14 @@ function renderGive(){
   sumText('gSum2', [GIVE_VIEW[v].name, G.type==='raffle' ? (names ? 'по никам' : 'по призам') : '', names ? '' : `призов: ${prizesOf(G).length}`]);
   // 3. эффект победы
   const snd=winSound(G);
-  setText($('gSnd'), snd ? '✓ Свой звук выбран' : '📁 Выбрать файл'); $('gSndDel').hidden=!snd; $('gSndPlay').hidden=!snd;
-  setText($('gVfx'), G.vfx ? '✓ Видео выбрано' : '🎞 Выбрать файл'); $('gVfxDel').hidden=!G.vfx;
+  rafText($('gSnd'), snd ? '✓ Свой звук выбран' : '📁 Выбрать файл'); $('gSndDel').hidden=!snd; $('gSndPlay').hidden=!snd;
+  rafText($('gVfx'), G.vfx ? '✓ Видео выбрано' : '🎞 Выбрать файл'); $('gVfxDel').hidden=!G.vfx;
   $('gFxc').checked=G.fxc;
   setField($('gConfirm'), String(C.confirm));
   $('gKeyBox').hidden=!G.vfx; $('gKey').checked=G.key; $('gKeyRow').hidden=!G.key; setField($('gKc'), G.kc); setField($('gKsim'), String(G.ksim)); HudiniKit.fill($('gKsim'));
   if(G.type==='raffle') $('gTicks').checked=G.ticks;
   $('gMore3').hidden=!G.vfx && G.type==='roulette';
-  setText($('gMore3Sum'), G.type==='case' ? 'свои звуки и надписи' : G.type==='raffle' ? 'гринскрин, щелчки ленты' : 'гринскрин');
+  rafText($('gMore3Sum'), G.type==='case' ? 'свои звуки и надписи' : G.type==='raffle' ? 'гринскрин, щелчки ленты' : 'гринскрин');
   const fx=[snd || G.type==='case' && Object.keys(G.snd).length ? 'свой звук' : '', G.vfx ? 'видео' : '', G.fxc ? 'конфетти' : ''].filter(Boolean);
   sumText('gSum3', fx.length ? fx : ['обычный']);
   // 4. на экране
@@ -864,7 +864,7 @@ function renderCaseSounds(G){
     const b=gEl('button', 'k-btn k-sm', { type:'button', 'data-act':'snd', title:'Выбрать файл' }), d=gEl('button', 'k-x k-del', { type:'button', 'data-act':'sdel', title:'Вернуть встроенный звук' }); d.textContent='🗑';
     r.append(l,b,d); return r;
   }));
-  for(const r of box.children){ const k=r.dataset.k; setText(r.querySelector('[data-act=snd]'), G.snd[k] ? '✓' : '📁'); r.querySelector('[data-act=sdel]').hidden=!G.snd[k]; }
+  for(const r of box.children){ const k=r.dataset.k; rafText(r.querySelector('[data-act=snd]'), G.snd[k] ? '✓' : '📁'); r.querySelector('[data-act=sdel]').hidden=!G.snd[k]; }
 }
 
 // ---------- привязки ----------

@@ -485,17 +485,6 @@ option{background:var(--panel2);color:var(--text)}
 .kk:has(input:checked){border-color:var(--acc)}
 .kk input{margin-top:3px}
 .kk b{display:block;font-size:12.5px}.kk small{display:block;color:var(--muted);font-size:12px}
-:root .u-margin-top-8px{margin-top:8px}
-:root .u-margin-top-6px{margin-top:6px}
-:root .u-width-70px{width:70px}
-:root .u-width-120px{width:120px}
-:root .u-x9{max-height:120px;overflow:auto;margin-top:4px}
-:root .u-width-64px{width:64px}
-:root .u-width-54px{width:54px}
-:root .u-width-36px-text-align-right{width:36px;text-align:right}
-:root .u-margin-top-4px{margin-top:4px}
-:root .u-width-110px{width:110px}
-:root .u-x16{max-height:140px;overflow:auto;margin-top:4px}
 .rseg{display:flex;gap:3px;padding:3px;margin:0 0 10px;background:var(--panel2);border:1px solid var(--line);border-radius:8px}
 .rseg button{flex:1 1 auto;border:0;background:none;padding:6px 4px;font-size:12px;border-radius:6px;position:relative}
 .rseg button.on{background:var(--acc-btn);color:#fff}

@@ -99,7 +99,7 @@ const { step, check, eq, until, sleep } = T;
     await p.click('#tabs [data-tab=add]');
     const add = async fn => { await reset(); await p.evaluate(fn => { window[fn](); document.activeElement.blur(); }, fn); };
     const ways = { 'the trash in the layers':() => p.click('#layers .layer button[data-act=del]'), 'the toolbar':() => p.click('#tDel'),
-      'the inspector':() => p.click('#bDel'), 'the Del key':() => p.keyboard.press('Delete'), 'Backspace':() => p.keyboard.press('Backspace') };
+      'the Del key':() => p.keyboard.press('Delete'), 'Backspace':() => p.keyboard.press('Backspace') };
     for(const [fn, q] of [['addRoulette', /Удалить розыгрыш\?/], ['addCase', /Удалить розыгрыш\?/]]) for(const [name, way] of Object.entries(ways)){
       await add(fn);
       await answer(false); await way(); const a = await asked();
