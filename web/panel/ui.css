@@ -363,7 +363,7 @@ body.free .winbar button:active{transform:scale(.94)}
   #right .layer{gap:2px;padding:5px 4px}
   #right .layer button{padding:4px 3px;min-width:0}
   #right .layer .ico{width:16px}
-  #panes button{padding:7px 8px}
+  #panes button:where(:not(.k-btn,.k-tile,.k-q,.k-x,.k-seg>button)){padding:7px 8px}
   .tiles button{font-size:12px}
   #serNa,#serNb{padding-left:4px;padding-right:2px;font-size:12px}
   /* one row of tools that scrolls sideways; the padding keeps the badges inside the scrolled box */
