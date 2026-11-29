@@ -1149,7 +1149,7 @@ function elName(el){
 const muteMem=new Map();   // что было на ползунке до 🔇
 const hasSound = el => ['video','web','stream','case','raffle','roulette'].includes(el.type) || (el.type==='timer' && !!el.endSound);
 const mxRows = () => [{ key:'master', name:'Общая громкость', hint:'Та же, что в шапке пульта.' }, { key:'fx', name:'Звуковые эффекты', hint:'Кнопка «Проиграть звук» и автодействия.' },
-  ...shownList().filter(hasSound).map(el=>({ key:el.id, el, name:elIcon(el)+' '+elName(el).slice(0,40) }))];
+  ...shownList().filter(hasSound).map(el=>({ key:el.id, el, name:elIcon(el)+' '+elName(el) }))];
 function mxGet(r){ return r.key==='master' ? num(state.vol,1,0,1) : r.key==='fx' ? num(state.fxVol,1,0,1) : num(r.el.vol,1,0,1); }
 function mxSet(r, v){ if(r.key==='master') state.vol=v; else if(r.key==='fx') state.fxVol=v; else r.el.vol=v; }
 // у видео и сайта звук включается галочкой, у остальных 🔇 — это нулевая громкость
@@ -1224,6 +1224,8 @@ function renderMixer(){
   }
 }
 const gT=t=>window.HudiniI18n ? window.HudiniI18n.t(t) : t;
+// captions the stylesheet draws over the canvas: the translator does not reach them, so their text comes through variables
+for(const [v, t] of [['--t-hidden','ВСЁ СКРЫТО СО СТРИМА'], ['--t-broken','⚠ не грузится'], ['--t-loading','⏳ загрузка файла…']]) document.documentElement.style.setProperty(v, JSON.stringify(gT(t)));
 // Слои: одиночные элементы и папки (группы). Участники группы показываются под папкой; группа из одного элемента папкой не считается.
 let selFolder=null, layerAnchor=null, layerDrag=null;
 const gfold=new Set((()=>{ const v=lsGet('overlay.gfold', []); return Array.isArray(v)?v.filter(x=>typeof x==='string'):[]; })());
@@ -2820,7 +2822,7 @@ $('tEye').onclick=hideSel; $('tDup').onclick=duplicate; $('tDel').onclick=remove
 function renderToolbar(){
   const list=selList();
   $('toolbar').classList.toggle('none', !list.length);
-  $('selInfo').textContent = !list.length ? 'Ничего не выбрано' : list.length===1 ? elIcon(list[0])+' '+elName(list[0]).slice(0,26) : `Выбрано: ${list.length}`;
+  $('selInfo').textContent = !list.length ? 'Ничего не выбрано' : list.length===1 ? elIcon(list[0])+' '+elName(list[0]) : `Выбрано: ${list.length}`;
   const un=oneGroup(list), g=$('tGroup'), mode=un ? 'un' : 'group';
   g.disabled = !un && list.length<2;
   if(g.dataset.mode!==mode){   // по data-mode: значок заменяет эмодзи в тексте кнопки

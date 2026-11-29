@@ -6823,6 +6823,23 @@ Object.assign(HUDINI_DICT.de, {
     "Всплывашка DOUBLE … ACE": "Popup DOUBLE … ACE",
 });
 // ---------- /rc2-panel ----------
+// ---------- captions over the canvas (rc2-unity) ----------
+Object.assign(HUDINI_DICT.en, {
+  "ВСЁ СКРЫТО СО СТРИМА": "EVERYTHING IS HIDDEN FROM STREAM",
+  "⚠ не грузится": "⚠ does not load",
+  "⏳ загрузка файла…": "⏳ loading the file…",
+});
+Object.assign(HUDINI_DICT.uk, {
+  "ВСЁ СКРЫТО СО СТРИМА": "УСЕ СХОВАНО ЗІ СТРИМУ",
+  "⚠ не грузится": "⚠ не завантажується",
+  "⏳ загрузка файла…": "⏳ файл завантажується…",
+});
+Object.assign(HUDINI_DICT.de, {
+  "ВСЁ СКРЫТО СО СТРИМА": "ALLES IM STREAM AUSGEBLENDET",
+  "⚠ не грузится": "⚠ lädt nicht",
+  "⏳ загрузка файла…": "⏳ Datei wird geladen…",
+});
+// ---------- /rc2-unity ----------
 // ---------- runtime ----------
 // The UI is written in Russian. This script translates it in place, using the dictionaries above:
 // whole phrases first, then known fragments inside dynamic text (numbers, names, file names stay as they are).

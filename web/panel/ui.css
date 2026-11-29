@@ -157,6 +157,7 @@ body.nomotion *,body.nomotion *::before,body.nomotion *::after{animation:none!im
   .scn .nm{flex-basis:calc(100% - 60px)}
   .scn [data-a=run]{margin-left:auto}
   .ser-names>.k-inp{padding-left:4px;padding-right:4px;font-size:12px}
+  .grens{grid-template-columns:minmax(0,1fr)}
   select.k-inp:is(#iCsPa,#iCsPb){padding-right:20px}
   .pair>.k-inp{flex-basis:8em}
   header:has(#updBanner:not([hidden])) h1 .logo{display:none}

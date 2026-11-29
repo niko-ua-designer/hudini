@@ -245,7 +245,8 @@ body.ld-active,body.ld-active .layer{cursor:grabbing}
 .cnt{display:flex;gap:6px;align-items:center}
 .cnt>.k-btn{font-size:20px;font-weight:700}
 .cnt>.k-inp{flex:1;height:var(--k-h-lg);text-align:center;font-size:18px;font-weight:700}
-.grens{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px}
+.grens{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px}
+.grens>.k-tg{gap:6px}
 #csAvList,#csNickList{display:flex;flex-direction:column;gap:6px}
 .csn{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name name" "inp reset";gap:2px 6px}
 .csn>span{grid-area:name}
@@ -273,7 +274,7 @@ body.ld-active,body.ld-active .layer{cursor:grabbing}
 #stage.live-bg:not(.bg-interact) #bgLayer{visibility:hidden}
 #elLayer{position:absolute;inset:0;transition:opacity .2s}
 #stage.all-hidden #elLayer{opacity:.25}
-#stage.all-hidden::after{content:"ВСЁ СКРЫТО СО СТРИМА";position:absolute;top:8px;left:50%;transform:translateX(-50%);background:var(--bad);color:#fff;font-weight:700;font-size:12px;padding:3px 10px;border-radius:4px;pointer-events:none;z-index:99999}
+#stage.all-hidden::after{content:var(--t-hidden);position:absolute;top:8px;left:50%;transform:translateX(-50%);background:var(--bad);color:#fff;font-weight:700;font-size:12px;padding:3px 10px;border-radius:4px;pointer-events:none;z-index:99999}
 #stage.bg-interact #bgLayer{pointer-events:auto;opacity:1;z-index:5}
 #stage.bg-interact #elLayer{pointer-events:none;opacity:.3}
 .guide{position:absolute;background:#ff3fa4;pointer-events:none;display:none;z-index:99998}
@@ -295,8 +296,8 @@ body.ld-active,body.ld-active .layer{cursor:grabbing}
 .el.broken .body{background:repeating-linear-gradient(45deg,#ff4d5e33 0 10px,#0000 0 20px)}
 .el.loading .body{background:repeating-linear-gradient(45deg,#7c5cff33 0 10px,#0000 0 20px);outline-color:var(--acc)}
 .el.broken .body::after,.el.loading .body::after{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px}
-.el.broken .body::after{content:"⚠ не грузится";color:#ffb3bd}
-.el.loading .body::after{content:"⏳ загрузка файла…";color:#cbbcff}
+.el.broken .body::after{content:var(--t-broken);color:#ffb3bd}
+.el.loading .body::after{content:var(--t-loading);color:#cbbcff}
 .el.is-hidden .fx{opacity:.35}
 .el.is-hidden{outline:1px dashed #8b91a1aa;outline-offset:2px}
 .el.sel{outline:2px dashed var(--acc);outline-offset:4px}
@@ -336,7 +337,7 @@ body.ld-active,body.ld-active .layer{cursor:grabbing}
 #toolbar{display:flex;align-items:center;gap:8px;padding:8px 12px;min-height:49px;border-bottom:1px solid var(--line);background:#13161c;flex-wrap:wrap}
 #toolbar .tgrp{display:inline-flex;gap:2px}
 #toolbar.none .tgrp{display:none}
-#selInfo{min-width:0}
+#selInfo{min-width:0;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #viewBtn .k-ti{display:inline-flex}
 #viewMenu{position:fixed;z-index:100020;display:flex;flex-direction:column;gap:8px;width:270px;padding:10px 12px;box-shadow:0 14px 50px #000c}
 #stageBox{flex:1;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
