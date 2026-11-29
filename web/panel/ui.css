@@ -143,7 +143,8 @@ body.nomotion *,body.nomotion *::before,body.nomotion *::after{animation:none!im
   #tabs .k-item{padding:7px 0;font-size:20px}
   #tabs .k-item>span:not(.lvl){font-size:10px}
   /* narrow columns: smaller tile captions, fields of the inspector on their own line */
-  :root body #panes .k-tile>span:not(.k-ti){font-size:10px}
+  :root body #panes .k-tile>span:not(.k-ti){font-size:10px;letter-spacing:-.25px}
+  #panes .k-tile{padding-left:0;padding-right:0}
   #panes .k-tiles{gap:3px}
   #insp .k-fld>.k-fc:has(>input[type=text],>select){flex-basis:100%}
   :root body #right select.k-inp{font-size:12px;padding-left:8px}

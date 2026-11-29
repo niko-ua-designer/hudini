@@ -103,8 +103,8 @@ const cls = p => p.getAttribute('#status', 'class');
 
   await step('keys of a room the panel already has are not replaced by a session', async () => {
     const k1 = await keysFrom(), k2 = await keysFrom();
-    const p = await T.newPage('panel-s7'); let alerted = '';
-    p.removeAllListeners('dialog'); p.on('dialog', d => { alerted = d.message(); d.accept(); });
+    const p = await T.newPage('panel-s7');
+    await p.addInitScript(T.kitWatch, {});
     await p.goto(base); await p.waitForFunction(() => window.hudiniReady);
     await p.evaluate(async ([id, k1, s2]) => {
       rooms.push(cleanRoom({ code: id, name: 'Старая', ...k1 })); await saveRooms();
@@ -113,7 +113,8 @@ const cls = p => p.getAttribute('#status', 'class');
     }, ['room_sam7', k1, { fp: FP, addrs: [{ h: '127.0.0.1', port: host.modPort, net: 'lan' }], keys: k2 }]);
     await p.goto(base + '?session=room_sam7'); await p.waitForFunction(() => window.hudiniReady);
     eq(await p.evaluate(() => curRoom().k), k1.k, 'the saved room kept its keys');
-    check(/другими ключами/.test(alerted), 'the moderator was told: ' + alerted);
+    const told = await p.evaluate(() => (window.__asked || []).join(' '));
+    check(/другими ключами/.test(told), 'the moderator was told: ' + told);
     await p.context().close();
   });
 

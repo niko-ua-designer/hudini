@@ -88,6 +88,7 @@ const IMG = path.join(__dirname, 'fixtures/img.png'), GIF = path.join(__dirname,
   });
 
   await step('invites never replace the keys of a saved room', async () => {
+    await T.autoKit(panel);
     const r = await panel.evaluate(async () => {
       const me = curRoom(), k0 = me.k, n0 = rooms.length;
       const evil = { ...me, ...(await newRoomKeys()), name: 'Чужая', manual: { url: 'wss://evil.example/mqtt', pass: 'x' } };

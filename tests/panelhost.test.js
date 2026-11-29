@@ -264,6 +264,7 @@ function stub(initial){
     await p.mouse.click(700, 500);
     check(!(await p.$('#tipPop')), 'a click elsewhere closes');
     await p.click('[data-tab=add]');
+    await p.click('#bgCard>summary');
     await p.click('#bcBgViewRow .k-q');
     eq(await p.evaluate(() => [bcBgView.checked, !!document.getElementById('tipPop')]), [true, true], 'in a label: the tick stays');
     eq(await p.evaluate(() => { const t = helpTip('Проверка', { kit:true }); return [t.className, t.querySelector('.htip-text').textContent]; }), ['k-help', 'Проверка'], 'helpTip(text)');

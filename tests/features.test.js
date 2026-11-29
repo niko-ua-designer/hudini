@@ -80,6 +80,7 @@ const { step, check, eq, until, sleep } = T;
     const id = await mod.evaluate(() => { const e = state.els.at(-1); selectedId = e.id; msel.clear(); renderAll(); return e.id; });
     await sleep(300);
     eq(await mod.$$eval('#iAnim', n => n.length), 0, 'no separate effect select any more');
+    await mod.click('#kfBox>summary');   // «Animation» is folded until asked for
     await mod.click('#kfAdd'); await mod.evaluate(i => { beginChange(); const e = state.els.find(x => x.id === i); e.x = 20; commit(); }, id); await mod.click('#kfAdd');
     eq(await mod.evaluate(i => state.els.find(x => x.id === i).kf.f.length, id), 2, 'two keyframes added');
     await mod.click('#kfDelLast');
@@ -358,7 +359,7 @@ const { step, check, eq, until, sleep } = T;
 
   await step('HUD styles and flip digits, line icons in the panel', async () => {
     await mod.click('[data-tab=add]'); await mod.click('[data-add=cs2]'); await mod.selectOption('#iCsView', 'card');
-    await mod.selectOption('#iCsTheme', 'ko'); await mod.click('label.tgl:has(#iCsFlip)');
+    await mod.selectOption('#iCsTheme', 'ko'); await mod.click('#iCsFlip');
     const el = await mod.evaluate(() => state.els.at(-1));
     eq([el.theme, el.flip, el.font], ['ko', true, 'russo'], 'KO style, flip on, blocky font picked for it');
     check(await until(() => wid.evaluate(() => [...document.querySelectorAll('.cs2')].some(c => c.dataset.theme === 'ko'))), 'style reaches the stream');
@@ -381,6 +382,7 @@ const { step, check, eq, until, sleep } = T;
     check(await until(async () => /⏳ 0:[23]\d/.test((await wid.$$eval('.poll', n => n.map(x => x.textContent)))[0] || '')), 'countdown on stream');
     await irc('ModGuy', '!опрос стоп', 'moderator/1');
     eq((await poll()).running, false, '!опрос стоп closes it');
+    await mod.evaluate(() => { document.querySelector('[data-fold="chat.cmd"]').open = true; });
     await mod.selectOption('#cmdMode', 'broadcaster');
     await irc('ModGuy', '!poll', 'moderator/1');
     eq((await poll()).running, false, 'mode "only the streamer" ignores mods');
@@ -441,7 +443,7 @@ const { step, check, eq, until, sleep } = T;
     check(await until(() => wid.$('.sb-time')), 'score bar on stream');
     const t1 = await wid.$eval('.sb-time', x => x.textContent); await sleep(2100); const t2 = await wid.$eval('.sb-time', x => x.textContent);
     check(t1 !== t2, `bomb timer ticks ${t1} → ${t2}`);
-    check((await mod.$eval('#iCsView option[value=teams]', o => o.textContent)).startsWith('α'), 'observer views carry the α mark');
+    check((await mod.$eval('#iCsView option[value=teams]', o => o.textContent)).includes('α'), 'observer views carry the α mark');
   });
 
   await step('CS2 fight hint: a plate over the panel canvas, nothing on stream', async () => {
@@ -474,7 +476,7 @@ const { step, check, eq, until, sleep } = T;
     eq(await until(() => wid.$$eval('.hd-card', n => n.length || 0)), 10, 'tournament HUD shows 10 player cards');
     eq(await wid.$$eval('.hd-feed', n => n.length), 0, 'Hudini kill feed is off by default');
     check(await mod.isVisible('#csKfRow'), 'kill feed toggle shown for the tournament HUD');
-    await mod.click('#csKfRow .tgl-k');
+    await mod.click('#csKfRow .k-sw');
     check(await until(async () => (await wid.$$eval('.hd-kill', n => n.map(x => x.textContent))).some(t => t.includes('a1') && t.includes('b1'))), 'kill feed: a1 killed b1');
     check(await until(async () => /ADR\s*100/.test(await wid.$eval('.hd-big', x => x.textContent).catch(() => ''))), 'observed card shows ADR 100 after one round');
     await mod.selectOption('#iCsView', 'table');

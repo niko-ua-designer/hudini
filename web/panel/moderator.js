@@ -1767,6 +1767,7 @@ document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{
   if(a==='counter') addCounter(); else if(a==='poll') addPoll(); else if(a==='cs2') addCs2(); else addTimer(a);
 });
 
+$('cs2Add').onclick=()=>addCs2();
 $('pickSound').onclick=()=>$('soundFile').click();
 $('soundFile').onchange=async e=>{
   const f=e.target.files[0]; e.target.value=''; if(!f) return;
@@ -3544,7 +3545,7 @@ function renderKf(el){
   const nat=animNatural(el), tot=animTotal(el);
   $('iAs').disabled=$('iAd').disabled=!nat;
   setField(I('iAs'), String(tot ? idxOfDur(tot) : 0)); setField(I('iAd'), tot ? String(Math.round(tot*100)/100) : '');
-  setText($('vAs'), nat ? '↺ исходно '+fmtSec(nat)+' сек' : ''); $('vAs').hidden=!nat;
+  setText($('vAs'), nat ? 'исходно '+fmtSec(nat)+' сек' : ''); $('vAs').hidden=!nat;
   setText($('kfSum'), has ? `${gT('кадры')}: ${el.kf.f.length}` : el.anim && el.anim!=='none' ? gT(EFFECT_NAME[el.anim]||el.anim) : gT('нет'));
   if(kfShownEl!==el.id){ kfShownEl=el.id; const sel=$('kfPreset'); sel.value=el.anim!=='none' ? 'e:'+el.anim : ''; $('kfDelSaved').hidden=true; }
   if(document.activeElement && list.contains(document.activeElement)) return;  // не мешаем вводу
@@ -4471,7 +4472,7 @@ const LEVELS={
 };
 const FEATURES=[
   ['beta', 'Автодействия', '[data-tab="auto"]'],
-  ['alpha', 'Twitch: пауза и перемотка', '#plToggle', '.row'],
+  ['alpha', 'Twitch: пауза и перемотка', '#plToggle', '.k-col'],
 ];
 function levelPop(anchor, lvl, name){
   $('lvlPop')?.remove();
@@ -4492,6 +4493,8 @@ function markLevels(){
     b.onclick=e=>{ e.stopPropagation(); e.preventDefault(); levelPop(b, lvl, name); };
     n.classList.add('lvl-host'); n.appendChild(b);
   }
+  // режим наблюдателя CS2: метка прямо в списке видов, после названия
+  for(const v of ['teams','scorebar','observed','hud_tour','table','duel','compare']){ const o=document.querySelector(`#iCsView option[value="${v}"]`); if(o) o.textContent+=' · α'; }
 }
 // ================== ВКЛАДКА CS2: авто-таб и серия карт ==================
 // Настройки авто-таба едут в экране (state.cs2auto), виджет решает сам, когда таб выезжает.

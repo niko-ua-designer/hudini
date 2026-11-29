@@ -227,7 +227,7 @@ const { step, check, eq, until, sleep } = T;
     const n = (await drawOf(mod)).n;
     await mod.click('#dDone');
     check(await mod.isHidden('#drawBar'), 'Done hides the strip');
-    await mod.evaluate(() => { window.prompt = () => 'Рисунок'; });
+    await T.autoKit(mod, 'Рисунок');
     await mod.click('#bLib');
     check(await until(() => mod.evaluate(() => library.some(it => it.el.type === 'draw'))), 'the drawing is saved to the library');
     await mod.evaluate(() => { const i = library.findIndex(it => it.el.type === 'draw'); document.querySelector(`#libList .lib[data-i="${i}"]`)?.click(); });
