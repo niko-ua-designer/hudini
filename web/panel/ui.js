@@ -392,7 +392,7 @@
       const draw = () => tiles.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === presetNow())));
       draw();
       const changed = () => { syncSettings(); place(); };
-      motionSeg(group('Анимации', 'k-seg'), changed);
+      motionSeg(group('Анимации', 'k-seg seg2'), changed);
       sizeSeg(group('Размер текста', 'k-seg'), changed);
     }
     if(s.sample){

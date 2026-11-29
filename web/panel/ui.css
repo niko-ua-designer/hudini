@@ -74,6 +74,9 @@ body.swap #emptyHint .arrow{transform:scaleX(-1)}
 .tset{display:flex;flex-direction:column;gap:4px}
 .tset .k-tiles{--k-cols:2}
 .tset .k-seg{flex-wrap:wrap}
+/* four choices with long words: two in a row, each on one line */
+.k-seg.seg2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.k-fld>.k-fc.wide{flex-basis:100%}
 
 /* ---------- motion: short and contextual, off with "Анимации: выкл" or the system setting ---------- */
 @keyframes paneIn{from{opacity:0;translate:0 6px}to{opacity:1;translate:0 0}}

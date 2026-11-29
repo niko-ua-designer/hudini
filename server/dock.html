@@ -162,7 +162,7 @@ function renderStat(){
     pill(s.obsOnline?'ok':'bad', s.obsOnline?tr('OBS видит оверлей'):(s.room?tr('OBS: виджет не подключён'):tr('OBS: вставь ссылку в настройках'))),
     pill(c.paused?'warn':(mods?'ok':'warn'), c.paused?tr('Модераторы: пауза'):tr('Модераторов:')+' '+mods),
     pill(s.cs2Online?'ok':'warn', s.cs2Online?tr('CS2 на связи'):tr('CS2: нет данных')),
-    pill(g.used>0.9*g.limitBytes||g.files>=g.maxFiles?'warn':'ok', `${tr('Файлы')}: ${mb(g.used)} / ${mb(g.limitBytes)} ${tr('МБ')} · ${tr('файлов:')} ${g.files||0} / ${g.maxFiles||0}`),
+    pill(g.used>0.9*g.limitBytes||g.files>=g.maxFiles?'warn':'ok', `${tr('Место:')} ${mb(g.used)} / ${mb(g.limitBytes)} ${tr('МБ')} · ${tr('файлов:')} ${g.files||0} / ${g.maxFiles||0}`),
   );
   const off=c.off||{};
   $('togs').replaceChildren(...TOGS.map(([k, name])=>{
