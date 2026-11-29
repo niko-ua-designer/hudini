@@ -3,6 +3,168 @@
 The release workflow copies the section for the tag version (the heading must be exactly `## <version>`) into the release notes.
 Hudini Host shows this file too ("What's new"): keep the format described in `docs/RELEASING.md`.
 
+## 1.2.0-rc.2
+
+<!-- date: 2026-11-29 -->
+
+**EN**
+
+#### Update together
+
+- Moderators should update together with the streamer. With an older panel in the room, a chat command or auto-spin in "Prizes" mode, or a chat entry for the case, wheel or capsules, would pick the wrong thing there; the panel warns about it.
+- After the update, refresh the OBS browser source once. While an older widget is connected the reel keeps the old timing, and in "Prizes" mode an older widget shows a chest without prize pictures.
+
+#### One look and one giveaway
+
+- Every window now uses the same buttons, fields, switches and tiles: the panel, the Host window, the OBS dock, dialogs, the app start screen and the tour.
+- One "Giveaway" tab: reel, case, wheel and capsules share participants and settings. The stream always shows one of them.
+- The header button that opens the browser on the right is now called "Add panel".
+- Panel: undo and redo arrows, element actions at the top of the inspector, shorter texts with "?" hints, compact tiles and even spacing, no browser menu on right click.
+- Counters and timers stay centred and keep their neon glow in a custom frame. The poll on the canvas looks like on stream.
+- Moderator cursors no longer leave trails.
+
+#### Hudini Host and moderators
+
+- Set the Twitch channel in the Host window; moderators name themselves, and their versions are shown.
+- 7TV, BetterTTV and FrankerFaceZ emotes can load through Hudini Host, and you can upload your own.
+- "Show to moderators": your screen or the OBS camera under the canvas. The picture can go through Hudini Host, so it also works in the Linux app.
+- "Disconnect" keeps a moderator out for 10 minutes; "Let back in" undoes it. To remove someone for good, issue a new code.
+
+#### Fixes and security
+
+- Pictures, video and sounds from addresses of your local network are not loaded on stream: upload the file instead.
+- A moderator name cannot pose as the streamer panel; repeated names are numbered.
+- Emote requests from moderators are limited.
+- Giveaway: participant and mode tiles are locked during a spin, "Test" does not touch an open chat entry, and "Start over" does not erase a giveaway that changed meanwhile.
+- Accepting an invite never makes a second room with the same code.
+- The "Disconnect" button in the dock reacts every time; dialogs work on older macOS.
+
+**RU**
+
+#### Обновляйтесь вместе
+
+- Модераторам обновиться вместе со стримером. Если в комнате пульт старой версии, команда из чата или автокрутка в режиме «По призам», а также сбор из чата для кейса, колеса или капсул выберут у него не то; пульт об этом предупреждает.
+- После обновления один раз обнови источник «Браузер» в OBS. Пока подключён старый виджет, лента идёт по прежнему времени, а в режиме «По призам» старый виджет показывает сундук без картинок призов.
+
+#### Один стиль и один розыгрыш
+
+- Во всех окнах одни кнопки, поля, переключатели и плитки: пульт, окно Host, док OBS, диалоги, стартовый экран программы и тур.
+- Одна вкладка «Розыгрыш»: лента, кейс, колесо и капсулы с общими участниками и настройками. На стриме всегда один вид.
+- Кнопка в шапке, открывающая браузер справа, теперь называется «Добавить панель».
+- Пульт: стрелки отмены и возврата, кнопки элемента наверху, короткие тексты с подсказками «?», компактные плитки и ровные отступы, без меню браузера по правой кнопке.
+- Счётчики и таймеры остаются по центру и не теряют неон в своей рамке. Голосование на холсте выглядит как на стриме.
+- Курсоры модераторов больше не оставляют следов.
+
+#### Hudini Host и модераторы
+
+- Канал Twitch задаётся в окне Host; модераторы называют себя, их версии видны.
+- Смайлы 7TV, BetterTTV и FrankerFaceZ могут загружаться через Hudini Host, можно добавить свои.
+- «Показать модераторам»: твой экран или камера OBS под холстом. Картинка может идти через Hudini Host, поэтому работает и в программе на Linux.
+- «Отключить» не пускает модератора 10 минут; «Пустить снова» отменяет. Чтобы убрать насовсем, выдай новый код.
+
+#### Исправления и безопасность
+
+- Картинки, видео и звуки по адресам локальной сети на стриме не загружаются: загрузи файл.
+- Имя модератора не может выдавать себя за пульт стримера; одинаковые имена нумеруются.
+- Запросы смайлов от модераторов ограничены.
+- Розыгрыш: во время прокрутки плитки участников и режима заблокированы, «Тест» не трогает идущий сбор из чата, «Начать заново» не стирает розыгрыш, изменившийся за это время.
+- Приём приглашения не создаёт вторую комнату с тем же кодом.
+- Кнопка «Отключить» в доке срабатывает всегда; диалоги работают на старых macOS.
+
+**UK**
+
+#### Оновлюйтеся разом
+
+- Модераторам оновитися разом зі стрімером. Якщо в кімнаті пульт старої версії, команда з чату чи автопрокрутка в режимі «За призами», а також збір із чату для кейса, колеса чи капсул виберуть у нього не те; пульт про це попереджає.
+- Після оновлення один раз онови джерело «Браузер» в OBS. Поки підключений старий віджет, стрічка йде за колишнім часом, а в режимі «За призами» старий віджет показує скриню без картинок призів.
+
+#### Один стиль і один розіграш
+
+- В усіх вікнах однакові кнопки, поля, перемикачі та плитки: пульт, вікно Host, док OBS, діалоги, стартовий екран програми й тур.
+- Одна вкладка «Розіграш»: стрічка, кейс, колесо й капсули зі спільними учасниками та налаштуваннями. На стрімі завжди один вигляд.
+- Кнопка в шапці, що відкриває браузер праворуч, тепер називається «Додати панель».
+- Пульт: стрілки скасування й повернення, кнопки елемента вгорі, короткі тексти з підказками «?», компактні плитки та рівні відступи, без меню браузера на праву кнопку.
+- Лічильники й таймери лишаються по центру та не втрачають неон у своїй рамці. Голосування на полотні виглядає як на стрімі.
+- Курсори модераторів більше не залишають слідів.
+
+#### Hudini Host і модератори
+
+- Канал Twitch задається у вікні Host; модератори називають себе, їхні версії видно.
+- Смайли 7TV, BetterTTV і FrankerFaceZ можуть завантажуватися через Hudini Host, можна додати свої.
+- «Показати модераторам»: твій екран або камера OBS під полотном. Картинка може йти через Hudini Host, тож працює і в програмі на Linux.
+- «Відключити» не пускає модератора 10 хвилин; «Пустити знову» скасовує. Щоб прибрати назовсім, видай новий код.
+
+#### Виправлення та безпека
+
+- Картинки, відео та звуки за адресами локальної мережі на стрімі не завантажуються: завантаж файл.
+- Імʼя модератора не може видавати себе за пульт стрімера; однакові імена нумеруються.
+- Запити смайлів від модераторів обмежені.
+- Розіграш: під час прокрутки плитки учасників і режиму заблоковані, «Тест» не чіпає поточний збір із чату, «Почати заново» не стирає розіграш, який тим часом змінився.
+- Прийняття запрошення не створює другу кімнату з тим самим кодом.
+- Кнопка «Відключити» в доку спрацьовує завжди; діалоги працюють на старих macOS.
+
+**DE**
+
+#### Gemeinsam aktualisieren
+
+- Die Mods sollten zusammen mit dem Streamer aktualisieren. Mit einem älteren Panel im Raum würde ein Chatbefehl oder der automatische Dreh im Modus „Preise“ sowie die Chat-Sammlung für Case, Rad oder Kapseln dort das Falsche wählen; das Panel warnt davor.
+- Aktualisiere nach dem Update einmal die Browser-Quelle in OBS. Solange ein älteres Widget verbunden ist, behält die Leiste das alte Timing, und im Modus „Preise“ zeigt es eine Truhe ohne Preisbilder.
+
+#### Ein Aussehen und ein Gewinnspiel
+
+- Alle Fenster nutzen dieselben Knöpfe, Felder, Schalter und Kacheln: Panel, Host-Fenster, OBS-Dock, Dialoge, Startbildschirm und Tour.
+- Ein Tab „Gewinnspiel“: Leiste, Case, Rad und Kapseln mit gemeinsamen Teilnehmern und Einstellungen. Im Stream ist immer nur eine Ansicht.
+- Der Knopf in der Kopfzeile, der rechts den Browser öffnet, heißt jetzt „Panel hinzufügen“.
+- Panel: Pfeile für Rückgängig und Wiederholen, Elementaktionen oben im Inspektor, kurze Texte mit „?“-Hinweisen, flache Kacheln und gleiche Abstände, kein Browsermenü beim Rechtsklick.
+- Zähler und Timer bleiben mittig und behalten ihr Neonleuchten im eigenen Rahmen. Die Umfrage auf der Leinwand sieht aus wie im Stream.
+- Mod-Cursor ziehen keine Spuren mehr.
+
+#### Hudini Host und Mods
+
+- Der Twitch-Kanal wird im Host-Fenster eingestellt; Mods geben sich einen Namen, ihre Versionen sind sichtbar.
+- Emotes von 7TV, BetterTTV und FrankerFaceZ können über Hudini Host geladen werden, eigene lassen sich hochladen.
+- „Moderatoren zeigen“: dein Bildschirm oder die OBS-Kamera unter der Leinwand. Das Bild kann über Hudini Host laufen und funktioniert so auch in der Linux-App.
+- „Trennen“ sperrt eine Person für 10 Minuten; „Wieder zulassen“ hebt das auf. Zum dauerhaften Aussperren gib einen neuen Code aus.
+
+#### Korrekturen und Sicherheit
+
+- Bilder, Videos und Töne von Adressen im lokalen Netz werden im Stream nicht geladen: Lade die Datei hoch.
+- Ein Mod-Name kann sich nicht als Streamer-Panel ausgeben; gleiche Namen werden nummeriert.
+- Emote-Anfragen von Mods sind begrenzt.
+- Gewinnspiel: Während des Drehs sind die Kacheln für Teilnehmer und Modus gesperrt, „Test“ lässt eine laufende Chat-Sammlung in Ruhe, und „Neu beginnen“ löscht kein Gewinnspiel, das sich inzwischen geändert hat.
+- Eine Einladung anzunehmen erzeugt keinen zweiten Raum mit demselben Code.
+- Der Knopf „Trennen“ im Dock reagiert immer; Dialoge funktionieren auf älterem macOS.
+
+### Testing
+
+**EN**
+- Update the streamer and every moderator, then refresh the OBS browser source.
+- Giveaway: each of the four views from collecting to the winner, with two panels open.
+- Show to moderators: screen and OBS camera, on Windows, Linux and macOS.
+- Disconnect and "Let back in", and a new code.
+- Tell us about anything that looks different between windows or is cut off.
+
+**RU**
+- Обнови стримера и всех модераторов, затем источник «Браузер» в OBS.
+- Розыгрыш: каждый из четырёх видов от сбора до победителя, с двумя открытыми пультами.
+- «Показать модераторам»: экран и камера OBS на Windows, Linux и macOS.
+- «Отключить», «Пустить снова» и новый код.
+- Сообщай обо всём, что в разных окнах выглядит по-разному или обрезано.
+
+**UK**
+- Онови стрімера та всіх модераторів, потім джерело «Браузер» в OBS.
+- Розіграш: кожен із чотирьох виглядів від збору до переможця, з двома відкритими пультами.
+- «Показати модераторам»: екран і камера OBS на Windows, Linux та macOS.
+- «Відключити», «Пустити знову» та новий код.
+- Повідомляй про все, що в різних вікнах виглядає по-різному або обрізане.
+
+**DE**
+- Aktualisiere den Streamer und alle Mods, dann die Browser-Quelle in OBS.
+- Gewinnspiel: jede der vier Ansichten von der Sammlung bis zum Gewinner, mit zwei offenen Panels.
+- „Moderatoren zeigen“: Bildschirm und OBS-Kamera unter Windows, Linux und macOS.
+- „Trennen“, „Wieder zulassen“ und ein neuer Code.
+- Melde alles, was in verschiedenen Fenstern anders aussieht oder abgeschnitten ist.
+
 ## 1.2.0-rc.1
 
 <!-- date: 2026-11-28 -->
