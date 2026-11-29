@@ -123,9 +123,7 @@ body.modal .global{position:fixed;left:0;right:0;top:0;z-index:1500;max-height:4
 .pgroup>.k-h{margin-bottom:2px}
 .perms .k-tg.over{opacity:.5}
 /* место для файлов */
-.lim{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.lim label{font-size:12px;color:var(--k-muted);display:flex;flex-direction:column;justify-content:flex-end;gap:4px}
-.lim label .k-inp{flex:none}
+.lim{display:flex;flex-direction:column;gap:6px;flex:none}
 .meter,.updbar{height:6px;border-radius:99px;background:var(--k-line);overflow:hidden;flex:none}
 .meter i,.updbar i{display:block;height:100%;width:0;border-radius:99px;background:var(--k-acc)}
 .updbar i{transition:width .3s}
@@ -206,15 +204,9 @@ pre{background:#0b0d11;border:1px solid var(--k-line);border-radius:var(--k-r);p
 #liveModal p.later{color:var(--k-muted);font-size:12px}
 dialog.k-dialog>p{white-space:pre-line}
 dialog.k-dialog>p:empty{display:none}
-/* тур по окну */
-.tour{position:fixed;inset:0;top:var(--askh);z-index:1100}
-.spot{position:fixed;border:2px solid var(--k-acc);border-radius:var(--k-r-card);box-shadow:0 0 0 200vmax #05060ac4;pointer-events:none}
-.spot.none{border:0}
-.tour .tourbox{position:fixed;width:min(350px,calc(100vw - 24px));max-height:calc(100vh - var(--askh) - 16px)}
-.tourbox small{display:block;color:var(--k-muted);font-size:12px}
-.tourbox>b{display:block;font-size:16px}
-.tourbox>p{margin:0;color:var(--k-soft);line-height:1.5}
-.tourbox #tourSkip{margin-right:auto}
+/* тур по окну: вид из kit.css, здесь только место под плашкой запроса */
+.tour.k-tour{top:var(--askh);z-index:1100}
+.tour .k-tour-box.k-dialog{max-height:calc(100vh - var(--askh) - 16px)}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);display:none;z-index:3000;width:max-content}
 /* focus rings, scrollbars, narrow and low windows */
 *{scrollbar-width:thin;scrollbar-color:#3a3f4c transparent}
@@ -232,7 +224,6 @@ dialog.k-dialog>p:empty{display:none}
   .page{padding:12px 14px 18px;--gap:10px}
 }
 @media (max-width:720px){
-  .lim{grid-template-columns:1fr}
   .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (max-height:600px){
@@ -481,9 +472,9 @@ dialog.k-dialog>p:empty{display:none}
             <div class="k-cb">
               <p class="k-text" id="limAsk"><b>Сколько места им дать?</b></p>
               <div class="lim">
-                <label>Один файл до, МБ<input class="k-inp" type="number" id="limFile" min="1" max="4096"></label>
-                <label>Всего места, МБ<input class="k-inp" type="number" id="limTotal" min="10"></label>
-                <label>Файлов не больше<input class="k-inp" type="number" id="limFiles" min="1" max="100000"></label>
+                <div class="k-fld k-num"><div class="k-fl"><span>Один файл до</span></div><div class="k-fc"><label class="k-inp"><input type="number" id="limFile" min="1" max="4096" aria-label="Один файл до"><em class="k-suf">МБ</em></label></div></div>
+                <div class="k-fld k-num"><div class="k-fl"><span>Всего места</span></div><div class="k-fc"><label class="k-inp"><input type="number" id="limTotal" min="10" aria-label="Всего места"><em class="k-suf">МБ</em></label></div></div>
+                <div class="k-fld k-num"><div class="k-fl"><span>Файлов не больше</span></div><div class="k-fc"><input class="k-inp" type="number" id="limFiles" min="1" max="100000" aria-label="Файлов не больше"></div></div>
               </div>
               <div class="meter" aria-hidden="true"><i id="limMeter"></i></div>
               <div class="k-row k-wrap"><button type="button" id="limSave" class="k-btn k-primary">Сохранить</button><span class="k-hint" id="limUsed"></span></div>
@@ -642,14 +633,14 @@ dialog.k-dialog>p:empty{display:none}
   </div>
 </div>
 
-<div class="tour" id="tour" hidden>
-  <div class="spot" id="tourSpot"></div>
-  <div class="tourbox k-dialog" id="tourBox" role="dialog" aria-modal="true" aria-labelledby="tourTitle" aria-describedby="tourText">
-    <small id="tourCount" data-i18n-skip></small>
-    <b id="tourTitle"></b>
+<div class="tour k-tour" id="tour" hidden>
+  <div class="k-tour-hole" id="tourSpot"></div>
+  <div class="k-tour-box k-dialog" id="tourBox" role="dialog" aria-modal="true" aria-labelledby="tourTitle" aria-describedby="tourText">
+    <small class="k-tour-n" id="tourCount" data-i18n-skip></small>
+    <h3 class="k-title" id="tourTitle"></h3>
     <p id="tourText" aria-live="polite"></p>
     <div class="k-row k-wrap" id="tourSound" hidden><button type="button" class="k-btn" id="tourMute">🔇 Без звуков</button><button type="button" class="k-btn k-primary" id="tourSoundOn">🔊 Включить звуки</button></div>
-    <div class="k-row k-wrap k-end" id="tourNav"><button type="button" class="k-btn" id="tourSkip">Пропустить тур</button><button type="button" class="k-btn" id="tourBack">Назад</button><button type="button" class="k-btn k-primary" id="tourNext">Далее</button></div>
+    <div class="k-row k-wrap k-end k-tour-nav" id="tourNav"><button type="button" class="k-btn k-tour-skip" id="tourSkip">Пропустить тур</button><button type="button" class="k-btn" id="tourBack">Назад</button><button type="button" class="k-btn k-primary" id="tourNext">Далее</button></div>
   </div>
 </div>
 
@@ -821,7 +812,7 @@ async function refresh(){
   light('lCs', s.cs2Online?'ok':'', csTxt, csTxt);
   setText($('obsTag'), s.obsOnline?'виджет подключён':'виджет не подключён'); $('obsTag').className='k-tag '+(s.obsOnline?'k-ok':'k-warn');
   if(!obsStepsSet && s.room){ obsStepsSet=true; $('obsSteps').open=!s.obsOnline; }   // the steps start open while OBS does not have the link
-  const g=s.storage||{}, L=s.limits||{}, mb=b=>(b/1048576).toFixed(b<10485760?1:0), U=['ru','uk'].includes(uiLang())?'МБ':'MB';
+  const g=s.storage||{}, L=s.limits||{}, mb=b=>{ const d=b<10485760?1:0; return (b/1048576).toLocaleString(uiLang(), { minimumFractionDigits:d, maximumFractionDigits:d, useGrouping:false }); }, U=['ru','uk'].includes(uiLang())?'МБ':'MB';
   st('sFiles', g.used>0.9*g.limitBytes||g.files>=g.maxFiles?'warn':'ok', `${mb(g.used||0)} / ${L.totalMB} ${U} · файлов: ${g.files||0} / ${L.files}`);
   setText($('limUsed'), `Сейчас занято: ${mb(g.used||0)} ${U} · файлов: ${g.files||0}`);
   $('limMeter').style.width=g.limitBytes ? Math.min(100, 100*(g.used||0)/g.limitBytes)+'%' : '0';
@@ -1151,14 +1142,14 @@ function placeTour(){
   setRaw($('tourCount'), fmt('{n} из {m}', { n:tour.i+1, m:tour.steps.length }));
   setText($('tourTitle'), s.title); setText($('tourText'), s.text);
   const last=tour.i===tour.steps.length-1;
-  $('tourSound').hidden=!s.sound; $('tourNext').hidden=!!s.sound; $('tourSkip').hidden=!!s.sound;
+  $('tourSound').hidden=!s.sound; $('tourNext').hidden=!!s.sound; $('tourSkip').hidden=last || !!s.sound;
   $('tourBack').hidden=tour.i===0; setText($('tourNext'), last ? 'Готово' : 'Далее');
   const targets=s.at.map(q=>document.querySelector(q)).filter(visible);
   if(moved && targets[0]){ targets[0].scrollIntoView({ block:$('scroll').contains(targets[0]) ? 'start' : 'nearest' }); }
   tour.placed=tour.i;
   const spot=$('tourSpot'), box=$('tourBox'), W=innerWidth, H=innerHeight, top=$('tour').getBoundingClientRect().top;
   const bw=box.offsetWidth, bh=box.offsetHeight, fit=(v, lo, hi)=>Math.max(lo, Math.min(v, hi));
-  spot.classList.toggle('none', !targets.length);
+  spot.classList.toggle('k-none', !targets.length);
   let x=(W-bw)/2, y=top+(H-top-bh)/2;
   if(targets.length){
     const r=targets.map(e=>e.getBoundingClientRect()), pad=4;

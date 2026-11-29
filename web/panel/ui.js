@@ -221,15 +221,31 @@
     document.addEventListener('click', e => { if(e.target.closest?.('summary .flashset')) e.preventDefault(); });
   }
 
+  // ---------- «Размер текста» and «Анимации»: one control in the settings and in the tour ----------
+  const SIZES = [['12', 'Мелкий'], ['13', 'Компактный'], ['14', 'Обычный'], ['15', 'Крупный'], ['16', 'Очень крупный']];
+  const MOTIONS = [['auto', 'Как в системе'], ['bright', 'Яркие'], ['soft', 'Мягкие'], ['min', 'Почти без']];
+  // fills a .k-seg with buttons; returns the function that marks the chosen one
+  function choice(row, items, get, set, size){
+    const draw = () => row.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === String(get()))));
+    row.replaceChildren(...items.map(([v, name], i) => {
+      const b = document.createElement('button'); b.type = 'button'; b.dataset.v = v; b.onclick = () => { set(v); draw(); };
+      // a size is shown by a letter of that size, its name stays in the hint
+      if(size){ b.textContent = 'A'; b.style.fontSize = 11 + i * 1.5 + 'px'; b.title = name; b.setAttribute('aria-label', name); } else b.textContent = name;
+      return b;
+    }));
+    draw(); return draw;
+  }
+  const sizeSeg = (row, after) => choice(row, SIZES, () => ui.fs, v => { ui.fs = +v; apply(); save(); after?.(); }, true);
+  const motionSeg = (row, after) => choice(row, MOTIONS, () => ui.motion, v => { ui.motion = v; apply(); save(); after?.(); });
+
   // ---------- settings section (Настройки → Вид пульта) ----------
   function settingsSection(){
     $('uiPresets').replaceChildren(...Object.keys(PRESETS).map(presetTile));
-    const sync = () => { $('uiFs').value = String(ui.fs); $('uiMotion').value = ui.motion; $('uiSwap').checked = ui.swap; $('uiCompact').checked = ui.compact; $('uiSounds').checked = window.HudiniSounds?.answer() === true;
+    const drawFs = sizeSeg($('uiFs'), () => sync()), drawMotion = motionSeg($('uiMotion'));
+    const sync = () => { drawFs(); drawMotion(); $('uiSwap').checked = ui.swap; $('uiCompact').checked = ui.compact; $('uiSounds').checked = window.HudiniSounds?.answer() === true;
       document.querySelectorAll('#uiPresets button').forEach(b => b.setAttribute('aria-pressed', String(presetNow() === b.dataset.preset))); };
     syncSettings = sync; sync();
     document.querySelectorAll('#uiPresets button').forEach(b => b.onclick = () => usePreset(b.dataset.preset));
-    $('uiFs').onchange = e => { ui.fs = +e.target.value; apply(); save(); sync(); };
-    $('uiMotion').onchange = e => { ui.motion = e.target.value; apply(); save(); };
     $('uiSwap').onchange = e => { ui.swap = e.target.checked; apply(); save(); };
     $('uiCompact').onchange = e => { ui.compact = e.target.checked; apply(); save(); sync(); };
     $('uiSounds').onchange = e => window.HudiniSounds?.setOn(e.target.checked);
@@ -295,7 +311,7 @@
   let helpLoad = null;
   const loadScript = src => new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
   async function openHelp(id){
-    if(!window.HUDINI_HELP) await (helpLoad ||= loadScript('../shared/connect-guides.js?v=2').catch(() => {}).then(() => loadScript('../shared/help-content.js?v=14'))).catch(() => {});
+    if(!window.HUDINI_HELP) await (helpLoad ||= loadScript('../shared/connect-guides.js?v=2').catch(() => {}).then(() => loadScript('../shared/help-content.js?v=15'))).catch(() => {});
     const lang = window.HudiniI18n?.lang || 'ru', H = window.HUDINI_HELP?.[lang] || window.HUDINI_HELP?.en;
     if(!H){ window.open(HELP_URL, '_blank', 'noopener'); return; }
     $('helpDrawer')?.remove();
@@ -331,7 +347,7 @@
     { sel:'#toSessions', mod:true, title:'Связь со стримером', text:'Стример присылает тебе код из Hudini Host. Вставь его на экране «Сессии» и нажми «Войти»: пульт подключится сам.' },
     { sel:'#conn', title:'Всё ли на связи', text:'Полоски и миллисекунды: связь с программой стримера и её задержка. Рядом видно, работает ли виджет в OBS. Если что-то не так, нажми на плашку.',
       own:{ text:'Здесь видно связь пульта с Hudini Host на этом компьютере и работает ли виджет в OBS. Если что-то не так, нажми на плашку.' } },
-    { sel:'#tabs', tab:'add', title:'Где что', text:'Сцены, чат, автодействия, розыгрыш, CS2 и звук: у каждого своя вкладка. Внизу «Настройки»: вид пульта, бэкап и клавиши.' },
+    { sel:'#tabs', tab:'add', title:'Где что', text:'Сцены, чат, сценарии, розыгрыш, CS2 и звук: у каждого своя вкладка. Внизу «Настройки»: вид пульта, бэкап и клавиши.' },
     { sel:'#helpBtn', title:'Гайд всегда здесь', text:'Кнопка ❓ покажет обучение ещё раз и откроет справку прямо в пульте.' },
     { sel:null, title:'🔊 Звуки программы', text:'Короткие тихие сигналы: связь со стримером, ответ на запрос показа и новая версия. На стриме их не слышно. Включить? Поменять можно потом: Настройки → Вид пульта.', sound:true },
     { sel:null, title:'🎛 Настроим под тебя', text:'Выбери, как пульт будет выглядеть. Всё это можно поменять потом: Настройки → Вид пульта.', setup:true },
@@ -347,38 +363,37 @@
     const s = steps[i]; if(!s){ endTour(); return; }
     if(s.tab) showTab(s.tab);
     const t = document.createElement('div'); t.id = 'tour';
-    t.innerHTML = '<div id="tourHole"></div><div id="tourBox" class="k-dialog" role="dialog" aria-modal="true"><h3 class="k-title"></h3><p></p><div class="extra"></div><div class="foot"><div class="dots"></div><button type="button" id="tourSkip" class="k-btn">Пропустить</button><button type="button" id="tourBack" class="k-btn">Назад</button><button type="button" id="tourNext" class="k-btn k-primary"></button></div></div>';
+    t.className = 'k-tour';
+    t.innerHTML = '<div id="tourHole" class="k-tour-hole"></div><div id="tourBox" class="k-tour-box k-dialog" role="dialog" aria-modal="true"><small id="tourCount" class="k-tour-n" data-i18n-skip></small><h3 class="k-title"></h3><p></p><div class="extra"></div><div class="k-row k-wrap" id="tourSound" hidden></div><div class="k-row k-wrap k-end k-tour-nav"><button type="button" id="tourSkip" class="k-btn k-tour-skip">Пропустить тур</button><button type="button" id="tourBack" class="k-btn">Назад</button><button type="button" id="tourNext" class="k-btn k-primary"></button></div></div>';
     document.body.appendChild(t);
     t.querySelector('h3').textContent = s.title; t.querySelector('p').textContent = s.text;
-    const dots = t.querySelector('.dots'); steps.forEach((_, k) => { const d = document.createElement('i'); if(k === i) d.className = 'on'; dots.appendChild(d); });
+    $('tourCount').textContent = (window.HudiniI18n?.t('{n} из {m}') || '{n} из {m}').replace('{n}', i + 1).replace('{m}', steps.length);
+    const last = i === steps.length - 1;
     $('tourBack').hidden = i === 0;
-    $('tourNext').textContent = i === 0 ? 'Поехали' : i === steps.length - 1 ? 'Готово' : 'Далее';
-    $('tourSkip').hidden = i === steps.length - 1 || !!s.sound; $('tourNext').hidden = !!s.sound;
+    $('tourNext').textContent = last ? 'Готово' : 'Далее';
+    $('tourSkip').hidden = last || !!s.sound; $('tourNext').hidden = !!s.sound; $('tourSound').hidden = !s.sound;
     $('tourNext').onclick = () => tour(i + 1); $('tourBack').onclick = () => { skipped = false; tour(i - 1); };
     // skipping still asks about sounds when that was never answered
     $('tourSkip').onclick = () => { const k = steps.findIndex(x => x.sound); if(k >= 0 && soundsOpen()){ skipped = true; tour(k); } else endTour(); };
     if(s.sound) for(const [id, on, label] of [['tourMute', false, '🔇 Без звуков'], ['tourSoundOn', true, '🔊 Включить звуки']]){
-      const b = document.createElement('button'); b.type = 'button'; b.id = id; b.textContent = label; b.className = on ? 'k-btn k-primary k-multi' : 'k-btn k-multi';
+      const b = document.createElement('button'); b.type = 'button'; b.id = id; b.textContent = label; b.className = on ? 'k-btn k-primary' : 'k-btn';
       b.onclick = () => { window.HudiniSounds.setOn(on); syncSettings(); if(skipped) endTour(); else tour(i + 1); };
-      t.querySelector('.extra').appendChild(b);
+      $('tourSound').appendChild(b);
     }
     if(s.setup){
       const ex = t.querySelector('.extra');
-      const group = (label, kind, items, get, set) => {
+      const group = (label, kind) => {
         const g = document.createElement('div'); g.className = 'tset';
         const l = document.createElement('div'); l.className = 'k-hint'; l.textContent = label; g.appendChild(l);
-        const row = document.createElement('div'); row.className = kind; g.appendChild(row);
-        const draw = () => row.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === String(get()))));
-        for(const [v, name] of items){
-          let b;
-          if(kind === 'k-tiles') b = presetTile(v); else { b = document.createElement('button'); b.type = 'button'; b.textContent = name; }
-          b.dataset.v = v; b.onclick = () => { set(v); apply(); save(); syncSettings(); draw(); place(); }; row.appendChild(b);
-        }
-        draw(); ex.appendChild(g);
+        const row = document.createElement('div'); row.className = kind; g.appendChild(row); ex.appendChild(g); return row;
       };
-      group('Раскладка', 'k-tiles', Object.keys(PRESETS).map(k => [k]), presetNow, v => { const { name, ...vals } = PRESETS[v]; void name; ui = { ...ui, ...vals }; });
-      group('Анимации', 'k-seg', [['bright', '✨ Яркие'], ['soft', '🌊 Мягкие'], ['min', '· Почти без']], () => ui.motion === 'auto' ? (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'min' : 'soft') : ui.motion, v => { ui.motion = v; });
-      group('Размер текста', 'k-seg', [['12', 'A−'], ['14', 'A'], ['16', 'A+']], () => String(ui.fs), v => { ui.fs = +v; });
+      const tiles = group('Раскладка', 'k-tiles');
+      for(const k of Object.keys(PRESETS)){ const b = presetTile(k); b.dataset.v = k; b.onclick = () => { const { name, ...vals } = PRESETS[k]; void name; ui = { ...ui, ...vals }; apply(); save(); syncSettings(); draw(); place(); }; tiles.appendChild(b); }
+      const draw = () => tiles.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === presetNow())));
+      draw();
+      const changed = () => { syncSettings(); place(); };
+      motionSeg(group('Анимации', 'k-seg seg2'), changed);
+      sizeSeg(group('Размер текста', 'k-seg'), changed);
     }
     if(s.sample){
       const b = document.createElement('button'); b.type = 'button'; b.className = 'k-btn k-multi'; b.textContent = '➕ Добавить «Привет, чат! 👋»';
@@ -388,7 +403,8 @@
     const target = s.sel && [...document.querySelectorAll(s.sel)].find(n => n.offsetParent);
     const hole = $('tourHole'), box = $('tourBox');
     const place = () => {
-      if(!target){ hole.className = 'center'; box.style.left = (innerWidth - box.offsetWidth) / 2 + 'px'; box.style.top = (innerHeight - box.offsetHeight) / 2 + 'px'; return; }
+      hole.classList.toggle('k-none', !target);
+      if(!target){ Object.assign(hole.style, { left:'50%', top:'50%', width:'0px', height:'0px' }); box.style.left = (innerWidth - box.offsetWidth) / 2 + 'px'; box.style.top = (innerHeight - box.offsetHeight) / 2 + 'px'; return; }
       const r = target.getBoundingClientRect(), pad = 6;
       Object.assign(hole.style, { left:r.left - pad + 'px', top:r.top - pad + 'px', width:r.width + pad * 2 + 'px', height:r.height + pad * 2 + 'px' });
       const bw = box.offsetWidth, bh = box.offsetHeight;

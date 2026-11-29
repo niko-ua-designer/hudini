@@ -292,7 +292,7 @@ const { step, check, eq, until, sleep } = T;
     await clean(); await sleep(500);
   });
 
-  await step('an automation that names a view which got parked acts on the view on screen', async () => {
+  await step('a scenario that names a view which got parked acts on the view on screen', async () => {
     await tab(); await p.click('#gNew [data-v=case]');
     const caseId = await p.evaluate(() => giveCurrent().id);
     await p.click('#gViews [data-v=wheel]');

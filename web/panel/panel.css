@@ -38,8 +38,10 @@ body.compact .k-tile{min-height:46px;padding-top:5px;padding-bottom:4px}
 .pair{display:flex;flex-wrap:wrap;gap:var(--gap);min-width:0}
 .pair>.k-btn{flex:1 1 auto}
 .pair>.k-inp{flex:1 1 7em;width:auto}
-.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+/* buttons of the timer: one step between them, equal columns while the captions fit */
+.trio{display:grid;grid-template-columns:repeat(3,minmax(max-content,1fr));gap:var(--k-s2)}
 .trio>.k-btn{padding:0 2px}
+.pair.pair2{display:grid;grid-template-columns:repeat(2,minmax(max-content,1fr));gap:var(--k-s2)}
 .k-tiles.tiles2{--k-cols:2}
 .k-tiles.tiles3{--k-cols:3}
 .k-col>.k-more{margin-bottom:0}
@@ -89,7 +91,7 @@ header .k-banner{flex:1 1 100%;min-height:38px}
   header:has(#updBanner:not([hidden])) #webBtn .lb{display:none}
   header:has(#updBanner:not([hidden])) #webBtn{width:var(--k-h);padding:0}
 }
-@media (max-width:1380px){
+@media (max-width:1400px){
   #globalEye .lb,#webBtn .lb,#updBanner .lb{display:none}
   #globalEye,#webBtn,#updBanner{width:var(--k-h);padding:0}
 }
@@ -136,7 +138,7 @@ body.streamer-panel .mod-only,body.streamer-panel #hostTipNoHost{display:none}
 #bcBgCamState.warn{color:#f3c26b}
 #bcBgViewState{margin:0}
 
-/* scenes, library, automations, mixer: rows separated by a line, no boxes inside the card */
+/* scenes, library, scenarios, mixer: rows separated by a line, no boxes inside the card */
 .scene,.lib,.scn{display:flex;gap:6px;min-width:0;border-bottom:1px solid var(--k-line-soft)}
 .scene{flex-direction:column;padding:2px 0 8px;margin-bottom:6px}
 .scene:last-child,.lib:last-child,.scn:last-child{border-bottom:0;margin-bottom:0}
@@ -215,7 +217,10 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
 .flashset>.k-inp{width:44px;text-align:center;padding:0 4px}
 .ititle{display:flex;align-items:center;gap:8px;padding:2px 4px 0;min-width:0}
 .ititle>.k-title{flex:1;min-width:0;font-size:15px}
-#inspActs{flex:none}
+/* the actions of the selected element: low tiles, a caption on one line; a long caption takes room from its neighbours */
+#inspActs{flex:none;grid-template-columns:repeat(4,minmax(max-content,1fr))}
+:root #inspActs .k-tile{min-height:0;padding:7px 2px 6px}
+:root #inspActs .k-tile>span{white-space:nowrap;overflow-wrap:normal;hyphens:manual}
 #insp{display:flex;flex-direction:column;gap:var(--gap);min-width:0}
 #insp-empty{padding:12px 0;text-align:center}
 .layer{position:relative;flex:none;user-select:none;-webkit-user-select:none}

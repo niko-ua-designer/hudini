@@ -20,6 +20,8 @@ const HOST_DL = 'https://github.com/niko-ua-designer/hudini/releases/latest';
 const $ = id => document.getElementById(id);
 // time and date format follows the interface language, not the system locale
 const uiLocale=()=>({ ru:'ru-RU', en:'en-GB', uk:'uk-UA', de:'de-DE' })[window.HudiniI18n?.lang]||'en-GB';
+// число с одним знаком после разделителя языка пульта
+const num1=v=>Number(v).toLocaleString(uiLocale(), { minimumFractionDigits:1, maximumFractionDigits:1 });
 const stage=$('stage'), elLayer=$('elLayer'), wrap=$('wrap');
 
 function rid(n){
@@ -106,7 +108,7 @@ function cancelOfflineWait(){
   clearTimeout(offlineWait.timer); pendingOffline=offlineWait.room; offlineWait=null;
 }
 // Виджеты (OBS), которые сейчас подключены к комнате
-const WIDGET_VER = 30, widgets=new Map();
+const WIDGET_VER = 31, widgets=new Map();
 // Идёт ли стрим, по словам виджетов стримера ('on', 'unknown' или null). Нужен окну «перезапустить?» в роли модератора
 window.hudiniStreamLive=()=>{
   const list=[...widgets.values()].filter(h=>Date.now()-h.at<=9000);
@@ -905,12 +907,14 @@ let storage=null, storageToast=false;
 const fmtBytes=b=>{ const lang=window.HudiniI18n?.lang||'ru', nf=new Intl.NumberFormat(lang, { maximumFractionDigits:1 });
   const [k,m,g] = lang==='ru'||lang==='uk' ? ['КБ','МБ','ГБ'] : ['KB','MB','GB'];
   return b>=1073741824 ? nf.format(b/1073741824)+' '+g : b>=1048576 ? nf.format(Math.round(b/1048576))+' '+m : nf.format(Math.round(b/1024))+' '+k; };
+const fmtMb=b=>{ const d=b<10485760 ? 1 : 0; return (b/1048576).toLocaleString(window.HudiniI18n?.lang||'ru', { minimumFractionDigits:d, maximumFractionDigits:d, useGrouping:false }); };
 function renderStorage(){
   const el=$('storageInfo'), row=$('storageRow');
   if(!storage){ row.hidden=true; return; }
   row.hidden=false;
   const full=storage.used>=storage.limitBytes*0.9 || storage.files>=storage.maxFiles;
-  el.textContent=`Место: ${fmtBytes(storage.used)} / ${fmtBytes(storage.limitBytes)} · файлов: ${storage.files} / ${storage.maxFiles}`;
+  // тот же вид, что в окне Host и в доке: мегабайты и число файлов
+  el.textContent=`Место: ${fmtMb(storage.used)} / ${fmtMb(storage.limitBytes)} ${window.HudiniI18n?.t('МБ')||'МБ'} · файлов: ${storage.files} / ${storage.maxFiles}`;
   el.title=`Файлы хранятся у стримера в программе Hudini Host. Один файл до ${fmtBytes(storage.maxFileBytes)}. Лимиты меняет стример на странице программы.`;
   el.classList.toggle('warnText', full);
 }
@@ -1164,7 +1168,7 @@ function elName(el){
 // ---- вкладка «Звук»: общая громкость, эффекты и каждый звучащий элемент ----
 const muteMem=new Map();   // что было на ползунке до 🔇
 const hasSound = el => ['video','web','stream','case','raffle','roulette'].includes(el.type) || (el.type==='timer' && !!el.endSound);
-const mxRows = () => [{ key:'master', name:'Общая громкость', hint:'Та же, что в шапке пульта.' }, { key:'fx', name:'Звуковые эффекты', hint:'Кнопка «Проиграть звук» и автодействия.' },
+const mxRows = () => [{ key:'master', name:'Общая громкость', hint:'Та же, что в шапке пульта.' }, { key:'fx', name:'Звуковые эффекты', hint:'Кнопка «Проиграть звук» и сценарии.' },
   ...shownList().filter(hasSound).map(el=>({ key:el.id, el, name:elIcon(el)+' '+elName(el) }))];
 function mxGet(r){ return r.key==='master' ? num(state.vol,1,0,1) : r.key==='fx' ? num(state.fxVol,1,0,1) : num(r.el.vol,1,0,1); }
 function mxSet(r, v){ if(r.key==='master') state.vol=v; else if(r.key==='fx') state.fxVol=v; else r.el.vol=v; }
@@ -1352,7 +1356,7 @@ function renderInspector(){
   if(sizeTxt){
     // у розыгрыша пределы те же, что принимает стрим
     Object.assign(I('iSize'), isGive(el) ? { min:1, max:Math.max(12, el.fs), step:0.1 } : { min:1, max:40, step:0.5 }); setField(I('iSize'), String(el.fs));
-    $('vSize').textContent=el.fs.toFixed(1)+'% высоты';
+    $('vSize').textContent=num1(el.fs)+'% высоты';
     fillFonts(); setField(I('iFont'), el.font); setField(I('iColor'), el.color);
     $('fontDel').hidden=!String(el.font).startsWith('u:');
   } else {
@@ -1409,7 +1413,7 @@ function renderInspector(){
   }
   renderKf(el);
   if(el.type==='image'||el.type==='video'||el.type==='stream'){
-    setField(I('iHh'), String(el.hh||0)); $('vHh').textContent = el.hh ? el.hh.toFixed(1)+'% высоты' : 'по пропорциям';
+    setField(I('iHh'), String(el.hh||0)); $('vHh').textContent = el.hh ? num1(el.hh)+'% высоты' : 'по пропорциям';
     $('bRatio').disabled = !el.hh;
   }
   $('bCrop').disabled = !el.crop;
@@ -1904,7 +1908,7 @@ $('roomFile').onchange=async e=>{
     const r=await pwDialog({ title:'Пароль от файла бэкапа', fields:[{ label:'Пароль' }], check:async v=>{ opened=await unlockJSON(v[0], boxData); return opened && typeof opened==='object' ? null : 'Неверный пароль'; } });
     if(!r) return;
     data=opened;
-  } else if(!await kitConfirm('Файл бэкапа без пароля: добавить из него комнаты, сцены и автодействия? Открывай только файлы, которым доверяешь.', { title:'Бэкап без пароля', ok:'Добавить' })) return;
+  } else if(!await kitConfirm('Файл бэкапа без пароля: добавить из него комнаты, сцены и сценарии «если… то…»? Открывай только файлы, которым доверяешь.', { title:'Бэкап без пароля', ok:'Добавить' })) return;
   const arr=v=>Array.isArray(v) ? v : [];
   let added=0, libAdded=0, animAdded=0;
   for(const raw of arr(data.rooms)){ const r=cleanRoom(raw); if(r && !rooms.some(x=>x.code===r.code) && await roomKeysOk(r)){ rooms.push(r); added++; } }
@@ -2574,7 +2578,10 @@ function renderNicks(el){
   const sig=JSON.stringify([ps.map(p=>[p.id,p.name,p.team,p.slot]), nk, CS2_NUM]); if(list._sig===sig) return; list._sig=sig;
   list.replaceChildren();
   const hudSl=CS2_NUM==='hud' ? cs2HudSlots(ps) : {};   // номер, как его видит зритель
-  if(!ps.length && !Object.keys(nk).length){ const e=document.createElement('div'); e.className='k-hint'; e.textContent='Игроков пока нет: нужна запущенная CS2 и Hudini Host'; list.appendChild(e); return; }
+  const none=!ps.length && !Object.keys(nk).length;
+  $('csNickHint').hidden=none;
+  // почему данных нет, говорит одна строка #csStatus под этим блоком
+  if(none){ const e=document.createElement('div'); e.className='k-hint'; e.textContent='Игроков пока нет.'; list.appendChild(e); return; }
   for(const p of [...ps, ...Object.keys(nk).filter(id=>!seen.has(id)).map(id=>({ id, name:'', offline:true }))]){
     const r=document.createElement('div'); r.className='csn'; r.dataset.id=p.id;
     const nm=document.createElement('span'); nm.className='k-hint'; nm.dataset.i18nSkip='';
@@ -3025,7 +3032,7 @@ function kfToggle(el){
 // Слайдер длительности: 0,1-1 с шагом 0,05; 1-10 с шагом 0,5; 10-60 с шагом 1 (индексы 0..86)
 const durOfIdx=i=>{ i=Math.round(+i)||0; return i<=18 ? Math.round((0.1+0.05*i)*100)/100 : i<=36 ? 1+0.5*(i-18) : 10+(i-36); };
 const idxOfDur=d=>{ let b=0; for(let i=0;i<=86;i++) if(Math.abs(durOfIdx(i)-d)<Math.abs(durOfIdx(b)-d)) b=i; return b; };
-const fmtSec=v=>(Math.round(v*100)/100).toFixed(1).replace('.',',');
+const fmtSec=v=>num1(Math.round(v*100)/100);
 // Текущая итоговая длительность анимации, сек (0 = анимации нет)
 const animTotal=el=>{ const n=animNatural(el); return n>0 ? n/animSpeed(el) : 0; };
 // Менять кадры/эффект, не трогая скорость: заданная длительность пересчитывается под новую естественную
@@ -3125,7 +3132,7 @@ $('kfApply').onclick=()=>{
 };
 $('kfDelSaved').onclick=async()=>{
   const v=$('kfPreset').value; if(!v.startsWith('u:')) return;
-  const a=myAnims[+v.slice(2)]; if(!a || !await kitConfirm(`Удалить анимацию «${a.name}»?`, { title:'Удалить анимацию', ok:'Удалить', danger:true })) return;
+  const a=myAnims[+v.slice(2)]; if(!a || !await kitConfirm(gT('Удалить анимацию «{n}»?').replace('{n}', ()=>a.name), { title:gT('Удалить анимацию'), ok:gT('Удалить'), cancel:gT('Отмена'), danger:true, raw:true })) return;
   const i=myAnims.indexOf(a); if(i<0) return;
   myAnims.splice(i,1); saveAnims(); $('kfPreset').value=''; renderKfPresets();
 };
@@ -3139,7 +3146,7 @@ $('kfSave').onclick=async()=>{
   const el=byId(id); if(!el?.kf) return;
   myAnims.push({ name:name.trim().slice(0,40), mode:el.kf.mode, end:el.kf.end,
     f:el.kf.f.map(f=>({ ...f, x:f.x-el.x, y:f.y-el.y, r:f.r-el.rot })) });   // относительно элемента: подойдёт любому
-  saveAnims(); renderKfPresets(); toast('Сохранено в «★ '+name+'»');
+  saveAnims(); renderKfPresets(); toast(gT('Сохранено в «★ {n}»').replace('{n}', ()=>name));
 };
 // Отрисовка анимаций 60 раз в секунду
 function animLoop(){
@@ -3380,7 +3387,7 @@ function trigText(t){
 function renderScn(){
   const box=$('scnList'); box.replaceChildren();
   const list=scnList();
-  if(!list.length){ const d=document.createElement('p'); d.className='k-hint'; d.textContent='Пока нет автодействий. Например: «!кринж» в чате → показать мем на 5 сек и звук; ACE в CS2 → конфетти.'; box.appendChild(d); return; }
+  if(!list.length){ const d=document.createElement('p'); d.className='k-hint'; d.textContent='Пока нет сценариев. Например: «!кринж» в чате → показать мем на 5 сек и звук; ACE в CS2 → конфетти.'; box.appendChild(d); return; }
   for(const sc of list){
     const row=document.createElement('div'); row.className='scn'+(sc.on?'':' off'); row.dataset.id=sc.id;
     const on=document.createElement('input'); on.type='checkbox'; on.className='k-sw'; on.checked=sc.on; on.dataset.a='on'; on.title='Включено'; on.setAttribute('aria-label', 'Включено');
@@ -3401,7 +3408,7 @@ $('scnList').addEventListener('click', e=>{
   if(a==='on'){ sc.on=e.target.checked; saveScn(); renderScn(); }
   else if(a==='run') runScenario(sc, { user:'тест', msg:'', args:'', name:'тест', n:3 });
   else if(a==='edit') editScn(sc);
-  else if(a==='del') kitConfirm(`Удалить автодействие «${sc.name}»?`, { title:'Удалить автодействие', ok:'Удалить', danger:true }).then(yes=>{ const i=list.indexOf(sc); if(yes && i>=0){ list.splice(i,1); saveScn(); renderScn(); } });
+  else if(a==='del') kitConfirm(gT('Удалить сценарий «{n}»?').replace('{n}', ()=>gT(sc.name)), { title:gT('Удалить сценарий'), ok:gT('Удалить'), cancel:gT('Отмена'), danger:true, raw:true }).then(yes=>{ const i=list.indexOf(sc); if(yes && i>=0){ list.splice(i,1); saveScn(); renderScn(); } });
 });
 $('scnNew').onclick=()=>editScn(null);
 function opt(sel, v, t){ const o=document.createElement('option'); o.value=v; o.textContent=t; sel.appendChild(o); return o; }
@@ -3414,20 +3421,23 @@ function elSelect(kind, value){
   s.value=value||''; return s;
 }
 // строка редактора «подпись / значение»
-function field(label, node){
-  const w=document.createElement('div'); w.className='k-fld';
+// suf: число в узком поле справа; непустая строка встаёт внутри поля после значения
+function field(label, node, suf){
+  const w=document.createElement('div'); w.className=suf===undefined ? 'k-fld' : 'k-fld k-num';
   const l=document.createElement('div'); l.className='k-fl'; const t=document.createElement('span'); t.textContent=label; l.appendChild(t);
   const c=document.createElement('div'); c.className='k-fc';
   if(node.matches('input[type=range]')){ node.className='k-rng'; node.setAttribute('aria-label', label); }
   else if(node.matches('input,select,textarea')){ node.classList.add('k-inp'); node.setAttribute('aria-label', label); }
-  c.appendChild(node); w.append(l, c); return w;
+  if(suf){ const box=document.createElement('label'); box.className='k-inp'; node.classList.remove('k-inp'); const e=document.createElement('em'); e.className='k-suf'; e.textContent=suf; box.append(node, e); c.appendChild(box); }
+  else c.appendChild(node);
+  w.append(l, c); return w;
 }
 function inp(type, value, ph){ const i=document.createElement('input'); i.type=type; i.value=value??''; if(ph) i.placeholder=ph; return i; }
 function editScn(orig){
   const sc = orig ? JSON.parse(JSON.stringify(orig)) : { id:rid(8), name:'', on:true, trig:{ type:'chat', cmd:'!', who:'all', cd:10 }, acts:[{ t:'flash', el:'', secs:5 }] };
   const box=$('scnEdit'); box.hidden=false; box.replaceChildren();
   const head=(text)=>{ const h=document.createElement('h3'); h.className='k-h'; h.textContent=text; box.appendChild(h); };
-  head(orig ? 'Изменить автодействие' : 'Новое автодействие');
+  head(orig ? 'Изменить сценарий' : 'Новый сценарий');
   const name=inp('text', sc.name, 'Например: Кринж-мем');
   box.append(field('Название', name));
   head('Если…');
@@ -3446,13 +3456,13 @@ function editScn(orig){
     if(t.type==='cs2'){
       tf.ev=document.createElement('select'); for(const [k,v] of Object.entries(CS2EV)) opt(tf.ev,k,v); tf.ev.value=t.ev||'multikill';
       tf.n=inp('number', t.n||3); tf.n.min=2; tf.n.max=5;
-      const nWrap=field('Убийств за раунд (от)', tf.n); nWrap.hidden=tf.ev.value!=='multikill';
+      const nWrap=field('Убийств за раунд (от)', tf.n, ''); nWrap.hidden=tf.ev.value!=='multikill';
       tf.ev.onchange=()=>nWrap.hidden=tf.ev.value!=='multikill';
       tbox.append(field('Событие', tf.ev), nWrap);
     }
     if(t.type==='timer'){ tf.el=elSelect('trigger-timer', t.el); tbox.append(field('Какой таймер', tf.el)); }
     if(t.type==='counter'){ tf.el=elSelect('trigger-counter', t.el); const c=field('Какой счётчик', tf.el); c.title='Нужна цель в его настройках'; tbox.append(c); }
-    if(t.type!=='manual'){ tf.cd=inp('number', t.cd??10); tf.cd.min=0; const c=field('Пауза между срабатываниями, сек', tf.cd); c.title='Чтобы не спамили'; tbox.append(c); }
+    if(t.type!=='manual'){ tf.cd=inp('number', t.cd??10); tf.cd.min=0; const c=field('Пауза между срабатываниями', tf.cd, 'сек'); c.title='Чтобы не спамили'; tbox.append(c); }
   }
   ttype.onchange=drawTrig; drawTrig();
   head('…то сделать по порядку');
@@ -3470,8 +3480,8 @@ function editScn(orig){
       top.append(n, ts, up, rm); row.appendChild(top);
       const d=Object.hasOwn(ACTS, a.t) ? ACTS[a.t] : {};
       if(d.el){ const s=elSelect(d.el, a.el); s.onchange=()=>a.el=s.value; row.appendChild(field('Элемент', s)); }
-      if(d.secs!=null){ const x=inp('number', a.secs??d.secs); x.step='0.5'; x.min='0'; x.oninput=()=>a.secs=Number(x.value); row.appendChild(field('Секунд', x)); }
-      if(d.num!=null){ const x=inp('number', a.num??d.num); x.title='на сколько (можно минус)'; x.oninput=()=>a.num=Number(x.value); row.appendChild(field('На сколько', x)); }
+      if(d.secs!=null){ const x=inp('number', a.secs??d.secs); x.step='0.5'; x.min='0'; x.oninput=()=>a.secs=Number(x.value); row.appendChild(field('Время', x, 'сек')); }
+      if(d.num!=null){ const x=inp('number', a.num??d.num); x.title='на сколько (можно минус)'; x.oninput=()=>a.num=Number(x.value); row.appendChild(field('На сколько', x, '')); }
       if(d.url){ const x=inp('url', a.url, 'ссылка на звук'); x.oninput=()=>a.url=x.value; row.appendChild(field('Звук', x));
         const v=inp('range', a.vol??0.8); v.min=0; v.max=1; v.step=0.05; v.value=a.vol??0.8; v.oninput=()=>a.vol=Number(v.value); row.appendChild(field('Громкость', v)); }
       if(d.scene){ const s=document.createElement('select'); opt(s,'','— сцена —'); for(const x of (scenes[room]||[])) opt(s,x.name,x.name); s.value=a.scene||''; s.onchange=()=>a.scene=s.value; row.appendChild(field('Сцена', s)); }
@@ -3481,7 +3491,7 @@ function editScn(orig){
   }
   drawActs();
   const add=kitBtn('➕ Действие'); add.onclick=()=>{ sc.acts.push({ t:'flash', el:'', secs:5 }); drawActs(); };
-  const hint=document.createElement('p'); hint.className='k-hint'; hint.textContent='В тексте можно писать {user} (кто написал), {args} (что после команды), {name} (игрок CS2), {n}.';
+  const hint=document.createElement('p'); hint.className='k-hint'; hint.textContent='В тексте можно писать {user} (кто написал), {args} (что после команды), {name} (игрок CS2), {n} (число: значение счётчика или из события CS2).';
   const bar=document.createElement('div'); bar.className='pair';
   const save=kitBtn('💾 Сохранить', 'k-primary');
   const test=kitBtn('▶ Тест');
@@ -3573,11 +3583,12 @@ $('sceneList').addEventListener('click', async e=>{
   const b=e.target.closest('[data-a]'), a=b?.dataset.a;   // клик приходит на иконку внутри кнопки
   if(a==='more'){ const m=row.querySelector('.scene-more'); m.hidden=!m.hidden; b.setAttribute('aria-expanded', String(!m.hidden)); return; }
   if(a==='show' || a==='add') return useScene(sc, a==='add');
-  if(a==='del'){ if(await kitConfirm(`Удалить сцену «${sc.name}»?`, { title:'Удалить сцену', ok:'Удалить', danger:true })){ const i=list.indexOf(sc); if(i>=0){ list.splice(i,1); saveScenes(); renderScenes(); } } return; }
+  if(a==='del'){ // имя сцены вписывается после перевода; Ctrl+Z список сцен не возвращает
+    if(await kitConfirm(gT('Сцена «{n}» пропадёт. Это нельзя отменить.').replace('{n}', ()=>sc.name), { title:gT('Удалить сцену'), ok:gT('Удалить'), cancel:gT('Отмена'), danger:true, raw:true })){ const i=list.indexOf(sc); if(i>=0){ list.splice(i,1); saveScenes(); renderScenes(); } } return; }
   if(a==='upd' && await kitConfirm(`Перезаписать «${sc.name}» текущим экраном?`, { title:'Перезаписать сцену', ok:'Перезаписать' }) && list.includes(sc)){ sc.els=snapshotEls(); saveScenes(); renderScenes(); toast('Сцена сохранена'); }
 });
-// id элементов сохраняем: так автодействия продолжают работать после смены сцены.
-// Замена экрана убирает и розыгрыш в чате. auto: сцену ставит автодействие, спросить некого, и розыгрыш с участниками остаётся.
+// id элементов сохраняем: так сценарии продолжают работать после смены сцены.
+// Замена экрана убирает и розыгрыш в чате. auto: сцену ставит сценарий, спросить некого, и розыгрыш с участниками остаётся.
 function applyScene(sc, add, auto){
   const keep=add || auto && rafHasPeople();
   beginChange();
@@ -3979,7 +3990,7 @@ const LEVELS={
   alpha:{ mark:'α', name:'Альфа', say:'Экспериментально: может ломаться и измениться без предупреждения.' },
 };
 const FEATURES=[
-  ['beta', 'Автодействия', '[data-tab="auto"]'],
+  ['beta', 'Сценарии', '[data-tab="auto"]'],
   ['alpha', 'Twitch: пауза и перемотка', '#plToggle', '.k-col'],
 ];
 function levelPop(anchor, lvl, name){

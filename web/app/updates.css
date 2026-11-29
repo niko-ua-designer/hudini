@@ -9,7 +9,6 @@
 .upbox p{margin:0}
 /* the question before a restart, above every other window */
 .upm.upask{z-index:100020}
-.upm.upask .upbox{border-color:var(--k-warn)}
 .upask-text{display:flex;flex-direction:column;gap:8px}
 .upbox p.upwarn{border-left:3px solid var(--k-warn);padding-left:10px;color:#f5c268}
 .upbox p.uphint{color:var(--k-muted);font-size:12px}

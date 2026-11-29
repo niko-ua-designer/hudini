@@ -320,9 +320,11 @@
 @keyframes hd-pulse{0%,100%{opacity:1}50%{opacity:.45}}
 
 /* ---------- фиксированные размеры: блоки не меняют ширину от данных ---------- */
-.poll{width:20em;min-width:0}
+/* content-box also in the panel, where every box is border-box: the card on the canvas is as wide as on stream */
+.poll{box-sizing:content-box;width:20em;min-width:0}
 .poll .ptitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.poll .pr{grid-template-columns:7em 1fr 5.5em}
+.poll .pr{grid-template-columns:minmax(0,7em) minmax(2em,1fr) 5.5em}
+.poll .pb{min-width:0}
 .poll .pl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .poll .pv{text-align:right;white-space:nowrap}
 .poll .pfoot,.poll>div:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

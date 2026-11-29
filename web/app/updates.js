@@ -91,7 +91,8 @@
     if(back){ filled('Откат на версию {v}: сначала сохранится копия настроек.'); if(/^(0\.|1\.[01]\.)/.test(ver)) filled(IDLE, 'upwarn'); }
     if(download) para('Сначала скачается нужная версия, перезапуск будет сразу после загрузки.', 'uphint');
     const done = () => { closeConfirm(); if(from?.isConnected) from.focus?.(); };
-    const go = button('auYes', '', () => { done(); yes(); }, 'k-danger k-solid k-multi');
+    // красная кнопка только когда перезапуск может задеть стрим и при откате
+    const go = button('auYes', '', () => { done(); yes(); }, risk || back ? 'k-danger k-solid k-multi' : 'k-primary k-multi');
     if(back) raw(go, fmt('Откатиться на {v}', { v:ver })); else go.textContent = risk ? 'Всё равно перезапустить' : download ? '⬇ Скачать и перезапустить' : '🔄 Обновить и перезапустить';
     const row = el('div', null, 'k-row k-wrap k-end'); row.append(button('auNo', 'Отмена', done), go);
     box.append(h, text, row); m.append(box); document.body.append(m);
@@ -248,7 +249,7 @@
   // the windows' stylesheet: a file, the app's policy refuses styles made by a script
   function styles(){
     if($('auCss')) return;
-    const css = document.createElement('link'); css.id = 'auCss'; css.rel = 'stylesheet'; css.href = new URL('updates.css?v=1', SRC).href; document.head.append(css);
+    const css = document.createElement('link'); css.id = 'auCss'; css.rel = 'stylesheet'; css.href = new URL('updates.css?v=2', SRC).href; document.head.append(css);
   }
   tauri?.event?.listen('hudini-confirm', e => onConfirm(e.payload));
 

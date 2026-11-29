@@ -232,6 +232,19 @@
 :root .k-toast{box-sizing:border-box;max-width:min(80vw,560px);margin:0;padding:var(--k-s2) 14px;border:1px solid #565d73;border-radius:var(--k-r);background:#2a2f3df2;box-shadow:0 14px 40px #000c;color:#dfe2ea;font:13px/1.4 var(--k-font);text-align:left}
 :root .k-toast.k-bad{border-color:var(--k-bad)}
 
+/* ---------- tour, the same in the panel and the Host window: <div class="k-tour"><div class="k-tour-hole"></div>
+   <div class="k-tour-box k-dialog"><small class="k-tour-n">2 из 8</small><h3 class="k-title">…</h3><p>…</p>
+   <div class="k-row k-wrap k-end k-tour-nav"><button class="k-btn k-tour-skip">…</button>…</div></div></div> ---------- */
+:root .k-tour{position:fixed;top:0;right:0;bottom:0;left:0}
+:root .k-tour-hole{box-sizing:border-box;position:fixed;border:2px solid var(--k-acc);border-radius:var(--k-r-card);box-shadow:0 0 0 200vmax #05060ac4;pointer-events:none;
+  transition:left .3s cubic-bezier(.2,.8,.2,1),top .3s cubic-bezier(.2,.8,.2,1),width .3s cubic-bezier(.2,.8,.2,1),height .3s cubic-bezier(.2,.8,.2,1)}
+:root .k-tour-hole.k-none{border:0}
+:root .k-tour-box.k-dialog{position:fixed;width:min(350px,calc(100vw - 24px));transition:left .3s cubic-bezier(.2,.8,.2,1),top .3s cubic-bezier(.2,.8,.2,1)}
+:root .k-tour-n{display:block;margin:0;color:var(--k-muted);font-size:12px}
+:root .k-tour-box>p{color:var(--k-soft);line-height:1.5}
+:root .k-tour-nav>.k-tour-skip{margin-right:auto}
+@media (prefers-reduced-motion:reduce){:root .k-tour-hole,:root .k-tour-box.k-dialog{transition:none}}
+
 /* ---------- placing helpers, last: they win over a component's own flex ---------- */
 :root .k-sp{flex:1}
 :root .k-grow{flex:1;min-width:0}

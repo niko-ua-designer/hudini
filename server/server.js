@@ -2539,7 +2539,7 @@ const local = http.createServer(async (req, res) => {
         if(isLocalAdminHost(req)) return send(res, 200, JSON.stringify({ alive:true, version:VERSION }), 'application/json');
         if(req.headers['x-hudini-dock']) dockPolled();   // так себя называет только страница дока (dock.html)
         return send(res, 200, JSON.stringify({ version:VERSION, ctl, room:ROOM?.room||'', mods:status.mods,
-          obsOnline: Date.now()-status.obsSeen < 9000, cs2Online: Date.now()-status.cs2Seen < 15000, storage:(({ used, limitBytes }) => ({ used, limitBytes }))(storage(ROOM?.room)),
+          obsOnline: Date.now()-status.obsSeen < 9000, cs2Online: Date.now()-status.cs2Seen < 15000, storage:(({ used, limitBytes, files, maxFiles }) => ({ used, limitBytes, files, maxFiles }))(storage(ROOM?.room)),
           fight:fightNow(), ...dockInfo() }), 'application/json');
       }
       if(!(req.method==='POST' && p==='/api/control' && req.headers.origin===`http://localhost:${PORT}`)) return send(res, 403, 'open the management page from the Hudini app');

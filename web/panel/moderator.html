@@ -12,13 +12,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Comfortaa:wght@700&family=Montserrat:wght@900&family=Press+Start+2P&family=Russo+One&family=Noto+Color+Emoji&display=swap">
-<link rel="stylesheet" href="../shared/core.css?v=19">
-<link rel="stylesheet" href="../shared/kit.css?v=4">
+<link rel="stylesheet" href="../shared/core.css?v=20">
+<link rel="stylesheet" href="../shared/kit.css?v=5">
 <script src="../shared/vendor/mqtt.min.js"></script>
 <script src="../app/store.js?v=1"></script>
 <script src="../app/sessions.js?v=1"></script>
-<script src="../app/updates.js?v=1"></script>
-<script src="../shared/i18n.js?v=20"></script>
+<script src="../app/updates.js?v=2"></script>
+<script src="../shared/i18n.js?v=21"></script>
 <script src="../shared/icons.js?v=4"></script>
 <script src="../shared/kit.js?v=4"></script>
 <script src="../shared/sounds.js?v=1"></script>
@@ -27,8 +27,8 @@
 <script src="../shared/case3d.js?v=3"></script>
 <script src="../shared/cs2-maps.js?v=5"></script>
 <script src="../shared/presets/animations.js?v=1"></script>
-<link rel="stylesheet" href="panel.css?v=10">
-<link rel="stylesheet" href="ui.css?v=8">
+<link rel="stylesheet" href="panel.css?v=11">
+<link rel="stylesheet" href="ui.css?v=9">
 <link rel="stylesheet" href="raffle.css?v=3">
 </head>
 <body>
@@ -41,7 +41,7 @@
   <button type="button" id="updBanner" class="k-btn k-primary" hidden title="На GitHub вышла новая версия пульта">🆕 <span class="lb">Обновить пульт</span></button>
   <span class="spacer"></span>
   <div class="hvol k-sl" title="Общая громкость"><button type="button" id="hdrMute" class="k-btn k-icon">🔊</button><input id="hdrVol" class="k-rng" type="range" min="0" max="100" step="1" value="100" aria-label="Общая громкость"><em class="k-val" id="hdrVolV">100%</em></div>
-  <button type="button" id="webBtn" class="k-btn" title="Браузер справа: чат Twitch с кнопками модератора и любые сайты"><span class="k-ti">💬</span><span class="lb">Чат и сайты</span></button>
+  <button type="button" id="webBtn" class="k-btn" title="Браузер справа: чат Twitch с кнопками модератора и любые сайты"><span class="k-ti">💬</span><span class="lb">Добавить панель</span></button>
   <span class="ugrp">
     <button type="button" id="undoBtn" class="k-btn k-icon" title="Отменить (Ctrl+Z)" aria-label="Отменить (Ctrl+Z)" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button type="button" id="redoBtn" class="k-btn k-icon" title="Вернуть (Ctrl+Y)" aria-label="Вернуть (Ctrl+Y)" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
   </span>
@@ -66,7 +66,7 @@
     <button type="button" data-tab="add" class="k-item on" aria-current="page" title="Добавить на экран">➕<span>Добавить</span></button>
     <button type="button" data-tab="scenes" class="k-item" title="Сцены и библиотека">🎞<span>Сцены</span></button>
     <button type="button" data-tab="chat" class="k-item" title="Чат Twitch">💬<span>Чат</span></button>
-    <button type="button" data-tab="auto" class="k-item" title="Автодействия: если… то…">⚡<span>Автодействия</span></button>
+    <button type="button" data-tab="auto" class="k-item" title="Сценарии: если… то…">⚡<span>Сценарии</span></button>
     <button type="button" data-tab="raffle" class="k-item" title="Розыгрыш: лента, кейс, колесо, капсулы">🎁<span>Розыгрыш</span></button>
     <button type="button" data-tab="cs2" class="k-item" title="CS2: авто-таб и серия карт">🎯<span>CS2</span></button>
     <button type="button" data-tab="sound" class="k-item" title="Громкость оверлея и каждого звука">🔊<span>Звук</span></button>
@@ -155,9 +155,9 @@
       <div class="k-cb">
         <div class="k-row" data-permrow><input id="soundUrl" type="url" class="k-inp k-grow" placeholder="Ссылка на звук" title="Звук .mp3 / .ogg / .wav" aria-label="Звук .mp3 / .ogg / .wav"><button type="button" id="pickSound" class="k-btn k-icon" title="Звук с компьютера" aria-label="Звук с компьютера">📁</button></div>
         <input type="file" id="soundFile" accept="audio/*" hidden>
-        <button type="button" id="playSound" class="k-btn k-multi">🔊 Проиграть звук</button>
-        <div class="k-fld"><div class="k-fl"><span>Громкость</span><span data-tip class="k-help">Громкость всех звуковых эффектов: этой кнопки и автодействий. Тот же ползунок есть во вкладке «Звук».</span></div>
-          <div class="k-fc"><div class="k-sl k-grow" id="fxVolRow"><input id="fxVolAdd" class="k-rng" type="range" min="0" max="100" step="1" aria-label="Громкость эффектов"><em class="k-val" id="fxVolAddV"></em></div><button type="button" id="stopSounds" class="k-btn k-icon" title="Стоп звуки" aria-label="Стоп звуки">⏹</button></div></div>
+        <div class="k-row"><button type="button" id="playSound" class="k-btn k-multi k-grow">🔊 Проиграть звук</button><button type="button" id="stopSounds" class="k-btn" title="Стоп звуки">⏹ Стоп</button></div>
+        <div class="k-fld"><div class="k-fl"><span>Громкость</span><span data-tip class="k-help">Громкость всех звуковых эффектов: этой кнопки и сценариев. Тот же ползунок есть во вкладке «Звук».</span></div>
+          <div class="k-fc"><div class="k-sl k-grow" id="fxVolRow"><input id="fxVolAdd" class="k-rng" type="range" min="0" max="100" step="1" aria-label="Громкость эффектов"><em class="k-val" id="fxVolAddV"></em></div></div></div>
         <div class="pair"><button type="button" id="confetti" class="k-btn">🎉 Конфетти</button><button type="button" id="shake" class="k-btn">💥 Тряска</button></div>
       </div>
     </details>
@@ -179,7 +179,7 @@
   </section>
 
   <section data-pane="chat" class="pane" hidden>
-    <div class="phead"><h2 class="k-title">Чат Twitch</h2><span id="chatStatus" class="k-tag k-dot">выкл</span><span class="k-sp"></span><span data-tip class="k-help"><span>Только читает чат, без входа в аккаунт. Нужен для ленты, счётчиков, голосований и автодействий. Клик по сообщению покажет его на стриме.</span><span>Чат привязан к комнате: у каждой комнаты свой канал и своя лента. При смене комнаты чат переключается сам.</span></span></div>
+    <div class="phead"><h2 class="k-title">Чат Twitch</h2><span id="chatStatus" class="k-tag k-dot">выкл</span><span class="k-sp"></span><span data-tip class="k-help"><span>Только читает чат, без входа в аккаунт. Нужен для ленты, счётчиков, голосований и сценариев. Клик по сообщению покажет его на стриме.</span><span>Чат привязан к комнате: у каждой комнаты свой канал и своя лента. При смене комнаты чат переключается сам.</span></span></div>
     <div class="k-row k-wrap chanrow"><input id="chatChan" type="text" class="k-inp k-grow" placeholder="ник канала" aria-label="ник канала"><button type="button" id="chatBtn" class="k-btn">Подключить</button></div>
     <div class="k-hint hostnote" id="chatChanNote" hidden></div>
     <div class="k-row"><input id="chatFilter" type="search" class="k-inp k-grow" placeholder="Ник или слово" title="Фильтр ленты: ник или слово" aria-label="Фильтр ленты: ник или слово"><button type="button" id="chatClear" class="k-btn k-icon" title="Очистить ленту" aria-label="Очистить ленту">🧹</button></div>
@@ -218,10 +218,10 @@
   </section>
 
   <section data-pane="auto" class="pane" hidden>
-    <div class="phead"><h2 class="k-title">Автодействия</h2><span class="k-sp"></span><span data-tip class="k-help">Если что-то случилось (команда в чате, событие CS2, таймер), пульт сам выполнит действия по порядку.</span></div>
+    <div class="phead"><h2 class="k-title">Сценарии</h2><span class="k-sp"></span><span data-tip class="k-help">Сценарий «если… то…»: когда что-то случилось (команда в чате, событие CS2, таймер), пульт сам выполнит действия по порядку. Это не сцена: сцена хранит набор элементов.</span></div>
     <label class="k-tg"><span class="k-tl">Выполнять в этом пульте</span><span data-tip class="k-help">Если пульт открыт у двух модераторов, включи это только у одного.</span><input type="checkbox" id="scnRun" class="k-sw"></label>
     <div id="scnList" class="list"></div>
-    <button type="button" id="scnNew" class="k-btn k-primary k-multi">➕ Новое автодействие</button>
+    <button type="button" id="scnNew" class="k-btn k-primary k-multi">➕ Новый сценарий</button>
     <div id="scnEdit" class="k-card k-accent" hidden></div>
   </section>
 
@@ -229,7 +229,7 @@
     <div class="phead"><h2 class="k-title">CS2</h2></div>
     <button type="button" id="cs2Add" class="k-btn k-multi">➕ Добавить CS2 на экран</button>
     <details class="k-card" data-fold="cs2.tab" open>
-      <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Авто-таб</h3><span class="k-sum" id="taSum" data-i18n-skip></span><span data-tip class="k-help">Таблица всех игроков сама выезжает поверх стрима и сама уезжает. Элемент добавлять не нужно. Красится под стиль CS2-элемента (без него «стекло»).</span></span></summary>
+      <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Авто-таб</h3><span class="k-sum" id="taSum" data-i18n-skip></span><span data-tip class="k-help">Это таблица всех игроков, как по клавише Tab в игре: она сама выезжает поверх стрима и сама уезжает. Элемент добавлять не нужно. Красится под стиль CS2-элемента (без него «стекло»).</span></span></summary>
       <div class="k-cb">
         <div class="k-banner k-warn" id="taOffNote" hidden><span class="k-txt">Стример выключил авто-таб в доке OBS.</span></div>
         <label class="k-tg"><span class="k-tl">Авто-таб включён</span><input type="checkbox" id="taOn" class="k-sw"></label>
@@ -458,7 +458,7 @@
     <div class="phead"><h2 class="k-title">Настройки</h2></div>
     <!-- комнаты и ключи — в Hudini Host, список стримеров — на экране «Сессии»; выбор виден, только если есть комнаты вне этого списка -->
     <details class="k-card" id="roomBox" data-fold="room.saved" open hidden>
-      <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Сохранённые комнаты</h3><span data-tip class="k-help">Здесь есть комнаты, которых нет в списке сессий (старые или из бэкапа). Открой такую, чтобы забрать из неё сцены и автодействия.</span></span></summary>
+      <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Сохранённые комнаты</h3><span data-tip class="k-help">Здесь есть комнаты, которых нет в списке сессий (старые или из бэкапа). Открой такую, чтобы забрать из неё сохранённые сцены и сценарии «если… то…».</span></span></summary>
       <div class="k-cb"><select id="roomSel" class="k-inp" aria-label="Сохранённые комнаты"></select></div>
     </details>
 
@@ -466,7 +466,7 @@
       <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Стрим</h3></span></summary>
       <div class="k-cb">
         <div class="k-fld"><div class="k-fl"><span>Надписи на стриме</span><span data-tip class="k-help">На этом языке зрители видят служебные надписи: голосование, CS2, таймеры. Твои тексты не переводятся.</span></div><div class="k-fc"><select id="slang" class="k-inp"><option value="">Как в пульте</option><option value="en">English</option><option value="ru">Русский</option><option value="uk">Українська</option><option value="de">Deutsch</option></select></div></div>
-        <button type="button" id="cleanFiles2" class="k-btn k-multi" title="Удалить из Hudini Host файлы, которых нет на экране, в сценах, библиотеке и автодействиях">🧹 Удалить неиспользуемые файлы</button>
+        <button type="button" id="cleanFiles2" class="k-btn k-multi" title="Удалить из Hudini Host файлы, которых нет на экране, в сценах, библиотеке и сценариях">🧹 Удалить неиспользуемые файлы</button>
       </div>
     </details>
 
@@ -475,8 +475,8 @@
       <div class="k-cb">
         <p class="k-hint">Раскладка</p>
         <div class="k-tiles tiles2" id="uiPresets"></div>
-        <div class="k-fld"><div class="k-fl"><span>Размер текста</span></div><div class="k-fc"><select id="uiFs" class="k-inp"><option value="12">Мелкий</option><option value="13">Компактный</option><option value="14">Обычный</option><option value="15">Крупный</option><option value="16">Очень крупный</option></select></div></div>
-        <div class="k-fld"><div class="k-fl"><span>Анимации</span></div><div class="k-fc"><select id="uiMotion" class="k-inp"><option value="auto">Как в системе</option><option value="bright">Яркие</option><option value="soft">Мягкие</option><option value="min">Почти без</option></select></div></div>
+        <div class="k-fld"><div class="k-fl"><span>Размер текста</span></div><div class="k-fc"><div class="k-seg" id="uiFs" role="group" aria-label="Размер текста"></div></div></div>
+        <div class="k-fld"><div class="k-fl"><span>Анимации</span></div><div class="k-fc wide"><div class="k-seg seg2" id="uiMotion" role="group" aria-label="Анимации"></div></div></div>
         <div class="k-togs">
           <label class="k-tg"><span class="k-tl">Поменять колонки местами</span><input type="checkbox" id="uiSwap" class="k-sw"></label>
           <label class="k-tg"><span class="k-tl">Компактный режим (меньше отступов)</span><input type="checkbox" id="uiCompact" class="k-sw"></label>
@@ -494,7 +494,7 @@
     </details>
 
     <details class="k-card" data-fold="room.backup" open>
-      <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Бэкап</h3><span data-tip class="k-help">«Сделать бэкап» сохраняет всё (комнаты, сцены, библиотеку, анимации, автодействия) в файл под паролем.</span></span></summary>
+      <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Бэкап</h3><span data-tip class="k-help">«Сделать бэкап» сохраняет всё (комнаты, сцены, библиотеку, анимации, сценарии) в файл под паролем.</span></span></summary>
       <div class="k-cb">
         <div class="pair"><button type="button" id="roomExport" class="k-btn k-multi">⬇ Сделать бэкап</button><button type="button" id="roomImport" class="k-btn k-multi">⬆ Из бэкапа</button></div>
         <button type="button" id="dataDir" class="k-btn k-multi" hidden title="Открыть папку, где пульт хранит ключи комнат, сцены и настройки. Файл store.json в ней — копия всего">📁 Папка с данными</button>
@@ -649,7 +649,7 @@
           <div class="k-col" data-mode="countdown">
             <div class="k-fld"><div class="k-fl"><span>Время</span></div><div class="k-fc timefc"><label class="k-inp"><input type="number" id="iMin" min="0" max="9999"><em class="k-suf">мин</em></label><label class="k-inp"><input type="number" id="iSec" min="0" max="59"><em class="k-suf">сек</em></label></div></div>
           </div>
-          <div class="pair" data-mode="countdown stopwatch"><button type="button" id="tToggle" class="k-btn">▶ Старт</button><button type="button" id="tReset" class="k-btn">↺ Сброс</button></div>
+          <div class="pair pair2" data-mode="countdown stopwatch"><button type="button" id="tToggle" class="k-btn">▶ Старт</button><button type="button" id="tReset" class="k-btn">↺ Сброс</button></div>
           <div class="trio" data-mode="countdown"><button type="button" class="k-btn k-sm" data-tadd="-60000">−1 мин</button><button type="button" class="k-btn k-sm" data-tadd="60000">+1 мин</button><button type="button" class="k-btn k-sm" data-tadd="10000">+10 сек</button></div>
           <div class="k-col" data-mode="until">
             <p class="k-hint">До какого момента</p>
@@ -798,7 +798,7 @@
           <details class="k-more" id="csNickBox"><summary><span><b>Ники игроков</b></span></summary>
             <div class="k-more-body">
               <div id="csNickList"></div>
-              <p class="k-hint">Ники ставятся всем CS2-элементам. Меняется только то, что видно на стриме, в игре ник прежний.</p>
+              <p class="k-hint" id="csNickHint" hidden>Ники ставятся всем CS2-элементам. Меняется только то, что видно на стриме, в игре ник прежний.</p>
             </div>
           </details>
           <input type="file" id="csAvFile" accept="image/*" hidden>
@@ -1014,6 +1014,6 @@
 <div id="fatal"></div>
 
 <script src="hostinfo.js?v=2"></script>
-<script src="boot.js?v=16"></script>
+<script src="boot.js?v=17"></script>
 </body>
 </html>
