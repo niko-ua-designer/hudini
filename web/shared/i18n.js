@@ -6825,6 +6825,7 @@ Object.assign(HUDINI_DICT.de, {
 // ---------- /rc2-panel ----------
 // ---------- rc2-fixes ----------
 Object.assign(HUDINI_DICT.en, {
+    "слишком много запросов": "too many requests",
     "Пустить снова": "Let back in",
     "Отключён до {t}": "Disconnected until {t}",
     "Не сможет зайти 10 минут. Чтобы убрать насовсем, выдай новый код.": "They can't come back for 10 minutes. To remove them for good, issue a new code.",
@@ -6833,6 +6834,7 @@ Object.assign(HUDINI_DICT.en, {
     "Адреса из локальной сети на экране не работают: загрузи файл с компьютера": "Addresses from the local network don't work on screen: upload the file from your computer",
 });
 Object.assign(HUDINI_DICT.uk, {
+    "слишком много запросов": "забагато запитів",
     "Пустить снова": "Пустити знову",
     "Отключён до {t}": "Відключений до {t}",
     "Не сможет зайти 10 минут. Чтобы убрать насовсем, выдай новый код.": "Не зможе зайти 10 хвилин. Щоб прибрати назовсім, видай новий код.",
@@ -6841,6 +6843,7 @@ Object.assign(HUDINI_DICT.uk, {
     "Адреса из локальной сети на экране не работают: загрузи файл с компьютера": "Адреси з локальної мережі на екрані не працюють: завантаж файл з комп’ютера",
 });
 Object.assign(HUDINI_DICT.de, {
+    "слишком много запросов": "zu viele Anfragen",
     "Пустить снова": "Wieder zulassen",
     "Отключён до {t}": "Getrennt bis {t}",
     "Не сможет зайти 10 минут. Чтобы убрать насовсем, выдай новый код.": "10 Minuten lang kein Zutritt. Um die Person dauerhaft auszusperren, gib einen neuen Code aus.",
