@@ -155,13 +155,14 @@ const TOGS=[['chat','Чат на стриме'],['cs2','CS2-HUD'],['sound','Зв
 function same(box, data){ const sig=JSON.stringify(data); if(box.dataset.sig===sig) return true; box.dataset.sig=sig; return false; }
 function renderStat(){
   if(same($('togs'), [s.storage, s.ctl, s.ppl?.length, s.obsOnline, s.cs2Online, s.room])) return;
-  const g=s.storage||{}, mb=b=>Math.round((b||0)/1048576), c=s.ctl||{};
+  const g=s.storage||{}, c=s.ctl||{};
+  const mb=b=>{ const d=(b||0)<10485760?1:0; return ((b||0)/1048576).toLocaleString(window.HudiniI18n?.lang||'ru', { minimumFractionDigits:d, maximumFractionDigits:d, useGrouping:false }); };
   const mods=(s.ppl||[]).filter(p=>!p.me).length;
   $('pills').replaceChildren(
     pill(s.obsOnline?'ok':'bad', s.obsOnline?tr('OBS видит оверлей'):(s.room?tr('OBS: виджет не подключён'):tr('OBS: вставь ссылку в настройках'))),
     pill(c.paused?'warn':(mods?'ok':'warn'), c.paused?tr('Модераторы: пауза'):tr('Модераторов:')+' '+mods),
     pill(s.cs2Online?'ok':'warn', s.cs2Online?tr('CS2 на связи'):tr('CS2: нет данных')),
-    pill(g.used>0.9*g.limitBytes?'warn':'ok', `${tr('Файлы')} ${mb(g.used)} / ${mb(g.limitBytes)} MB`),
+    pill(g.used>0.9*g.limitBytes||g.files>=g.maxFiles?'warn':'ok', `${tr('Файлы')}: ${mb(g.used)} / ${mb(g.limitBytes)} ${tr('МБ')} · ${tr('файлов:')} ${g.files||0} / ${g.maxFiles||0}`),
   );
   const off=c.off||{};
   $('togs').replaceChildren(...TOGS.map(([k, name])=>{
