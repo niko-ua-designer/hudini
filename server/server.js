@@ -2439,7 +2439,8 @@ function emoteQuota(ip){
 }
 // GET /emotes/set/<stv|bttv|ffz|my>/<g|id канала>, GET /emotes/img/<провайдер>/<id>.
 // Порт модераторов: только с пропуском ?t= из темы info (картинкам в <img> заголовок не добавить).
-// Этот компьютер: с пропуском (пульт стримера) или своей странице: виджет в OBS, окно управления. Чужим сайтам нельзя.
+// Этот компьютер: с пропуском (пульт стримера) или своей странице: виджет в OBS, окно управления. Чужим сайтам и страницам
+// других портов этого компьютера нельзя (sec-fetch-site same-site); без заголовка спрашивают старые движки и не браузеры.
 async function emotesApi(req, res, url, mod){
   const origin = req.headers.origin || '';
   const extra = mod ? CORS : origin && (PANEL_ORIGINS.has(origin) || okOrigin(origin)) ? panelCors(origin) : {};
@@ -2449,7 +2450,7 @@ async function emotesApi(req, res, url, mod){
   if(!ROOM) return j(503, { ok:false, error:'комната ещё не создана' });
   if(mod && !cfg.modsOn) return j(503, { ok:false, error:'стример не пускает модераторов' });
   const token = tokenOk(url.searchParams.get('t') || '');
-  const own = !mod && okHost(req.headers.host) && (!origin || okOrigin(origin)) && req.headers['sec-fetch-site']!=='cross-site';
+  const own = !mod && okHost(req.headers.host) && (!origin || okOrigin(origin)) && [undefined, 'same-origin', 'none'].includes(req.headers['sec-fetch-site']);
   if(!token && !own) return j(mod ? 401 : 403, { ok:false, error:'чужой сайт' });
   if(mod && !emoteQuota(ipOf(req))){ refuse(ipOf(req), 'limit: too many emote requests'); return j(429, { ok:false, error:'слишком много запросов' }); }
   const m = /^\/emotes\/(set|img)\/(stv|bttv|ffz|my)\/([A-Za-z0-9]{1,40})$/.exec(url.pathname);

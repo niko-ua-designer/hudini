@@ -80,6 +80,9 @@ const upstream = http.createServer((req, res) => {
   await step('on this computer the widget needs no token, other sites are refused', async () => {
     eq((await get(`${local}/emotes/set/stv/12345`)).json().emotes, [['peepoHey', ID.ch]], 'a channel set');
     eq(await raw(`/emotes/set/stv/g`, { host:`localhost:${host.port}`, 'sec-fetch-site':'cross-site' }), 403, 'a picture or fetch from another site');
+    eq(await raw(`/emotes/set/stv/g`, { host:`localhost:${host.port}`, 'sec-fetch-site':'same-site' }), 403, 'nor from a page of another port of this computer');
+    for(const site of ['same-origin', 'none']) eq(await raw(`/emotes/set/stv/g`, { host:`localhost:${host.port}`, 'sec-fetch-site':site }), 200, 'its own page: ' + site);
+    eq(await raw(`/emotes/set/stv/g`, { host:`localhost:${host.port}` }), 200, 'an engine that sends no such header');
     eq(await raw(`/emotes/set/stv/g`, { host:`localhost:${host.port}`, origin:'https://evil.example' }), 403, 'a foreign origin');
     eq(await raw(`/emotes/set/stv/g`, { host:'evil.example' }), 421, 'a foreign host name');
     eq(await raw(`/emotes/set/stv/g?t=${await token()}`, { host:`127.0.0.1:${host.port}`, 'sec-fetch-site':'cross-site' }), 200, 'the streamer panel, another origin with the token');
