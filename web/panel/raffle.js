@@ -496,7 +496,8 @@ function newGive(G){
 
 // ---------- несколько пультов: по часам и по команде крутит один ----------
 const claimKey=(kind, ...parts)=>parts.some(p=>!p) ? null : [kind, ...parts].join('-').replace(/[^A-Za-z0-9-]/g,'').slice(0,64);
-const spunSince=(G, t)=>(G.type==='case' ? G.openAt : G.spinAt)>=t;
+const spunAt=G=>G.type==='case' ? G.openAt : G.spinAt;
+const spunSince=(G, t)=>spunAt(G)>=t;
 const rafClaimed=new Set();
 function claimOnce(key, fn){ if(rafClaimed.has(key)) return; rafClaimed.add(key); if(rafClaimed.size>200) rafClaimed.delete(rafClaimed.values().next().value); claimChat(key, fn); }
 function rafTick(){
@@ -543,7 +544,10 @@ function giveCommand(arg, msg){
   const G=chatGive(); if(!G) return true;
   if(/^(стоп|stop|конец|end)$/.test(arg)) stopCollect(G.type==='raffle' ? G : raf());
   else if(/^(крути|крутить|spin|roll)$/.test(arg)){
-    if(!giveCanSpin(G)){ if(chatWs && giveList(G).length) toast('Все участники уже выиграли или не ответили'); else if(chatWs) toast('Участников пока нет'); return true; }
+    if(!giveCanSpin(G)){
+      if(chatWs) toast(!reelNames(G) && !hasPrizes(G) ? 'Добавь призы с шансом больше 0' : G.source==='one' ? 'Для одного ника впиши ник в пульте' : giveList(G).length ? 'Все участники уже выиграли или не ответили' : 'Участников пока нет');
+      return true;
+    }
     // одну команду видят все пульты с чатом: крутит один, а если это уже сделал пульт старой версии — никто
     const seen=Date.now(), id=G.id;
     claimChat(claimKey('c', msg?.id), ()=>{
@@ -929,7 +933,13 @@ async function uiReset(){
   const G=giveCurrent(); if(!G) return;
   if(hasResult(G)) return actG(removeResult);
   const c=raf();
-  if(c && (c===G || G.source==='chat') && (rafEntries(c.id).size || c.winners.length) && !await kitConfirm('Участники из чата и победители обнулятся.', { title:'Начать новый розыгрыш?', ok:'Начать заново', danger:true })) return;
+  if(c && (c===G || G.source==='chat') && (rafEntries(c.id).size || c.winners.length)){
+    const asked=room, id=G.id, spun=spunAt(G);
+    if(!await kitConfirm('Участники из чата и победители обнулятся.', { title:'Начать новый розыгрыш?', ok:'Начать заново', danger:true })) return;
+    // пока был открыт вопрос, другой пульт мог крутить, сменить вид или удалить розыгрыш, а этот перейти в другую комнату
+    const g=giveCurrent();
+    if(room!==asked || g?.id!==id || giveBusy(g) || spunAt(g)!==spun) return toast('Пока был открыт вопрос, розыгрыш изменился: ничего не сброшено', 5000);
+  }
   actG(newGive);
 }
 function giveInit(){

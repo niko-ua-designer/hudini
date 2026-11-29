@@ -324,6 +324,36 @@ const { step, check, eq, until, sleep } = T;
     await clean(); await sleep(500);
   });
 
+  await step('the «start over» question is open while the other panel spins: nothing is reset', async () => {
+    await tab(); await p.click('#gNew [data-v=reel]'); await p.click('#gCollect'); await chat('Amy', '!участвую');
+    check(await until(() => p2.evaluate(() => state.raffle?.n === 1)), 'both see the entry');
+    await p.click('#gCollect');
+    await p.click('#gReset'); await p.waitForSelector('dialog.k-dialog[open]');
+    await p2.evaluate(() => { beginChange(); const r = state.raffle; r.source = 'list'; r.people = [{ n: 'x', w: 1 }, { n: 'y', w: 1 }]; giveSpin(r); commit(); });
+    check(await until(() => p.evaluate(() => state.raffle.phase === 'spin')), 'the spin arrived');
+    await yes();
+    check(await until(async () => (await p.textContent('#toast')).includes('розыгрыш изменился')), 'the panel says nothing was reset');
+    eq(await p.evaluate(() => [state.raffle.phase, !!state.raffle.winner, rafEntries(state.raffle.id).size]), ['spin', true, 1], 'the spin and the entry stay');
+    await stream(['raffle'], 'and it goes on on stream');
+    await clean(); await sleep(500);
+    // the view is changed while the question is open: the other view is not reset instead
+    await tab(); await p.click('#gNew [data-v=reel]'); await p.click('#gCollect'); await chat('Amy', '!участвую'); await p.click('#gCollect');
+    check(await until(() => p2.evaluate(() => state.raffle?.n === 1)), 'both see the entry');
+    await p.click('#gReset'); await p.waitForSelector('dialog.k-dialog[open]');
+    await p2.evaluate(() => switchView('wheel'));
+    check(await until(() => p.evaluate(() => state.els.some(e => e.type === 'roulette'))), 'the change arrived');
+    await yes(); await sleep(300);
+    eq(await p.evaluate(() => [state.raffle.n, rafEntries(state.raffle.id).size]), [1, 1], 'the entries stay');
+    await clean(); await sleep(500);
+  });
+
+  await step('«!розыгрыш крути» for a single name says where the name goes', async () => {
+    await tab(); await p.click('#gNew [data-v=reel]'); await p.click('#gSrc [data-v=one]');
+    await chat('Boss', '!розыгрыш крути', 'broadcaster/1');
+    check(await until(async () => (await p.textContent('#toast')).includes('Для одного ника впиши ник')), 'not «no participants»', await p.textContent('#toast'));
+    await clean(); await sleep(500);
+  });
+
   await step('a panel of an older version in the room does not spoil a giveaway', async () => {
     await p2.context().close();
     await tab(); await p.click('#gNew [data-v=reel]'); await p.click('#gMode [data-v=prize]');
