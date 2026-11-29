@@ -75,6 +75,16 @@
   addEventListener('input', e => { if(e.target.classList?.contains('k-rng')) fillOne(e.target); }, true);
 
   // ---------- confirmation dialog instead of window.confirm, alert and prompt ----------
+  // WebKit before 15.4 (macOS 10.15 without a newer Safari) has no <dialog>: the same box over a dimmed layer, with the
+  // close() and returnValue the code around it counts on
+  function openOld(d){
+    const back = document.createElement('div'); back.className = 'k-overlay k-oldback';
+    back.addEventListener('pointerdown', e => { if(e.target === back){ e.preventDefault(); d.close(); } });
+    d.returnValue = ''; d.tabIndex = -1; d.setAttribute('open', '');
+    d.close = value => { if(value !== undefined) d.returnValue = value; back.remove(); d.dispatchEvent(new Event('close')); };
+    d.addEventListener('keydown', e => { if(e.key === 'Escape'){ e.preventDefault(); d.close(); } });
+    back.append(d); document.body.append(back);
+  }
   // kitConfirm(text, { title, ok, cancel, danger }) -> Promise<boolean>. Escape and a press outside the box answer "no".
   // cancel:'' leaves one button (a message). input:{ value, maxLength } adds a field: the answer is its text, or false.
   // The strings are translated here, so pass the Russian keys; for text built from parts translate it first and pass raw:true.
@@ -99,7 +109,8 @@
       d.addEventListener('keydown', e => { e.stopPropagation(); if(field && e.target === field && e.key === 'Enter'){ e.preventDefault(); yes.click(); } });   // page shortcuts must not act under the dialog
       d.addEventListener('close', () => { const a = d.returnValue === 'yes'; d.remove(); done(a && field ? field.value : a); });
       if(cancel) row.append(no);
-      row.append(yes); d.append(row); document.body.append(d); d.showModal();
+      row.append(yes); d.append(row); document.body.append(d);
+      if(d.showModal) d.showModal(); else openOld(d);
       if(field){ field.focus(); field.select(); } else (danger && cancel ? no : yes).focus();
     });
   }

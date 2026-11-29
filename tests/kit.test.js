@@ -133,6 +133,27 @@ const WINDOWS = {
     await p.context().close();
   });
 
+  await step('without <dialog> and :has (WebKit before 15.4) the questions still work', async () => {
+    const has = ['server/ui.html', 'server/dock.html', 'web/shared/kit.js', 'web/panel/ui.js', 'web/panel/moderator.js', 'web/app/updates.js', 'web/app/start.js']
+      .filter(f => /(querySelector(All)?|matches|closest)\(\s*[`'"][^`'"\n]*:has\(/.test(fs.readFileSync(path.join(T.ROOT, f), 'utf8')));
+    eq(has, [], 'no script asks for :has');
+    const p = await T.newPage('kit-old', { app: false, w: 600, h: 500 });
+    await p.goto(web.url + '/app/index.html');
+    await p.setContent(`<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="${web.url}/shared/kit.css">
+      <script src="${web.url}/shared/kit.js"></script></head><body class="k-root"></body></html>`, { waitUntil: 'load' });
+    await p.evaluate(() => { for (const k of ['showModal', 'close', 'returnValue']) delete HTMLDialogElement.prototype[k]; });
+    const ask = () => p.evaluate(() => { window.said = null; kitConfirm('Текст', { title: 'Вопрос', ok: 'Да' }).then(v => { window.said = v; }); });
+    const said = async what => { check(await T.until(() => p.evaluate(() => window.said !== null)), what + ': answered'); return p.evaluate(() => [window.said, document.querySelectorAll('.k-dialog, .k-oldback').length]); };
+    await ask();
+    const r = await p.$eval('.k-dialog', n => { const b = n.getBoundingClientRect(); return [Math.abs(b.x + b.width / 2 - innerWidth / 2) < 2, Math.abs(b.y + b.height / 2 - innerHeight / 2) < 2, b.height < innerHeight / 2]; });
+    eq(r, [true, true, true], 'the box stands in the middle');
+    await p.click('.k-dialog .k-primary'); eq(await said('yes'), [true, 0], 'yes');
+    await ask(); await p.keyboard.press('Escape'); eq(await said('Escape'), [false, 0], 'Escape answers no');
+    await ask(); await p.mouse.click(5, 5); eq(await said('outside'), [false, 0], 'so does a press outside');
+    await ask(); await p.click('.k-dialog>p'); await p.keyboard.press('Escape'); eq(await said('text'), [false, 0], 'also after a press on its text');
+    await p.context().close();
+  });
+
   await T.closeBrowser(); await web.close();
   process.exit(T.finish());
 })().catch(e => { console.error(e); process.exit(1); });

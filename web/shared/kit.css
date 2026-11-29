@@ -224,6 +224,9 @@
 :root dialog.k-dialog{position:fixed;inset:0;height:fit-content;margin:auto}
 :root dialog.k-dialog:not([open]){display:none}
 :root .k-dialog::backdrop{background:#05060ab0}
+/* a dialog in an engine without <dialog> (kit.js): inset is newer than such an engine */
+:root .k-overlay.k-oldback{top:0;right:0;bottom:0;left:0}
+:root .k-oldback>dialog.k-dialog{display:flex;position:static;height:auto;margin:0}
 
 /* ---------- toast: a short message over the window; the window shows and places it ---------- */
 :root .k-toast{box-sizing:border-box;max-width:min(80vw,560px);margin:0;padding:var(--k-s2) 14px;border:1px solid #565d73;border-radius:var(--k-r);background:#2a2f3df2;box-shadow:0 14px 40px #000c;color:#dfe2ea;font:13px/1.4 var(--k-font);text-align:left}
