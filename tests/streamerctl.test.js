@@ -167,6 +167,16 @@ const { step, check, eq, until, sleep } = T;
     await panel.evaluate(() => { state.els = state.els.filter(e => e.id !== 'str1'); renderAll(); publishNow(1); });
   });
 
+  await step('dock: the parked views of a giveaway are not listed', async () => {
+    const listed = async () => (await fetch(host.base + '/api/status').then(r => r.json())).els.map(e => e.id);
+    // one giveaway in two views (the case on screen, the wheel parked) and a parked view whose siblings were removed
+    await put([{ id: 'gwa', type: 'case', gw: 'g1', hidden: true, items: [{ n: 'a', r: 6, p: 100 }] }, { id: 'gwb', type: 'roulette', gw: 'g1', parked: true, hidden: true }, { id: 'gwc', type: 'roulette', gw: 'g2', parked: true, hidden: true }]);
+    check(await until(async () => (await listed()).includes('gwc')), 'a view left alone is an ordinary hidden element: ' + await listed());
+    eq((await listed()).filter(id => id.startsWith('gw')), ['gwa', 'gwc'], 'the view that is hidden by its eye stays, the parked one is not there');
+    check(await until(async () => await dock.$('#els [data-eye="gwa"]') && !await dock.$('#els [data-eye="gwb"]')), 'and the dock shows the same');
+    await panel.evaluate(() => { state.els = state.els.filter(e => !e.id.startsWith('gw')); renderAll(); publishNow(1); });
+  });
+
   await step('dock: who is online, masked address, kick one moderator', async () => {
     await tab('ppl');
     const t = await until(async () => { const t = await dock.textContent('#ppl'); return /Модератор/.test(t) && t; });

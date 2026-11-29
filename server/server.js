@@ -1103,6 +1103,13 @@ function elLabel(e){
   return line40(t==='text' ? e.text : t==='msg' ? (line40(e.user) ? line40(e.user)+': ' : '')+line40(e.text) : e.label || e.title || e.name || e.chan || e.gn)
     || (t==='web' ? hostOf(e.url) : t==='image' || t==='video' ? (/^asset:/.test(String(e.src)) ? '' : hostOf(e.src)) : t==='cs2' ? line40(e.view) : '');
 }
+// Отложенные виды розыгрыша (скрыты и parked, пока на экране другой вид с тем же gw) в слоях пульта не показываются
+// (isParked в raffle.js), в доке тоже. Остался один такой вид (остальные удалили) — обычный скрытый элемент.
+function shownEls(list){
+  const parked = e => e.parked===true && e.hidden===true;
+  const live = new Set(list.filter(e => e.gw && !parked(e)).map(e => e.gw));
+  return list.filter(e => !(parked(e) && live.has(e.gw)));
+}
 // Экран приходит до 20 раз в секунду (перетаскивание): разбираем последний, не каждый
 function noteScreen(buf){
   screenBuf = buf; if(screenBusy) return;
@@ -1114,7 +1121,7 @@ function noteScreen(buf){
       screenNum = m.cs2auto?.num==='hud' ? 'hud' : 'game';
       screenStrip = typeof m.cs2auto?.strip==='string' ? m.cs2auto.strip.slice(0, 200) : 'Lite, Premium';
       const list = [...m.els.slice(0, 200), ...(m.raffle && typeof m.raffle==='object' ? [m.raffle] : [])];
-      screen = { t:Number(m.t)||0, els:list.filter(e => e && typeof e==='object' && typeof e.id==='string' && typeof e.type==='string')
+      screen = { t:Number(m.t)||0, els:shownEls(list.filter(e => e && typeof e==='object' && typeof e.id==='string' && typeof e.type==='string'))
         .map(e => ({ id:e.id.slice(0, 40), type:e.type.slice(0, 12), name:elLabel(e), hidden:e.hidden===true, ...(e.type==='stream' ? { kind:line40(e.kind) } : {}) })) };
     }
     screenBusy = false;
