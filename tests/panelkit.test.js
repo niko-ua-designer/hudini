@@ -15,11 +15,11 @@ const { step, check, eq, until, sleep } = T;
   };
   const shown = (p, sel) => p.isVisible(sel);
 
-  await step('every checkbox of the panel outside the giveaway tab is a switch of the shared kit', async () => {
+  await step('every checkbox of the panel is a switch of the shared kit', async () => {
     const p = await open();
-    const bad = await p.evaluate(() => [...document.querySelectorAll('input[type=checkbox]')].filter(i => !i.closest('[data-pane=raffle]') && !i.classList.contains('k-sw')).map(i => i.id));
+    const bad = await p.evaluate(() => [...document.querySelectorAll('input[type=checkbox]')].filter(i => !i.classList.contains('k-sw')).map(i => i.id));
     eq(bad, [], 'no plain checkbox');
-    const old = await p.evaluate(() => [...document.querySelectorAll('button')].filter(b => !b.closest('[data-pane=raffle],#insp>.box,#stage') && b.offsetParent && !/k-(btn|tile|item|x|q|sw|swatch)/.test(b.className) && !b.closest('.k-seg')).map(b => b.id || b.textContent.trim().slice(0, 20)));
+    const old = await p.evaluate(() => [...document.querySelectorAll('button')].filter(b => !b.closest('#stage') && b.offsetParent && !/k-(btn|tile|item|x|q|sw|swatch)/.test(b.className) && !b.closest('.k-seg')).map(b => b.id || b.textContent.trim().slice(0, 20)));
     eq(old, [], 'every visible button is a kit button, tile, row or icon button');
     await p.context().close();
   });

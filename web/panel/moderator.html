@@ -12,13 +12,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Comfortaa:wght@700&family=Montserrat:wght@900&family=Press+Start+2P&family=Russo+One&family=Noto+Color+Emoji&display=swap">
-<link rel="stylesheet" href="../shared/core.css?v=18">
-<link rel="stylesheet" href="../shared/kit.css?v=2">
+<link rel="stylesheet" href="../shared/core.css?v=19">
+<link rel="stylesheet" href="../shared/kit.css?v=3">
 <script src="../shared/vendor/mqtt.min.js"></script>
 <script src="../app/store.js"></script>
 <script src="../app/sessions.js"></script>
 <script src="../app/updates.js"></script>
-<script src="../shared/i18n.js?v=19"></script>
+<script src="../shared/i18n.js?v=20"></script>
 <script src="../shared/icons.js?v=4"></script>
 <script src="../shared/kit.js?v=3"></script>
 <script src="../shared/sounds.js?v=1"></script>
@@ -27,9 +27,9 @@
 <script src="../shared/case3d.js?v=3"></script>
 <script src="../shared/cs2-maps.js?v=5"></script>
 <script src="../shared/presets/animations.js?v=1"></script>
-<link rel="stylesheet" href="panel.css?v=9">
-<link rel="stylesheet" href="ui.css?v=7">
-<link rel="stylesheet" href="raffle.css?v=2">
+<link rel="stylesheet" href="panel.css?v=10">
+<link rel="stylesheet" href="ui.css?v=8">
+<link rel="stylesheet" href="raffle.css?v=3">
 </head>
 <body>
 
@@ -318,7 +318,7 @@
             <p class="k-hint" id="gPeopleN"></p>
             <p class="k-hint g-warn" id="gFull" hidden>Список полон: в нём не больше 200 ников. Сбор из чата вмещает до 20000.</p>
             <label class="k-tg"><span class="k-tl">Выбывает из списка после прокрутки</span><input type="checkbox" class="k-sw" id="gOnce"></label>
-            <button type="button" class="k-btn" id="gBack" hidden>↩ Вернуть выбывших</button>
+            <button type="button" class="k-btn k-multi" id="gBack" hidden>↩ Вернуть выбывших</button>
           </div>
 
           <div class="k-col" data-gshow="src-one">
@@ -328,7 +328,7 @@
 
           <details class="k-more" id="gMore1"><summary><span><b>Ещё</b> <span id="gMore1Sum"></span></span></summary><div class="k-more-body">
             <div class="k-col" data-gshow="src-chat">
-              <div class="k-fld"><div class="k-fl"><span>Участвует</span></div><div class="k-fc"><div class="k-seg" id="gEntry" role="group" aria-label="Участвует"><button type="button" data-v="word">Кто напишет слово</button><button type="button" data-v="any">Любой, кто пишет</button></div></div></div>
+              <div class="k-fld"><div class="k-fl"><span>Участвует</span></div><div class="k-fc g-wide"><div class="k-seg" id="gEntry" role="group" aria-label="Участвует"><button type="button" data-v="word">Кто напишет слово</button><button type="button" data-v="any">Любой, кто пишет</button></div></div></div>
               <div class="k-togs">
                 <label class="k-tg"><span class="k-tl">Только для подписчиков</span><input type="checkbox" class="k-sw" id="gSubs"></label>
                 <label class="k-tg"><span class="k-tl">Подписчикам шанс x2</span><input type="checkbox" class="k-sw" id="gSubx2"></label>
@@ -384,7 +384,7 @@
             <div class="k-row"><b>Призы и шансы</b><span data-tip class="k-help"><b>Призы и шансы</b><span>Шанс в процентах. Если вместе не 100, проценты считаются пропорционально. Шанс 0 значит, что приз не выпадет.</span><span data-gshow="v-case">Редкость задаёт цвет, как в CS2. Картинку можно перетащить на строку приза.</span></span><span class="k-sp"></span><span class="k-hint" id="gSum"></span></div>
             <p class="k-hint g-warn" id="gSumNote" hidden>Вместе не 100%: шансы считаются пропорционально.</p>
             <div id="gPrizes" class="g-prizes"></div>
-            <div class="k-row"><button type="button" class="k-btn k-grow" id="gAdd">➕ Приз</button><button type="button" class="k-btn k-grow" id="gEven" title="Одинаковый шанс у всех призов">⚖ Поровну</button><button type="button" class="k-btn" id="gFix" title="Пропорционально подогнать шансы, чтобы вместе было 100%" hidden>До 100%</button></div>
+            <div class="k-row k-wrap g-addrow"><button type="button" class="k-btn k-grow" id="gAdd">➕ Приз</button><button type="button" class="k-btn k-grow" id="gEven" title="Одинаковый шанс у всех призов">⚖ Поровну</button><button type="button" class="k-btn" id="gFix" title="Пропорционально подогнать шансы, чтобы вместе было 100%" hidden>До 100%</button></div>
           </div>
           <details class="k-more"><summary><span><b>Ещё</b> <span>шрифт, цвета, громкость</span></span></summary><div class="k-more-body">
             <div class="k-fld"><div class="k-fl"><span>Шрифт</span></div><div class="k-fc"><select class="k-inp" id="gFont">
@@ -496,7 +496,7 @@
       <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Бэкап</h3><span data-tip class="k-help">«Сделать бэкап» сохраняет всё (комнаты, сцены, библиотеку, анимации, автодействия) в файл под паролем.</span></span></summary>
       <div class="k-cb">
         <div class="pair"><button type="button" id="roomExport" class="k-btn k-multi">⬇ Сделать бэкап</button><button type="button" id="roomImport" class="k-btn k-multi">⬆ Из бэкапа</button></div>
-        <button type="button" id="dataDir" class="k-btn k-multi" hidden title="Открыть папку, где пульт хранит ключи комнат, сцены и настройки. Файл store.json в ней — копия всего">📂 Папка с данными</button>
+        <button type="button" id="dataDir" class="k-btn k-multi" hidden title="Открыть папку, где пульт хранит ключи комнат, сцены и настройки. Файл store.json в ней — копия всего">📁 Папка с данными</button>
         <input type="file" id="roomFile" accept=".json,application/json" hidden>
       </div>
     </details>
@@ -787,14 +787,14 @@
             <div class="k-fld"><div class="k-fl"><span>Серия</span></div><div class="k-fc"><input type="text" id="iCsSeries" class="k-inp" placeholder="Dust2 13:9 · Train" title="Серия, например: Dust2 13:9 · Train · Mirage" aria-label="Серия, например: Dust2 13:9 · Train · Mirage"></div></div>
             <p class="k-hint">HUD на весь экран стоит на месте сам: его не двигают, чтобы ничего не съехало. Выбирай его в слоях.</p>
           </div>
-          <details class="k-more" id="csAvBox"><summary><span><b>🖼 Аватарки игроков</b></span></summary>
+          <details class="k-more" id="csAvBox"><summary><span><b>Аватарки игроков</b></span></summary>
             <div class="k-more-body">
               <div id="csAvList"></div>
               <div class="k-row"><input type="text" id="csAvName" class="k-inp k-grow" placeholder="Ник игрока" aria-label="Ник игрока"><button type="button" id="csAvAdd" class="k-btn k-icon" title="Картинка с компьютера">📁</button><button type="button" id="csAvUrl" class="k-btn k-icon" title="Ссылка на картинку">🔗</button></div>
               <p class="k-hint">Аватарка ставится всем CS2-элементам. Без неё будут инициалы в цвет команды.</p>
             </div>
           </details>
-          <details class="k-more" id="csNickBox"><summary><span><b>🏷 Ники игроков</b></span></summary>
+          <details class="k-more" id="csNickBox"><summary><span><b>Ники игроков</b></span></summary>
             <div class="k-more-body">
               <div id="csNickList"></div>
               <p class="k-hint">Ники ставятся всем CS2-элементам. Меняется только то, что видно на стриме, в игре ник прежний.</p>
@@ -807,10 +807,13 @@
     </details>
 
     <!-- розыгрыш: настройки во вкладке «Розыгрыш» -->
-    <div data-for="raffle case roulette" class="box">
-      <div class="hint">Всё остальное настраивается на вкладке «Розыгрыш».</div>
-      <div class="row"><button id="toRaffles" class="grow">🎁 Открыть вкладку «Розыгрыш»</button></div>
-    </div>
+    <details class="k-card" data-for="raffle case roulette" data-fold="insp.give" open>
+      <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Розыгрыш</h3></span></summary>
+      <div class="k-cb">
+        <p class="k-hint">Всё остальное настраивается на вкладке «Розыгрыш».</p>
+        <button type="button" id="toRaffles" class="k-btn k-primary k-multi">🎁 Открыть вкладку «Розыгрыш»</button>
+      </div>
+    </details>
 
     <details class="k-card" data-for="draw" data-fold="insp.draw" open>
       <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Рисунок</h3><span data-tip class="k-help">Рисуют все модераторы сразу. Инструменты появляются над холстом.</span></span></summary>
@@ -1006,10 +1009,10 @@
   <button type="button" id="vaultWarnSet" class="k-btn k-primary">🔒 Поставить пароль</button>
   <div class="pair"><button type="button" id="vaultWarnLater" class="k-btn k-multi">Позже</button><button type="button" id="vaultWarnNever" class="k-btn k-multi">Больше не показывать</button></div>
 </div>
-<div id="toast" role="status"></div>
+<div id="toast" class="k-toast" role="status"></div>
 <div id="fatal"></div>
 
 <script src="hostinfo.js?v=2"></script>
-<script src="boot.js?v=14"></script>
+<script src="boot.js?v=15"></script>
 </body>
 </html>

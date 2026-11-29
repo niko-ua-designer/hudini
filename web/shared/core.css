@@ -183,7 +183,6 @@
 /* лента чата на стриме: .chat, строки .cl, темы по data-theme */
 .chat{display:flex;flex-direction:column;justify-content:flex-end;gap:.35em;width:100%;min-width:calc(var(--u) * 18);overflow:hidden;line-height:1.3;box-sizing:border-box}
 .el .content.chat{display:flex}
-.content.boxed.chat>*{width:auto!important;max-width:100%!important;min-width:0!important;height:auto;overflow:visible}
 .chat[data-dir=up]{justify-content:flex-start}
 .chat[data-align=right]{align-items:flex-end;text-align:right}
 .chat .cl{max-width:100%;box-sizing:border-box;overflow-wrap:anywhere;flex:none;animation:clIn .32s cubic-bezier(.2,1.2,.4,1) both;transition:opacity .3s,transform .3s}
@@ -201,7 +200,8 @@
 .chat[data-theme=bubbles][data-align=right] .cl{align-self:flex-end;border-radius:1.1em 1.1em .3em 1.1em}
 /* minimal: только текст с тенью */
 .chat[data-theme=minimal] .cl{padding:.1em .2em;text-shadow:0 0 .12em #000,0 .06em .25em #000,0 0 .5em #0009}
-/* neon: свечение цветом акцента */
+/* neon: свечение цветом акцента; поля ленты оставляют ему место, края ленты его не режут */
+.chat[data-theme=neon]{padding:.6em}
 .chat[data-theme=neon] .cl{background:color-mix(in srgb,var(--card) 82%,#000);border:1px solid var(--c);border-radius:.45em;padding:.3em .65em;box-shadow:0 0 .55em color-mix(in srgb,var(--c) 70%,transparent),inset 0 0 .35em color-mix(in srgb,var(--c) 30%,transparent);text-shadow:0 0 .35em color-mix(in srgb,var(--c) 70%,transparent)}
 /* panel: плотная тёмная панель */
 .chat[data-theme=panel]{gap:0;background:var(--card);border-radius:.5em;padding:.3em .5em;box-shadow:0 .2em .8em #0007}
@@ -347,12 +347,18 @@
 .tw .disp,.cs2,.poll{font-variant-numeric:tabular-nums}
 
 /* ---------- своя рамка (модератор растянул элемент): размер не зависит от данных ---------- */
-.content.boxed{width:100%;overflow:hidden}
-.content.boxed>*{width:100%!important;max-width:none!important;min-width:0!important;height:100%;box-sizing:border-box;overflow:hidden}
+.content.boxed{width:100%;box-sizing:border-box;overflow:hidden}
+/* строки внутри рамки своей высоты и по центру, лишнее обрезает сама рамка; единственный блок занимает её целиком. Лента чата раскладывает строки сама */
+.el .content.boxed:not(.chat){display:flex;flex-direction:column;justify-content:center;justify-content:safe center;align-items:stretch}
+.content.boxed:not(.chat)>*{flex:none;width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box}
+.content.boxed:not(.chat)>:only-child{height:100%;overflow:hidden}
+.content.boxed.msg{max-width:none!important}
+/* узкая рамка: у голосования первой сжимается полоса, проценты остаются на виду; у карточки CS2 цифры переносятся */
+.content.boxed .pr{grid-template-columns:minmax(0,7em) minmax(1.5em,1fr) auto}
+.content.boxed .pb{min-width:0}
+.content.boxed .c-kda{flex-wrap:wrap;row-gap:.2em}
 .content.boxed .c-name,.content.boxed .c-cap,.content.boxed .tm-name,.content.boxed .m-user,.content.boxed .ptitle,.content.boxed .pl,.content.boxed .c-weap{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-/* таймер и счётчик сам является .content: строки по своей высоте, по центру рамки; неоновое свечение рамка не режет */
-.el .content.boxed.tw{display:flex;flex-direction:column;justify-content:center;justify-content:safe center;align-items:stretch}
-.content.boxed.tw>*{flex:none;height:auto;overflow:visible}
+/* неоновое свечение таймера и счётчика рамка не режет */
 .content.boxed.tw>.bar{height:.16em;overflow:hidden}
 .content.boxed.tw[data-st="neon"]{overflow:visible}
 
