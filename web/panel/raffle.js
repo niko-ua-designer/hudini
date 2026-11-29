@@ -6,6 +6,10 @@
 
 // Пульты старше этой версии не знают новых полей розыгрыша и выбрасывают их
 const GIVE_WV=27;
+// Виджет старее этого разгоняет ленту дольше: пока такой на связи, прокрутки идут по его времени, иначе он спрятал бы итог
+// раньше, чем показал, и отсчёт ответа победителя у него был бы короче
+const RAF_SHORT_WV=30;
+const rafShort=at=>[...widgets.values()].some(h=>Date.now()-h.at<=9000 && (h.ver||0)<RAF_SHORT_WV) ? 0 : at;
 const GIVE_VIEW={ reel:{ type:'raffle', ico:'📼', name:'Лента' }, case:{ type:'case', ico:'📦', name:'Кейс' }, wheel:{ type:'roulette', ico:'🎡', name:'Колесо' }, capsule:{ type:'roulette', ico:'🔮', name:'Капсулы' } };
 const viewOf=el=>el.type==='raffle' ? 'reel' : el.type==='case' ? 'case' : el.view==='wheel' ? 'wheel' : 'capsule';
 const cryptoUnit=()=>{ const r=new Uint32Array(1); crypto.getRandomValues(r); return r[0]/2**32; };
@@ -245,7 +249,7 @@ function rafOnChat(user, text, msg){
       el.n=m.size; rafSave(el.id); any=true;
     }
     // победитель отвечает в чат
-    if(el.phase==='spin' && el.confirm && !el.ok && user===el.wlogin && nowMs() > el.spinAt+RAFFLE_OPEN+RAFFLE_SPIN && Date.now() < el.cUntil){
+    if(el.phase==='spin' && el.confirm && !el.ok && user===el.wlogin && nowMs() > el.spinAt+rafOpen(el)+RAFFLE_SPIN && Date.now() < el.cUntil){
       el.ok=true; if(!el.winners.includes(el.winner)) el.winners.push(el.winner); any=true; toast(`✅ ${el.winner} на связи`);
     }
   }
@@ -309,7 +313,7 @@ function parsePeople(text){
 function giveHist(key, item){ const h=lsGet(key, []); h.unshift({ t:Date.now(), ...item }); lsSet(key, h.slice(0,100)); }
 // итог ленты прячется сам через hideAfter секунд (0: остаётся)
 function rafHold(el){
-  if(el.hideAfter>0) el.ttl=Math.max(el.spinAt+RAFFLE_OPEN+RAFFLE_SPIN+700, el.cUntil)+el.hideAfter*1000; else delete el.ttl;
+  if(el.hideAfter>0) el.ttl=Math.max(el.spinAt+rafOpen(el)+RAFFLE_SPIN+700, el.cUntil)+el.hideAfter*1000; else delete el.ttl;
 }
 function unPrize(el){ if(el?.type==='raffle' && el.keep){ el.prize=el.keep.prize; el.pimg=el.keep.pimg; el.keep=null; } }
 // лента «По никам»: выбирает победителя из участников
@@ -324,9 +328,9 @@ function rafSpin(el, test){
     const p=pool[Math.random()*pool.length|0][1]; return [p.user, rar()];
   });
   unPrize(el);
-  el.phase='spin'; el.closeAt=0; el.spinAt=Date.now()+400; el.jit=(Math.random()-0.5)*0.8; el.pz=0; el.tst=test ? el.spinAt : 0;
+  el.phase='spin'; el.closeAt=0; el.spinAt=Date.now()+400; el.ro=rafShort(el.spinAt); el.jit=(Math.random()-0.5)*0.8; el.pz=0; el.tst=test ? el.spinAt : 0;
   el.winner=win[1].user; el.wlogin=test ? '' : win[0]; el.ok=false;
-  el.cUntil = el.confirm && el.source==='chat' && !test ? el.spinAt+RAFFLE_OPEN+RAFFLE_SPIN+700+el.confirm*1000 : 0;
+  el.cUntil = el.confirm && el.source==='chat' && !test ? el.spinAt+rafOpen(el)+RAFFLE_SPIN+700+el.confirm*1000 : 0;
   if(!test){
     if(!el.cUntil && !el.winners.includes(el.winner)) el.winners=[...el.winners, el.winner].slice(-50);
     if(el.source==='list') takeFromList(el, el.winner);
@@ -346,7 +350,7 @@ function reelPrize(el, nick, test){
   el.reel=Array.from({ length:RAFFLE_REEL }, (_, i)=>[i===RAFFLE_WIN ? el.segs[win].n : Math.random()<0.2 ? any() : rnd(), Math.random()*5|0]);
   if(!el.keep) el.keep={ prize:el.prize, pimg:el.pimg };
   el.prize=el.segs[win].n; el.pimg=el.segs[win].img||'';   // старый виджет показывает выпавший приз под именем
-  el.phase='spin'; el.closeAt=0; el.spinAt=Date.now()+400; el.pz=el.spinAt; el.tst=test ? el.spinAt : 0; el.jit=(Math.random()-0.5)*0.8;
+  el.phase='spin'; el.closeAt=0; el.spinAt=Date.now()+400; el.ro=rafShort(el.spinAt); el.pz=el.spinAt; el.tst=test ? el.spinAt : 0; el.jit=(Math.random()-0.5)*0.8;
   el.winner=nick; el.wlogin=''; el.ok=false; el.cUntil=0;
   if(!test) giveHist('hudini.rafHist', { v:nick, n:el.segs[win].n });
   el.hidden=false; el.parked=false;
@@ -421,7 +425,7 @@ const reelNames=G=>G.type==='raffle' && G.mode!=='prize';
 function giveBusy(G, now=nowMs()){
   if(G.type==='case') return !!G.openAt && now<G.openAt+caseT(G).reveal;
   if(G.type==='roulette') return rouBusy(G, now);
-  return G.phase==='spin' && now<G.spinAt+RAFFLE_OPEN+RAFFLE_SPIN+700;
+  return G.phase==='spin' && now<G.spinAt+rafOpen(G)+RAFFLE_SPIN+700;
 }
 const hasResult=G=>G.type==='raffle' ? G.phase==='spin' : G.type==='case' ? !!G.openAt : !!G.spinAt && G.win>=0;
 const hasPrizes=G=>prizesOf(G).some(p=>p.w>0 && !p.sp);
@@ -475,12 +479,12 @@ function removeResult(G){
   else {
     unPrize(G);
     if(G.phase==='spin') G.phase=rafEntries(G.id).size ? 'closed' : 'idle';
-    Object.assign(G, { reel:[], winner:'', wlogin:'', ok:false, cUntil:0, spinAt:0, pz:0, tst:0, segs:[], win:-1 });
+    Object.assign(G, { reel:[], winner:'', wlogin:'', ok:false, cUntil:0, spinAt:0, ro:0, pz:0, tst:0, segs:[], win:-1 });
   }
 }
 function rafReset(el){
   unPrize(el);
-  Object.assign(el, { phase:'idle', closeAt:0, n:0, reel:[], winner:'', wlogin:'', winners:[], ok:false, cUntil:0, spinAt:0, pz:0, tst:0, segs:[], win:-1, to:'' });
+  Object.assign(el, { phase:'idle', closeAt:0, n:0, reel:[], winner:'', wlogin:'', winners:[], ok:false, cUntil:0, spinAt:0, ro:0, pz:0, tst:0, segs:[], win:-1, to:'' });
   delete el.ttl;
   clearTimeout(rafSaveT); rafSaveT=rafSaveFn=null;
   rafPool.set(el.id, new Map()); rafSkip.delete(el.id); HudiniStore.remove(rafKey(el.id));
@@ -625,7 +629,7 @@ function noteReward(msg, text){
 // Старый пульт, получив экран, отбрасывает поля, которых не знает, и присылает его обратно уже без них.
 // Менять их он не может, поэтому они берутся из своей копии элемента. true: что-то вернулось, экран надо отправить.
 const GIVE_NEW=['gw','parked','source','people','used','once','cOn','cWord','cWho','cMode','cCd','cLim','rOn','rId','rOne','rWord','rMode','rCd','rLim','vcnt','vfx','key','kc','ksim','fxc'];
-const GIVE_NEW_OF={ raffle:['mode','prizes','segs','win','pz','tst','keep','secs','hideAfter','to','odds','who'], case:[], roulette:['wsnd'] };
+const GIVE_NEW_OF={ raffle:['mode','prizes','segs','win','pz','tst','ro','keep','secs','hideAfter','to','odds','who'], case:[], roulette:['wsnd'] };
 const GIVE_OLD_ROULETTE=new Set(['people','used','once','cOn','cWord','cWho','cMode','cCd','cLim','rOn','rId','rOne','rWord','rMode','rCd','rLim','vcnt']);   // это старый пульт знает сам
 function giveKeep(s, wv){
   if(wv>=GIVE_WV) return false;

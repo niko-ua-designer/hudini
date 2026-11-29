@@ -388,6 +388,24 @@ const { step, check, eq, until, sleep } = T;
     await clean();
   });
 
+  await step('the reel starts sooner only when every screen knows it: an old widget or an old panel keeps the old time', async () => {
+    const both = async at => { for (const page of [p, wid]) await page.evaluate(at => { window.__rafFreeze = at; }, at); };
+    const shownAt = async at => { await both(at); await sleep(600); const r = await wid.evaluate(() => !!document.querySelector('.raf.reveal')); await both(null); return r; };
+    await tab(); await p.click('#gNew [data-v=reel]'); await p.click('#gSrc [data-v=list]'); await p.fill('#gPeople', 'amy\nbob'); await p.press('#gPeople', 'Tab');
+    await p.click('#gSpin');
+    check(await until(() => wid.evaluate(() => !!document.querySelector('.raf .rf-strip') && lastState.raffle.ro === lastState.raffle.spinAt)), 'a spin of this panel: marked as short');
+    eq([await shownAt(8200), await shownAt(8400)], [false, true], 'the winner after 8.3 s');
+    // the same spin as a panel before 1.2.0-rc.2 writes it: no mark
+    await p.evaluate(() => { beginChange(); state.raffle.ro = 0; commit(); });
+    check(await until(() => wid.evaluate(() => lastState.raffle.ro === 0)), 'without the mark');
+    eq([await shownAt(8600), await shownAt(9900)], [false, true], 'the winner after 9.8 s, when that panel counts the result');
+    await p.click('#gReset'); await stream(['raffle'], 'cleared');
+    await p.evaluate(() => { widgets.set('oldwidget', { id: 'oldwidget', ver: 25, w: 1920, h: 1080, at: Date.now() }); beginChange(); const r = state.raffle; r.hideAfter = 1; r.confirm = 30; giveSpin(r); commit(); });
+    const e = await p.evaluate(() => { const r = state.raffle; widgets.delete('oldwidget'); return [r.ro, r.ttl - r.spinAt, giveBusy(r, r.spinAt + 9700), giveBusy(r, r.spinAt + 9900)]; });
+    eq(e, [0, 10800, true, false], 'an old widget is online: the result is counted and held by its time');
+    await clean(); await sleep(500);
+  });
+
   await step('viewers can start a case too', async () => {
     await tab(); await p.click('#gNew [data-v=case]');
     await p.evaluate(() => { beginChange(); Object.assign(giveCurrent(), { cOn: true, cWord: '!case', cWho: 'all', cMode: 'spin', cCd: 0, cLim: 0 }); commit(); });
