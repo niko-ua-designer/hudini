@@ -139,6 +139,19 @@ const IMG = path.join(__dirname, 'fixtures/img.png'), GIF = path.join(__dirname,
       return res;
     });
     eq(r, { refused: false, kept: true, same: true, count: 1, manual: false, home: false }, 'different keys refused, same keys switch, broker addresses from a link are not taken');
+    // a room with the same code appears while the question is open
+    const late = await panel.evaluate(async () => {
+      const me = curRoom().code, guest = await makeRoom('Гость'), twin = { ...guest, ...(await newRoomKeys()), name: 'Раньше' };
+      rooms = rooms.filter(x => x.code !== guest.code);
+      const ask = window.kitConfirm, n0 = rooms.length;
+      window.kitConfirm = (text, o) => { if(/Принять приглашение/.test(text)) rooms.push(twin); return ask(text, o); };
+      const accepted = await acceptInvite(inviteLink(guest));
+      window.kitConfirm = ask;
+      const res = { accepted, added: rooms.length - n0, kept: rooms.find(x => x.code === guest.code)?.k === twin.k, stayed: curRoom().code === me };
+      rooms = rooms.filter(x => x.code !== guest.code); saveRooms(); renderRooms();
+      return res;
+    });
+    eq(late, { accepted: false, added: 1, kept: true, stayed: true }, 'the keys are checked again after the answer: no second room with that code');
     eq(await panel.evaluate(() => ['__proto__', 'constructor', 'prototype'].map(validCode)), [false, false, false], 'room codes cannot be prototype names');
     check(await until(async () => (await panel.getAttribute('#status', 'class')).includes('ok') && (await panel.evaluate(() => state.els.length)) > 0, 15000), 'panel back in its room with the screen');
   });

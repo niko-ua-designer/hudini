@@ -1810,13 +1810,17 @@ async function acceptInvite(text){
   try{ const h=(text.includes('#') ? text.slice(text.indexOf('#')+1) : text).replace(/^invite=/,''); r=cleanRoom(JSON.parse(TD.decode(b64u.dec(h)))); }catch{}
   if(!r){ toast('Это не ссылка-приглашение модератора'); return false; }
   if(!await roomKeysOk(r)){ toast('Ключи в приглашении повреждены: попроси новую ссылку', 5000); return false; }
-  const ex=rooms.find(x=>x.code===r.code);
   // коды комнат уникальны: чужие ключи не перезаписывают уже сохранённую комнату
-  if(ex && (ex.k!==r.k || ex.p!==r.p || JSON.stringify(ex.s)!==JSON.stringify(r.s))){
+  const saved=()=>rooms.find(x=>x.code===r.code), clash=x=>x && (x.k!==r.k || x.p!==r.p || JSON.stringify(x.s)!==JSON.stringify(r.s));
+  const refuse=async()=>{
     await kitConfirm(`Комната с кодом ${r.code} уже есть, но с другими ключами.\nПриглашение не принято: твоя комната осталась как была.`, { title:'Приглашение не принято', ok:'Понятно', cancel:'' });
     return false;
-  }
+  };
+  if(clash(saved())) return refuse();
   if(!await kitConfirm(`Принять приглашение в комнату «${r.name}» (код ${r.code})?\nСсылка даёт полное управление экраном этой комнаты. Принимай только от модератора, которому доверяешь.`, { title:'Приглашение в комнату', ok:'Принять' })) return false;
+  // пока был открыт вопрос, комната с этим кодом могла появиться другим путём
+  const ex=saved();
+  if(clash(ex)) return refuse();
   if(!ex) rooms.push(r);
   await switchRoom(r.code); saveRooms(); renderRooms();
   toast(ex ? `Комната «${ex.name}» уже есть: переключаюсь` : `Комната «${r.name}» добавлена`); return true;
