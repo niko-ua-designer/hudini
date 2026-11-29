@@ -6826,6 +6826,26 @@ Object.assign(HUDINI_DICT.de, {
     "Всплывашка DOUBLE … ACE": "Popup DOUBLE … ACE",
 });
 // ---------- /rc2-panel ----------
+// ---------- rc2-fixes ----------
+Object.assign(HUDINI_DICT.en, {
+    "Пустить снова": "Let back in",
+    "Отключён до {t}": "Disconnected until {t}",
+    "Не сможет зайти 10 минут. Чтобы убрать насовсем, выдай новый код.": "They can't come back for 10 minutes. To remove them for good, issue a new code.",
+    "Отключён на 10 минут. Чтобы убрать насовсем, выдай новый код.": "Disconnected for 10 minutes. To remove them for good, issue a new code.",
+});
+Object.assign(HUDINI_DICT.uk, {
+    "Пустить снова": "Пустити знову",
+    "Отключён до {t}": "Відключений до {t}",
+    "Не сможет зайти 10 минут. Чтобы убрать насовсем, выдай новый код.": "Не зможе зайти 10 хвилин. Щоб прибрати назовсім, видай новий код.",
+    "Отключён на 10 минут. Чтобы убрать насовсем, выдай новый код.": "Відключений на 10 хвилин. Щоб прибрати назовсім, видай новий код.",
+});
+Object.assign(HUDINI_DICT.de, {
+    "Пустить снова": "Wieder zulassen",
+    "Отключён до {t}": "Getrennt bis {t}",
+    "Не сможет зайти 10 минут. Чтобы убрать насовсем, выдай новый код.": "10 Minuten lang kein Zutritt. Um die Person dauerhaft auszusperren, gib einen neuen Code aus.",
+    "Отключён на 10 минут. Чтобы убрать насовсем, выдай новый код.": "Für 10 Minuten getrennt. Um die Person dauerhaft auszusperren, gib einen neuen Code aus.",
+});
+// ---------- /rc2-fixes ----------
 // ---------- runtime ----------
 // The UI is written in Russian. This script translates it in place, using the dictionaries above:
 // whole phrases first, then known fragments inside dynamic text (numbers, names, file names stay as they are).

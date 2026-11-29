@@ -1250,7 +1250,8 @@ function renderConnect(s){
   for(const k of [...hist.keys()]) if(!live.has(k)) hist.delete(k);
   const box=$('modBox');
   // rows are rebuilt only when somebody comes or goes: the latency is written in place, so a button stays under the pointer
-  if(changed(box, list.map(m=>[keyOf(m), m.me, m.name, m.old, m.ver, m.net]))){
+  const out=s.kicked||[];
+  if(changed(box, [list.map(m=>[keyOf(m), m.me, m.name, m.old, m.ver, m.net]), out.map(k=>[k.id, k.until])])){
     box.replaceChildren();
     if(!list.length) box.append(el('p','Пока никого. Когда модератор зайдёт, он появится здесь.','k-hint'));
     else{
@@ -1267,10 +1268,18 @@ function renderConnect(s){
         }
         who.append(raw('small', m.me ? since : since+' · '+m.ip));
         const act=el('td',null,'act');
-        if(!m.me && m.id){ const b=el('button','Отключить','k-btn k-sm k-danger'); b.type='button'; b.dataset.kick=m.id; b.title='Он сможет зайти снова с тем же кодом.'; b.onclick=()=>send('/api/control', { action:'kick', key:m.id }); act.append(b); }
+        if(!m.me && m.id){ const b=el('button','Отключить','k-btn k-sm k-danger'); b.type='button'; b.dataset.kick=m.id; b.title='Не сможет зайти 10 минут. Чтобы убрать насовсем, выдай новый код.'; b.onclick=()=>kickOne(m.id); act.append(b); }
         row.append(who, el('td', m.me?'—':NET[m.net]||m.net), el('td', null, 'lat'), act); t.append(row);
       }
       box.append(t);
+    }
+    // disconnected by the streamer and not let in for a while
+    for(const k of out){
+      const row=el('div',null,'k-row k-wrap'), who=el('div',null,'k-grow'), b=el('button','Пустить снова','k-btn k-sm');
+      who.append(k.name ? raw('b', k.name, 'modname') : el('span','Модератор'), raw('span', ' · '+k.ip));
+      who.append(raw('p', fmt('Отключён до {t}', { t:new Date(k.until).toLocaleTimeString(uiLocale(),{hour:'2-digit',minute:'2-digit'}) }), 'k-hint'));
+      b.type='button'; b.dataset.allow=k.id; b.onclick=()=>send('/api/mods/allow', { id:k.id });
+      row.append(who, b); box.append(row);
     }
   }
   const rows=[...box.querySelectorAll('tr[data-key]')];
@@ -1303,6 +1312,10 @@ function renderAddrs(s){
   if(typed){ inp.focus({ preventScroll:true }); inp.setSelectionRange(typed[1], typed[2]); }
 }
 for(const c of document.querySelectorAll('[data-perm]')) c.onchange=()=>send('/api/perms', { perms:{ [c.dataset.perm]:c.checked } });
+async function kickOne(id){
+  try{ await api('/api/control', { action:'kick', key:id }); toast('Отключён на 10 минут. Чтобы убрать насовсем, выдай новый код.'); }catch(e){ toastErr(e); }
+  await refresh();
+}
 $('kickAll').onclick=async()=>{ if(!await kitConfirm('Они смогут зайти снова с тем же кодом.', { title:'Отключить всех модераторов?', ok:'Отключить всех', danger:true })) return; try{ await api('/api/mods/kick', {}); toast('Отключены'); refresh(); }catch(e){ toastErr(e); } };
 // «Открыть пульт»: программа сама передаёт окну пульта одноразовый ключ. Без приложения (разработка) ключ идёт во фрагменте адреса.
 // tab: на какой вкладке открыть (пункт «Розыгрыши»)

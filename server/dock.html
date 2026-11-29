@@ -215,7 +215,7 @@ function renderPpl(){
     const meta=el('span','m', [p.me ? '' : p.ip, tr(NET[p.net]||p.net||''), rtt].filter(Boolean).join(' · ')); meta.setAttribute('data-i18n-skip','');
     who.append(n, meta);
     row.append(el('span','dot '+(p.rtt==null?'warn':p.rtt<200?'ok':'bad')), who);
-    if(!p.me){ const k=el('button','k-btn k-sm k-danger kick',tr('Отключить')); k.type='button'; k.dataset.kick=p.id; k.onclick=act(()=>({ action:'kick', key:p.id })); row.append(k); }
+    if(!p.me){ const k=el('button','k-btn k-sm k-danger kick',tr('Отключить')); k.type='button'; k.dataset.kick=p.id; k.title=tr('Не сможет зайти 10 минут. Чтобы убрать насовсем, выдай новый код.'); k.onclick=act(()=>({ action:'kick', key:p.id })); row.append(k); }
     return row;
   }));
 }

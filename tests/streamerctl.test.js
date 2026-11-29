@@ -178,12 +178,19 @@ const { step, check, eq, until, sleep } = T;
   });
 
   await step('dock: who is online, masked address, kick one moderator', async () => {
+    const online = async () => (await panel.getAttribute('#status', 'class')).includes('ok');
     await tab('ppl');
     const t = await until(async () => { const t = await dock.textContent('#ppl'); return /Модератор/.test(t) && t; });
     check(/127\.x\.x\.1/.test(t) && !/127\.0\.0\.1/.test(t), 'the moderator is listed with a masked address: ' + t);
     await dock.click('#ppl .kick');
     check(await until(() => /Streamer disconnected a moderator/.test(host.log())), 'kick is logged');
-    check(await until(async () => (await panel.getAttribute('#status', 'class')).includes('ok'), 15000), 'the moderator can come back (kick is not a ban)');
+    check(await until(async () => !await online()), 'the panel is off');
+    await sleep(8000);   // the panel reconnects after 3 s: twice the time it needs
+    eq([await online(), (await host.api('/api/status')).modList.filter(m => !m.me).length], [false, 0], 'the disconnected panel does not come back');
+    const out = (await host.api('/api/status')).kicked;
+    eq(out.length, 1, 'the Host remembers whom');
+    await host.api('/api/mods/allow', { id: out[0].id });
+    check(await until(online, 30000), 'let back in, the panel returns by itself');
   });
 
   await step('dock: CS2 score and the «Файт» hint over the tabs', async () => {
