@@ -91,7 +91,7 @@ header .k-banner{flex:1 1 100%;min-height:38px}
   header:has(#updBanner:not([hidden])) #webBtn .lb{display:none}
   header:has(#updBanner:not([hidden])) #webBtn{width:var(--k-h);padding:0}
 }
-@media (max-width:1380px){
+@media (max-width:1400px){
   #globalEye .lb,#webBtn .lb,#updBanner .lb{display:none}
   #globalEye,#webBtn,#updBanner{width:var(--k-h);padding:0}
 }
