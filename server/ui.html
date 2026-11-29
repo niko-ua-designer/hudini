@@ -1259,7 +1259,7 @@ function renderConnect(s){
         }
         who.append(raw('small', m.me ? since : since+' · '+m.ip));
         const act=el('td',null,'act');
-        if(!m.me && m.id){ const b=el('button','Отключить','k-btn k-sm k-danger'); b.type='button'; b.dataset.kick=m.id; b.title='Не сможет зайти 10 минут. Чтобы убрать насовсем, выдай новый код.'; b.onclick=()=>kickOne(m.id); act.append(b); }
+        if(!m.me && m.id){ const b=el('button','Отключить','k-btn k-sm k-danger'); b.type='button'; b.dataset.kick=m.id; b.title='Не сможет зайти 10 минут. Чтобы убрать насовсем, выдай новый код. Через Porthole запрет держится, пока модератор не перезапустит пульт.'; b.onclick=()=>kickOne(m.id); act.append(b); }
         row.append(who, el('td', m.me?'—':NET[m.net]||m.net), el('td', null, 'lat'), act); t.append(row);
       }
       box.append(t);
@@ -1304,7 +1304,7 @@ function renderAddrs(s){
 }
 for(const c of document.querySelectorAll('[data-perm]')) c.onchange=()=>send('/api/perms', { perms:{ [c.dataset.perm]:c.checked } });
 async function kickOne(id){
-  try{ await api('/api/control', { action:'kick', key:id }); toast('Отключён на 10 минут. Чтобы убрать насовсем, выдай новый код.'); }catch(e){ toastErr(e); }
+  try{ await api('/api/control', { action:'kick', key:id }); toast('Отключён на 10 минут. Чтобы убрать насовсем, выдай новый код. Через Porthole запрет держится, пока модератор не перезапустит пульт.'); }catch(e){ toastErr(e); }
   await refresh();
 }
 $('kickAll').onclick=async()=>{ if(!await kitConfirm('Они смогут зайти снова с тем же кодом.', { title:'Отключить всех модераторов?', ok:'Отключить всех', danger:true })) return; try{ await api('/api/mods/kick', {}); toast('Отключены'); refresh(); }catch(e){ toastErr(e); } };

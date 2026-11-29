@@ -218,7 +218,7 @@ function renderPpl(){
       const meta=el('span','m'); meta.setAttribute('data-i18n-skip','');
       who.append(n, meta);
       row.append(el('span','dot'), who);
-      if(!p.me){ const k=el('button','k-btn k-sm k-danger kick',tr('Отключить')); k.type='button'; k.dataset.kick=p.id; k.title=tr('Не сможет зайти 10 минут. Чтобы убрать насовсем, выдай новый код.'); k.onclick=act(()=>({ action:'kick', key:p.id })); row.append(k); }
+      if(!p.me){ const k=el('button','k-btn k-sm k-danger kick',tr('Отключить')); k.type='button'; k.dataset.kick=p.id; k.title=tr('Не сможет зайти 10 минут. Чтобы убрать насовсем, выдай новый код. Через Porthole запрет держится, пока модератор не перезапустит пульт.'); k.onclick=act(()=>({ action:'kick', key:p.id })); row.append(k); }
       return row;
     }) : [el('div','empty',tr('Никого нет'))]));
   }

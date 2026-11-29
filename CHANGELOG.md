@@ -28,16 +28,16 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - Set the Twitch channel in the Host window; moderators name themselves, and their versions are shown.
 - 7TV, BetterTTV and FrankerFaceZ emotes can load through Hudini Host, and you can upload your own.
 - "Show to moderators": your screen or the OBS camera under the canvas. The picture can go through Hudini Host, so it also works in the Linux app.
-- "Disconnect" keeps a moderator out for 10 minutes; "Let back in" undoes it. To remove someone for good, issue a new code.
+- "Disconnect" keeps a moderator out for 10 minutes; "Let back in" undoes it. Over Porthole the block lasts only until they restart their panel. To remove someone for good, issue a new code.
 
 #### Fixes and security
 
-- Pictures, video and sounds from addresses of your local network are not loaded on stream: upload the file instead.
+- Links that point straight at your local network (pictures, video, sounds) are not loaded on stream: upload the file instead.
 - A moderator name cannot pose as the streamer panel; repeated names are numbered.
 - Emote requests from moderators are limited.
 - Giveaway: participant and mode tiles are locked during a spin, "Test" does not touch an open chat entry, and "Start over" does not erase a giveaway that changed meanwhile.
 - Accepting an invite never makes a second room with the same code.
-- The "Disconnect" button in the dock reacts every time; dialogs work on older macOS.
+- The "Disconnect" button in the dock reacts every time.
 
 **RU**
 
@@ -60,16 +60,16 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - Канал Twitch задаётся в окне Host; модераторы называют себя, их версии видны.
 - Смайлы 7TV, BetterTTV и FrankerFaceZ могут загружаться через Hudini Host, можно добавить свои.
 - «Показать модераторам»: твой экран или камера OBS под холстом. Картинка может идти через Hudini Host, поэтому работает и в программе на Linux.
-- «Отключить» не пускает модератора 10 минут; «Пустить снова» отменяет. Чтобы убрать насовсем, выдай новый код.
+- «Отключить» не пускает модератора 10 минут; «Пустить снова» отменяет. Через Porthole запрет держится, пока модератор не перезапустит пульт. Чтобы убрать насовсем, выдай новый код.
 
 #### Исправления и безопасность
 
-- Картинки, видео и звуки по адресам локальной сети на стриме не загружаются: загрузи файл.
+- Прямые ссылки на адреса локальной сети (картинки, видео, звуки) на стриме не загружаются: загрузи файл.
 - Имя модератора не может выдавать себя за пульт стримера; одинаковые имена нумеруются.
 - Запросы смайлов от модераторов ограничены.
 - Розыгрыш: во время прокрутки плитки участников и режима заблокированы, «Тест» не трогает идущий сбор из чата, «Начать заново» не стирает розыгрыш, изменившийся за это время.
 - Приём приглашения не создаёт вторую комнату с тем же кодом.
-- Кнопка «Отключить» в доке срабатывает всегда; диалоги работают на старых macOS.
+- Кнопка «Отключить» в доке срабатывает всегда.
 
 **UK**
 
@@ -92,16 +92,16 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - Канал Twitch задається у вікні Host; модератори називають себе, їхні версії видно.
 - Смайли 7TV, BetterTTV і FrankerFaceZ можуть завантажуватися через Hudini Host, можна додати свої.
 - «Показати модераторам»: твій екран або камера OBS під полотном. Картинка може йти через Hudini Host, тож працює і в програмі на Linux.
-- «Відключити» не пускає модератора 10 хвилин; «Пустити знову» скасовує. Щоб прибрати назовсім, видай новий код.
+- «Відключити» не пускає модератора 10 хвилин; «Пустити знову» скасовує. Через Porthole заборона діє, доки модератор не перезапустить пульт. Щоб прибрати назовсім, видай новий код.
 
 #### Виправлення та безпека
 
-- Картинки, відео та звуки за адресами локальної мережі на стрімі не завантажуються: завантаж файл.
+- Прямі посилання на адреси локальної мережі (картинки, відео, звуки) на стрімі не завантажуються: завантаж файл.
 - Імʼя модератора не може видавати себе за пульт стрімера; однакові імена нумеруються.
 - Запити смайлів від модераторів обмежені.
 - Розіграш: під час прокрутки плитки учасників і режиму заблоковані, «Тест» не чіпає поточний збір із чату, «Почати заново» не стирає розіграш, який тим часом змінився.
 - Прийняття запрошення не створює другу кімнату з тим самим кодом.
-- Кнопка «Відключити» в доку спрацьовує завжди; діалоги працюють на старих macOS.
+- Кнопка «Відключити» в доку спрацьовує завжди.
 
 **DE**
 
@@ -124,16 +124,16 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - Der Twitch-Kanal wird im Host-Fenster eingestellt; Mods geben sich einen Namen, ihre Versionen sind sichtbar.
 - Emotes von 7TV, BetterTTV und FrankerFaceZ können über Hudini Host geladen werden, eigene lassen sich hochladen.
 - „Moderatoren zeigen“: dein Bildschirm oder die OBS-Kamera unter der Leinwand. Das Bild kann über Hudini Host laufen und funktioniert so auch in der Linux-App.
-- „Trennen“ sperrt eine Person für 10 Minuten; „Wieder zulassen“ hebt das auf. Zum dauerhaften Aussperren gib einen neuen Code aus.
+- „Trennen“ sperrt eine Person für 10 Minuten; „Wieder zulassen“ hebt das auf. Über Porthole gilt die Sperre nur, bis die Person ihr Panel neu startet. Zum dauerhaften Aussperren gib einen neuen Code aus.
 
 #### Korrekturen und Sicherheit
 
-- Bilder, Videos und Töne von Adressen im lokalen Netz werden im Stream nicht geladen: Lade die Datei hoch.
+- Direkte Links ins lokale Netz (Bilder, Videos, Töne) werden im Stream nicht geladen: Lade die Datei hoch.
 - Ein Mod-Name kann sich nicht als Streamer-Panel ausgeben; gleiche Namen werden nummeriert.
 - Emote-Anfragen von Mods sind begrenzt.
 - Gewinnspiel: Während des Drehs sind die Kacheln für Teilnehmer und Modus gesperrt, „Test“ lässt eine laufende Chat-Sammlung in Ruhe, und „Neu beginnen“ löscht kein Gewinnspiel, das sich inzwischen geändert hat.
 - Eine Einladung anzunehmen erzeugt keinen zweiten Raum mit demselben Code.
-- Der Knopf „Trennen“ im Dock reagiert immer; Dialoge funktionieren auf älterem macOS.
+- Der Knopf „Trennen“ im Dock reagiert immer.
 
 ### Testing
 
