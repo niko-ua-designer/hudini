@@ -22,9 +22,9 @@ const { step, check } = T;
         if(!b.offsetParent) return false;
         const r = b.getBoundingClientRect(), box = b.closest('aside, header, #toolbar'); if(r.width < 4 || !box) return false;
         const pr = box.getBoundingClientRect();
-        const clipped = b.tagName === 'BUTTON' && !b.querySelector('.lvl') && b.scrollWidth > b.clientWidth + 2;
+        const clipped = b.tagName === 'BUTTON' && !b.matches('.k-q') && !b.querySelector('.lvl') && b.scrollWidth > b.clientWidth + 2;   // the "?" has a wider hit area than its circle
         // a label broken into a tall narrow column (e.g. "С отсчётом" squeezed next to an input)
-        const squeezed = b.tagName === 'BUTTON' && !b.closest('.tiles, #tabs') && r.height > 64 && r.width < 140;
+        const squeezed = b.tagName === 'BUTTON' && !b.closest('.tiles, .k-tiles, #tabs') && r.height > 64 && r.width < 140;
         return clipped || squeezed || r.right > pr.right + 1 || r.left < pr.left - 1;
       }).map(b => tab + ': ' + (b.id || b.textContent.trim().slice(0, 30))), tab));
     }

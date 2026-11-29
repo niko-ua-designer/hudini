@@ -1,0 +1,54 @@
+/* Вкладка «Розыгрыш»: только расположение, сами компоненты из ../shared/kit.css */
+#gRoot{display:flex;flex-direction:column;gap:8px;container-type:inline-size}
+#gRoot[hidden]{display:none}
+/* «Крутить», «Тест» и сброс всегда на виду */
+#gHead{position:sticky;top:-12px;z-index:5;display:flex;flex-direction:column;gap:8px;margin:-12px -2px 0;padding:12px 2px 4px;background:var(--panel)}
+body.compact #gHead{top:-8px;margin-top:-8px;padding-top:8px}
+#gHead .k-tag{margin-left:0}
+#gRoot #gHead .k-help{flex:none}
+/* длинная подпись («Nächster Gewinner») переносится внутри кнопки, а не вылезает за неё */
+#gRoot #gSpin{padding:0 6px;white-space:normal;line-height:1.15;text-align:center}
+#gRoot #gTest{padding:0 10px}
+#gBody[hidden],#gEmpty[hidden]{display:none}
+#gRoot .g-new{--k-cols:2}
+#gRoot .g-new .k-tile{padding:14px 6px 10px}
+#gRoot .g-new small{color:var(--k-muted);font-size:11px;line-height:1.25}
+#gRoot .g-mode{flex-wrap:nowrap}
+#gRoot .g-lbl{flex:none;color:var(--k-soft)}
+#gRoot .g-warn,#gRoot .k-hint.warn{color:var(--k-warn)}
+#gRoot .g-count{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px;margin:0;color:var(--k-muted);font-size:12px}
+#gRoot .g-count b{color:var(--k-text);font-size:18px;line-height:1.1}
+#gRoot .g-pool{display:flex;flex-direction:column;max-height:220px;overflow-y:auto}
+#gRoot .g-who{display:flex;flex:none;align-items:center;gap:6px;min-height:26px;border-bottom:1px solid var(--k-line-soft);font-size:12.5px}
+#gRoot .g-who>span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#gRoot .g-who>.k-tag{font-size:10px;line-height:15px;padding:0 5px}
+#gRoot .g-log{max-height:150px;overflow-y:auto;white-space:pre-line;overflow-wrap:anywhere}
+#gRoot .g-right{justify-content:flex-end}
+/* список призов: цвет (или редкость), название, шанс, картинка, убрать */
+#gRoot .g-prizes{display:flex;flex-direction:column;gap:6px}
+#gRoot .g-prize{display:grid;grid-template-columns:18px minmax(0,1fr) 62px 22px;grid-template-areas:"color name pct del";align-items:center;column-gap:4px;row-gap:3px}
+#gRoot .g-prize:has(.g-img){grid-template-columns:18px minmax(0,1fr) 62px 22px 22px;grid-template-areas:"color name pct img del"}
+/* у кейса вторая строка: редкость и картинка предмета */
+#gRoot .g-prize.g-case:has(.g-rar){grid-template-columns:18px minmax(0,1fr) 62px 22px;grid-template-areas:"color name pct del" ". rar img ."}
+#gRoot .g-prize>.k-swatch{grid-area:color;width:18px;min-width:18px;height:18px;min-height:18px}
+#gRoot .g-prize>.g-gem{grid-area:color}
+#gRoot .g-gem{width:12px;height:12px;margin-left:3px;border-radius:4px}
+#gRoot .g-prize>.k-inp[data-f=n]{grid-area:name;padding:0 8px}
+#gRoot .g-prize>.g-pct{grid-area:pct;width:100%;padding:0 4px;gap:1px}
+#gRoot .g-pct input{text-align:right}
+#gRoot .g-prize>.g-img{grid-area:img;justify-self:center;width:22px;min-width:22px;overflow:hidden}
+#gRoot .g-img img{width:20px;height:18px;object-fit:contain}
+#gRoot .g-prize>[data-act=del]{grid-area:del;width:22px;min-width:22px}
+#gRoot .g-prize>.g-rar{grid-area:rar;height:var(--k-h-sm);font-size:12px}
+#gRoot .g-prize>.g-real{grid-column:2/-1;color:var(--k-muted);font-size:11px;font-style:normal;line-height:1.2}
+#gRoot .g-prize>.g-real[hidden]{display:none}
+#gRoot .g-prize.unused{opacity:.45}
+/* узкая колонка: виды в два ряда, название приза на всю строку */
+@container (max-width:260px){
+  #gRoot #gViews{--k-cols:2}
+  #gRoot #gActs{flex-wrap:wrap}
+  #gRoot #gSpin{flex-basis:100%}
+  #gRoot #gTest{flex:1}
+  #gRoot .g-prize,#gRoot .g-prize:has(.g-img){grid-template-columns:18px 62px minmax(0,1fr) 22px 22px;grid-template-areas:"color name name name name" ". pct . img del"}
+  #gRoot .g-prize.g-case:has(.g-rar){grid-template-columns:18px 62px minmax(0,1fr) 22px 22px;grid-template-areas:"color name name name name" ". rar rar rar rar" ". pct . img del"}
+}

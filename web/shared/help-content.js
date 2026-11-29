@@ -38,7 +38,7 @@ ru: {
 <ul>
 <li><b>Шапка</b>: капсула связи (сеть, <b>пинг</b>, состояние OBS), общая громкость, стрелки ↶ ↷ (отменить и вернуть), «Скрыть всё», ❓ и меню <b>⋯ Ещё</b> (рамка, пароль, моё имя, очистить всё).</li>
 <li><b>Имя.</b> При первом входе пульт спрашивает модератора, как его назвать. Имя видят стример и другие модераторы, в том числе возле курсора. Поменять: <b>⋯ Ещё → Моё имя</b>.</li>
-<li><b>Слева рейка вкладок</b>: ➕ Добавить (текст, картинки, видео, сайты, виджеты, эффекты), 🎞 Сцены и библиотека, 💬 Чат, ⚡ Сценарии, 🎁 Розыгрыши, 🔊 Звук, ⚙ Комната.</li>
+<li><b>Слева рейка вкладок</b>: ➕ Добавить (текст, картинки, видео, сайты, виджеты, эффекты), 🎞 Сцены и библиотека, 💬 Чат, ⚡ Сценарии, 🎁 Розыгрыш, 🔊 Звук, ⚙ Комната.</li>
 <li><b>В центре холст</b> — экран стримера. Тащи элемент, меняй размер за угол, <b>растягивай картинку за боковые маркеры</b>, крути за кружок. Над холстом выравнивание, группировка 🔗 (выделена группа: та же кнопка разгруппирует), показать/скрыть, копия и удаление. Картинку можно перетащить из папки или вставить через <kbd>Ctrl+V</kbd>.</li>
 <li><b>Справа слои</b> и настройки выбранного элемента: шрифт, цвет, анимации, «показать на N секунд». Глазик 👁 прячет со стрима, не удаляя.</li>
 <li><b>Папки в слоях.</b> Выдели несколько элементов (Shift+клик по слоям выделяет диапазон, Ctrl+клик добавляет один) и нажми Ctrl+G: они станут папкой «Группа 1», которая двигается вместе. Двойной клик по имени или F2 переименует папку, ▸ сворачивает её. 👁 и ⚡ папки действуют на всё внутри. Чтобы скрыть сразу много слоёв, зажми 👁 и проведи по строкам.</li>
@@ -85,26 +85,18 @@ ru: {
 ['scenarios', 'Сценарии β', `
 <p>«Если… → то…»: например, кто-то написал <code>!кринж</code> → показать картинку на 5 секунд и запустить конфетти. Условия: команда в чате, событие CS2, конец таймера, цель счётчика или кнопка.</p>
 <p>Сценарии выполняет открытый пульт. Если пульт открыт у двух модераторов, включи «Выполнять сценарии» только у одного.</p>`],
-['case', 'Кейс', `
-<p>Вкладка <b>🎁 Розыгрыши → 📦 Кейс</b> → «Создать 3D-кейс». Модератор открывает кейс кнопкой: он падает на экран, открывается, лента крутится и показывает выигрыш.</p>
+['giveaway', 'Розыгрыш', `
+<p>Вкладка <b>🎁 Розыгрыш</b>: один розыгрыш, четыре вида. Сверху всегда <b>«Крутить»</b>, <b>«Тест»</b> и сброс, ниже четыре шага, которые можно сворачивать.</p>
 <ul>
-<li><b>Вид кейса</b>: <b>Обычный</b> (честная лента), <b>Байтовый</b> (почти выпало, но нет), <b>Рандомный</b> (вид выбирается сам, зрители не знают), <b>Второй шанс</b> (выпала карточка «Перекрут», и лента крутится ещё раз).</li>
-<li><b>Предметы</b>: название, редкость, шанс в процентах и картинка. Кнопка «⚖ До 100%» подгоняет шансы пропорционально.</li>
-<li><b>Открыть</b>: впиши ник зрителя (сумму можно не писать) и нажми «Открыть кейс». Кнопка «Тест» открывает кейс для проверки. История открытий лежит под списком.</li>
-<li><b>Звуки и вид</b>: громкость, сколько показывать итог, свои звуки и «лёгкий режим для слабого ПК».</li>
-</ul>`],
-['roulette', 'Рулетка', `
-<p>Вкладка <b>🎁 Розыгрыши → 🎰 Рулетка</b> → «Создать рулетку». Два вида: <b>капсульный автомат</b> (билет с ником, тряска, капсула, бумажка с призом) и <b>колесо</b>.</p>
-<ul>
-<li><b>Призы</b>: название, цвет и вес. Чем больше вес, тем чаще приз выпадает; шанс в процентах считается сам. Вес 0 значит, что приз не выпадет.</li>
-<li><b>Крутить</b>: впиши ник зрителя или оставь поле пустым, тогда ник возьмётся из списка участников. Приз выбирается случайно здесь, в пульте, а стрим и другие модераторы показывают тот же результат. Пока рулетка крутится, кнопка заблокирована.</li>
-<li><b>Участники</b>: один ник в строке, «ник x3» даёт тройной шанс. Выпавший уходит из списка, если включена галочка; «Вернуть выбывших» кладёт всех обратно.</li>
-<li><b>Вид и звук</b>: ник и шанс на бумажке, громкость, сколько показывать итог. Звуки синтезируются сами, файлы не нужны.</li>
-<li><b>Запуск зрителями</b> (блок «💬 Запуск зрителями», входить в Twitch не нужно): <b>команда в чате</b> (по умолчанию «!крутить», на другом языке надписей на стриме «!spin», «!крутити» или «!drehen»; слово меняется), «кто может»: стример и модераторы, сабы или все. Режим «добавить в участники» кладёт зрителя в список, «крутить сразу» запускает рулетку с его ником. «Пауза» не даёт запускать чаще, «лимит на зрителя» ограничивает число запусков одного человека (0 значит без лимита). Если открыто несколько пультов, сообщение обработает только один.</li>
+<li><b>1. Участники</b>: <b>Из чата</b> (зрители пишут слово, сбор по времени, только подписчики, шанс x2), <b>Список</b> (один ник в строке, «ник x3» даёт тройной шанс, до 200 ников; выпавший может выбывать) или <b>Один ник</b>.</li>
+<li><b>2. Как выбрать</b>: <b>Лента</b>, <b>Кейс</b>, <b>Колесо</b> или <b>Капсулы</b>. Участники и призы при смене вида остаются. Лента в режиме «По никам» выбирает победителя, в режиме «По призам» выбирает приз для ника. Призы: название, шанс в процентах, цвет или редкость, картинка. Если вместе не 100%, шансы считаются пропорционально.</li>
+<li><b>Кейс</b> открывается четырьмя способами: <b>Обычный</b> (честная лента), <b>«Почти выпало»</b>, <b>Случайный</b> (пульт выбирает из этих двух, зрители не знают) и <b>Второй шанс</b> (выпала карточка «Перекрут», и лента крутится ещё раз).</li>
+<li><b>3. Эффект победы</b>: свой звук, видео (можно с гринскрином), конфетти. Для ленты по никам можно ждать ответа победителя в чате: не ответил вовремя, и лента крутится заново без него.</li>
+<li><b>4. На экране</b>: показывать на стриме, заголовок, сколько держать итог, ник и шанс приза, удаление и история победителей. Размер и место меняются мышью на холсте.</li>
+<li><b>Команды в чате</b> для стримера и тех, кому разрешены команды: <code>!розыгрыш старт</code>, <code>!розыгрыш 90</code> (сбор на 90 секунд), <code>стоп</code>, <code>крути</code>, <code>сброс</code>. Если пульт открыт у двух модераторов, крутит один.</li>
+<li><b>Запуск зрителями</b> (шаг 1 → «Ещё» при участниках из списка или одном нике, входить в Twitch не нужно): <b>команда в чате</b> (по умолчанию «!крутить», на другом языке надписей на стриме «!spin», «!крутити» или «!drehen»; слово меняется), «кто может»: стример и модераторы, сабы или все. Режим «добавить в участники» кладёт зрителя в список, «крутить сразу» крутит приз для его ника. «Пауза» не даёт запускать чаще, «лимит на зрителя» ограничивает число запусков одного человека (0 значит без лимита).</li>
 <li><b>Награда за баллы</b>: создай награду в Twitch и включи ей <b>«Требовать от зрителя ввести текст»</b> (Панель управления → Награды за баллы канала → Добавить → «Требовать ввод текста»). Без ввода текста награда в чат не приходит. Потом в пульте нажми «🔍 Определить награду», попроси кого-нибудь (или сам) получить награду и выбери её в списке. Фильтр «только одно слово» (по умолчанию включён) отбрасывает длинные тексты, можно указать слово, которое обязательно ввести. Всё отброшенное видно в списке «Пропущено».</li>
 </ul>`],
-['giveaway', 'Розыгрыши', `
-<p>Вкладка <b>🎁 Розыгрыши</b>: розыгрыш с рулеткой. На экране один розыгрыш, он рисуется поверх всех слоёв, а положение и размер задаются ползунками.</p>`],
 ['sound', 'Звук', `
 <p>Вкладка <b>🔊 Звук</b>: общая громкость (та же, что в шапке), громкость эффектов и отдельный ползунок на каждый звук.</p>
 <p>У видео, сайтов, кейса, таймера и розыгрыша своя громкость, на стриме она умножается на общую. Значок 🔇 выключает звук элемента (у видео и сайтов это их собственный звук).</p>`],
@@ -219,7 +211,7 @@ en: {
 <ul>
 <li><b>Header</b>: the connection capsule (network, <b>ping</b>, OBS state), overall volume, the ↶ ↷ arrows (undo and redo), "Hide all", ❓ and the <b>⋯ More</b> menu (frame, password, my name, clear all).</li>
 <li><b>Name.</b> On the first visit the panel asks a moderator what to call them. The streamer and other moderators see the name, also next to the cursor. Change it in <b>⋯ More → My name</b>.</li>
-<li><b>Tab rail on the left</b>: ➕ Add (text, pictures, video, websites, widgets, effects), 🎞 Scenes and library, 💬 Chat, ⚡ Scenarios, 🎁 Giveaways, 🔊 Sound, ⚙ Room.</li>
+<li><b>Tab rail on the left</b>: ➕ Add (text, pictures, video, websites, widgets, effects), 🎞 Scenes and library, 💬 Chat, ⚡ Scenarios, 🎁 Giveaway, 🔊 Sound, ⚙ Room.</li>
 <li><b>The canvas in the middle</b> is the streamer's screen. Drag an element, resize it by a corner, <b>stretch a picture by the side handles</b>, rotate it by the circle. Above the canvas: align, group 🔗 (with a group selected the same button ungroups it), show/hide, copy and delete. Drag a picture in from a folder or paste it with <kbd>Ctrl+V</kbd>.</li>
 <li><b>Layers on the right</b> and the settings of the selected element: font, color, animations, "show for N seconds". The eye 👁 hides it from the stream without deleting it.</li>
 <li><b>Folders in layers.</b> Select several elements (Shift+click selects a range of layers, Ctrl+click adds one) and press Ctrl+G: they become a folder called "Group 1" that moves together. Double-click the name or press F2 to rename it, ▸ folds it. The folder's 👁 and ⚡ act on everything inside. To hide many layers at once, hold 👁 and drag over the rows.</li>
@@ -266,26 +258,18 @@ en: {
 ['scenarios', 'Scenarios β', `
 <p>"If… → then…": for example, someone types <code>!cringe</code> → show a picture for 5 seconds and fire confetti. Triggers: a chat command, a CS2 event, a timer ending, a counter goal or a button.</p>
 <p>Scenarios run in an open panel. If two moderators have the panel open, turn on "Run scenarios" in only one of them.</p>`],
-['case', 'Case', `
-<p>Tab <b>🎁 Giveaways → 📦 Case</b> → “Create a 3D case”. The moderator opens the case with a button: it drops onto the screen, opens, the reel spins and shows the prize.</p>
+['giveaway', 'Giveaway', `
+<p>The <b>🎁 Giveaway</b> tab: one giveaway, four looks. <b>“Spin”</b>, <b>“Test”</b> and reset are always on top, below are four steps you can fold.</p>
 <ul>
-<li><b>Case kind</b>: <b>Normal</b> (an honest reel), <b>Bait</b> (almost dropped, but not), <b>Random</b> (the kind is picked for you, viewers do not know), <b>Second chance</b> (the "Respin" card drops and the reel spins once more).</li>
-<li><b>Items</b>: name, rarity, chance in percent and a picture. "⚖ To 100%" scales the chances proportionally.</li>
-<li><b>Open</b>: type the viewer's name (the amount is optional) and press "Open the case". "Test" opens a case for checking. The opening history is under the list.</li>
-<li><b>Sounds and look</b>: volume, how long to show the result, your own sounds and a "light mode for a weak PC".</li>
-</ul>`],
-['roulette', 'Roulette', `
-<p>Tab <b>🎁 Giveaways → 🎰 Roulette</b> → “Create a roulette”. Two looks: a <b>capsule machine</b> (a ticket with the nickname, shaking, a capsule, a paper with the prize) and a <b>wheel</b>.</p>
-<ul>
-<li><b>Prizes</b>: name, colour and weight. The bigger the weight, the more often it drops; the percent chance is worked out for you. Weight 0 means it never drops.</li>
-<li><b>Spin</b>: type a viewer nickname or leave it empty to take one from the participant list. The prize is picked at random here in the panel, and the stream and the other moderators show the same result. The button is locked while it spins.</li>
-<li><b>Participants</b>: one nickname per line, “nick x3” gives a triple chance. The one who is picked leaves the list when the switch is on; “Bring them back” puts everyone back.</li>
-<li><b>Look and sound</b>: nickname and chance on the paper, volume, how long the result stays. Sounds are synthesized, no files needed.</li>
-<li><b>Launch by viewers</b> (the “💬 Launch by viewers” block, no Twitch login needed): a <b>chat command</b> (“!spin” by default; with another stream text language it is “!крутить”, “!крутити” or “!drehen”; the word is editable) with “who can”: streamer and moderators, subs or everyone. “Add to participants” puts the viewer on the list, “spin right away” starts the roulette with their nickname. “Pause” stops it from starting too often, the “per-viewer limit” caps how many times one person can start it (0 means no limit). If several panels are open, only one of them handles the message.</li>
+<li><b>1. Participants</b>: <b>From chat</b> (viewers type a word, timed entries, subscribers only, x2 chance), a <b>List</b> (one name per line, “name x3” gives a triple chance, up to 200 names; the one who is picked can leave the list) or <b>One name</b>.</li>
+<li><b>2. How to pick</b>: <b>Reel</b>, <b>Case</b>, <b>Wheel</b> or <b>Capsules</b>. Participants and prizes stay when you switch. The reel picks a winner in the “Names” mode and a prize for a name in the “Prizes” mode. Prizes have a name, a chance in percent, a colour or rarity and a picture. If the total is not 100%, chances are counted proportionally.</li>
+<li><b>A case</b> opens in four ways: <b>Normal</b> (an honest reel), <b>“Near miss”</b>, <b>Random</b> (the panel picks one of these two and viewers cannot tell) and <b>Second chance</b> (the “Respin” card drops and the reel spins once more).</li>
+<li><b>3. Win effect</b>: your own sound, a video (greenscreen is possible), confetti. The names reel can wait for the winner to reply in chat: no reply in time, and it spins again without them.</li>
+<li><b>4. On screen</b>: show on stream, the title, how long to keep the result, name and chance of the prize, deleting and the winner history. Drag it on the canvas to move or resize it.</li>
+<li><b>Chat commands</b> for the streamer and those allowed to use commands: <code>!giveaway start</code>, <code>!giveaway 90</code> (entries for 90 seconds), <code>stop</code>, <code>spin</code>, <code>reset</code>. If two moderators have the panel open, only one of them spins.</li>
+<li><b>Launch by viewers</b> (step 1 → “More” with a list or one name, no Twitch login needed): a <b>chat command</b> (“!spin” by default; with another stream text language it is “!крутить”, “!крутити” or “!drehen”; the word is editable) with “who can”: streamer and moderators, subs or everyone. “Add to participants” puts the viewer on the list, “spin right away” spins a prize for their name. “Pause” stops it from starting too often, the “per-viewer limit” caps how many times one person can start it (0 means no limit).</li>
 <li><b>Channel-points reward</b>: create a reward in Twitch and switch on <b>“Require viewer to enter text”</b> (Creator Dashboard → Viewer Rewards → Channel Points → Add New Custom Reward). A reward without text input does not reach the chat. Then press “🔍 Find the reward” in the panel, have someone (or yourself) redeem it and pick it from the list. The “only one word” filter (on by default) drops long texts, and you can set a word that must be typed. Everything dropped is listed under “Skipped”.</li>
 </ul>`],
-['giveaway', 'Giveaways', `
-<p>The <b>🎁 Giveaways</b> tab: a giveaway with a roulette. There is one giveaway on the screen, it is drawn above all layers, and its position and size are set with sliders.</p>`],
 ['sound', 'Sound', `
 <p>The <b>🔊 Sound</b> tab: the overall volume (the same as in the header), the effects volume and a separate slider for every sound.</p>
 <p>Videos, websites, the case, the timer and the giveaway have their own volume, which is multiplied by the overall one on stream. The 🔇 icon mutes an element (for videos and websites that is their own sound).</p>`],
@@ -400,7 +384,7 @@ uk: {
 <ul>
 <li><b>Шапка</b>: капсула зв'язку (мережа, <b>пінг</b>, стан OBS), загальна гучність, стрілки ↶ ↷ (скасувати й повернути), «Сховати все», ❓ і меню <b>⋯ Ще</b> (рамка, пароль, моє ім'я, очистити все).</li>
 <li><b>Ім'я.</b> Під час першого входу пульт питає модератора, як його звати. Ім'я бачать стрімер та інші модератори, зокрема біля курсора. Змінити: <b>⋯ Ще → Моє ім'я</b>.</li>
-<li><b>Ліворуч рейка вкладок</b>: ➕ Додати (текст, картинки, відео, сайти, віджети, ефекти), 🎞 Сцени й бібліотека, 💬 Чат, ⚡ Сценарії, 🎁 Розіграші, 🔊 Звук, ⚙ Кімната.</li>
+<li><b>Ліворуч рейка вкладок</b>: ➕ Додати (текст, картинки, відео, сайти, віджети, ефекти), 🎞 Сцени й бібліотека, 💬 Чат, ⚡ Сценарії, 🎁 Розіграш, 🔊 Звук, ⚙ Кімната.</li>
 <li><b>У центрі полотно</b> — екран стрімера. Тягни елемент, змінюй розмір за кут, <b>розтягуй картинку за бічні маркери</b>, крути за гурток. Над полотном вирівнювання, групування 🔗 (коли виділено групу, та сама кнопка розгруповує), показати/сховати, копія й видалення. Картинку можна перетягнути з теки або вставити через <kbd>Ctrl+V</kbd>.</li>
 <li><b>Праворуч шари</b> і налаштування вибраного елемента: шрифт, колір, анімації, «показати на N секунд». Око 👁 ховає зі стріму, не видаляючи.</li>
 <li><b>Папки в шарах.</b> Виділи кілька елементів (Shift+клік по шарах виділяє діапазон, Ctrl+клік додає один) і натисни Ctrl+G: вони стануть папкою «Група 1», яка рухається разом. Подвійний клік по назві або F2 перейменує папку, ▸ згортає її. 👁 і ⚡ папки діють на все всередині. Щоб сховати одразу багато шарів, затисни 👁 і проведи по рядках.</li>
@@ -447,26 +431,18 @@ uk: {
 ['scenarios', 'Сценарії β', `
 <p>«Якщо… → то…»: наприклад, хтось написав <code>!крінж</code> → показати картинку на 5 секунд і запустити конфеті. Умови: команда в чаті, подія CS2, кінець таймера, мета лічильника або кнопка.</p>
 <p>Сценарії виконує відкритий пульт. Якщо пульт відкритий у двох модераторів, увімкни «Виконувати сценарії» лише в одного.</p>`],
-['case', 'Кейс', `
-<p>Вкладка <b>🎁 Розіграші → 📦 Кейс</b> → «Створити 3D-кейс». Модератор відкриває кейс кнопкою: він падає на екран, відкривається, стрічка крутиться й показує виграш.</p>
+['giveaway', 'Розіграш', `
+<p>Вкладка <b>🎁 Розіграш</b>: один розіграш, чотири вигляди. Угорі завжди <b>«Крутити»</b>, <b>«Тест»</b> і скидання, нижче чотири кроки, які можна згортати.</p>
 <ul>
-<li><b>Вид кейса</b>: <b>Звичайний</b> (чесна стрічка), <b>Байтовий</b> (майже випало, але ні), <b>Рандомний</b> (вид обирається сам, глядачі не знають), <b>Другий шанс</b> (випала картка «Перекрут», і стрічка крутиться ще раз).</li>
-<li><b>Предмети</b>: назва, рідкість, шанс у відсотках і картинка. Кнопка «⚖ До 100%» підганяє шанси пропорційно.</li>
-<li><b>Відкрити</b>: впиши нік глядача (суму можна не писати) і натисни «Відкрити кейс». Кнопка «Тест» відкриває кейс для перевірки. Історія відкриттів під списком.</li>
-<li><b>Звуки й вигляд</b>: гучність, скільки показувати підсумок, власні звуки та «легкий режим для слабкого ПК».</li>
-</ul>`],
-['roulette', 'Рулетка', `
-<p>Вкладка <b>🎁 Розіграші → 🎰 Рулетка</b> → «Створити рулетку». Два вигляди: <b>капсульний автомат</b> (квиток з ніком, трясіння, капсула, папірець із призом) і <b>колесо</b>.</p>
-<ul>
-<li><b>Призи</b>: назва, колір і вага. Чим більша вага, тим частіше приз випадає; шанс у відсотках рахується сам. Вага 0 означає, що приз не випаде.</li>
-<li><b>Крутити</b>: впиши нік глядача або залиш поле порожнім, тоді нік візьметься зі списку учасників. Приз обирається випадково тут, у пульті, а стрім і інші модератори показують той самий результат. Поки рулетка крутиться, кнопка заблокована.</li>
-<li><b>Учасники</b>: один нік у рядку, «нік x3» дає потрійний шанс. Той, кому випало, виходить зі списку, якщо ввімкнено галочку; «Повернути вибулих» кладе всіх назад.</li>
-<li><b>Вигляд і звук</b>: нік і шанс на папірці, гучність, скільки показувати підсумок. Звуки синтезуються самі, файли не потрібні.</li>
-<li><b>Запуск глядачами</b> (блок «💬 Запуск глядачами», входити в Twitch не треба): <b>команда в чаті</b> (за замовчуванням «!крутити», з іншою мовою написів на стримі «!крутить», «!spin» або «!drehen»; слово змінюється), «хто може»: стрімер і модератори, саби або всі. Режим «додати в учасники» кладе глядача в список, «крутити одразу» запускає рулетку з його ніком. «Пауза» не дає запускати частіше, «ліміт на глядача» обмежує кількість запусків однієї людини (0 означає без ліміту). Якщо відкрито кілька пультів, повідомлення обробить лише один.</li>
+<li><b>1. Учасники</b>: <b>З чату</b> (глядачі пишуть слово, збір на час, лише підписники, шанс x2), <b>Список</b> (один нік у рядку, «нік x3» дає потрійний шанс, до 200 ніків; той, кому випало, може вибувати) або <b>Один нік</b>.</li>
+<li><b>2. Як обрати</b>: <b>Стрічка</b>, <b>Кейс</b>, <b>Колесо</b> або <b>Капсули</b>. Учасники й призи під час зміни вигляду залишаються. Стрічка в режимі «За ніками» обирає переможця, у режимі «За призами» обирає приз для ніка. Призи: назва, шанс у відсотках, колір або рідкісність, картинка. Якщо разом не 100%, шанси рахуються пропорційно.</li>
+<li><b>Кейс</b> відкривається чотирма способами: <b>Звичайний</b> (чесна стрічка), <b>«Майже випало»</b>, <b>Випадковий</b> (пульт обирає з цих двох, глядачі не знають) і <b>Другий шанс</b> (випала картка «Перекрут», і стрічка крутиться ще раз).</li>
+<li><b>3. Ефект перемоги</b>: свій звук, відео (можна з гринскріном), конфеті. Для стрічки за ніками можна чекати відповіді переможця в чаті: не відповів вчасно, і стрічка крутиться заново без нього.</li>
+<li><b>4. На екрані</b>: показувати на стрімі, заголовок, скільки тримати підсумок, нік і шанс призу, видалення та історія переможців. Розмір і місце змінюються мишею на полотні.</li>
+<li><b>Команди в чаті</b> для стрімера й тих, кому дозволені команди: <code>!giveaway start</code>, <code>!giveaway 90</code> (збір на 90 секунд), <code>stop</code>, <code>spin</code>, <code>reset</code>. Якщо пульт відкритий у двох модераторів, крутить один.</li>
+<li><b>Запуск глядачами</b> (крок 1 → «Ще» зі списком або одним ніком, входити в Twitch не треба): <b>команда в чаті</b> (за замовчуванням «!крутити», з іншою мовою написів на стрімі «!крутить», «!spin» або «!drehen»; слово змінюється), «хто може»: стрімер і модератори, саби або всі. Режим «додати в учасники» кладе глядача в список, «крутити одразу» крутить приз для його ніка. «Пауза» не дає запускати частіше, «ліміт на глядача» обмежує кількість запусків однієї людини (0 означає без ліміту).</li>
 <li><b>Нагорода за бали</b>: створи нагороду в Twitch і ввімкни їй <b>«Вимагати від глядача ввести текст»</b> (Панель керування → Нагороди за бали каналу → Додати → «Вимагати введення тексту»). Без введення тексту нагорода в чат не приходить. Потім у пульті натисни «🔍 Визначити нагороду», попроси когось (або зроби сам) отримати нагороду й обери її в списку. Фільтр «лише одне слово» (за замовчуванням увімкнено) відкидає довгі тексти, можна вказати слово, яке обов’язково ввести. Усе відкинуте видно в списку «Пропущено».</li>
 </ul>`],
-['giveaway', 'Розіграші', `
-<p>Вкладка <b>🎁 Розіграші</b>: розіграш із рулеткою. На екрані один розіграш, він малюється поверх усіх шарів, а положення й розмір задаються повзунками.</p>`],
 ['sound', 'Звук', `
 <p>Вкладка <b>🔊 Звук</b>: загальна гучність (та сама, що в шапці), гучність ефектів і окремий повзунок на кожен звук.</p>
 <p>Відео, сайти, кейс, таймер і розіграш мають власну гучність, на стрімі вона множиться на загальну. Значок 🔇 вимикає звук елемента (у відео й сайтів це їхній власний звук).</p>`],
@@ -581,7 +557,7 @@ de: {
 <ul>
 <li><b>Kopfzeile</b>: Verbindungskapsel (Netzwerk, <b>Ping</b>, OBS-Status), Gesamtlautstärke, die Pfeile ↶ ↷ (rückgängig und wiederherstellen), „Alles verstecken“, ❓ und das Menü <b>⋯ Mehr</b> (Rahmen, Passwort, mein Name, alles löschen).</li>
 <li><b>Name.</b> Beim ersten Besuch fragt das Pult den Moderator nach seinem Namen. Streamer und andere Moderatoren sehen ihn, auch neben dem Cursor. Ändern unter <b>⋯ Mehr → Mein Name</b>.</li>
-<li><b>Tab-Leiste links</b>: ➕ Hinzufügen (Text, Bilder, Video, Websites, Widgets, Effekte), 🎞 Szenen und Bibliothek, 💬 Chat, ⚡ Szenarien, 🎁 Gewinnspiele, 🔊 Ton, ⚙ Raum.</li>
+<li><b>Tab-Leiste links</b>: ➕ Hinzufügen (Text, Bilder, Video, Websites, Widgets, Effekte), 🎞 Szenen und Bibliothek, 💬 Chat, ⚡ Szenarien, 🎁 Gewinnspiel, 🔊 Ton, ⚙ Raum.</li>
 <li><b>In der Mitte die Fläche</b> — der Bildschirm des Streamers. Element ziehen, an der Ecke skalieren, <b>ein Bild an den seitlichen Griffen strecken</b>, am Kreis drehen. Über der Fläche: ausrichten, gruppieren 🔗 (ist eine Gruppe markiert, löst derselbe Knopf sie auf), zeigen/verstecken, kopieren und löschen. Ein Bild lässt sich aus einem Ordner hineinziehen oder mit <kbd>Strg+V</kbd> einfügen.</li>
 <li><b>Rechts die Ebenen</b> und die Einstellungen des gewählten Elements: Schrift, Farbe, Animationen, „für N Sekunden zeigen“. Das Auge 👁 versteckt es im Stream, ohne zu löschen.</li>
 <li><b>Ordner in den Ebenen.</b> Wähle mehrere Elemente (Shift+Klick wählt einen Bereich von Ebenen, Strg+Klick fügt eine hinzu) und drücke Strg+G: Sie werden zu einem Ordner „Gruppe 1“, der sich gemeinsam bewegt. Doppelklick auf den Namen oder F2 benennt ihn um, ▸ klappt ihn zu. 👁 und ⚡ des Ordners wirken auf alles darin. Um viele Ebenen auf einmal zu verstecken, halte 👁 gedrückt und ziehe über die Zeilen.</li>
@@ -628,26 +604,18 @@ de: {
 ['scenarios', 'Szenarien β', `
 <p>„Wenn… → dann…“: Zum Beispiel schreibt jemand <code>!cringe</code> → ein Bild 5 Sekunden zeigen und Konfetti starten. Auslöser: ein Chat-Befehl, ein CS2-Ereignis, ein abgelaufener Timer, ein Zählerziel oder ein Knopf.</p>
 <p>Szenarien laufen in einem offenen Pult. Haben zwei Mods das Pult offen, schalte „Szenarien ausführen“ nur bei einem ein.</p>`],
-['case', 'Case', `
-<p>Tab <b>🎁 Gewinnspiele → 📦 Case</b> → „3D-Case erstellen“. Der Mod öffnet das Case per Knopf: Es fällt auf den Bildschirm, öffnet sich, die Rolle dreht sich und zeigt den Gewinn.</p>
+['giveaway', 'Gewinnspiel', `
+<p>Der Tab <b>🎁 Gewinnspiel</b>: ein Gewinnspiel, vier Ansichten. Oben stehen immer <b>„Drehen“</b>, <b>„Test“</b> und Zurücksetzen, darunter vier Schritte zum Einklappen.</p>
 <ul>
-<li><b>Case-Art</b>: <b>Normal</b> (ehrliche Rolle), <b>Köder</b> (fast gefallen, aber nein), <b>Zufällig</b> (die Art wird selbst gewählt, Zuschauer wissen es nicht), <b>Zweite Chance</b> (die Karte „Respin“ fällt und die Rolle dreht sich noch einmal).</li>
-<li><b>Gegenstände</b>: Name, Seltenheit, Chance in Prozent und ein Bild. „⚖ Auf 100%“ skaliert die Chancen proportional.</li>
-<li><b>Öffnen</b>: Namen des Zuschauers eintragen (der Betrag ist optional), „Case öffnen“ drücken. „Test“ öffnet ein Case zur Probe. Der Verlauf steht unter der Liste.</li>
-<li><b>Töne und Aussehen</b>: Lautstärke, wie lange das Ergebnis bleibt, eigene Töne und ein „Lite-Modus für schwache PCs“.</li>
+<li><b>1. Teilnehmer</b>: <b>Aus Chat</b> (Zuschauer schreiben ein Wort, Teilnahme auf Zeit, nur Abonnenten, x2-Chance), eine <b>Liste</b> (ein Name pro Zeile, „Name x3“ verdreifacht die Chance, bis zu 200 Namen; wer gezogen wurde, kann ausscheiden) oder <b>Ein Name</b>.</li>
+<li><b>2. Auswahl</b>: <b>Leiste</b>, <b>Case</b>, <b>Rad</b> oder <b>Kapseln</b>. Teilnehmer und Preise bleiben beim Wechsel. Die Leiste wählt im Modus „Namen“ einen Gewinner, im Modus „Preise“ einen Preis für einen Namen. Preise haben Namen, Chance in Prozent, Farbe oder Seltenheit und ein Bild. Ergibt die Summe nicht 100 %, wird anteilig gerechnet.</li>
+<li><b>Ein Case</b> öffnet sich auf vier Arten: <b>Normal</b> (ehrliche Rolle), <b>„Knapp daneben“</b>, <b>Zufällig</b> (das Pult wählt eines der beiden, Zuschauer merken es nicht) und <b>Zweite Chance</b> (die Karte „Nochmal“ erscheint und die Rolle dreht erneut).</li>
+<li><b>3. Siegeffekt</b>: eigener Ton, Video (auch mit Greenscreen), Konfetti. Die Namensleiste kann auf eine Antwort des Gewinners im Chat warten: Kommt keine, dreht sie ohne ihn neu.</li>
+<li><b>4. Auf dem Bildschirm</b>: im Stream zeigen, Titel, wie lange das Ergebnis bleibt, Name und Chance des Preises, Löschen und der Gewinnerverlauf. Ort und Größe änderst du mit der Maus auf der Fläche.</li>
+<li><b>Chat-Befehle</b> für den Streamer und alle mit Befehlsrecht: <code>!giveaway start</code>, <code>!giveaway 90</code> (Teilnahme 90 Sekunden), <code>stop</code>, <code>spin</code>, <code>reset</code>. Haben zwei Mods das Pult offen, dreht nur eines.</li>
+<li><b>Start durch Zuschauer</b> (Schritt 1 → „Mehr“ bei Liste oder einem Namen, ohne Twitch-Anmeldung): ein <b>Chat-Befehl</b> (standardmäßig „!drehen“, bei anderer Sprache der Stream-Texte „!крутить“, „!spin“ oder „!крутити“; das Wort lässt sich ändern) mit „Wer darf“: Streamer und Mods, Abos oder alle. „Zu den Teilnehmern hinzufügen“ setzt den Zuschauer auf die Liste, „sofort drehen“ dreht einen Preis für seinen Namen. „Pause“ verhindert zu häufige Starts, das „Limit pro Zuschauer“ begrenzt die Starts einer Person (0 heißt ohne Limit).</li>
+<li><b>Kanalpunkte-Belohnung</b>: Lege in Twitch eine Belohnung an und schalte <b>„Texteingabe erforderlich“</b> ein (Creator-Dashboard → Zuschauerbelohnungen → Kanalpunkte → Eigene Belohnung hinzufügen). Eine Belohnung ohne Text erreicht den Chat nicht. Drücke dann im Pult „🔍 Belohnung erkennen“, lass sie einlösen (oder tu es selbst) und wähle sie aus der Liste. Der Filter „nur ein Wort“ (standardmäßig an) verwirft lange Texte, du kannst auch ein Pflichtwort festlegen. Alles Verworfene steht unter „Übersprungen“.</li>
 </ul>`],
-['roulette', 'Roulette', `
-<p>Tab <b>🎁 Gewinnspiele → 🎰 Roulette</b> → „Roulette erstellen“. Zwei Looks: ein <b>Kapselautomat</b> (Ticket mit Namen, Rütteln, Kapsel, Zettel mit dem Preis) und ein <b>Glücksrad</b>.</p>
-<ul>
-<li><b>Preise</b>: Name, Farbe und Gewicht. Je größer das Gewicht, desto öfter fällt der Preis; die Chance in Prozent wird automatisch berechnet. Gewicht 0 heißt: fällt nie.</li>
-<li><b>Drehen</b>: Zuschauernamen eintippen oder leer lassen, dann kommt einer aus der Teilnehmerliste. Der Preis wird hier im Panel zufällig gewählt, Stream und andere Moderatoren zeigen dasselbe Ergebnis. Solange es sich dreht, ist der Knopf gesperrt.</li>
-<li><b>Teilnehmer</b>: ein Name pro Zeile, „Name x3“ gibt dreifache Chance. Wer gezogen wurde, verlässt die Liste, wenn der Schalter an ist; „Ausgeschiedene zurückholen“ legt alle zurück.</li>
-<li><b>Aussehen und Ton</b>: Name und Chance auf dem Zettel, Lautstärke, wie lange das Ergebnis bleibt. Die Töne werden selbst erzeugt, keine Dateien nötig.</li>
-<li><b>Start durch Zuschauer</b> (Block „💬 Start durch Zuschauer“, ohne Twitch-Anmeldung): ein <b>Chat-Befehl</b> (standardmäßig „!drehen“, bei anderer Sprache der Stream-Texte „!крутить“, „!spin“ oder „!крутити“; das Wort lässt sich ändern) mit „Wer darf“: Streamer und Moderatoren, Subs oder alle. „Zu den Teilnehmern hinzufügen“ setzt den Zuschauer auf die Liste, „sofort drehen“ startet die Roulette mit seinem Namen. „Pause“ verhindert zu häufiges Starten, das „Limit pro Zuschauer“ begrenzt, wie oft eine Person starten darf (0 heißt unbegrenzt). Sind mehrere Panels offen, verarbeitet nur eines die Nachricht.</li>
-<li><b>Kanalpunkte-Belohnung</b>: Lege in Twitch eine Belohnung an und aktiviere <b>„Zuschauer muss Text eingeben“</b> (Creator-Dashboard → Kanalpunkte → Neue benutzerdefinierte Belohnung). Eine Belohnung ohne Texteingabe kommt nicht im Chat an. Dann im Panel „🔍 Belohnung erkennen“ drücken, die Belohnung einlösen lassen (auch selbst) und in der Liste wählen. Der Filter „nur ein Wort“ (standardmäßig an) verwirft lange Texte, außerdem kannst du ein Wort festlegen, das eingegeben werden muss. Alles Verworfene steht unter „Übersprungen“.</li>
-</ul>`],
-['giveaway', 'Gewinnspiele', `
-<p>Der Tab <b>🎁 Gewinnspiele</b>: ein Gewinnspiel mit Roulette. Auf dem Bildschirm gibt es ein Gewinnspiel, es wird über allen Ebenen gezeichnet, Position und Größe stellst du mit Reglern ein.</p>`],
 ['sound', 'Ton', `
 <p>Der Tab <b>🔊 Ton</b>: Gesamtlautstärke (dieselbe wie in der Kopfzeile), Effektlautstärke und ein eigener Regler für jeden Ton.</p>
 <p>Videos, Websites, Case, Timer und Gewinnspiel haben eine eigene Lautstärke, die im Stream mit der Gesamtlautstärke multipliziert wird. Das Symbol 🔇 schaltet ein Element stumm (bei Videos und Websites ist das ihr eigener Ton).</p>`],

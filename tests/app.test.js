@@ -237,7 +237,7 @@ const STUB = () => {
     const css = rd('web/panel/panel.css');
     const defined = new Set([...css.matchAll(/\.(u-[a-z0-9-]+)/g)].map(m => m[1]));
     const used = new Set();
-    for(const f of ['web/panel/moderator.html', 'web/panel/ui.js', 'web/panel/moderator.js', 'web/shared/i18n.js'])
+    for(const f of ['web/panel/moderator.html', 'web/panel/ui.js', 'web/panel/moderator.js', 'web/panel/raffle.js', 'web/shared/i18n.js'])
       for(const m of rd(f).matchAll(/(?<![\w-])u-[a-z0-9-]+/g)) used.add(m[0]);
     check(defined.size > 0, 'panel.css defines u-* classes');
     eq([...used].filter(c => !defined.has(c)), [], 'used but not defined in panel.css');

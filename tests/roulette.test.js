@@ -1,5 +1,5 @@
-// Roulette (capsule machine and wheel) in the "Giveaways" tab: data checks, weighted winner, panel ↔ stream sync,
-// one result on two panels, sounds, and the 3D case that moved into the same tab.
+// Wheel and capsules of the "Giveaway" tab: data checks, weighted winner, panel ↔ stream sync,
+// one result on two panels, sounds, and starting a spin from chat or by a points reward.
 'use strict';
 const T = require('./lib');
 const { step, check, eq, until, sleep } = T;
@@ -8,6 +8,9 @@ const { step, check, eq, until, sleep } = T;
   const S = await T.stack({ hostEnv: { OVERLAY_SITE: 'off' } });
   const { panel: mod, widget: wid, host } = S;
   const prizes = [{ n: 'Skin', w: 5, c: '#a970ff' }, { n: 'Song', w: 30, c: '#ffd166' }, { n: 'Hello', w: 65, c: '#3ddc97' }, { n: 'Never', w: 0, c: '#ff0000' }];
+  // the Giveaway tab with a step opened
+  const tab = async (...steps) => { await mod.click('[data-tab=raffle]'); await mod.evaluate(list => { for (const n of list) document.querySelector(`#gRoot details[data-step="${n}"]`).open = true; }, steps); };
+  const yes = () => mod.click('dialog.k-dialog .k-danger');
 
   await step('sanitizing: garbage in, safe roulette out', async () => {
     const r = await mod.evaluate(() => {
@@ -53,43 +56,46 @@ const { step, check, eq, until, sleep } = T;
     eq([r.none, r.noPeople], [-1, -1], 'nothing to pick from gives -1');
   });
 
-  await step('the roulette lives in the Giveaways tab: the case tile is gone, the case moved there', async () => {
+  await step('one Giveaway tab: the case is a view of it, no tile in "Add"', async () => {
     check(await mod.$('[data-add=case]') === null, 'the 3D case tile is not in the "Add" tab');
-    await mod.click('[data-tab=raffle]');
-    eq(await mod.$$eval('#rTools button', b => b.map(x => x.dataset.rtool)), ['raffle', 'case', 'roulette'], 'three tools in the tab');
-    await mod.click('[data-rtool=case]');
-    check(await mod.isVisible('#caseCreate'), 'case: create button');
-    await mod.click('#caseCreate');
-    check(await until(() => mod.isVisible('#kOpen')), 'case settings open in the tab');
-    await mod.fill('#kDonor', 'etsuitoku'); await mod.click('#kOpen');
+    await tab(2);
+    eq(await mod.$$eval('#gNew button', b => b.map(x => x.dataset.v)), ['reel', 'case', 'wheel', 'capsule'], 'an empty tab offers the four views');
+    await mod.click('#gNew [data-v=case]');
+    check(await until(() => mod.isVisible('#gSpin')), 'case settings open in the tab');
+    await mod.fill('#gNick', 'etsuitoku'); await mod.click('#gSpin');
     check(await until(() => mod.evaluate(() => !!state.els.find(e => e.type === 'case').openAt)), 'the case opens from the tab');
-    check(await until(() => mod.isVisible('#rLiveCase')), 'the tab button shows the case is running');
+    check(await until(async () => (await mod.textContent('#gStatus')).includes('крутится')), 'the header shows that it is running');
     check(await until(() => wid.evaluate(() => !!document.querySelector('.case')), 8000), 'case is drawn on stream');
     // a case saved by an older version still works
-    const old = await mod.evaluate(() => { const o = sanitizeEl({ id: 'old1', type: 'case', name: 'OLD', items: [{ n: 'a', r: 2, p: 100 }], openAt: 0 }); return [o.type, o.name, o.items.length]; });
-    eq(old, ['case', 'OLD', 1], 'an old saved case still loads');
+    const old = await mod.evaluate(() => { const o = sanitizeEl({ id: 'old1', type: 'case', name: 'OLD', items: [{ n: 'a', r: 2, p: 100 }], openAt: 0 }); return [o.type, o.name, o.items.length, o.source, o.parked]; });
+    eq(old, ['case', 'OLD', 1, 'one', false], 'an old saved case still loads, with one nickname as the participant');
     await mod.evaluate(() => { beginChange(); state.els = state.els.filter(e => e.type !== 'case'); selectedId = null; commit(); });
   });
 
-  await step('roulette: create, prizes with weights, participants', async () => {
-    await mod.click('[data-rtool=roulette]'); await mod.click('#rouCreate');
+  await step('capsules: create, prizes with chances, participants', async () => {
+    await mod.click('#gNew [data-v=capsule]');
     const el = await mod.evaluate(() => state.els.find(e => e.type === 'roulette'));
-    eq([el.view, el.prizes.length, el.prizes.reduce((a, p) => a + p.w, 0)], ['capsule', 5, 100], 'a new roulette: capsule machine with 5 prizes');
+    eq([el.view, el.prizes.length, el.prizes.reduce((a, p) => a + p.w, 0), el.source], ['capsule', 5, 100, 'list'], 'a new capsule machine with 5 prizes, participants from a list');
     await mod.evaluate(prizes => { beginChange(); const e = state.els.find(x => x.type === 'roulette'); e.prizes = sanitizeEl({ id: 'x', type: 'roulette', prizes }).prizes; commit(); }, prizes);
-    await mod.fill('#iRouPeople', 'amy\nbob x3\namy\n  \ncarl*2'); await mod.press('#iRouPeople', 'Tab');
+    await mod.fill('#gPeople', 'amy\nbob x3\namy\n  \ncarl*2'); await mod.press('#gPeople', 'Tab');
     eq(await mod.evaluate(() => state.els.find(e => e.type === 'roulette').people), [{ n: 'amy', w: 1 }, { n: 'bob', w: 3 }, { n: 'carl', w: 2 }], 'participants parsed: one per line, duplicates dropped, "x3" is the weight');
-    eq(await mod.$$eval('#rouPrizes .pc', n => n.map(x => x.textContent)), ['5.0%', '30%', '65%', '—'], 'chance in percent next to every prize');
+    eq([await mod.$$eval('#gPrizes [data-f=w]', n => n.map(x => x.value)), await mod.textContent('#gSum'), await mod.isVisible('#gFix')], [['5', '30', '65', '0'], 'Всего: 100%', false], 'chances in percent next to every prize');
+    await mod.fill('#gPrizes .g-prize[data-i="0"] [data-f=w]', '25'); await mod.press('#gPrizes .g-prize[data-i="0"] [data-f=w]', 'Tab');
+    check(await until(async () => (await mod.textContent('#gSum')) === 'Всего: 120%' && (await mod.$$eval('#gPrizes .g-real', n => n.map(x => x.textContent)))[0] === 'выпадет: 21%'), 'a total over 100% is explained, with the real share of every prize');
+    await mod.click('#gFix');
+    eq(await mod.evaluate(() => Math.round(state.els.find(e => e.type === 'roulette').prizes.reduce((a, p) => a + p.w, 0))), 100, '"To 100%" scales the chances back');
+    await mod.evaluate(prizes => { beginChange(); const e = state.els.find(x => x.type === 'roulette'); e.prizes = sanitizeEl({ id: 'x', type: 'roulette', prizes }).prizes; commit(); }, prizes);
     check(await until(() => wid.evaluate(() => !!document.querySelector('.rou .rm-machine'))), 'the capsule machine is on the stream screen');
   });
 
   await step('spin: one result for the panel and the stream (capsule machine)', async () => {
-    await mod.fill('#iRouWho', 'etsuitoku'); await mod.click('#rouSpin');
+    await mod.click('#gSrc [data-v=one]'); await mod.fill('#gNick', 'etsuitoku'); await mod.click('#gSpin');
     const el = await mod.evaluate(() => { const e = state.els.find(x => x.type === 'roulette'); return { win: e.win, viewer: e.viewer, spinAt: e.spinAt, segs: e.segs.map(s => s.n), people: e.people.map(p => p.n), used: e.used.map(p => p.n) }; });
     check(el.win >= 0 && el.win <= 2 && el.segs[el.win] !== 'Never', 'the winner is one of the prizes with weight');
     eq([el.viewer, el.people.includes('etsuitoku'), el.used], ['etsuitoku', false, []], 'the typed nickname is on the ticket');
     check(await until(async () => (await wid.evaluate(() => lastState.els.find(e => e.type === 'roulette').spinAt)) === el.spinAt), 'the stream got the same spin');
     eq(await wid.evaluate(() => { const e = lastState.els.find(x => x.type === 'roulette'); return [e.win, e.viewer, e.segs[e.win].n]; }), [el.win, 'etsuitoku', el.segs[el.win]], 'same winner and nickname on stream');
-    check(await mod.isDisabled('#rouSpin'), 'the spin button is locked while it spins');
+    check(await mod.isDisabled('#gSpin'), 'the spin button is locked while it spins');
     const before = await mod.evaluate(() => state.els.find(e => e.type === 'roulette').spinAt);
     await mod.evaluate(() => { const e = state.els.find(x => x.type === 'roulette'); beginChange(); rouSpin(e, 'other', false); });
     eq(await mod.evaluate(() => state.els.find(e => e.type === 'roulette').spinAt), before, 'a second spin during the first is refused');
@@ -111,8 +117,12 @@ const { step, check, eq, until, sleep } = T;
   });
 
   await step('wheel: the pointer ends on the winning sector, same on the panel and the stream', async () => {
-    await mod.click('[data-tab=raffle]'); await mod.click('[data-rtool=roulette]');
-    await mod.evaluate(() => { const e = state.els.find(x => x.type === 'roulette'); beginChange(); rouReset(e); e.view = 'wheel'; e.title = 'Wheel'; commit(); });
+    await tab(2);
+    await mod.evaluate(() => { const e = state.els.find(x => x.type === 'roulette'); beginChange(); rouReset(e); commit(); });
+    await sleep(900);   // let the tiles unlock
+    await mod.click('#gViews [data-v=wheel]');
+    eq(await mod.evaluate(() => state.els.filter(x => x.type === 'roulette').map(x => x.view)), ['wheel'], 'capsules and the wheel are one element with two looks');
+    await mod.evaluate(() => { const e = state.els.find(x => x.type === 'roulette'); beginChange(); e.title = 'Wheel'; commit(); });
     check(await until(() => wid.evaluate(() => !!document.querySelector('.rou .rm-wheel canvas'))), 'the wheel is drawn on stream');
     await sleep(900);   // let the spin button unlock
     let ok = 0;
@@ -245,7 +255,7 @@ const { step, check, eq, until, sleep } = T;
     const at = await mod.evaluate(() => state.els.find(x => x.type === 'roulette').spinAt);
     await say('late', '!крутить'); await sleep(900);
     eq(await mod.evaluate(() => state.els.find(x => x.type === 'roulette').spinAt), at, 'a command during a spin does not restart it');
-    check(await mod.evaluate(() => rouSkipped.some(x => x.why === 'рулетка занята')), 'logged as "roulette is busy"');
+    check(await mod.evaluate(() => rouSkipped.some(x => x.why === 'розыгрыш занят')), 'logged as "the giveaway is busy"');
   });
 
   await step('reward: bound by id, one-word filter, optional word, other rewards ignored', async () => {
@@ -256,12 +266,12 @@ const { step, check, eq, until, sleep } = T;
     const people = () => mod.evaluate(() => state.els.find(x => x.type === 'roulette').people.map(p => p.n));
     await say('amy', 'go', RW); await sleep(600);
     eq(await mod.evaluate(() => [...rouSeenRw.keys()]), [RW], 'the panel noticed the reward id (the "Find the reward" list)');
-    await mod.click('[data-tab=raffle]'); await mod.click('[data-rtool=roulette]');
-    await mod.evaluate(() => { $('rouViewers').open = true; });
-    await mod.click('#rouRDetect');
-    check(await mod.isVisible('#rouRSeen button'), 'the seen reward is shown as a button');
-    await mod.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + '/roulette-viewers.png' : '/tmp/roulette-viewers.png' }).catch(() => {});
-    await mod.click('#rouRSeen button');
+    await tab(1); await mod.click('#gSrc [data-v=list]');
+    await mod.evaluate(() => { $('gMore1').open = true; });
+    await mod.click('#gVwTab [data-v=r]');
+    await mod.click('#gRDetect');
+    check(await mod.isVisible('#gRSeen button'), 'the seen reward is shown as a button');
+    await mod.click('#gRSeen button');
     eq(await mod.evaluate(() => { const e = state.els.find(x => x.type === 'roulette'); return [e.rId, e.rOn]; }), [RW, true], 'picking it binds the reward and switches it on');
     eq(await people(), [], 'the discovery message itself added nobody');
     await say('amy', 'go', RW); await sleep(900);
@@ -344,12 +354,12 @@ const { step, check, eq, until, sleep } = T;
 
   await step('reset hides the result; deleting removes the element', async () => {
     await sleep(8500);
-    await mod.click('[data-tab=raffle]'); await mod.click('[data-rtool=roulette]');
-    await mod.click('#rouReset');
+    await tab(4);
+    await mod.click('#gReset');
     check(await until(() => wid.evaluate(() => lastState.els.find(e => e.type === 'roulette').spinAt === 0)), 'reset reaches the stream');
     check(await until(() => wid.evaluate(() => document.querySelector('.rou').querySelector('.rm-paper').hidden)), 'the result plate is gone');
-    await mod.click('#rouDel');
-    check(await until(() => mod.evaluate(() => !state.els.some(e => e.type === 'roulette'))), 'the roulette is removed');
+    await mod.click('#gDelete'); await yes();
+    check(await until(() => mod.evaluate(() => !state.els.some(e => e.type === 'roulette'))), 'the wheel is removed after one question');
     check(await until(() => wid.evaluate(() => !document.querySelector('.rou'))), 'and gone from the stream');
   });
 

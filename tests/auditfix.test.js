@@ -9,8 +9,10 @@ const { step, check, eq, until, sleep } = T;
   const S = await T.stack({ hostEnv: { OVERLAY_SITE: 'off' } });
   const { panel: p, widget: wid, web } = S;
   // every question of the panel is recorded; __answer decides it
-  await p.evaluate(() => { window.__asked = []; window.__answer = true; window.confirm = t => { __asked.push(t); return __answer; }; });
-  const asked = () => p.evaluate(() => __asked.splice(0));
+  // the giveaway questions are the panel's own dialog: it is read and answered the same way
+  await p.evaluate(() => { window.__asked = []; window.__answer = true; window.confirm = t => { __asked.push(t); return __answer; };
+    new MutationObserver(() => { const d = document.querySelector('dialog.k-dialog[open]'); if(!d || d._seen) return; d._seen = true; __asked.push(d.textContent); d.querySelectorAll('.k-row .k-btn')[__answer ? 1 : 0].click(); }).observe(document.body, { childList: true }); });
+  const asked = async () => { await sleep(150); return p.evaluate(() => __asked.splice(0)); };
   const answer = v => p.evaluate(v => { __answer = v; __asked.length = 0; }, v);
   const screen = () => p.evaluate(() => ({ els: state.els.map(e => e.type), raffle: state.raffle && { id: state.raffle.id, phase: state.raffle.phase, in: rafEntries(state.raffle.id).size } }));
   const onStream = () => wid.evaluate(() => [document.querySelectorAll('.el .txt').length, document.querySelectorAll('.el .raf').length]);
@@ -50,7 +52,11 @@ const { step, check, eq, until, sleep } = T;
     await p.evaluate(() => { undo(); undo(); });
     eq((await screen()).raffle, { id: 'raffle', phase: 'closed', in: 2 }, 'two steps back: the old giveaway still has its entrants');
     // a second round: the other id
-    await p.evaluate(() => { document.getElementById('clearAll').click(); addRaffle(); rafEntries(state.raffle.id).set('carl', { user: 'carl', color: '#ffffff', sub: false }); state.raffle.n = 1; document.getElementById('clearAll').click(); addRaffle(); });
+    const clear = async () => { await p.evaluate(() => document.getElementById('clearAll').click()); await until(() => p.evaluate(() => !state.raffle && !state.els.length)); };
+    await clear();
+    await p.evaluate(() => { addRaffle(); rafEntries(state.raffle.id).set('carl', { user: 'carl', color: '#ffffff', sub: false }); state.raffle.n = 1; });
+    await clear();
+    await p.evaluate(() => addRaffle());
     eq((await screen()).raffle?.in, 0, 'also empty after clearing twice');
     await p.evaluate(() => { undo(); undo(); });
     eq((await screen()).raffle?.in, 1, 'and the previous one comes back with its entrant');
@@ -90,22 +96,22 @@ const { step, check, eq, until, sleep } = T;
     eq((await screen()).raffle, null, 'an empty one goes with the screen');
   });
 
-  await step('a case and a roulette: the same single question on every way of removing them', async () => {
+  await step('a case and a wheel: the same single question on every way of removing them', async () => {
     await p.click('#tabs [data-tab=add]');
     const add = async fn => { await reset(); await p.evaluate(fn => { window[fn](); document.activeElement.blur(); }, fn); };
     const ways = { 'the trash in the layers':() => p.click('#layers .layer button[data-act=del]'), 'the toolbar':() => p.click('#tDel'),
       'the inspector':() => p.click('#bDel'), 'the Del key':() => p.keyboard.press('Delete'), 'Backspace':() => p.keyboard.press('Backspace') };
-    for(const [fn, q] of [['addRoulette', /Убрать рулетку/], ['addCase', /Убрать кейс/]]) for(const [name, way] of Object.entries(ways)){
+    for(const [fn, q] of [['addRoulette', /Удалить розыгрыш\?/], ['addCase', /Удалить розыгрыш\?/]]) for(const [name, way] of Object.entries(ways)){
       await add(fn);
       await answer(false); await way(); const a = await asked();
       check(a.length === 1 && q.test(a[0]) && (await screen()).els.length === 1, `${fn}, ${name}: asked once, «no» keeps it`, a);
       await answer(true); await way();
       eq([(await asked()).length, (await screen()).els.length], [1, 0], `${fn}, ${name}: «yes» removes it`);
     }
-    await add('addRoulette'); await p.click('#tabs [data-tab=raffle]'); await p.click('[data-rtool=roulette]');
-    await answer(false); await p.click('#rouDel'); const a = await asked();
-    check(a.length === 1 && /Убрать рулетку/.test(a[0]) && (await screen()).els.length === 1, 'the button in the tab asks the same', a);
-    await answer(true); await p.click('#rouDel'); eq((await screen()).els.length, 0, 'and removes');
+    await add('addRoulette'); await p.click('#tabs [data-tab=raffle]'); await p.evaluate(() => { document.querySelector('#gRoot details[data-step="4"]').open = true; });
+    await answer(false); await p.click('#gDelete'); const a = await asked();
+    check(a.length === 1 && /Удалить розыгрыш\?/.test(a[0]) && (await screen()).els.length === 1, 'the button in the tab asks the same', a);
+    await answer(true); await p.click('#gDelete'); eq([(await asked()).length, (await screen()).els.length], [1, 0], 'and removes');
     await add('addRoulette'); await p.evaluate(() => { addCase(); addText('x'); msel.clear(); state.els.forEach(e => msel.add(e.id)); selectedId = state.els[0].id; renderAll(); document.activeElement.blur(); });
     await answer(false); await p.keyboard.press('Delete'); eq([(await asked()).length, (await screen()).els.length], [1, 3], 'a selection with them: one question for all');
     await add('addRoulette'); await p.evaluate(() => { beginChange(); state.els[0].g = 'g1'; commit(); addText('x'); beginChange(); state.els[1].g = 'g1'; commit(); });
