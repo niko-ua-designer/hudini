@@ -112,6 +112,25 @@ const { step, check, eq, until, sleep } = T;
     check(await until(async () => (await nameOf())[0] === 'Anna') && await a.evaluate(() => client.connected), 'still connected');
   });
 
+  // the Host takes ten «me» messages of a connection at once and then one in two seconds: a new connection starts afresh
+  const fresh = async p => { await p.evaluate(() => { dropHome(); reopenHome(); }); await online(p); await sleep(800); };
+  await step('a name cannot pose as the streamer\'s own panel', async () => {
+    const refused = [['Ты: пульт на этом компью', 'ты :пульт', 'Tы: пульт'], ['You: the panel on this', 'Ти: пульт', 'Du: das Panel'], ['Пульт стримера', 'пульт  стрімера 2', 'Streamer panel (this)', 'Ｓｔｒｅａｍｅｒ－ｐａｎｅｌ']];
+    const fine = ['Тыква', 'Dubna', 'Стример Вася'];
+    for(const [i, group] of refused.entries()){
+      await fresh(a);
+      for(const name of group){
+        await sendMe(a, { name:fine[i], ver:VERSION });
+        check(await until(async () => (await nameOf())[0] === fine[i], 4000), 'an ordinary name ' + fine[i], await nameOf());
+        await sendMe(a, { name, ver:VERSION });
+        check(await until(async () => (await nameOf())[0] === '', 4000), 'refused ' + name, await nameOf());
+      }
+    }
+    await fresh(a);
+    await sendMe(a, { name:'Anna', ver:VERSION });
+    check(await until(async () => (await nameOf())[0] === 'Anna'), 'back', await nameOf());
+  });
+
   let b;
   await step('versions: an older panel and a panel that says nothing are marked old', async () => {
     b = await panelPage('mod-b', '1.1.3');
@@ -139,6 +158,19 @@ const { step, check, eq, until, sleep } = T;
     eq((await info(s)).channel, 'etsuitoku', 'and the channel');
     eq((await host.api('/api/streamer/open', { tab:'../x?y' })).tab, '', 'an odd tab name is dropped');
     silent.end(true); await s.context().close();
+  });
+
+  await step('the same name twice: the later one gets a number', async () => {
+    const long = 'Anna the very long name!';
+    await fresh(a); await sendMe(a, { name:'Anna', ver:VERSION }); await fresh(b);
+    await sendMe(b, { name:'аnna', ver:VERSION });   // the first letter is Cyrillic: it looks the same
+    check(await until(async () => (await nameOf()).join() === 'Anna,аnna (2)'), 'marked in the Host window', await nameOf());
+    const dock = (await (await fetch(host.base + '/api/status')).json()).ppl.filter(p => !p.me).map(p => p.name).sort();
+    eq(dock, ['Anna', 'аnna (2)'], 'and in the dock');
+    await sendMe(a, { name:long, ver:VERSION }); await sendMe(b, { name:long, ver:VERSION });
+    check(await until(async () => (await nameOf()).join('|') === 'Anna the very long (2)|' + long), 'a long one is cut to keep the number', await nameOf());
+    await sendMe(a, { name:'Anna', ver:VERSION }); await sendMe(b, { name:'Boris', ver:'1.1.3' });
+    check(await until(async () => (await nameOf()).join() === 'Anna,Boris'), 'different names have no number', await nameOf());
   });
 
   const ui = await T.newPage('ui', { app:false, w:1100, h:800 });
