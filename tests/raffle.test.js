@@ -1,0 +1,278 @@
+// The one "Giveaway" tab: old screens load as they were, the four views share their settings, every view and mode goes
+// from collecting to the winner on stream, two panels spin once, and a panel of an older version does not spoil a giveaway.
+'use strict';
+const T = require('./lib');
+const { step, check, eq, until, sleep } = T;
+
+(async () => {
+  const S = await T.stack({ irc: true, hostEnv: { OVERLAY_SITE: 'off' } });
+  const { panel: p, widget: wid, host } = S;
+  const irc = (page, user, text, badges = '') => page.evaluate(([u, t, x, id]) => window.__irc(`@badge-info=;badges=${x};color=#1E90FF;display-name=${u};emotes=;id=${id};mod=0;subscriber=0 :${u.toLowerCase()}!${u.toLowerCase()}@x.tmi.twitch.tv PRIVMSG #chan :${t}`), [user, text, badges, 'm' + Math.random().toString(36).slice(2, 10)]);
+  const chat = (user, text, badges) => irc(p, user, text, badges);
+  await p.evaluate(() => chatConnect('chan')); await until(() => p.evaluate(() => typeof window.__irc === 'function' && !!chatWs));
+  const tab = async () => { await p.click('[data-tab=raffle]'); await p.evaluate(() => { for (const d of document.querySelectorAll('#gRoot details[data-step]')) d.open = true; }); };
+  const yes = () => p.click('dialog.k-dialog .k-danger'), no = () => p.click('dialog.k-dialog .k-row .k-btn:not(.k-danger)');
+  const clean = async () => { await p.evaluate(() => { beginChange(); if (state.raffle) { rafReset(state.raffle); state.raffle = null; } state.els = []; selectedId = null; msel.clear(); givePick = null; commit(); }); };
+  // what is visible on stream: type (and view) of every element that is not hidden
+  const onStream = () => wid.evaluate(() => drawList(lastState).filter(e => !e.hidden).map(e => e.type === 'roulette' ? e.view : e.type));
+  const stream = async (want, what) => check(await until(async () => JSON.stringify(await onStream()) === JSON.stringify(want)), what + ': ' + want.join(), await onStream());
+  const layers = () => p.$$eval('#layers .layer .name', n => n.map(x => x.textContent.split(' · ')[0]));
+  const noRussianLeft = async page => page.evaluate(() => [...document.querySelectorAll('#gRoot *')].flatMap(n => [...n.childNodes].filter(c => c.nodeType === 3 && !n.closest('[data-i18n-skip],option,textarea') && /[А-Яа-яЁё]/.test(c.data) && n.offsetParent).map(c => c.data.trim())));
+
+  await step('an old screen with all three tools loads as it was', async () => {
+    const r = await p.evaluate(() => {
+      const old = { lang: 'ru', els: [
+        { id: 'c1', type: 'case', name: 'MY CASE', cc: '#ff0000', items: [{ n: 'a', r: 6, p: 40, img: 'https://example.com/a.png' }, { n: 're', r: 2, p: 60, sp: 1 }], kind: 'second', hideAfter: 20, vol: 0.3, snd: { win: 'https://example.com/w.mp3' } },
+        { id: 'r1', type: 'roulette', view: 'wheel', title: 'Old wheel', prizes: [{ n: 'x', w: 3, c: '#112233' }], people: [{ n: 'amy', w: 2 }], used: [{ n: 'bob', w: 1 }], once: false, cOn: true, cWord: '!go', cWho: 'all', hideAfter: 15 },
+        { id: 'r2', type: 'roulette', view: 'capsule' },
+      ], raffle: { id: 'raffle', type: 'raffle', title: 'Skin', prize: 'AK', entry: 'any', subs: true, confirm: 30, phase: 'spin', spinAt: 1000, winner: 'amy', winners: ['amy'], reel: [['amy', 1]] } };
+      const s = sanitizeState(old), by = Object.fromEntries(drawList(s).map(e => [e.id, e]));
+      const keeps = old.els.concat(old.raffle).flatMap(o => Object.keys(o).filter(k => canonJSON(by[o.id][k]) !== canonJSON(k === 'items' ? o.items.map(i => ({ img: '', sp: 0, ...i })) : k === 'prizes' ? o.prizes.map(i => ({ note: '', ...i })) : o[k])).map(k => o.id + '.' + k));
+      return { keeps, src: ['c1', 'r1', 'r2', 'raffle'].map(i => by[i].source), parked: drawList(s).some(e => e.parked || e.gw), extra: [by.raffle.mode, by.raffle.hideAfter, by.raffle.secs, by.c1.fxc, by.r1.fxc, by.raffle.fxc] };
+    });
+    eq(r.keeps, [], 'every saved field comes through unchanged');
+    eq(r.src, ['one', 'list', 'one', 'chat'], 'participants: the case by one name, a roulette by its list, the reel from chat');
+    eq([r.parked, r.extra], [false, ['names', 0, 120, false, false, true]], 'nothing is linked or parked; the new settings keep the old behaviour');
+    await p.evaluate(() => { beginChange(); const s = sanitizeState({ els: [{ id: 'c1', type: 'case', name: 'MY CASE', items: [{ n: 'a', r: 6, p: 100 }] }, { id: 'r1', type: 'roulette', view: 'wheel', title: 'Old', prizes: [{ n: 'x', w: 3 }] }], raffle: { id: 'raffle', type: 'raffle', title: 'Skin', prize: 'AK' } }); state.els = s.els; state.raffle = s.raffle; commit(); });
+    await tab();
+    eq(await p.$$eval('#gWhichSel option', n => n.length), 3, 'three giveaways of their own: the tab says which one it edits');
+    eq((await layers()).length, 3, 'all three are in the layers');
+    const before = await p.evaluate(() => canonJSON([state.els, state.raffle]));
+    for (const v of ['case', 'wheel', 'reel', 'case']) await p.click(`#gViews [data-v=${v}]`);
+    eq(await p.evaluate(() => [canonJSON([state.els, state.raffle]), giveCurrent().id]), [before, 'c1'], 'the view tiles only move between them: nothing on screen changes');
+    await p.selectOption('#gWhichSel', 'r1');
+    eq([await p.evaluate(() => giveCurrent().id), await p.inputValue('#gTitle')], ['r1', 'Old'], 'and the list picks one too');
+    await clean();
+  });
+
+  await step('one giveaway, four views: one of them on stream, settings and prizes shared', async () => {
+    await tab();
+    await p.click('#gNew [data-v=reel]');
+    await p.click('#gSrc [data-v=list]'); await p.fill('#gPeople', 'amy\nbob x2'); await p.press('#gPeople', 'Tab');
+    await p.fill('#gTitle', 'Friday'); await p.press('#gTitle', 'Tab');
+    await p.evaluate(() => { beginChange(); state.raffle.x = 30; state.raffle.y = 60; state.raffle.vol = 0.4; commit(); });
+    await stream(['raffle'], 'the reel');
+    await p.click('#gViews [data-v=wheel]'); await stream(['wheel'], 'switched');
+    let w = await p.evaluate(() => { const e = giveCurrent(); return [e.type, e.title, e.source, e.people.map(x => x.n), e.x, e.y, e.vol, !!e.gw && e.gw === state.raffle.gw, state.raffle.parked]; });
+    eq(w, ['roulette', 'Friday', 'list', ['amy', 'bob'], 30, 60, 0.4, true, true], 'the wheel takes the title, the participants, the place and the volume; the reel is parked');
+    eq([await layers(), await p.$$eval('.el', n => n.length)], [['Колесо'], 1], 'one row in the layers, one element on the canvas');
+    await p.fill('#gPrizes .g-prize[data-i="0"] [data-f=n]', 'Knife'); await p.press('#gPrizes .g-prize[data-i="0"] [data-f=n]', 'Tab');
+    await p.click('#gViews [data-v=case]'); await stream(['case'], 'to the case');
+    let c = await p.evaluate(() => { const e = giveCurrent(); return [e.items.map(i => i.n)[0], e.items.length, e.name, Math.round(e.items.reduce((a, i) => a + i.p, 0))]; });
+    eq(c, ['Knife', 5, 'Friday', 100], 'the case shows the same prizes with their chances');
+    await p.evaluate(() => { beginChange(); const e = giveCurrent(); e.items[0].r = 6; e.items[0].img = 'https://example.com/k.png'; e.kind = 'second'; addRespin(e); commit(); });
+    await p.click('#gViews [data-v=capsule]'); await stream(['capsule'], 'to the capsules');
+    eq(await p.evaluate(() => [state.els.filter(e => e.type === 'roulette').length, giveCurrent().prizes.length]), [1, 5], 'capsules are the wheel element with another look, without the respin card');
+    await p.click('#gViews [data-v=reel]'); await stream(['raffle'], 'back to the reel');
+    await p.click('#gMode [data-v=prize]');
+    eq(await p.evaluate(() => [state.raffle.prizes.map(x => x.n)[0], state.raffle.prizes[0].img]), ['Knife', 'https://example.com/k.png'], 'the reel by prizes has the same list, with the picture');
+    await p.click('#gViews [data-v=case]');
+    c = await p.evaluate(() => { const e = giveCurrent(); return [e.items[0].r, e.items[0].img, e.items.filter(i => i.sp).length, e.kind]; });
+    eq(c, [6, 'https://example.com/k.png', 1, 'second'], 'back in the case: rarity, picture, respin card and the way of opening are still there');
+    eq(await p.evaluate(() => [state.els.length, state.els.filter(e => isParked(e)).length]), [2, 1], 'no copies pile up');
+    // inspector: nothing of the tab is repeated there, the size limits are those of the stream
+    await p.evaluate(() => select(giveCurrent().id));
+    eq(await p.evaluate(() => [I('iFont').closest('[data-for]').hidden, I('iSize').max, $('toRaffles').offsetParent !== null]), [true, '12', true], 'the inspector has no font block for a giveaway and leads to the tab');
+    // delete removes the whole giveaway, once asked
+    await p.click('#gDelete'); await no();
+    eq(await p.evaluate(() => [state.els.length, !!state.raffle]), [2, true], '"cancel" keeps it');
+    await p.click('#gDelete'); await yes();
+    check(await until(() => p.evaluate(() => !state.els.length && !state.raffle)), 'delete removes every view of it');
+    await p.evaluate(() => undo());
+    eq(await p.evaluate(() => [state.els.length, !!state.raffle, giveCurrent()?.type]), [2, true, 'case'], 'undo brings it all back');
+    await clean();
+  });
+
+  await step('reel by names from a list: the winner leaves the list, test changes nothing', async () => {
+    await tab(); await p.click('#gNew [data-v=reel]');
+    await p.click('#gSrc [data-v=list]'); await p.fill('#gPeople', 'amy\nbob\ncarl'); await p.press('#gPeople', 'Tab');
+    await p.click('#gTest');
+    let r = await p.evaluate(() => state.raffle);
+    eq([r.phase, r.people.length, r.winners, r.tst === r.spinAt], ['spin', 3, [], true], 'test: the reel runs, nobody is counted');
+    await p.click('#gReset');
+    eq(await p.evaluate(() => [state.raffle.phase, state.raffle.winner]), ['idle', ''], 'reset removes the result');
+    await p.click('#gSpin'); r = await p.evaluate(() => state.raffle);
+    check(['amy', 'bob', 'carl'].includes(r.winner) && r.people.length === 2 && r.used[0].n === r.winner && r.cUntil === 0, 'a winner from the list, who leaves it', r.winner);
+    await p.evaluate(() => { window.__rafFreeze = 8600; }); await wid.evaluate(() => { window.__rafFreeze = 8600; });
+    check(await until(async () => (await wid.textContent('.rf-wname').catch(() => '')).includes(r.winner) && await wid.evaluate(() => !!document.querySelector('.raf.reveal'))), 'the stream names the winner');
+    await p.evaluate(() => { window.__rafFreeze = null; }); await wid.evaluate(() => { window.__rafFreeze = null; });
+    // the list holds 200 names and says so
+    await p.fill('#gPeople', Array.from({ length: 230 }, (_, i) => 'n' + i).join('\n')); await p.press('#gPeople', 'Tab');
+    check(await until(async () => (await p.textContent('#toast')).includes('30')), 'what did not fit is counted');
+    eq([await p.evaluate(() => state.raffle.people.length), await p.textContent('#gPeopleN'), await p.isVisible('#gFull')], [200, 'Участников: 200 / 200 · выбыло: 1', true], '200 names, with the limit explained');
+    await clean();
+  });
+
+  await step('reel by prizes: a chat participant gets a prize by its chance', async () => {
+    await tab(); await p.click('#gNew [data-v=reel]');
+    await p.click('#gMode [data-v=prize]');
+    await p.evaluate(() => { beginChange(); const e = state.raffle; e.prizes = [{ n: 'Gold', w: 100, c: '#ffd166', note: '' }, { n: 'Never', w: 0, c: '#ff0000', note: '' }]; e.prize = 'my prize'; commit(); });
+    await p.click('#gCollect'); await chat('Alice', '!участвую'); await p.click('#gSpin');
+    let r = await p.evaluate(() => state.raffle);
+    eq([r.phase, r.winner, r.segs[r.win].n, r.prize, r.keep.prize, r.winners, r.pz === r.spinAt], ['spin', 'Alice', 'Gold', 'Gold', 'my prize', ['Alice'], true], 'the participant and the prize are decided in the panel');
+    check(r.reel.length === 72 && r.reel[62][0] === 'Gold' && r.reel.every(x => x[0] !== 'Never'), 'the reel runs over the prizes that can drop');
+    await p.evaluate(() => { window.__rafFreeze = 8600; }); await wid.evaluate(() => { window.__rafFreeze = 8600; });
+    check(await until(() => wid.evaluate(() => !!document.querySelector('.raf.reveal .rf-got'))), 'the stream shows the prize');
+    const seen = await wid.evaluate(() => [document.querySelector('.rf-wname b').textContent, document.querySelector('.rf-wins').textContent, document.querySelector('.rf-got b').textContent, document.querySelector('.rf-card.win .rf-nm').textContent, document.querySelector('.rf-odds').textContent]);
+    eq(seen, ['Alice', 'получает', 'Gold', 'Gold', 'шанс 100%'], 'nickname, prize and chance');
+    const pos = await wid.evaluate(() => { const m = document.querySelector('.rf-mark').getBoundingClientRect(), c = document.querySelector('.rf-card.win').getBoundingClientRect(); return [m.left, c.left, c.right]; });
+    check(pos[0] > pos[1] && pos[0] < pos[2], 'the marker stops on the winning card');
+    await p.evaluate(() => { window.__rafFreeze = null; }); await wid.evaluate(() => { window.__rafFreeze = null; });
+    eq(await p.evaluate(() => lsGet('hudini.rafHist', [])[0]).then(h => [h.v, h.n]), ['Alice', 'Gold'], 'saved to the history');
+    await p.click('#gMode [data-v=names]');
+    eq(await p.evaluate(() => [state.raffle.prize, state.raffle.keep, state.raffle.phase]), ['my prize', null, 'closed'], 'back to names: the own prize text is back, the entrants stay');
+    // one nickname
+    await p.click('#gSrc [data-v=one]');
+    eq(await p.evaluate(() => state.raffle.mode), 'prize', 'one nickname switches the reel to prizes');
+    await p.fill('#gNick', 'Solo'); await p.click('#gSpin');
+    eq(await p.evaluate(() => [state.raffle.winner, state.raffle.segs[state.raffle.win].n]), ['Solo', 'Gold'], 'the typed viewer gets a prize');
+    await clean();
+  });
+
+  for (const view of ['case', 'wheel', 'capsule']) {
+    await step(view + ' with participants from chat: the entry card, then the view spins for one of them', async () => {
+      await tab(); await p.click(`#gNew [data-v=${view}]`);
+      await p.click('#gSrc [data-v=chat]');
+      await p.evaluate(() => { $('gSecs').value = '10'; }); await p.click('#gCollect');
+      let s = await p.evaluate(() => { const c = state.raffle, g = giveCurrent(); return [c.phase, c.to === g.id, g.parked, g.type, c.secs]; });
+      eq(s.slice(0, 4), ['collect', true, true, view === 'case' ? 'case' : 'roulette'], 'the collection is for this view');
+      await stream(['raffle'], 'the entry card stands in on stream');
+      check(await until(async () => (await wid.textContent('.raf')).includes('!участвую')), 'it says how to join');
+      eq(await p.evaluate(() => viewOf(giveCurrent())), view, 'the tab stays on the view');
+      await chat('Alice', '!участвую'); await chat('Bob', '!участвую');
+      check(await until(async () => (await p.textContent('#gN')) === '2'), 'two entrants in the tab');
+      await p.evaluate(() => { state.raffle.closeAt = Date.now() + 300; });   // the 10 seconds are over
+      check(await until(() => p.evaluate(() => { const g = giveCurrent(); return g.type === 'case' ? !!g.openAt : !!g.spinAt; }), 6000), 'at the end it spins by itself');
+      s = await p.evaluate(() => { const g = giveCurrent(), c = state.raffle; return [g.type === 'case' ? g.donor : g.viewer, c.winners, c.phase, c.to, c.parked, g.parked]; });
+      check(['Alice', 'Bob'].includes(s[0]) && s[1][0] === s[0], 'for a chat participant, who is counted as a winner', s);
+      eq(s.slice(2), ['closed', '', true, false], 'the entry card is gone, the view is back');
+      await stream([view], 'on stream');
+      check(await p.isDisabled('#gSpin') && await p.isDisabled(`#gViews [data-v=reel]`), 'while it spins neither another spin nor a switch of the view');
+      if (view === 'case') {
+        await wid.evaluate(() => { window.__caseFreeze = 14500; });
+        check(await until(async () => (await wid.textContent('.cs-rev').catch(() => '')).includes(s[0]) && await wid.evaluate(() => document.querySelector('.case').dataset.ph === 'reveal'), 12000), 'the case opens for them');
+        await wid.evaluate(() => { window.__caseFreeze = null; });
+      } else {
+        await wid.evaluate(() => { window.__rouFreeze = 9000; });
+        check(await until(async () => (await wid.textContent('.rm-paper__who').catch(() => '')).includes(s[0]), 8000), 'the result names them');
+        await wid.evaluate(() => { window.__rouFreeze = null; });
+      }
+      await p.click('#gReset');
+      check(await until(async () => await p.evaluate(() => !hasResult(giveCurrent()))), 'reset removes the result');
+      await p.click('#gReset'); await yes();
+      check(await until(() => p.evaluate(() => !rafEntries(state.raffle.id).size && state.raffle.winners.length === 0)), 'the second reset starts a new giveaway, after a question');
+      await p.click('#gTest');
+      eq(await p.evaluate(() => [hasResult(giveCurrent()), rafEntries(state.raffle.id).size]), [true, 0], 'test spins without participants');
+      await clean();
+    });
+  }
+
+  await step('win effects of the other views: confetti, own video and own sound once, at the result', async () => {
+    await tab(); await p.click('#gNew [data-v=wheel]');
+    await p.click('#gFxc'); await wid.evaluate(() => { window.__wins = []; const w = RaffleFx.win; RaffleFx.win = el => { window.__wins.push([el.type, el.fxc]); w(el); }; });
+    await p.click('#gSrc [data-v=one]'); await p.fill('#gNick', 'x'); await p.click('#gSpin');
+    check(await until(() => wid.evaluate(() => window.__wins.length === 1), 12000), 'the wheel result calls the effect');
+    await sleep(600);
+    eq(await wid.evaluate(() => window.__wins), [['roulette', true]], 'once');
+    const san = await p.evaluate(() => { const o = sanitizeEl({ id: 'q', type: 'case', vfx: 'asset:abcdef123456', fxc: true }), r = sanitizeEl({ id: 'q', type: 'roulette', wsnd: 'asset:abcdef123457', prizes: [{ n: 'a', w: 1, img: 'asset:abcdef123458', r: 9, sp: 'x' }] }); return [[...assetsOfEl(o)], [...assetsOfEl(r)].sort(), r.prizes[0].r, r.prizes[0].sp]; });
+    eq(san, [['abcdef123456'], ['abcdef123457', 'abcdef123458'], 6, 1], 'their files count as used, extra prize fields stay inside limits');
+    await clean();
+  });
+
+  await step('a scene keeps the view that waits for the end of a collection', async () => {
+    await tab(); await p.click('#gNew [data-v=wheel]'); await p.click('#gSrc [data-v=chat]'); await p.click('#gCollect');
+    eq(await p.evaluate(() => snapshotEls().map(e => [e.type, e.parked, e.hidden])), [['roulette', false, false]], 'saved as an ordinary element');
+    await p.evaluate(() => { stopCollect(state.raffle); changed(); });
+    await p.click('#gViews [data-v=reel]');
+    eq(await p.evaluate(() => snapshotEls().length), 0, 'a view parked for the reel is not saved without it');
+    await p.click('#gViews [data-v=case]');
+    await p.evaluate(() => { select(giveCurrent().id); duplicate(); });
+    eq(await p.evaluate(() => state.els.filter(e => e.type === 'case').map(e => !!e.gw)), [true, false], 'a copy is a giveaway of its own');
+    await clean();
+  });
+
+  // ---------- two panels ----------
+  const inv = await p.evaluate(() => inviteLink(curRoom()));
+  const p2 = await T.newPage('mod2', { irc: true });
+  await p2.goto(inv); await p2.waitForFunction(() => typeof curRoom === 'function' && curRoom());
+  await T.attach(p2, host);
+  await until(async () => (await p2.getAttribute('#status', 'class')).includes('ok'), 12000);
+  for (const page of [p, p2]) await page.evaluate(() => { if (!chatWs) chatConnect('chan'); window.__spins = 0; const f = giveSpin; giveSpin = (...a) => { const r = f(...a); if (r) window.__spins++; return r; }; });
+  await sleep(500);
+  const both = async (user, text, badges = '') => { const id = 'dup-' + Math.random().toString(36).slice(2, 10); await Promise.all([p, p2].map(page => page.evaluate(([u, t, x, id]) => window.__irc(`@badge-info=;badges=${x};color=#1E90FF;display-name=${u};emotes=;id=${id};mod=0;subscriber=0 :${u.toLowerCase()}!${u.toLowerCase()}@x.tmi.twitch.tv PRIVMSG #chan :${t}`), [user, text, badges, id]))); };
+  const spins = async () => (await p.evaluate(() => window.__spins)) + (await p2.evaluate(() => window.__spins));
+
+  await step('two panels with chat: "!розыгрыш крути" spins once', async () => {
+    await p.evaluate(() => addRaffle());
+    check(await until(() => p2.evaluate(() => !!state.raffle)), 'both panels see the giveaway');
+    await both('Boss', '!розыгрыш старт', 'broadcaster/1'); await sleep(600);
+    for (const n of ['a1', 'a2', 'a3', 'a4']) await both(n, '!участвую');
+    await sleep(1200);
+    await both('Boss', '!розыгрыш крути', 'broadcaster/1'); await sleep(2500);
+    eq(await spins(), 1, 'one spin in total');
+    const snap = page => page.evaluate(() => { const r = (typeof lastState !== 'undefined' ? lastState : state).raffle; return [r.phase, r.spinAt, r.winner, r.winners]; });
+    const a = await snap(p);
+    eq([await snap(p2), await snap(wid), a[3].length], [a, a, 1], 'the same winner on both panels and on stream, one entry in the winners');
+  });
+
+  await step('two panels: the end of a collection spins once', async () => {
+    await p.evaluate(() => { window.__spins = 0; beginChange(); startCollect(state.raffle, 2500); commit(); }); await p2.evaluate(() => { window.__spins = 0; });
+    await sleep(5000);
+    eq(await spins(), 1, 'one spin although both panels watch the clock');
+    await clean(); await sleep(500);
+  });
+
+  await step('a panel of an older version in the room does not spoil a giveaway', async () => {
+    await p2.context().close();
+    await tab(); await p.click('#gNew [data-v=reel]'); await p.click('#gMode [data-v=prize]');
+    await p.click('#gViews [data-v=wheel]');
+    await p.evaluate(() => { beginChange(); const e = giveCurrent(); e.prizes[0].img = 'https://example.com/p.png'; e.fxc = true; commit(); });
+    const full = await p.evaluate(() => canonJSON([state.els, state.raffle]));
+    // what a 1.2.0-rc.1 panel sends back: the same screen without the fields it does not know
+    await p.evaluate(() => {
+      const old = JSON.parse(JSON.stringify({ els: state.els, raffle: state.raffle }));
+      const NEW = ['gw', 'parked', 'source', 'vfx', 'key', 'kc', 'ksim', 'fxc', 'wsnd'];
+      for (const e of old.els) { for (const k of NEW) delete e[k]; for (const x of [...e.prizes, ...e.segs]) { delete x.img; delete x.r; delete x.sp; } }
+      for (const k of ['gw', 'parked', 'source', 'mode', 'prizes', 'segs', 'win', 'pz', 'tst', 'keep', 'secs', 'hideAfter', 'to', 'odds', 'who', 'people', 'used', 'once', 'cOn', 'cWord', 'cWho', 'cMode', 'cCd', 'cLim', 'rOn', 'rId', 'rOne', 'rWord', 'rMode', 'rCd', 'rLim', 'vcnt']) delete old.raffle[k];
+      old.raffle.title = 'changed by the old panel';
+      sealedPublish(topics(room).state, { v: 2, wv: 25, from: 'mod_oldpanel', t: Date.now() + 5, visible: true, ...old }, { qos: 1, retain: true });
+    });
+    check(await until(() => p.evaluate(() => state.raffle.title === 'changed by the old panel')), 'its change is accepted');
+    const now = await p.evaluate(() => { const s = JSON.parse(JSON.stringify({ els: state.els, raffle: state.raffle })); s.raffle.title = ''; return canonJSON([s.els, s.raffle]); });
+    const want = await p.evaluate(f => { const [els, raffle] = JSON.parse(f); raffle.title = ''; return canonJSON([els, raffle]); }, full);
+    eq(now, want, 'everything it dropped is back');
+    check(await until(() => wid.evaluate(() => lastState.raffle?.gw && lastState.raffle.parked && lastState.els[0].fxc === true && !!lastState.els[0].prizes[0].img)), 'and reaches the stream again');
+    eq(await layers(), ['Колесо'], 'no second row appears in the layers');
+    await clean();
+  });
+
+  await step('viewers can start a case too', async () => {
+    await tab(); await p.click('#gNew [data-v=case]');
+    await p.evaluate(() => { beginChange(); Object.assign(giveCurrent(), { cOn: true, cWord: '!case', cWho: 'all', cMode: 'spin', cCd: 0, cLim: 0 }); commit(); });
+    await p.evaluate(() => onChat('lucky', '!case', { id: 'cv1', login: 'lucky', user: 'Lucky', mod: false, sub: false, badge: '' }));
+    check(await until(() => p.evaluate(() => giveCurrent().donor === 'Lucky' && !!giveCurrent().openAt)), 'the case opens with the viewer name');
+    await clean();
+  });
+
+  await step('the tab in English, Ukrainian and German has no Russian left', async () => {
+    for (const lang of ['en', 'uk', 'de']) {
+      const q = await T.newPage('lang-' + lang, { lang, app: false });
+      await q.goto(`${S.web.url}/panel/moderator.html`); await q.waitForFunction(() => window.hudiniReady);
+      await q.click('[data-tab=raffle]'); await q.evaluate(() => { for (const d of document.querySelectorAll('#gRoot details')) d.open = true; });
+      const bad = new Set();
+      const look = async () => { await sleep(700); if (lang !== 'uk') for (const t of await noRussianLeft(q)) bad.add(t); };
+      await look();
+      for (const view of ['reel', 'case', 'wheel', 'capsule']) {
+        await q.evaluate(v => { if (!giveCurrent()) createGive(v); else switchView(v); }, view);
+        await q.evaluate(() => { for (const d of document.querySelectorAll('#gRoot details')) d.open = true; });
+        for (const src of ['chat', 'list', 'one']) { await q.click(`#gSrc [data-v=${src}]`); await look(); }
+      }
+      if (lang === 'uk') eq(await q.evaluate(() => [document.querySelector('#gRoot .k-title').textContent, $('gSpin').textContent.trim()]), ['Розіграш', 'Крутити'], 'uk: the tab speaks Ukrainian');
+      else eq([...bad], [], lang + ': no Russian text in the tab');
+      await q.context().close();
+    }
+  });
+
+  await S.close(); await T.closeBrowser();
+  process.exit(T.finish());
+})().catch(e => { console.error(e); process.exit(1); });

@@ -742,7 +742,7 @@ function prizeTotal(G){ return prizesOf(G).reduce((a,p)=>a+(p.sp && G.kind!=='se
 const gEl=(tag, cls, attrs)=>{ const n=document.createElement(tag); if(cls) n.className=cls; if(attrs) for(const [k,v] of Object.entries(attrs)) n.setAttribute(k, v); return n; };
 function prizeRow(G, i){
   const p=prizesOf(G)[i], isCase=G.type==='case';
-  const row=gEl('div', 'g-prize'+(isCase ? ' case' : ''), { 'data-i':i });
+  const row=gEl('div', 'g-prize'+(isCase ? ' g-case' : ''), { 'data-i':i });
   const c=isCase ? gEl('i', 'g-gem') : gEl('input', 'k-swatch', { type:'color', 'data-f':'c', title:'Цвет' });
   const n=gEl('input', 'k-inp', { type:'text', maxlength:40, 'data-f':'n', placeholder:p.sp ? 'Перекрут' : 'Приз' });
   if(p.sp) n.title='Карточка «Перекрут»: выпала — лента крутится ещё раз';

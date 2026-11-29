@@ -255,9 +255,9 @@ function stub(initial){
     check(!(await p.evaluate(() => document.querySelector('[data-pane=chat] h2').classList.contains('closed'))), 'the heading is not folded');
     await p.keyboard.press('Escape');
     check(!(await p.$('#tipPop')), 'Escape closes');
-    await p.click('[data-tab=raffle]'); await p.click('[data-rtool=roulette]'); await p.click('#rouCreate');
-    await p.click('#rouViewers summary .htip-q');
-    eq(await p.evaluate(() => [rouViewers.open, document.querySelectorAll('#tipPop > span').length]), [false, 2], 'in a summary: two paragraphs, the block stays closed');
+    await p.click('[data-tab=raffle]'); await p.click('#gNew [data-v=wheel]'); await p.evaluate(() => { gMore1.open = true; });
+    await p.click('#gMore1 [data-gshow="src-list,src-one"] .k-q');
+    eq(await p.evaluate(() => [gMore1.open, document.querySelectorAll('#tipPop > span').length]), [true, 2], 'in the giveaway tab: two paragraphs, the block stays as it was');
     await p.mouse.click(700, 500);
     check(!(await p.$('#tipPop')), 'a click elsewhere closes');
     await p.click('[data-tab=add]');
