@@ -145,7 +145,7 @@ function fightText(f){
 function renderFight(){
   const t=fightText(s?.fight), box=$('fight');
   if(!t){ box.hidden=true; box.dataset.t=''; return; }
-  if(box.dataset.t!==t){ box.dataset.t=t; box.textContent='⚔ '+tr('Файт:')+' '+t; }
+  if(box.dataset.t!==t){ box.dataset.t=t; box.textContent='⚔ '+tr('Файт:')+' '+t; box.title=tr('Бой в CS2: номер — клавиша наблюдателя. На стрим не идёт'); }
   box.hidden=false;
 }
 
