@@ -796,7 +796,7 @@ function renderHistory(G){
   const b=$('gHist'); b.dataset.i18nSkip=''; if(b.textContent!==t) b.textContent=t;
 }
 // «сводка» закрытого раздела: части переводятся по отдельности
-const sumText=(id, parts)=>setText($(id), parts.filter(Boolean).map(trp).join(' · '));
+const sumText=(id, parts)=>{ const s=parts.filter(Boolean).map(trp).join(' · '); setText($(id), s.charAt(0).toUpperCase()+s.slice(1)); };
 function renderGive(){
   if(!$('gRoot') || $('gRoot').hidden) return;   // вкладка закрыта: нарисуется, когда её откроют
   const G=giveCurrent();
@@ -835,7 +835,7 @@ function renderGive(){
   } else setField($('gAccent'), G.accent);
   if(G.type==='raffle') setField($('gCard'), G.card);
   setField($('gFont'), G.font); setField($('gColor'), G.color); setField($('gVol'), String(G.vol)); HudiniKit.fill($('gVol'));
-  sumText('gSum2', [GIVE_VIEW[v].name, G.type==='raffle' ? (names ? 'по никам' : 'по призам') : '', names ? '' : `призов: ${prizesOf(G).length}`].map(x=>x));
+  sumText('gSum2', [GIVE_VIEW[v].name, G.type==='raffle' ? (names ? 'по никам' : 'по призам') : '', names ? '' : `призов: ${prizesOf(G).length}`]);
   // 3. эффект победы
   const snd=winSound(G);
   setText($('gSnd'), snd ? '✓ Свой звук выбран' : '📁 Выбрать файл'); $('gSndDel').hidden=!snd; $('gSndPlay').hidden=!snd;

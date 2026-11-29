@@ -446,13 +446,14 @@ function mergeOffline(msg, t){
   if(t<=w.seen){ publishNow(1); return; }
   stateSeenT.set(room, t);
   const remote=sanitizeState(msg), have=new Set(drawList(remote).map(e=>e.id));
+  const kept=giveKeep(remote, Number(msg.wv)||0);
   noteRemote(remote, cleanSeen(msg.vv)); sentSteps=[];   // что из правок без связи остаётся, решается здесь
   const mine=state.els.filter(e=>!have.has(e.id) && !syncedIds.has(e.id));
   remote.els=[...remote.els, ...mine].slice(0, MAX_ELS);
   const myRaf=!remote.raffle && state.raffle && !syncedIds.has(state.raffle.id);
   if(myRaf) remote.raffle=state.raffle;
   acceptState(remote);
-  if(mine.length || myRaf) publishNow(1);
+  if(mine.length || myRaf || kept) publishNow(1);
 }
 // Всё, что уходит на экран, подписывается и шифруется. Очередь сохраняет порядок.
 let pubChain=Promise.resolve();
@@ -2895,7 +2896,7 @@ document.addEventListener('paste', e=>{
 // ================== ТИКИ ==================
 setInterval(()=>{
   const now=nowMs();
-  for(const el of state.els){ if(el.type==='timer'||el.type==='counter'||el.type==='cs2'||el.type==='poll'){ const n=nodes.get(el.id); if(n) tickNode(n, el, now); } }
+  for(const el of drawList(state)){ if(el.type==='timer'||el.type==='counter'||el.type==='cs2'||el.type==='poll'||el.type==='raffle'){ const n=nodes.get(el.id); if(n) tickNode(n, el, now); } }   // лента: итог и отсчёт на холсте
   // голосование с автозакрытием: закрывает любой открытый пульт, результат одинаковый
   const due=state.els.filter(e=>e.type==='poll' && e.running && e.closeAt && Date.now()>=e.closeAt);
   if(due.length){ due.forEach(e=>{ e.running=false; e.closeAt=0; }); renderAll(); publishNow(1); }
