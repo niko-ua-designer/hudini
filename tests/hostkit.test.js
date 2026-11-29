@@ -70,6 +70,28 @@ const WINDOWS = ['server/ui.html', 'server/dock.html', 'web/app/start.html', 'we
     await ui.keyboard.press('Escape');
   });
 
+  await step('a switch row with «?»: the caption works the switch, «?» only opens the hint', async () => {
+    const ids = await ui.evaluate(() => [...document.querySelectorAll('label .k-q')].map(q => q.closest('label').querySelector('input').id));
+    eq(ids, ['mediaOn', 'updAuto', 'autoStart'], 'the rows with a hint');
+    for(const id of ids){
+      // all in one go: the page's own poll cannot repaint the row in between, and its change handlers do not hear the clicks
+      const r = await ui.evaluate(id => {
+        const c = document.getElementById(id), row = c.closest('label'), q = row.querySelector('.k-q'), heard = [];
+        const catchIt = e => { heard.push(e.target.id); e.stopImmediatePropagation(); };
+        addEventListener('change', catchIt, true);
+        const was = [c.checked, c.disabled]; c.disabled = false;
+        row.querySelector('.k-tl').click();
+        const caption = c.checked !== was[0], mid = c.checked;
+        q.click();
+        const hint = c.checked === mid && !!document.getElementById('tipPop');
+        q.click();
+        removeEventListener('change', catchIt, true); [c.checked, c.disabled] = was;
+        return { control: row.control?.id, caption, hint, heard };
+      }, id);
+      eq(r, { control: id, caption: true, hint: true, heard: [id] }, id);
+    }
+  });
+
   await step('«New code» asks first: «Cancel» keeps the code, agreeing changes it', async () => {
     const before = (await host.api('/api/code')).pass;
     await go('code'); await ui.click('#codeLeak summary'); await ui.click('#newPass');
