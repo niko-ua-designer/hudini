@@ -798,7 +798,7 @@ function renderHistory(G){
 // «сводка» закрытого раздела: части переводятся по отдельности
 const sumText=(id, parts)=>setText($(id), parts.filter(Boolean).map(trp).join(' · '));
 function renderGive(){
-  if(!$('gRoot')) return;
+  if(!$('gRoot') || $('gRoot').hidden) return;   // вкладка закрыта: нарисуется, когда её откроют
   const G=giveCurrent();
   $('gEmpty').hidden=!!G; $('gBody').hidden=!G; $('gActs').hidden=!G; $('gStatus').hidden=!G;
   if(!G){ $('gInfo').hidden=true; $('gWhich').hidden=true; return; }
@@ -1042,6 +1042,7 @@ function giveInit(){
   bindG('gOdds', (el,f)=>el.odds=f.checked, 'change');
   click('gDelete', ()=>{ const G=giveCurrent(); if(G) removeIds([...new Set([G.id, stageOf(G).id])]); });
   $('gFile').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; giveSetFile(f, gFileFor); };
-  setInterval(()=>{ if(!$('gRoot').hidden) renderGive(); }, 500);
+  new MutationObserver(()=>renderGive()).observe($('gRoot'), { attributes:true, attributeFilter:['hidden'] });
+  setInterval(renderGive, 500);   // отсчёт сбора и конец прокрутки
 }
 function addRespin(el){ if(el.items.length<40 && !el.items.some(it=>it.sp)) el.items.push({ n:sT('Перекрут'), r:2, p:10, img:'', sp:1 }); }

@@ -651,7 +651,7 @@ const { step, check, eq, until, sleep } = T;
   });
 
   await step('editor: multi-select, align, group, undo', async () => {
-    await mod.evaluate(() => { beginChange(); state.els = []; commit(); });
+    await mod.evaluate(() => { beginChange(); state.els = []; state.raffle = null; commit(); });   // the reel is a canvas element too: Ctrl+A would take it
     for(const t of ['А', 'Б', 'В']){ await mod.fill('#newText', t); await mod.click('#addText'); }
     await mod.evaluate(() => { [[20, 30], [50, 60], [75, 45]].forEach(([x, y], i) => { state.els[i].x = x; state.els[i].y = y; }); changed(); });
     await mod.keyboard.press('Escape'); await mod.click('#stage', { position: { x: 3, y: 3 } });
