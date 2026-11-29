@@ -24,6 +24,7 @@ export const LIMITS = {
   ttl:24*3600e3, fetchMs:8000, redirects:3,
   setBytes:8e6, setNames:5000, sets:60, imgBytes:2*MB, imgFiles:4000, imgTotal:200*MB,
   atOnce:8, queued:600,
+  myCacheBytes:64*MB,   // столько ручных эмоутов держим в памяти
   // ручная загрузка
   myBytes:MB, myCount:500, mySide:1024, zipBytes:64*MB, zipEntries:1000, zipTotal:128*MB,
 };
@@ -195,10 +196,14 @@ export function createEmotes({ dir, manualDir, unzip, upstream = '', log = () =>
   // ---------- эмоуты, загруженные стримером ----------
   // <папка комнаты>/index.json { v:1, rev, list:[{ id, code, type, size }] } и файлы с именем id
   let mine = null, mineDir = '';
+  // id → байты: картинку просят все пульты и виджет, и каждый запрос не должен читать с диска до 1 МБ
+  const held = new Map();
+  let heldBytes = 0;
+  const forget = () => { held.clear(); heldBytes = 0; };
   function manual(){
     const d = manualDir();
     if(mine && d===mineDir) return mine;
-    mineDir = d; mine = { v:1, rev:0, list:[] };
+    forget(); mineDir = d; mine = { v:1, rev:0, list:[] };
     if(!d) return mine;
     try{
       const j = JSON.parse(fs.readFileSync(path.join(d, 'index.json'), 'utf8'));
@@ -212,6 +217,7 @@ export function createEmotes({ dir, manualDir, unzip, upstream = '', log = () =>
   }
   function saveManual(){
     const m = manual();
+    forget();
     m.rev = Math.max(m.rev + 1, Date.now());
     if(!write(path.join(mineDir, 'index.json'), Buffer.from(JSON.stringify(m)))) throw new Error('write');
   }
@@ -219,8 +225,18 @@ export function createEmotes({ dir, manualDir, unzip, upstream = '', log = () =>
   const rev = () => { const m = manual(); return m.list.length ? m.rev : 0; };
   function mineImage(id){
     if(!MY_ID.test(id)) return null;
-    const e = manual().list.find(x => x.id===id), f = e && read(path.join(mineDir, e.id));
-    return f ? { buf:f.buf, type:e.type } : null;
+    const e = manual().list.find(x => x.id===id);
+    if(!e) return null;
+    let buf = held.get(e.id);
+    if(buf) held.delete(e.id);   // в конец очереди: выбывают те, что не просили дольше всех
+    else{
+      buf = read(path.join(mineDir, e.id))?.buf;
+      if(!buf) return null;
+      heldBytes += buf.length;
+    }
+    held.set(e.id, buf);
+    for(const [k, b] of held){ if(heldBytes <= LIMITS.myCacheBytes || k===e.id) break; held.delete(k); heldBytes -= b.length; }
+    return { buf, type:e.type };
   }
   // одна картинка: '' — принята, иначе причина отказа
   function addOne(name, buf, res){
@@ -278,7 +294,7 @@ export function createEmotes({ dir, manualDir, unzip, upstream = '', log = () =>
     try{
       if(from && to && from!==to && fs.existsSync(from) && !fs.existsSync(to)){ fs.mkdirSync(path.dirname(to), { recursive:true }); fs.renameSync(from, to); }
     }catch(e){ log('⚠ Emotes: could not move the uploaded emotes to the new room: ' + (e?.code || e?.message || e)); }
-    mine = null;
+    mine = null; forget();
   }
   return { set, image, add, remove, rev, moveManual, list:() => manual().list };
 }

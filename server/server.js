@@ -2430,6 +2430,13 @@ async function filesApi(req, res, url, mod){
 const emoteDir = room => path.join(FILES, room, 'emotes');   // загруженные стримером: рядом с файлами комнаты, очистка их не трогает
 const emotes = createEmotes({ dir:path.join(CACHE, 'emotes'), manualDir:() => ROOM ? emoteDir(ROOM.room) : '', unzip:unzipAll, upstream:process.env.HUDINI_TEST_EMOTES || '', log });
 const tokenOk = t => !!(ROOM && t) && sameStr(t, emoteToken());
+// Порт модераторов: с одного адреса не больше EMOTE_BURST запросов сразу и EMOTE_RATE в секунду дальше. Пульт столько не просит
+// (картинка берётся один раз и остаётся в его кэше), а поток промахов занимал бы диск и очередь скачивания.
+const EMOTE_BURST = 1500, EMOTE_RATE = 50, emoteAsked = new Map();   // адрес → счётчик bucket()
+function emoteQuota(ip){
+  if(!emoteAsked.has(ip)){ if(emoteAsked.size >= 1000) emoteAsked.delete(emoteAsked.keys().next().value); emoteAsked.set(ip, {}); }
+  return bucket(emoteAsked.get(ip), EMOTE_BURST, EMOTE_RATE);
+}
 // GET /emotes/set/<stv|bttv|ffz|my>/<g|id канала>, GET /emotes/img/<провайдер>/<id>.
 // Порт модераторов: только с пропуском ?t= из темы info (картинкам в <img> заголовок не добавить).
 // Этот компьютер: с пропуском (пульт стримера) или своей странице: виджет в OBS, окно управления. Чужим сайтам нельзя.
@@ -2444,6 +2451,7 @@ async function emotesApi(req, res, url, mod){
   const token = tokenOk(url.searchParams.get('t') || '');
   const own = !mod && okHost(req.headers.host) && (!origin || okOrigin(origin)) && req.headers['sec-fetch-site']!=='cross-site';
   if(!token && !own) return j(mod ? 401 : 403, { ok:false, error:'чужой сайт' });
+  if(mod && !emoteQuota(ipOf(req))){ refuse(ipOf(req), 'limit: too many emote requests'); return j(429, { ok:false, error:'слишком много запросов' }); }
   const m = /^\/emotes\/(set|img)\/(stv|bttv|ffz|my)\/([A-Za-z0-9]{1,40})$/.exec(url.pathname);
   if(!m) return j(404, { ok:false, error:'файла нет' });
   const [, what, prov, id] = m;
