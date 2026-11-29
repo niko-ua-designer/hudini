@@ -122,6 +122,27 @@ const { step, check, eq, until, sleep } = T;
     await clean();
   });
 
+  await step('«Test» does not close a collection', async () => {
+    for (const [view, mode] of [['reel', 'names'], ['reel', 'prize'], ['wheel'], ['case']]) {
+      await tab(); await p.click(`#gNew [data-v=${view}]`);
+      if (mode === 'prize') await p.click('#gMode [data-v=prize]');
+      await p.click('#gSrc [data-v=chat]'); await p.click('#gCollect'); await chat('Early', '!участвую');
+      const snap = () => p.evaluate(() => canonJSON([state.raffle.phase, state.raffle.to, drawList(state).map(e => [e.type, e.hidden, !!e.parked])]));
+      const was = await snap();
+      await p.click('#gTest');
+      const what = view + (mode ? ' ' + mode : '');
+      eq([await snap(), await p.evaluate(() => state.raffle.phase)], [was, 'collect'], what + ': the collection goes on, the card stays');
+      check((await p.textContent('#toast')).includes('«Тест» недоступен'), what + ': and the panel says why');
+      await chat('Late', '!участвую');
+      check(await until(() => p.evaluate(() => state.raffle.n === 2)), what + ': the next viewer still gets in', await p.evaluate(() => state.raffle.n));
+      if (view !== 'reel') {   // collected, waiting for the spin: the card is still on screen
+        await p.click('#gCollect'); const closed = await snap(); await p.click('#gTest');
+        eq(await snap(), closed, what + ': nor does it open the view over the closed card');
+      }
+      await clean();
+    }
+  });
+
   await step('reel by prizes: a chat participant gets a prize by its chance', async () => {
     await tab(); await p.click('#gNew [data-v=reel]');
     await p.click('#gMode [data-v=prize]');

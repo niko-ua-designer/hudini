@@ -440,6 +440,9 @@ function giveCanSpin(G){
 function giveSpin(G, { who='', amount='', test=false }={}){
   if(!reelNames(G) && giveBusy(G)) return toast('Розыгрыш ещё крутится'), false;
   let ok, nick=String(who||'').trim().slice(0,40), fromChat=false;
+  // проверка закрыла бы сбор (или встала бы поверх его карточки), а участники и победители от неё меняться не должны
+  const card=raf();
+  if(test && card && (card===G && card.phase==='collect' || card.to===G.id)) return toast('«Тест» недоступен, пока на экране сбор участников'), false;
   if(reelNames(G)){
     if(G.source==='one') return toast('Для одного ника выбери режим «По призам»'), false;
     ok=rafSpin(G, test);
