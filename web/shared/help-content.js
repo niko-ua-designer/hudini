@@ -144,15 +144,6 @@ ru: {
 <li>Если код утёк, стример нажимает «Новый код» в окне Hudini: все отключаются, старый код не работает.</li>
 <li>Если используешь Porthole, держи лобби приватным и приглашай только своего модератора.</li>
 </ul>`],
-['migrate', 'Переезд с rc.4', `
-<p>Раньше пульт был сайтом, а на ПК стримера стоял Hudini Host. Теперь это <b>одно приложение Hudini</b>, пульт внутри него. Данные пульта лежали в браузере и сами не переедут.</p>
-<p><b>Модератор:</b></p>
-<ol>
-<li>На старом сайте открой пульт → вкладка ⚙ Комната → <b>Бэкап</b>, задай пароль и сохрани файл.</li>
-<li>Поставь Hudini, открой вкладку «Модератор», вставь новый код, нажми «➕ Добавить» и войди к стримеру.</li>
-<li>В пульте: ⚙ Настройки → <b>Из бэкапа</b>, выбери файл и введи пароль.</li>
-</ol>
-<p><b>Стример:</b> поставь новую версию. Комната создастся заново, поэтому возьми <b>ссылку для OBS</b> и <b>код для модератора</b> из окна Hudini ещё раз. Старый Hudini Host больше не нужен. <b>На Mac</b> rc.4 сам не обновится: скачай архив для macOS с сайта, распакуй и запусти Hudini.app.</p>`],
 ['trouble', 'Если что-то не работает', `
 <ul>
 <li><b>Капсула вверху пишет «Ждём Hudini Host»</b>: нет связи со стримером. Проверь, что Hudini у стримера запущен, что вы в одной сети (VPN, Porthole или проброс порта), что код свежий (если адреса менялись, нужен новый) и что Windows не блокирует программу. Подробнее в разделе «Как подключиться».</li>
@@ -318,15 +309,6 @@ en: {
 <li>If the code leaks, the streamer presses “New code” in the Hudini window: everyone is disconnected and the old code stops working.</li>
 <li>If you use Porthole, keep the lobby private and invite only your moderator.</li>
 </ul>`],
-['migrate', 'Moving from rc.4', `
-<p>The panel used to be a website and the streamer ran Hudini Host. Now it is <b>one app, Hudini</b>, with the panel inside. The panel's data lived in the browser and will not move by itself.</p>
-<p><b>Moderator:</b></p>
-<ol>
-<li>On the old site open the panel → the ⚙ Room tab → <b>Backup</b>, set a password and save the file.</li>
-<li>Install Hudini, open the “Moderator” tab, paste the new code, press “➕ Add” and join the streamer.</li>
-<li>In the panel: ⚙ Settings → <b>From backup</b>, pick the file and enter the password.</li>
-</ol>
-<p><b>Streamer:</b> install the new version. The room is created again, so take the <b>link for OBS</b> and the <b>code for the moderator</b> from the Hudini window once more. The old Hudini Host is no longer needed. <b>On a Mac</b> rc.4 does not update itself: download the macOS archive from the site, unpack it and start Hudini.app.</p>`],
 ['trouble', 'If something does not work', `
 <ul>
 <li><b>The capsule at the top says “Waiting for Hudini Host”</b>: there is no connection to the streamer. Check that Hudini runs on the streamer's side, that you are on one network (VPN, Porthole or a forwarded port), that the code is fresh (if the addresses changed you need a new one) and that Windows is not blocking the program. See “How do we connect?”.</li>
@@ -492,15 +474,6 @@ uk: {
 <li>Якщо код витік, стрімер натискає «Новий код» у вікні Hudini: усі відключаються, старий код не працює.</li>
 <li>Якщо користуєшся Porthole, тримай лобі приватним і запрошуй лише свого модератора.</li>
 </ul>`],
-['migrate', 'Переїзд з rc.4', `
-<p>Раніше пульт був сайтом, а на ПК стрімера стояв Hudini Host. Тепер це <b>один застосунок Hudini</b>, пульт усередині. Дані пульта лежали в браузері й самі не переїдуть.</p>
-<p><b>Модератор:</b></p>
-<ol>
-<li>На старому сайті відкрий пульт → вкладка ⚙ Кімната → <b>Бекап</b>, задай пароль і збережи файл.</li>
-<li>Постав Hudini, відкрий вкладку «Модератор», встав новий код, натисни «➕ Додати» й увійди до стрімера.</li>
-<li>У пульті: ⚙ Налаштування → <b>З бекапу</b>, обери файл і введи пароль.</li>
-</ol>
-<p><b>Стрімер:</b> постав нову версію. Кімната створиться заново, тому візьми <b>посилання для OBS</b> і <b>код для модератора</b> з вікна Hudini ще раз. Старий Hudini Host більше не потрібен. <b>На Mac</b> rc.4 сам не оновиться: завантаж архів для macOS із сайту, розпакуй і запусти Hudini.app.</p>`],
 ['trouble', 'Якщо щось не працює', `
 <ul>
 <li><b>Капсула вгорі пише «Чекаємо Hudini Host»</b>: немає зв'язку зі стрімером. Перевір, що Hudini у стрімера запущений, що ви в одній мережі (VPN, Porthole або прокинутий порт), що код свіжий (якщо адреси змінилися, потрібен новий) і що Windows не блокує програму. Докладніше в розділі «Як підключитися».</li>
@@ -666,15 +639,6 @@ de: {
 <li>Ist der Code durchgesickert, drückt der Streamer im Hudini-Fenster „Neuer Code“: Alle werden getrennt, der alte Code funktioniert nicht mehr.</li>
 <li>Wenn du Porthole nutzt, halte die Lobby privat und lade nur deinen Mod ein.</li>
 </ul>`],
-['migrate', 'Umzug von rc.4', `
-<p>Früher war das Pult eine Website und beim Streamer lief Hudini Host. Jetzt ist es <b>eine App, Hudini</b>, mit dem Pult darin. Die Daten des Pults lagen im Browser und ziehen nicht von selbst um.</p>
-<p><b>Mod:</b></p>
-<ol>
-<li>Öffne auf der alten Seite das Pult → Tab ⚙ Raum → <b>Backup</b>, vergib ein Passwort und speichere die Datei.</li>
-<li>Installiere Hudini, öffne den Tab „Moderator“, füge den neuen Code ein, drücke „➕ Hinzufügen“ und tritt dem Streamer bei.</li>
-<li>Im Pult: ⚙ Einstellungen → <b>Aus Backup</b>, Datei wählen und Passwort eingeben.</li>
-</ol>
-<p><b>Streamer:</b> Installiere die neue Version. Der Raum wird neu erstellt, hole dir also den <b>Link für OBS</b> und den <b>Code für den Mod</b> noch einmal aus dem Hudini-Fenster. Das alte Hudini Host brauchst du nicht mehr. <b>Auf dem Mac</b> aktualisiert sich rc.4 nicht selbst: Lade das macOS-Archiv von der Website, entpacke es und starte Hudini.app.</p>`],
 ['trouble', 'Wenn etwas nicht klappt', `
 <ul>
 <li><b>Die Kapsel oben sagt „Warte auf Hudini Host“</b>: keine Verbindung zum Streamer. Prüfe, ob Hudini beim Streamer läuft, ob ihr im selben Netzwerk seid (VPN, Porthole oder Portweiterleitung), ob der Code aktuell ist (haben sich Adressen geändert, braucht ihr einen neuen) und ob Windows das Programm blockiert. Mehr unter „Wie verbinden wir uns?“.</li>

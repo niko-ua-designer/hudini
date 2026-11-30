@@ -183,7 +183,7 @@ const REL = 'https://github.com/niko-ua-designer/hudini/releases/latest';
     eq(await p.$eval('[data-rep]', a => new URL(a.href).search), '?lang=de', 'report link has ?lang=de although the stored language is ru');
     check((await p.$eval('header.top a[href^="index.html"]', a => a.href)).includes('?lang=de'), 'home link has the language');
     await p.goto(`${base}/moderator.html?lang=en`); await p.waitForSelector('[data-help]');
-    eq(await p.$eval('[data-help]', a => new URL(a.href).search + new URL(a.href).hash), '?lang=en#migrate', 'help link keeps its #migrate anchor');
+    eq(await p.$eval('[data-help]', a => new URL(a.href).search + new URL(a.href).hash), '?lang=en', 'help link opens the help in the same language');
     await p.goto(`${base}/help.html?lang=en`); await p.waitForSelector('#toc a');
     await p.evaluate(() => scrollTo({ top: 5000, behavior: 'instant' })); await p.waitForTimeout(100);
     await p.fill('#q', 'zzzzqq'); await p.waitForTimeout(200);
