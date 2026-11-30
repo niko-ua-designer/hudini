@@ -5,7 +5,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 
 ## 1.2.0-rc.2
 
-<!-- date: 2026-11-29 -->
+<!-- date: 2026-11-30 -->
 
 **EN**
 
