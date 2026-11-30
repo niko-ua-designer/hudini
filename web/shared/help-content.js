@@ -18,19 +18,20 @@ ru: {
 <ol>
 <li>Скачай Hudini для своей системы со страницы <a href="https://github.com/niko-ua-designer/hudini/releases/latest" target="_blank" rel="noopener">Releases</a>, распакуй и запусти.</li>
 <li>Выбери вкладку <b>Стример</b> и нажми «Запустить». Переключатель «Запоминать роль» пропустит этот экран в следующий раз.</li>
-<li>В окне управления в карточке <b>«Ссылка для OBS»</b> нажми «Копировать». В OBS: Источники → <b>+</b> → <b>Браузер</b>, вставь ссылку, ширина <b>1920</b>, высота <b>1080</b>, затем выдели источник и нажми <kbd>Ctrl+F</kbd>.</li>
+<li>В окне Hudini Host (разделы слева, начни с «Обзора») в карточке <b>«Ссылка для OBS»</b> нажми «Копировать». В OBS: Источники → <b>+</b> → <b>Браузер</b>, вставь ссылку, ширина <b>1920</b>, высота <b>1080</b>, затем выдели источник и нажми <kbd>Ctrl+F</kbd>.</li>
 <li>Выберите с модератором способ связи (раздел «Как подключиться» ниже). Windows при первом запуске спросит про брандмауэр: разреши для частных сетей.</li>
 <li>В карточке <b>«🔑 Код для модератора»</b> нажми «Скопировать код» и отправь его модератору в личку.</li>
+<li>В карточке <b>«Канал Twitch»</b> укажи свой канал: он сам подставится в чат у всех модераторов.</li>
 </ol>
 <p><b>Код — это ключ доступа</b>: в нём пароль, ключи комнаты, отпечаток сертификата и адреса. Отдавай его только тем, кому доверяешь. «Новый код» отключает всех модераторов, и старый код перестаёт работать.</p>
-<p><b>Панель в OBS (по желанию):</b> карточка «🎛 Панель в OBS» подскажет, как добавить маленькую панель со статусом и кнопками «Спрятать оверлей», «Остановить звуки», «Пауза модераторов».</p>
-<p>Не закрывай Hudini, пока идёт стрим. Вернуться к выбору роли можно через значок в трее («Сменить роль»).</p>`],
+<p><b>Панель в OBS (по желанию):</b> в разделе «OBS и CS2» карточка «Панель в OBS (по желанию)» подскажет, как добавить маленькую панель со статусом и кнопками «Спрятать оверлей», «Остановить звуки», «Пауза модераторов».</p>
+<p>Не выходи из Hudini, пока идёт стрим (крестик только прячет окно в трей). Вернуться к выбору роли можно через значок в трее («Сменить роль»).</p>`],
 ['mod', 'Модератор: первый запуск', `
 <ol>
 <li>Скачай Hudini, запусти и выбери вкладку <b>Модератор</b>.</li>
-<li>Стример присылает тебе код. Вставь его в строку вверху (<kbd>Ctrl+V</kbd>) или перетащи в окно и нажми <b>➕ Добавить</b>. Затем нажми <b>Войти</b> у этого стримера.</li>
-<li>Стример добавится в список. Его можно закрепить 📌, переименовать или удалить, а в следующий раз просто нажать «Войти».</li>
-<li>Когда капсула вверху позеленеет и покажет пинг, связь есть. Надпись «OBS: виден» значит, что виджет у стримера работает.</li>
+<li>Стример присылает тебе код. Вставь его в строку вверху и нажми <b>➕ Добавить</b>. Если нажать <kbd>Ctrl+V</kbd> вне строки или перетащить код в окно, он добавится сам. Затем нажми <b>Войти</b> у этого стримера.</li>
+<li>Стример добавится в список. В меню ⋯ его можно закрепить 📌, переименовать или удалить, а в следующий раз просто нажать «Войти».</li>
+<li>Когда капсула вверху покажет сеть и пинг, связь есть (зелёная: быстрая, жёлтая и красная: медленнее). Надпись «OBS: виден» значит, что виджет у стримера работает.</li>
 </ol>
 <p>Второму модератору стример отправляет тот же код. Он даёт полное управление, поэтому отправляй его только доверенным людям.</p>`],
 ['connect', '', ``],
@@ -39,7 +40,7 @@ ru: {
 <li><b>Шапка</b>: капсула связи (сеть, <b>пинг</b>, состояние OBS), общая громкость, стрелки ↶ ↷ (отменить и вернуть), «Скрыть всё», ❓ и меню <b>⋯ Ещё</b> (рамка, пароль, моё имя, очистить всё).</li>
 <li><b>Имя.</b> При первом входе пульт спрашивает модератора, как его назвать. Имя видят стример и другие модераторы, в том числе возле курсора. Поменять: <b>⋯ Ещё → Моё имя</b>.</li>
 <li><b>Слева рейка вкладок</b>: ➕ Добавить (текст, картинки, видео, сайты, виджеты, эффекты), 🎞 Сцены и библиотека, 💬 Чат, ⚡ Сценарии, 🎁 Розыгрыш, 🎯 CS2, 🔊 Звук, ⚙ Настройки.</li>
-<li><b>В центре холст</b> — экран стримера. Тащи элемент, меняй размер за угол, <b>растягивай картинку за боковые маркеры</b>, крути за кружок. Над холстом выравнивание, группировка 🔗 (выделена группа: та же кнопка разгруппирует), показать/скрыть, копия и удаление. Картинку можно перетащить из папки или вставить через <kbd>Ctrl+V</kbd>.</li>
+<li><b>В центре холст</b> — экран стримера. Тащи элемент, меняй размер за угол, <b>растягивай картинку за боковые маркеры</b>, крути за кружок. Над холстом выравнивание, группировка 🔗 (выделена группа: та же кнопка разгруппирует), показать/скрыть, копия и удаление; кнопка <b>Вид</b> включает сетку и курсоры модераторов. Картинку можно перетащить из папки или вставить через <kbd>Ctrl+V</kbd>.</li>
 <li><b>Справа слои</b> и настройки выбранного элемента: шрифт, цвет, анимации, «показать на N секунд». Глазик 👁 прячет со стрима, не удаляя.</li>
 <li><b>Папки в слоях.</b> Выдели несколько элементов (Shift+клик по слоям выделяет диапазон, Ctrl+клик добавляет один) и нажми Ctrl+G: они станут папкой «Группа 1», которая двигается вместе. Двойной клик по имени или F2 переименует папку, ▸ сворачивает её. 👁 и ⚡ папки действуют на всё внутри. Чтобы скрыть сразу много слоёв, зажми 👁 и проведи по строкам.</li>
 <li><b>Сцены</b> запоминают весь экран, а <b>библиотека</b> хранит отдельные элементы.</li>
@@ -53,12 +54,12 @@ ru: {
 <p>В пульте вкладка ➕ Добавить, блок <b>Трансляция</b>: кнопки <b>Камера</b>, <b>Экран</b> и <b>Микрофон</b>. Нажми кнопку, выбери устройство (для экрана или окна откроется системный выбор), и на холсте появится слой. Это обычный слой: двигай, меняй размер, обрезай (Alt + край), прячь глазком. Кнопка ещё раз или ■ в списке останавливает трансляцию.</p>
 <ul>
 <li><b>Стример</b> показывает свои камеру, экран и микрофон без разрешений. Картинка идёт <b>прямо</b> в виджет OBS на этом же ПК.</li>
-<li><b>Модератор</b> может делиться камерой, экраном и микрофоном, только если стример включил это переключателями в Hudini Host (по умолчанию всё выключено). Без разрешения кнопки неактивны. Стример подтверждает каждую трансляцию в доке и в любой момент может выключить её, тогда слой на стриме гаснет сразу.</li>
+<li><b>Модератор</b> может делиться камерой, экраном и микрофоном, только если стример включил это переключателями в Hudini Host, раздел «Права и файлы» (по умолчанию всё выключено). Без разрешения кнопки неактивны. Стример подтверждает каждую трансляцию в окне Hudini Host или в доке OBS и в любой момент может выключить её, тогда слой на стриме гаснет сразу.</li>
 <li><b>Микрофон</b> появляется слоем без картинки: у него громкость и мьют, он есть и во вкладке «Звук».</li>
 <li><b>Фон под холстом.</b> Во вкладке «Добавить» у стримера есть раздел <b>Показать модераторам</b>: выбери «Мой экран» или «Камера OBS» и нажми «Начать показ». Для камеры сначала нажми в OBS «Запустить виртуальную камеру». Картинка приходит быстрее, чем с Twitch; строка под кнопкой говорит, что сейчас видят модераторы. Каждый модератор может убрать эту картинку у себя переключателем «Экран от стримера» в разделе «Фон под холстом»; там же задаются канал Twitch или картинка, которые видны без неё. На стрим фон не попадает.</li>
 </ul>
-<p><b>Как это едет.</b> Сначала пробуется прямое соединение (WebRTC): с задержкой в десятки миллисекунд, без серверов посередине. Между разными ПК оно работает по адресам VPN (Tailscale, Radmin, ZeroTier) и в одной локальной сети. Если за 5 секунд прямая связь не поднялась (Porthole, проброс порта, закрытый UDP), картинка идёт запасным путём через Hudini Host стримера, задержка около секунды. Какой путь сейчас, видно в списке трансляций и на слое: «прямое · 40 мс» или «через Host · ~1 с».</p>
-<p><b>Безопасность.</b> Всё зашифровано: договорённость о соединении запечатана ключом комнаты, видео идёт по DTLS-SRTP, а запасной путь шлёт куски, запечатанные ключом комнаты, так что Hudini Host не может их посмотреть. Публичных серверов нет, адреса из сети в договорённость не попадают.</p>
+<p><b>Как это едет.</b> Сначала пробуется прямое соединение (WebRTC): с задержкой в десятки миллисекунд, без серверов посередине. Между разными ПК оно работает по адресам Tailscale и ZeroTier и в одной локальной сети. Если за 5 секунд прямая связь не поднялась (Radmin VPN, Porthole, проброс порта, закрытый UDP), картинка идёт запасным путём через Hudini Host стримера, задержка около секунды. Там, где WebRTC нет (так бывает в программе на Linux), картинка сразу идёт через Host. Какой путь сейчас, видно в списке трансляций и на слое: «прямое · 40 мс» или «через Host · ~1 с».</p>
+<p><b>Безопасность.</b> Всё зашифровано: договорённость о соединении запечатана ключом комнаты, видео идёт по DTLS-SRTP, а запасной путь шлёт куски, запечатанные ключом комнаты, а Hudini Host передаёт их дальше, не расшифровывая. Публичных серверов нет, публичные IP-адреса в договорённость не попадают.</p>
 <p>Если кнопка «Экран» не работает в приложении на Linux, системе нужны пакеты WebRTC и PipeWire.</p>`],
 ['draw', 'Рисование', `
 <p>Добавить → <b>Рисунок</b> создаёт слой для рисования. Рисуешь прямо на холсте пульта, над холстом появляется полоса с инструментами.</p>
@@ -71,17 +72,17 @@ ru: {
 <li>Рисовать могут все модераторы сразу, штрихи не теряются. Готовый рисунок сохраняется в библиотеку, как любой элемент.</li>
 </ul>`],
 ['files', 'Файлы и место', `
-<p>Картинки, GIF и видео с компьютера хранятся у стримера в Hudini, <b>зашифрованными</b>: программа не может их прочитать, расшифровывает только виджет.</p>
-<p>В пульте под кнопкой «Из файла» видно, сколько места осталось. Если место кончилось, загрузка не пройдёт, и пульт предложит <b>🧹 Удалить неиспользуемые файлы</b>: удалятся те, которых нет на экране, в сценах, библиотеке и сценариях. Сама программа ничего не удаляет.</p>
-<p>Лимиты меняет стример в окне Hudini стримера.</p>`],
+<p>Картинки, GIF и видео с компьютера хранятся у стримера в Hudini, <b>зашифрованными</b> ключом комнаты: открывают их виджет и пульты. Прямые ссылки на адреса локальной сети (картинки, видео, звуки) на стриме не загружаются: загрузи файл.</p>
+<p>В пульте под кнопкой «Из файла» видно, сколько места осталось. Если место кончилось, загрузка не пройдёт, и пульт предложит <b>🧹 Удалить неиспользуемые файлы</b>: удалятся те, которых нет на экране, в сценах, библиотеке и сценариях (файлы других модераторов тоже учитываются, если они подключались после обновления). Та же кнопка есть во вкладке «Настройки». Сама программа ничего не удаляет.</p>
+<p>Лимиты меняет стример в окне Hudini Host, раздел «Права и файлы».</p>`],
 ['chat', 'Чат, голосования, счётчики', `
 <p>Вкладка 💬 Чат читает чат Twitch без входа в аккаунт. Клик по сообщению показывает его на стриме.</p>
-<p>Если стример указал канал в Hudini Host, пульт берёт его оттуда и подключается сам: поля канала в чате, в слое «Чат на стриме», в колонке браузера и в фоне превью меняются только в Host.</p>
+<p>Если стример указал канал в Hudini Host (карточка «Канал Twitch»), пульт берёт его оттуда и подключается сам: поля канала в чате, в слое «Чат на стриме» и в колонке браузера меняются только в Host. В «Фоне под холстом» вместо канала можно вставить ссылку на картинку.</p>
 <p>Кнопка <b>💬 Чат на стриме</b> во вкладке «Добавить» выводит на стрим ленту всех сообщений канала сбоку. Тему оформления (стекло, пузыри, минимализм, неон, панель, карточки), исчезание сообщений через N секунд, порядок (новые снизу или сверху) и значки настраивают справа. Сообщение, которое модератор удалил, или зритель, которого забанили или отправили в таймаут, сразу пропадают и с экрана. Показ одного сообщения кликом работает как раньше.</p>
-<p>Кнопка <b>🪟 Добавить панель</b> в шапке открывает и закрывает браузер справа. По умолчанию там чат Twitch твоего канала: войди в свой аккаунт один раз, и все кнопки модератора (удалить, таймаут, бан) работают как на сайте. Кнопка «+» добавляет вкладки с любыми сайтами. Ширина колонки меняется за её левый край. Это работает в программе Hudini; на сайте вместо неё встроенный чат.</p>
+<p>Кнопка <b>🪟 Добавить панель</b> в шапке открывает и закрывает браузер справа. По умолчанию там чат Twitch подключённого канала: войди в свой аккаунт один раз, и все кнопки модератора (удалить, таймаут, бан) работают как на сайте. Кнопка «+» добавляет вкладки с любыми сайтами. Ширина колонки меняется за её левый край.</p>
 <p><b>Голосование</b>: зрители пишут цифру варианта. Один зритель — один голос, засчитывается последний выбор. <b>Счётчик</b> в режиме «По сообщениям в чате» считает команду или слово (например, «F»), можно только от модераторов.</p>
 <p><b>Команды в чате</b> (Чат → «Команды в чате», выбери, кому можно): <code>!опрос</code>, <code>!опрос 60</code> — закрыть само через 60 с, <code>!опрос стоп</code>; <code>!таймер 5м</code>, <code>!таймер стоп</code> / <code>старт</code> / <code>сброс</code>.</p>
-<p><b>Смайлы 7TV, BTTV и FFZ.</b> В настройках чата три переключателя на каждую комнату, по умолчанию выключены. Включённые смайлы видны в ленте пульта, в чате и в сообщениях на стриме. Смайлы грузятся с внешних серверов, об этом напоминает подсказка «?» у заголовка.</p>`],
+<p><b>Смайлы 7TV, BTTV и FFZ.</b> В настройках чата три переключателя на каждую комнату, по умолчанию выключены. Включённые смайлы видны в ленте пульта, в чате и в сообщениях на стриме. Смайлы грузятся с внешних серверов, об этом напоминает подсказка «?» у заголовка. Если эти серверы не открываются, смайлы приходят через Hudini Host стримера. Свои смайлы стример добавляет в Host: карточка «Канал Twitch» → «Загрузить эмоуты вручную» (PNG, GIF или WebP до 1 МБ, всего до 500); они работают и при выключенных переключателях.</p>`],
 ['scenarios', 'Сценарии β', `
 <p>«Если… → то…»: например, кто-то написал <code>!кринж</code> → показать картинку на 5 секунд и запустить конфетти. Условия: команда в чате, событие CS2, конец таймера, цель счётчика или кнопка.</p>
 <p>Сценарий это не сцена: сцена хранит набор элементов на экране, а сценарий сам выполняет действия по условию (в том числе может показать сцену).</p>
@@ -90,9 +91,9 @@ ru: {
 <p>Вкладка <b>🎁 Розыгрыш</b>: один розыгрыш, четыре вида. Сверху всегда <b>«Крутить»</b>, <b>«Тест»</b> и сброс, ниже четыре шага, которые можно сворачивать.</p>
 <ul>
 <li><b>1. Участники</b>: <b>Из чата</b> (зрители пишут слово, сбор по времени, только подписчики, шанс x2), <b>Список</b> (один ник в строке, «ник x3» даёт тройной шанс, до 200 ников; выпавший может выбывать) или <b>Один ник</b>.</li>
-<li><b>2. Как выбрать</b>: <b>Лента</b>, <b>Кейс</b>, <b>Колесо</b> или <b>Капсулы</b>. Участники и призы при смене вида остаются. Лента в режиме «По никам» выбирает победителя, в режиме «По призам» выбирает приз для ника. Призы: название, шанс в процентах, цвет или редкость, картинка. Если вместе не 100%, шансы считаются пропорционально.</li>
+<li><b>2. Как выбрать</b>: <b>Лента</b>, <b>Кейс</b>, <b>Колесо</b> или <b>Капсулы</b>. Участники и призы при смене вида остаются. Лента в режиме «По никам» выбирает победителя, в режиме «По призам» выбирает приз для ника. Призы: название, шанс в процентах, цвет или редкость, а у ленты и кейса ещё картинка. Если вместе не 100%, шансы считаются пропорционально.</li>
 <li><b>Кейс</b> открывается четырьмя способами: <b>Обычный</b> (честная лента), <b>«Почти выпало»</b>, <b>Случайный</b> (пульт выбирает из этих двух, зрители не знают) и <b>Второй шанс</b> (выпала карточка «Перекрут», и лента крутится ещё раз).</li>
-<li><b>3. Эффект победы</b>: свой звук, видео (можно с гринскрином), конфетти. Для ленты по никам можно ждать ответа победителя в чате: не ответил вовремя, и лента крутится заново без него.</li>
+<li><b>3. Эффект победы</b>: свой звук, видео (можно с гринскрином), конфетти. Для ленты по никам с участниками из чата можно ждать ответа победителя в чате: не ответил вовремя, и лента крутится заново без него.</li>
 <li><b>4. На экране</b>: показывать на стриме, заголовок, сколько держать итог, ник и шанс приза, удаление и история победителей. Размер и место меняются мышью на холсте.</li>
 <li><b>Команды в чате</b> для стримера и тех, кому разрешены команды: <code>!розыгрыш старт</code>, <code>!розыгрыш 90</code> (сбор на 90 секунд), <code>стоп</code>, <code>крути</code>, <code>сброс</code>. Если пульт открыт у двух модераторов, крутит один.</li>
 <li><b>Запуск зрителями</b> (шаг 1 → «Ещё» при участниках из списка или одном нике, входить в Twitch не нужно): <b>команда в чате</b> (по умолчанию «!крутить», на другом языке надписей на стриме «!spin», «!крутити» или «!drehen»; слово меняется), «кто может»: стример и модераторы, сабы или все. Режим «добавить в участники» кладёт зрителя в список, «крутить сразу» крутит приз для его ника. «Пауза» не даёт запускать чаще, «лимит на зрителя» ограничивает число запусков одного человека (0 значит без лимита).</li>
@@ -102,7 +103,7 @@ ru: {
 <p>Вкладка <b>🔊 Звук</b>: общая громкость (та же, что в шапке), громкость эффектов и отдельный ползунок на каждый звук.</p>
 <p>У видео, сайтов, кейса, таймера и розыгрыша своя громкость, на стриме она умножается на общую. Значок 🔇 выключает звук элемента (у видео и сайтов это их собственный звук).</p>`],
 ['cs2', 'CS2', `
-<p>В окне Hudini стримера нажми <b>🎯 Подключить CS2</b> и перезапусти игру. Это официальная функция Valve (Game State Integration): игра сама отправляет данные программе. Ничего не внедряется в игру, бана за это нет.</p>
+<p>В окне Hudini Host, раздел «OBS и CS2», нажми <b>🎯 Подключить CS2</b> и перезапусти игру. Это официальная функция Valve (Game State Integration): игра сама отправляет данные программе. Ничего не внедряется в игру, бана за это нет.</p>
 <p>В пульте добавь виджет 🎯 CS2 и выбери вид: карточка игрока, K/D/A, HP, деньги, оружие, всплывашка DOUBLE / TRIPLE / ACE. Виды «наблюдатель» (α) работают, когда стример смотрит игру зрителем.</p>
 <ul>
 <li><b>Киллфид</b> Hudini по умолчанию выключен, на экране виден киллфид самой игры. Включается переключателем у элемента CS2.</li>
@@ -116,15 +117,17 @@ ru: {
 <li><b>Гранаты на радаре</b>: молотов, HE, флешка и дым летят со следом и оставляют зону действия. Включается в настройках радара, типы и вид (значки со следом или точки) выбираются там же. Нужен файл CS2 из Hudini Host: после обновления нажми «Подключить CS2» и перезапусти игру. Работает, когда ты смотришь матч зрителем.</li>
 </ul>`],
 ['perms', 'Права модераторов и док OBS', `
-<p><b>Права.</b> В настройках Hudini стример выбирает, что разрешено модераторам. Семь переключателей. Включены по умолчанию: звуки и видео; сайты и файлы; чат, рисование и эффекты; кейсы, розыгрыши, опросы и CS2. Выключены по умолчанию: камера, экран и микрофон модераторов. Выключенное пропадает из пульта и не проходит на стрим.</p>
-<p><b>Быстрые выключатели</b> в доке OBS отключают на стриме прямо сейчас чат, CS2-HUD, звуки, рисунки или эффекты.</p>
-<p><b>Док OBS</b> теперь показывает статусы, список элементов на экране с глазками (стример сам прячет лишнее), блок «Кто на связи» (модераторы, пинг, способ связи, кнопка «отключить») и блок CS2 со счётом, наблюдаемым игроком и крупной подсказкой «файт».</p>
-<p><b>Стример сам себе модератор.</b> Кнопка <b>«Открыть пульт»</b> в Hudini открывает полный пульт на этом же ПК без кода и пароля. Модераторы могут работать параллельно.</p>
-<p><b>Журнал и «О программе».</b> В окне Hudini есть журнал подключений (адреса модераторов записаны частично, например <code>100.x.x.12 (Tailscale)</code>) и раздел «О программе» с версией и благодарностями тестерам.</p>`],
+<p><b>Права.</b> В окне Hudini Host в разделе «Права и файлы» стример выбирает, что разрешено модераторам. Семь переключателей и общий выключатель «Трансляции модераторов». Включены по умолчанию: звуки и видео; сайты и файлы; чат, рисование и эффекты; кейсы, розыгрыши, опросы и CS2. Выключены по умолчанию: камера, экран и микрофон модераторов. Выключенное пропадает из пульта и не проходит на стрим.</p>
+<p><b>Быстрые выключатели</b> в доке OBS отключают на стриме прямо сейчас чат, CS2-HUD, звуки, рисунки, эффекты или авто-таб CS2.</p>
+<p><b>Док OBS</b>: вкладки «Статус», «Элементы» (кнопка 📺 прячет элемент только на стриме), «Люди» (кто на связи, пинг, способ связи, кнопка «Отключить», трансляции) и «CS2» (счёт и наблюдаемый игрок). Крупная подсказка «файт» всплывает поверх любой вкладки.</p>
+<p><b>Отключить модератора.</b> «Отключить» в доке или в окне Hudini Host (карточка «На связи») не пускает его 10 минут, «Пустить снова» в окне Host отменяет запрет. Через Porthole запрет держится, пока модератор не перезапустит пульт. Чтобы убрать насовсем, выдай новый код. Переключатель «Пускать модераторов» в карточке кода закрывает вход всем.</p>
+<p><b>Стример сам себе модератор.</b> Кнопка <b>«Открыть пульт»</b> в окне Hudini Host открывает полный пульт на этом же ПК без кода и пароля. Модераторы могут работать параллельно.</p>
+<p><b>Журнал и «О программе».</b> В окне Hudini Host в разделе «Состояние и журнал» есть журнал подключений (адреса модераторов записаны частично, например <code>100.x.x.12 (Tailscale)</code>), а в разделе «Запуск и обновления» карточка «О программе» с версией и благодарностями тестерам.</p>`],
 ['updates', 'Обновления и уведомления', `
 <ul>
-<li><b>Обновления</b> (у стримера: раздел «Запуск и обновления»). Программа сама не перезапускается никогда: новую версию ставит только твой клик по кнопке обновления. Если в это время идёт стрим, отдельное окно переспросит.</li>
+<li><b>Обновления</b> (у стримера: раздел «Запуск и обновления»; у модератора: кнопка «Обновления» на первом экране или ⚙ Настройки → Вид пульта → «Обновления приложения»). Программа сама не перезапускается никогда: новую версию ставит только твой клик по кнопке обновления. Если в это время идёт стрим, отдельное окно переспросит.</li>
 <li><b>Канал обновлений.</b> «Стабильная» получает готовые версии, «Бета» получает новое раньше, но в ней возможны ошибки. Если после бета-версии вернуться на стабильный канал, можно откатиться на последнюю стабильную или дождаться новой.</li>
+<li><b>Обновляйтесь вместе.</b> Если версии у стримера и модератора разные, пульт подсказывает это, а в окне Hudini Host отставший модератор помечен «старая версия». После обновления стримера один раз обнови источник «Браузер» в OBS.</li>
 <li><b>Уведомления</b> (раздел «Уведомления» у стримера): модераторы, OBS, CS2 и сама программа. Каждую группу можно раскрыть и выключить отдельные события. Пока окно на виду, системными уведомлениями приходят только запросы камеры, экрана и микрофона.</li>
 <li><b>Звуки программы</b> включаются и выключаются в настройках. Виджет в OBS их не играет.</li>
 </ul>`],
@@ -133,34 +136,37 @@ ru: {
 ['layout', 'Вид пульта и обучение', `
 <p>Настройки → 🎛 Вид пульта: готовые раскладки (Классика, Большой холст, Ноутбук, Свободные окна), размер текста, анимации, компактный режим. Колонки тянутся за край, вкладки перетаскиваются, разделы сворачиваются кликом по заголовку, и пульт это запоминает.</p>
 <p>Вид хранится только в этом браузере. Его можно сохранить в файл и загрузить в другом браузере. Если сохранённый вид не загрузится, пульт вернёт прошлую версию или стандартный.</p>
-<p>Кнопка <b>❓</b> вверху повторит обучение и откроет эту справку.</p>`],
+<p>Кнопка <b>❓</b> вверху открывает меню: повторить обучение, эта справка и клавиши. Тур по окну Hudini Host повторяется в разделе «Запуск и обновления» («Показать тур по окну»).</p>`],
 ['security', 'Безопасность и данные', `
 <ul>
 <li>Модератор подключается <b>напрямую</b> к ПК стримера по TLS. Отпечаток сертификата лежит в коде, и Hudini его проверяет: подмена по дороге не пройдёт.</li>
 <li>Всё, что уходит на экран, <b>шифруется</b> (AES-256) и <b>подписывается</b> ключом модератора. Виджет отбрасывает всё, что не подписано.</li>
 <li>У Hudini нет своих серверов и аккаунтов. Экран, файлы и данные CS2 идут только через ПК стримера.</li>
-<li>Файлы хранятся у стримера зашифрованными: программа не может их прочитать, расшифровывает только виджет.</li>
-<li>Пароль на пульт (⋯ Ещё → Защитить паролем) шифрует комнаты и ключи на ПК модератора. Бэкап тоже шифруется паролем.</li>
+<li>Файлы хранятся у стримера зашифрованными ключом комнаты: открывают их виджет и пульты.</li>
+<li>Файлы виджета, которые Hudini Host скачивает с сайта, принимаются только с верной подписью.</li>
+<li>Пароль на пульт (⋯ Ещё → Защитить паролем) шифрует комнаты и ключи на ПК модератора. Бэкап всегда шифруется паролем (можно тем же).</li>
 <li>Если код утёк, стример нажимает «Новый код» в окне Hudini: все отключаются, старый код не работает.</li>
 <li>Если используешь Porthole, держи лобби приватным и приглашай только своего модератора.</li>
 </ul>`],
 ['trouble', 'Если что-то не работает', `
 <ul>
-<li><b>Капсула вверху пишет «Ждём Hudini Host»</b>: нет связи со стримером. Проверь, что Hudini у стримера запущен, что вы в одной сети (VPN, Porthole или проброс порта), что код свежий (если адреса менялись, нужен новый) и что Windows не блокирует программу. Подробнее в разделе «Как подключиться».</li>
-<li><b>Пишет про сертификат или отпечаток</b>: стример пересоздал комнату или сертификат. Попроси у него новый код.</li>
+<li><b>Капсула вверху пишет «сервер не отвечает» или «Ждём Hudini Host»</b>: нет связи со стримером. Проверь, что Hudini у стримера запущен, что вы в одной сети (VPN, Porthole или проброс порта), что код свежий (если адреса менялись, нужен новый) и что Windows не блокирует программу. Подробнее в разделе «Как подключиться».</li>
+<li><b>«Отпечаток не совпал: код устарел»</b>: у Hudini стримера другой сертификат (например, программу поставили заново без папки data). Попроси у него новый код.</li>
+<li><b>«Неверный пароль»</b>: стример выдал новый код или пересоздал комнату. Попроси новый код.</li>
+<li><b>«Стример поставил управление на паузу»</b>: стример нажал паузу или отключил тебя на 10 минут. Пульт вернётся сам, когда пустят. Если стример выключил «Пускать модераторов», зайти получится, когда он включит его обратно.</li>
 <li><b>«OBS: не видно»</b>: источник «Браузер» выключен, не в текущей сцене или в нём старая ссылка. В свойствах источника нажми «Обновить кэш текущей страницы».</li>
 <li><b>«OBS: ⚠ не 16:9»</b>: в источнике стоит не тот размер (по умолчанию 800×600). Поставь 1920×1080 и нажми <kbd>Ctrl+F</kbd>.</li>
 <li><b>Не грузится файл</b>: проверь место (под кнопкой «Из файла») и лимит на один файл.</li>
-<li><b>Пропали сессии или комнаты</b>: восстанови из бэкапа (⚙ Настройки → Из бэкапа).</li>
-<li><b>Нужен журнал</b>: на первом экране Hudini кнопка «📁 Журналы». Приложи файл, когда пишешь о проблеме.</li>
+<li><b>Пропали комнаты, сцены или сценарии</b>: восстанови из бэкапа (⚙ Настройки → Бэкап → «Из бэкапа»). Стримера, пропавшего из списка сессий, добавь заново по коду.</li>
+<li><b>Нужен журнал</b>: на первом экране Hudini кнопка «📁 Журналы», в окне Hudini Host раздел «Состояние и журнал». Приложи файл, когда пишешь о проблеме.</li>
 </ul>
 <p>Не помогло? <a href="https://niko-ua-designer.github.io/hudini/report.html?lang=ru" target="_blank" rel="noopener">Предложи идею или сообщи о проблеме</a>.</p>`],
 ['keys', 'Клавиши', `
 <ul>
 <li><kbd>Ctrl+Z</kbd> отменить · <kbd>Ctrl+Y</kbd> / <kbd>Ctrl+Shift+Z</kbd> вернуть · <kbd>Del</kbd> удалить · <kbd>Esc</kbd> снять выделение</li>
 <li><kbd>Ctrl+C</kbd> / <kbd>Ctrl+V</kbd> копировать и вставить · <kbd>Ctrl+X</kbd> вырезать · <kbd>Ctrl+D</kbd> копия рядом</li>
-<li><kbd>Shift</kbd>+клик или рамкой — выделить несколько · <kbd>Ctrl+A</kbd> всё · <kbd>Ctrl+G</kbd> группа</li>
-<li><kbd>H</kbd> скрыть/показать · <kbd>F</kbd> показать на N секунд · <kbd>1</kbd>…<kbd>9</kbd> слой с этим номером</li>
+<li><kbd>Shift</kbd>+клик или рамкой — выделить несколько · <kbd>Ctrl+A</kbd> всё · <kbd>Ctrl+G</kbd> группа · <kbd>Ctrl+Shift+G</kbd> разгруппировать · <kbd>F2</kbd> переименовать папку</li>
+<li><kbd>H</kbd> скрыть/показать · <kbd>F</kbd> показать на N секунд · <kbd>1</kbd>…<kbd>9</kbd> то же для слоя с этим номером</li>
 <li>Стрелки — сдвиг (<kbd>Shift</kbd> сильнее) · колёсико — размер · <kbd>Alt</kbd>+колёсико — поворот</li>
 <li>Элемент прилипает к краям и центрам других (голубая линия) · <kbd>Ctrl</kbd> при перетаскивании отключает привязку</li>
 <li><kbd>Пробел</kbd> таймер · <kbd>+</kbd>/<kbd>−</kbd> счётчик · <kbd>P</kbd> анимация</li>
@@ -183,19 +189,20 @@ en: {
 <ol>
 <li>Download Hudini for your system from <a href="https://github.com/niko-ua-designer/hudini/releases/latest" target="_blank" rel="noopener">Releases</a>, unpack it and run it.</li>
 <li>Choose the <b>Streamer</b> tab and press Start. The “Remember my role” switch skips this screen next time.</li>
-<li>In the control window, in the card <b>“Link for OBS”</b>, press Copy. In OBS: Sources → <b>+</b> → <b>Browser</b>, paste the link, width <b>1920</b>, height <b>1080</b>, then select the source and press <kbd>Ctrl+F</kbd>.</li>
+<li>In the Hudini Host window (sections on the left, start with “Overview”), in the card <b>“OBS link”</b>, press Copy. In OBS: Sources → <b>+</b> → <b>Browser</b>, paste the link, width <b>1920</b>, height <b>1080</b>, then select the source and press <kbd>Ctrl+F</kbd>.</li>
 <li>Agree with your moderator on how to connect (the “How do we connect?” section below). On the first start Windows asks about the firewall: allow private networks.</li>
-<li>In the card <b>“🔑 Code for the moderator”</b> press Copy code and send it to the moderator in a private message.</li>
+<li>In the card <b>“🔑 Moderator code”</b> press Copy code and send it to the moderator in a private message.</li>
+<li>In the card <b>“Twitch channel”</b> enter your channel: it fills into the chat of every moderator.</li>
 </ol>
 <p><b>The code is an access key</b>: it holds the password, the room keys, the certificate fingerprint and the addresses. Give it only to people you trust. “New code” disconnects every moderator and the old code stops working.</p>
-<p><b>Panel inside OBS (optional):</b> the card “🎛 Panel in OBS” shows how to add a small panel with the status and the buttons “Hide overlay”, “Stop sounds” and “Pause moderators”.</p>
-<p>Keep Hudini open while you stream. To get back to the role choice use the tray icon (“Change role”).</p>`],
+<p><b>Dock in OBS (optional):</b> in the “OBS &amp; CS2” section the card “Dock in OBS (optional)” shows how to add a small panel with the status and the buttons “Hide overlay”, “Stop sounds” and “Pause moderators”.</p>
+<p>Do not quit Hudini while you stream (the close button only hides the window to the tray). To get back to the role choice use the tray icon (“Switch role”).</p>`],
 ['mod', 'Moderator: first start', `
 <ol>
 <li>Download Hudini, run it and choose the <b>Moderator</b> tab.</li>
-<li>The streamer sends you a code. Paste it into the line at the top (<kbd>Ctrl+V</kbd>) or drag it into the window and press <b>➕ Add</b>. Then press <b>Join</b> next to that streamer.</li>
-<li>The streamer is added to the list. You can pin 📌, rename or delete them, and next time just press “Join”.</li>
-<li>When the capsule at the top turns green and shows the ping, you are connected. “OBS: visible” means the widget works on the streamer's side.</li>
+<li>The streamer sends you a code. Paste it into the line at the top and press <b>➕ Add</b>. If you press <kbd>Ctrl+V</kbd> outside that line or drag the code into the window, it is added by itself. Then press the <b>Enter</b> button next to that streamer.</li>
+<li>The streamer is added to the list. In the ⋯ menu you can pin 📌, rename or delete them, and next time just press the “Enter” button.</li>
+<li>When the capsule at the top shows the network and the ping, you are connected (green is fast, yellow and red are slower). “OBS: visible” means the widget works on the streamer's side.</li>
 </ol>
 <p>The streamer sends a second moderator the same code. It gives full control, so share it only with people you trust.</p>`],
 ['connect', '', ``],
@@ -204,7 +211,7 @@ en: {
 <li><b>Header</b>: the connection capsule (network, <b>ping</b>, OBS state), overall volume, the ↶ ↷ arrows (undo and redo), “Hide all”, ❓ and the <b>⋯ More</b> menu (frame, password, my name, clear all).</li>
 <li><b>Name.</b> On the first visit the panel asks a moderator what to call them. The streamer and other moderators see the name, also next to the cursor. Change it in <b>⋯ More → My name</b>.</li>
 <li><b>Tab rail on the left</b>: ➕ Add (text, pictures, video, websites, widgets, effects), 🎞 Scenes and library, 💬 Chat, ⚡ Scenarios, 🎁 Giveaway, 🎯 CS2, 🔊 Sound, ⚙ Settings.</li>
-<li><b>The canvas in the middle</b> is the streamer's screen. Drag an element, resize it by a corner, <b>stretch a picture by the side handles</b>, rotate it by the circle. Above the canvas: align, group 🔗 (with a group selected the same button ungroups it), show/hide, copy and delete. Drag a picture in from a folder or paste it with <kbd>Ctrl+V</kbd>.</li>
+<li><b>The canvas in the middle</b> is the streamer's screen. Drag an element, resize it by a corner, <b>stretch a picture by the side handles</b>, rotate it by the circle. Above the canvas: align, group 🔗 (with a group selected the same button ungroups it), show/hide, copy and delete; the <b>View</b> button turns on the grid and the moderator cursors. Drag a picture in from a folder or paste it with <kbd>Ctrl+V</kbd>.</li>
 <li><b>Layers on the right</b> and the settings of the selected element: font, color, animations, “show for N seconds”. The eye 👁 hides it from the stream without deleting it.</li>
 <li><b>Folders in layers.</b> Select several elements (Shift+click selects a range of layers, Ctrl+click adds one) and press Ctrl+G: they become a folder called “Group 1” that moves together. Double-click the name or press F2 to rename it, ▸ folds it. The folder's 👁 and ⚡ act on everything inside. To hide many layers at once, hold 👁 and drag over the rows.</li>
 <li><b>Scenes</b> remember the whole screen, the <b>library</b> keeps single elements.</li>
@@ -218,12 +225,12 @@ en: {
 <p>In the panel open ➕ Add, block <b>Broadcast</b>: buttons <b>Camera</b>, <b>Screen</b> and <b>Microphone</b>. Press one, pick a device (for a screen or a window the system picker opens) and a layer appears on the canvas. It is a normal layer: move it, resize, crop (Alt + edge), hide it with the eye. Press the button again, or ■ in the list, to stop.</p>
 <ul>
 <li>The <b>streamer</b> shows their own camera, screen and microphone without any permission. The picture goes <b>straight</b> to the OBS widget on the same PC.</li>
-<li>A <b>moderator</b> can share a camera, screen or microphone only if the streamer switched it on with the switches in Hudini Host (everything is off by default). Without permission the buttons are disabled. The streamer confirms every broadcast in the dock and can cut it at any moment: the layer disappears from the stream at once.</li>
+<li>A <b>moderator</b> can share a camera, screen or microphone only if the streamer switched it on with the switches in Hudini Host, section “Permissions &amp; files” (everything is off by default). Without permission the buttons are disabled. The streamer confirms every broadcast in the Hudini Host window or in the OBS dock and can cut it at any moment: the layer disappears from the stream at once.</li>
 <li>The <b>microphone</b> is a layer without a picture: it has a volume and a mute, and it is in the Sound tab too.</li>
 <li><b>Backdrop under the canvas.</b> On the “Add” tab the streamer has the <b>Show to moderators</b> section: pick “My screen” or “OBS camera” and press “Start showing”. For the camera, press “Start Virtual Camera” in OBS first. The picture arrives faster than from Twitch; the line under the button says what the moderators see now. Each moderator can switch this picture off with “The streamer's screen” in the “Backdrop under the canvas” section; the Twitch channel or picture shown without it is set there too. The backdrop never reaches the stream.</li>
 </ul>
-<p><b>How it travels.</b> First a direct connection (WebRTC) is tried: tens of milliseconds, no server in between. Between different PCs it works over VPN addresses (Tailscale, Radmin, ZeroTier) and inside one local network. If the direct link does not come up in 5 seconds (Porthole, a forwarded port, blocked UDP), the picture takes the fallback road through the streamer's Hudini Host, about a second of delay. The current road shows in the broadcast list and on the layer: “direct · 40 ms” or “via Host · ~1 s”.</p>
-<p><b>Security.</b> Everything is encrypted: the connection set-up is sealed with the room key, video runs over DTLS-SRTP, and the fallback sends pieces sealed with the room key, so Hudini Host cannot look at them. No public servers; network addresses stay inside the private ranges.</p>
+<p><b>How it travels.</b> First a direct connection (WebRTC) is tried: tens of milliseconds, no server in between. Between different PCs it works over Tailscale and ZeroTier addresses and inside one local network. If the direct link does not come up in 5 seconds (Radmin VPN, Porthole, a forwarded port, blocked UDP), the picture takes the fallback road through the streamer's Hudini Host, about a second of delay. Where there is no WebRTC (this happens in the app on Linux), the picture goes through Host right away. The current road shows in the broadcast list and on the layer: “direct · 40 ms” or “via Host · ~1 s”.</p>
+<p><b>Security.</b> Everything is encrypted: the connection set-up is sealed with the room key, video runs over DTLS-SRTP, and the fallback sends pieces sealed with the room key, and Hudini Host passes them on without decrypting. No public servers, and public IP addresses never go into the connection set-up.</p>
 <p>If the Screen button does not work in the app on Linux, the system needs the WebRTC and PipeWire packages.</p>`],
 ['draw', 'Drawing', `
 <p>Add → <b>Drawing</b> creates a layer to draw on. You draw right on the panel canvas, and a toolbar appears above it.</p>
@@ -236,17 +243,17 @@ en: {
 <li>All moderators can draw at the same time and no strokes get lost. A finished drawing goes to the library like any element.</li>
 </ul>`],
 ['files', 'Files and storage', `
-<p>Pictures, GIFs and videos from your computer are stored on the streamer's PC in Hudini, <b>encrypted</b>: the app can't read them, only the widget decrypts them.</p>
-<p>Under the “From file” button the panel shows how much space is left. When it's full, the upload is refused and the panel offers <b>🧹 Delete unused files</b>: files that aren't on screen, in scenes, the library or scenarios are removed. The app itself never deletes anything.</p>
-<p>The streamer changes the limits in the streamer's Hudini window.</p>`],
+<p>Pictures, GIFs and videos from your computer are stored on the streamer's PC in Hudini, <b>encrypted</b> with the room key: the widget and the panels open them. Links that point straight at your local network (pictures, video, sounds) are not loaded on stream: upload the file instead.</p>
+<p>Under the “From file” button the panel shows how much space is left. When it's full, the upload is refused and the panel offers <b>🧹 Delete unused files</b>: files that aren't on screen, in scenes, the library or scenarios are removed (files of other moderators count too if they have connected since the update). The same button is in the Settings tab. The app itself never deletes anything.</p>
+<p>The streamer changes the limits in the Hudini Host window, section “Permissions &amp; files”.</p>`],
 ['chat', 'Chat, polls, counters', `
 <p>The 💬 Chat tab reads Twitch chat without logging in. Click a message to show it on stream.</p>
-<p>If the streamer has set a channel in Hudini Host, the panel takes it from there and connects by itself: the channel fields in the chat, in the “Chat on stream” layer, in the browser column and in the preview background are changed only in Host.</p>
+<p>If the streamer has set a channel in Hudini Host (the “Twitch channel” card), the panel takes it from there and connects by itself: the channel fields in the chat, in the “Chat on stream” layer and in the browser column are changed only in Host. In “Backdrop under the canvas” you can still put a picture link instead of the channel.</p>
 <p>The <b>💬 Chat on stream</b> button in the Add tab puts a feed of all channel messages on the side of the stream. Set the theme (glass, bubbles, minimal, neon, panel, cards), how long a message stays, the order (new at the bottom or on top) and the badges on the right. A message a moderator deletes, or a viewer who is banned or timed out, disappears from the screen right away. Showing a single message by click works as before.</p>
-<p>The <b>🪟 Add panel</b> button in the header opens and closes a browser on the right. By default it shows the Twitch chat of your channel: log in once and all moderator buttons (delete, timeout, ban) work like on the site. The “+” button adds tabs with any website. Drag the column's left edge to resize it. This works in the Hudini app; on the website an embedded chat is shown instead.</p>
-<p><b>Poll</b>: viewers type the number of an option. One viewer, one vote; the last choice counts. The <b>counter</b> in “By chat messages” mode counts a command or a word (for example “F”), optionally from moderators only.</p>
+<p>The <b>🪟 Add panel</b> button in the header opens and closes a browser on the right. By default it shows the Twitch chat of the connected channel: log in once and all moderator buttons (delete, timeout, ban) work like on the site. The “+” button adds tabs with any website. Drag the column's left edge to resize it.</p>
+<p><b>Poll</b>: viewers type the number of an option. One viewer, one vote; the last choice counts. The <b>counter</b> in “From chat messages” mode counts a command or a word (for example “F”), optionally from moderators only.</p>
 <p><b>Chat commands</b> (Chat → “Chat commands”, choose who may use them): <code>!poll</code>, <code>!poll 60</code> to close by itself in 60 s, <code>!poll stop</code>; <code>!timer 5m</code>, <code>!timer stop</code> / <code>start</code> / <code>reset</code>.</p>
-<p><b>7TV, BTTV and FFZ emotes.</b> In the chat settings there are three switches per room, off by default. Emotes you turn on show in the panel feed, in the chat and in messages on stream. They load from outside servers, and the “?” hint next to the heading says so.</p>`],
+<p><b>7TV, BTTV and FFZ emotes.</b> In the chat settings there are three switches per room, off by default. Emotes you turn on show in the panel feed, in the chat and in messages on stream. They load from outside servers, and the “?” hint next to the heading says so. If those servers do not open, the emotes come through the streamer's Hudini Host. The streamer can add their own emotes in Host: the “Twitch channel” card → “Upload emotes by hand” (PNG, GIF or WebP up to 1 MB, 500 in all); they work even with the switches off.</p>`],
 ['scenarios', 'Scenarios β', `
 <p>“If… → then…”: for example, someone types <code>!cringe</code> → show a picture for 5 seconds and fire confetti. Triggers: a chat command, a CS2 event, a timer ending, a counter goal or a button.</p>
 <p>A scenario is not a scene: a scene keeps a set of elements on screen, while a scenario runs actions by itself when its condition is met (showing a scene can be one of them).</p>
@@ -255,9 +262,9 @@ en: {
 <p>The <b>🎁 Giveaway</b> tab: one giveaway, four looks. <b>“Spin”</b>, <b>“Test”</b> and reset are always on top, below are four steps you can fold.</p>
 <ul>
 <li><b>1. Participants</b>: <b>From chat</b> (viewers type a word, timed entries, subscribers only, x2 chance), a <b>List</b> (one name per line, “name x3” gives a triple chance, up to 200 names; the one who is picked can leave the list) or <b>One name</b>.</li>
-<li><b>2. How to pick</b>: <b>Reel</b>, <b>Case</b>, <b>Wheel</b> or <b>Capsules</b>. Participants and prizes stay when you switch. The reel picks a winner in the “Names” mode and a prize for a name in the “Prizes” mode. Prizes have a name, a chance in percent, a colour or rarity and a picture. If the total is not 100%, chances are counted proportionally.</li>
+<li><b>2. How to pick</b>: <b>Reel</b>, <b>Case</b>, <b>Wheel</b> or <b>Capsules</b>. Participants and prizes stay when you switch. The reel picks a winner in the “Names” mode and a prize for a name in the “Prizes” mode. Prizes have a name, a chance in percent and a colour or rarity; in the reel and the case also a picture. If the total is not 100%, chances are counted proportionally.</li>
 <li><b>A case</b> opens in four ways: <b>Normal</b> (an honest reel), <b>“Near miss”</b>, <b>Random</b> (the panel picks one of these two and viewers cannot tell) and <b>Second chance</b> (the “Respin” card drops and the reel spins once more).</li>
-<li><b>3. Win effect</b>: your own sound, a video (greenscreen is possible), confetti. The names reel can wait for the winner to reply in chat: no reply in time, and it spins again without them.</li>
+<li><b>3. Win effect</b>: your own sound, a video (greenscreen is possible), confetti. With participants from chat, the names reel can wait for the winner to reply in chat: no reply in time, and it spins again without them.</li>
 <li><b>4. On screen</b>: show on stream, the title, how long to keep the result, name and chance of the prize, deleting and the winner history. Drag it on the canvas to move or resize it.</li>
 <li><b>Chat commands</b> for the streamer and those allowed to use commands: <code>!giveaway start</code>, <code>!giveaway 90</code> (entries for 90 seconds), <code>stop</code>, <code>spin</code>, <code>reset</code>. If two moderators have the panel open, only one of them spins.</li>
 <li><b>Launch by viewers</b> (step 1 → “More” with a list or one name, no Twitch login needed): a <b>chat command</b> (“!spin” by default; with another stream text language it is “!крутить”, “!крутити” or “!drehen”; the word is editable) with “who can”: streamer and moderators, subs or everyone. “Add to participants” puts the viewer on the list, “spin right away” spins a prize for their name. “Pause” stops it from starting too often, the “per-viewer limit” caps how many times one person can start it (0 means no limit).</li>
@@ -267,29 +274,31 @@ en: {
 <p>The <b>🔊 Sound</b> tab: the overall volume (the same as in the header), the effects volume and a separate slider for every sound.</p>
 <p>Videos, websites, the case, the timer and the giveaway have their own volume, which is multiplied by the overall one on stream. The 🔇 icon mutes an element (for videos and websites that is their own sound).</p>`],
 ['cs2', 'CS2', `
-<p>In the streamer's Hudini window press <b>🎯 Connect CS2</b> and restart the game. This is an official Valve feature (Game State Integration): the game itself sends data to the app. Nothing is injected into the game, so there's no ban risk.</p>
-<p>In the panel add the 🎯 CS2 widget and pick a view: player card, K/D/A, HP, money, weapon, DOUBLE / TRIPLE / ACE popup. The “observer” views (α) work when the streamer watches a match as a spectator.</p>
+<p>In the Hudini Host window, section “OBS &amp; CS2”, press <b>🎯 Connect CS2</b> and restart the game. This is an official Valve feature (Game State Integration): the game itself sends data to the app. Nothing is injected into the game, so there's no ban risk.</p>
+<p>In the panel add the 🎯 CS2 widget and pick a view: player card, K/D/A, HP, money, weapon, DOUBLE / TRIPLE / ACE popup. The “Spectator” views (α) work when the streamer watches a match as a spectator.</p>
 <ul>
 <li><b>Kill feed.</b> Hudini's own kill feed is off by default, so the game's kill feed shows on screen. Turn it on with the switch on the CS2 element.</li>
 <li><b>K/D</b> uses icons: crosshair 12 · skull 5. The 2.40 ratio stays where it was.</li>
 <li><b>“Fight”.</b> A strip like “Fight: 3 SaiYeah ↔ 7 gospoja” appears above the panel canvas for 2-5 seconds. It shows on any tab and in the dock, and does not go to the stream.</li>
-<li><b>Map series</b>: format BO1, BO3 or BO5. Hudini records the result of each map itself, and you can reset the score or fix it by hand. The series shows in the scorebar, hud_tour and the auto scoreboard.</li>
-<li><b>Auto scoreboard</b>: an animated table with all players (K/D, ADR, HS%, money, weapon, score, series). It appears on its own during tactical timeouts and pauses, at the side switch and at the end of the map with results and MVP. The switch and the choice of moments are in the CS2 tab, and there are four styles.</li>
-<li><b>Player numbers.</b> The auto scoreboard has a switch: “as in the game” (the CS2 spectator keys) or “in HUD order” (left 1–5, right 6–0).</li>
-<li><b>Strip from nicknames.</b> In the CS2 settings there is a list of words that are cut out of player nicknames on screen (for example the Lite and Premium tags). Words are separated by commas, the default is “Lite, Premium”, and an empty field strips nothing.</li>
+<li><b>Map series</b>: format BO1, BO3 or BO5. Hudini records the result of each map itself, and you can reset the score or fix it by hand. The series shows in the scorebar, hud_tour and the auto tab.</li>
+<li><b>Auto tab</b>: an animated table with all players (K/D, ADR, HS%, money, weapon, score, series). It appears on its own during tactical timeouts and pauses, at the side switch and at the end of the map with results and MVP. The switch and the choice of moments are in the CS2 tab, and there are four styles.</li>
+<li><b>Player numbers.</b> The auto tab has a switch: “as in the game” (the CS2 spectator keys) or “in HUD order” (left 1–5, right 6–0).</li>
+<li><b>Remove from nicks.</b> In the CS2 settings there is a list of words that are cut out of player nicknames on screen (for example the Lite and Premium tags). Words are separated by commas, the default is “Lite, Premium”, and an empty field strips nothing.</li>
 <li><b>Radar</b>: where each player stands, team colour, slot number, the dead and the bomb. Branded maps in three themes.</li>
 <li><b>Grenades on the radar</b>: molotovs, HE, flashes and smokes fly with a trail and leave their effect zone. Switch it on in the radar settings, where you also pick the types and the look (icons with a trail or plain dots). It needs the CS2 file from Hudini Host: after updating press “Connect CS2” and restart the game. It works while you watch a match as a spectator.</li>
 </ul>`],
 ['perms', 'Moderator permissions and the OBS dock', `
-<p><b>Permissions.</b> In Hudini's settings the streamer chooses what moderators may do. Seven switches. On by default: sounds and video; websites and files; chat, drawing and effects; cases, giveaways, polls and CS2. Off by default: the moderators' camera, screen and microphone. Whatever is off disappears from the panel and does not reach the stream.</p>
-<p><b>Quick switches</b> in the OBS dock turn off chat, the CS2 HUD, sounds, drawings or effects on the stream right now.</p>
-<p><b>The OBS dock</b> now shows the status, a list of elements on screen with eyes (the streamer hides extras on their own), a “Who is online” block (moderators, ping, connection method, a “disconnect” button) and a CS2 block with the score, the watched player and a big “fight” hint.</p>
-<p><b>Streamer as their own moderator.</b> The <b>“Open panel”</b> button in Hudini opens the full panel on the same PC with no code and no password. Moderators can work at the same time.</p>
-<p><b>Log and “About”.</b> Hudini's window has a connection log (moderator addresses are partly hidden, for example <code>100.x.x.12 (Tailscale)</code>) and an “About” section with the version and thanks to the testers.</p>`],
+<p><b>Permissions.</b> In the Hudini Host window, section “Permissions &amp; files”, the streamer chooses what moderators may do. Seven switches and a master switch, “Moderator broadcasts”. On by default: sounds and video; websites and files; chat, drawing and effects; cases, giveaways, polls and CS2. Off by default: the moderators' camera, screen and microphone. Whatever is off disappears from the panel and does not reach the stream.</p>
+<p><b>Quick switches</b> in the OBS dock turn off chat, the CS2 HUD, sounds, drawings, effects or the CS2 auto tab on the stream right now.</p>
+<p><b>The OBS dock</b> has the tabs “Status”, “Elements” (the 📺 button hides an element on stream only), “People” (who is online, ping, connection method, the “Disconnect” button, broadcasts) and “CS2” (the score and the watched player). A big “fight” hint pops up over any tab.</p>
+<p><b>Disconnecting a moderator.</b> “Disconnect” in the dock or in the Hudini Host window (the “Online” card) keeps them out for 10 minutes, and “Let back in” in the Host window undoes it. Over Porthole the block lasts only until they restart their panel. To remove someone for good, issue a new code. The “Let moderators in” switch in the code card closes the entrance to everyone.</p>
+<p><b>Streamer as their own moderator.</b> The <b>“Open the panel”</b> button in the Hudini Host window opens the full panel on the same PC with no code and no password. Moderators can work at the same time.</p>
+<p><b>Log and “About”.</b> In the Hudini Host window the “Status &amp; log” section has a connection log (moderator addresses are partly hidden, for example <code>100.x.x.12 (Tailscale)</code>), and “Startup &amp; updates” has the “About” card with the version and thanks to the testers.</p>`],
 ['updates', 'Updates and notifications', `
 <ul>
-<li><b>Updates</b> (for the streamer: the “Startup & updates” section). The app never restarts by itself: a new version is installed only when you click the update button. If a stream is running, a separate window asks again.</li>
+<li><b>Updates</b> (for the streamer: the “Startup & updates” section; for a moderator: the “Updates” button on the first screen or ⚙ Settings → Panel look → “App updates”). The app never restarts by itself: a new version is installed only when you click the update button. If a stream is running, a separate window asks again.</li>
 <li><b>Update channel.</b> “Stable” gets finished versions, “Beta” gets new things earlier but may have bugs. If you return from a beta to the stable channel, you can roll back to the latest stable version or wait for the next one.</li>
+<li><b>Update together.</b> If the streamer and a moderator run different versions, the panel says so, and the Hudini Host window marks a moderator who is behind as “old version”. After the streamer updates, refresh the OBS browser source once.</li>
 <li><b>Notifications</b> (the streamer's “Notifications” section): moderators, OBS, CS2 and the app itself. Open a group to switch off single events. While the window is in sight, only camera, screen and microphone requests arrive as system notifications.</li>
 <li><b>App sounds</b> are switched on and off in the settings. The OBS widget does not play them.</li>
 </ul>`],
@@ -298,34 +307,37 @@ en: {
 ['layout', 'Panel look and tour', `
 <p>Settings → 🎛 Panel look: ready layouts (Classic, Big canvas, Laptop, Free windows), text size, animations, compact mode. Drag the column edges, drag the tabs into another order, fold sections by clicking their headings.</p>
 <p>The look is stored only in this browser. You can save it to a file and load it in another browser. If the saved look fails to load, the panel goes back to the previous version or the default.</p>
-<p>The <b>❓</b> button at the top replays the tour and opens this help.</p>`],
+<p>The <b>❓</b> button at the top opens a menu: the tour again, this help and the shortcuts. The tour of the Hudini Host window is replayed in “Startup & updates” (“Show the window tour”).</p>`],
 ['security', 'Security and data', `
 <ul>
 <li>The moderator connects <b>straight</b> to the streamer's PC over TLS. The certificate fingerprint is inside the code and Hudini checks it: nobody can swap the connection on the way.</li>
 <li>Everything sent to the screen is <b>encrypted</b> (AES-256) and <b>signed</b> with the moderator's key. The widget drops anything unsigned.</li>
 <li>Hudini has no servers or accounts of its own. The screen, files and CS2 data only pass through the streamer's PC.</li>
-<li>Files are stored encrypted on the streamer's PC: the app cannot read them, only the widget decrypts them.</li>
-<li>The panel password (⋯ More → Protect with a password) encrypts rooms and keys on the moderator's PC. The backup is encrypted with the password too.</li>
+<li>Files are stored on the streamer's PC encrypted with the room key: the widget and the panels open them.</li>
+<li>Widget files that Hudini Host downloads from the website are used only with a valid signature.</li>
+<li>The panel password (⋯ More → Protect with a password) encrypts rooms and keys on the moderator's PC. A backup is always encrypted with a password (it can be the same one).</li>
 <li>If the code leaks, the streamer presses “New code” in the Hudini window: everyone is disconnected and the old code stops working.</li>
 <li>If you use Porthole, keep the lobby private and invite only your moderator.</li>
 </ul>`],
 ['trouble', 'If something does not work', `
 <ul>
-<li><b>The capsule at the top says “Waiting for Hudini Host”</b>: there is no connection to the streamer. Check that Hudini runs on the streamer's side, that you are on one network (VPN, Porthole or a forwarded port), that the code is fresh (if the addresses changed you need a new one) and that Windows is not blocking the program. See “How do we connect?”.</li>
-<li><b>It talks about a certificate or fingerprint</b>: the streamer re-created the room or the certificate. Ask for a new code.</li>
+<li><b>The capsule at the top says “server not responding” or “Waiting for Hudini Host”</b>: there is no connection to the streamer. Check that Hudini runs on the streamer's side, that you are on one network (VPN, Porthole or a forwarded port), that the code is fresh (if the addresses changed you need a new one) and that Windows is not blocking the program. See “How do we connect?”.</li>
+<li><b>“Fingerprint mismatch: the code is outdated”</b>: the streamer's Hudini has another certificate (for example, it was installed anew without the data folder). Ask for a new code.</li>
+<li><b>“Wrong password”</b>: the streamer issued a new code or re-created the room. Ask for a new code.</li>
+<li><b>“The streamer paused control”</b>: the streamer pressed pause or disconnected you for 10 minutes. The panel comes back by itself once you are let in. If the streamer switched off “Let moderators in”, you can get in after they switch it back on.</li>
 <li><b>“OBS: not visible”</b>: the Browser source is off, not in the current scene or has an old link. In the source properties press “Refresh cache of current page”.</li>
 <li><b>“OBS: ⚠ not 16:9”</b>: the source has the wrong size (800×600 by default). Set 1920×1080 and press <kbd>Ctrl+F</kbd>.</li>
-<li><b>A file does not upload</b>: check the free space (under the “File” button) and the single-file limit.</li>
-<li><b>Sessions or rooms are gone</b>: restore from a backup (⚙ Settings → From backup).</li>
-<li><b>You need a log</b>: the first Hudini screen has a “📁 Logs” button. Attach the file when you report a problem.</li>
+<li><b>A file does not upload</b>: check the free space (under the “From file” button) and the single-file limit.</li>
+<li><b>Rooms, scenes or scenarios are gone</b>: restore from a backup (⚙ Settings → Backup → “From backup”). A streamer missing from the session list is added again with the code.</li>
+<li><b>You need a log</b>: the first Hudini screen has a “📁 Logs” button, and the Hudini Host window has the “Status &amp; log” section. Attach the file when you report a problem.</li>
 </ul>
 <p>Still stuck? <a href="https://niko-ua-designer.github.io/hudini/report.html?lang=en" target="_blank" rel="noopener">Suggest an idea or report a problem</a>.</p>`],
 ['keys', 'Shortcuts', `
 <ul>
 <li><kbd>Ctrl+Z</kbd> undo · <kbd>Ctrl+Y</kbd> / <kbd>Ctrl+Shift+Z</kbd> redo · <kbd>Del</kbd> delete · <kbd>Esc</kbd> deselect</li>
 <li><kbd>Ctrl+C</kbd> / <kbd>Ctrl+V</kbd> copy and paste · <kbd>Ctrl+X</kbd> cut · <kbd>Ctrl+D</kbd> duplicate</li>
-<li><kbd>Shift</kbd>+click or drag a box to select several · <kbd>Ctrl+A</kbd> all · <kbd>Ctrl+G</kbd> group</li>
-<li><kbd>H</kbd> hide/show · <kbd>F</kbd> show for N seconds · <kbd>1</kbd>…<kbd>9</kbd> layer with that number</li>
+<li><kbd>Shift</kbd>+click or drag a box to select several · <kbd>Ctrl+A</kbd> all · <kbd>Ctrl+G</kbd> group · <kbd>Ctrl+Shift+G</kbd> ungroup · <kbd>F2</kbd> rename a folder</li>
+<li><kbd>H</kbd> hide/show · <kbd>F</kbd> show for N seconds · <kbd>1</kbd>…<kbd>9</kbd> the same for the layer with that number</li>
 <li>Arrows move (<kbd>Shift</kbd> more) · wheel resizes · <kbd>Alt</kbd>+wheel rotates</li>
 <li>An element snaps to the edges and centers of others (blue line) · hold <kbd>Ctrl</kbd> while dragging to turn snapping off</li>
 <li><kbd>Space</kbd> timer · <kbd>+</kbd>/<kbd>−</kbd> counter · <kbd>P</kbd> animation</li>
@@ -348,19 +360,20 @@ uk: {
 <ol>
 <li>Завантаж Hudini для своєї системи зі сторінки <a href="https://github.com/niko-ua-designer/hudini/releases/latest" target="_blank" rel="noopener">Releases</a>, розпакуй і запусти.</li>
 <li>Обери вкладку <b>Стрімер</b> і натисни «Запустити». Перемикач «Запам'ятовувати роль» пропустить цей екран наступного разу.</li>
-<li>У вікні керування в картці <b>«Посилання для OBS»</b> натисни «Копіювати». В OBS: Джерела → <b>+</b> → <b>Браузер</b>, встав посилання, ширина <b>1920</b>, висота <b>1080</b>, потім виділи джерело й натисни <kbd>Ctrl+F</kbd>.</li>
+<li>У вікні Hudini Host (розділи ліворуч, почни з «Огляду») у картці <b>«Посилання для OBS»</b> натисни «Копіювати». В OBS: Джерела → <b>+</b> → <b>Браузер</b>, встав посилання, ширина <b>1920</b>, висота <b>1080</b>, потім виділи джерело й натисни <kbd>Ctrl+F</kbd>.</li>
 <li>Домовтеся з модератором про спосіб зв'язку (розділ «Як підключитися» нижче). Під час першого запуску Windows спитає про брандмауер: дозволь для приватних мереж.</li>
 <li>У картці <b>«🔑 Код для модератора»</b> натисни «Скопіювати код» і надішли його модератору в особисті.</li>
+<li>У картці <b>«Канал Twitch»</b> укажи свій канал: він сам підставиться в чат у всіх модераторів.</li>
 </ol>
 <p><b>Код — це ключ доступу</b>: у ньому пароль, ключі кімнати, відбиток сертифіката й адреси. Віддавай його лише тим, кому довіряєш. «Новий код» відключає всіх модераторів, і старий код перестає працювати.</p>
-<p><b>Панель в OBS (за бажанням):</b> картка «🎛 Панель в OBS» підкаже, як додати маленьку панель зі статусом і кнопками «Сховати оверлей», «Зупинити звуки», «Пауза модераторів».</p>
-<p>Не закривай Hudini, поки йде стрім. Повернутися до вибору ролі можна через значок у треї («Змінити роль»).</p>`],
+<p><b>Панель в OBS (за бажанням):</b> у розділі «OBS і CS2» картка «Панель в OBS (за бажанням)» підкаже, як додати маленьку панель зі статусом і кнопками «Сховати оверлей», «Зупинити звуки», «Пауза модераторів».</p>
+<p>Не виходь з Hudini, поки йде стрім (хрестик лише ховає вікно в трей). Повернутися до вибору ролі можна через значок у треї («Змінити роль»).</p>`],
 ['mod', 'Модератор: перший запуск', `
 <ol>
 <li>Завантаж Hudini, запусти й обери вкладку <b>Модератор</b>.</li>
-<li>Стрімер надсилає тобі код. Встав його в рядок угорі (<kbd>Ctrl+V</kbd>) або перетягни у вікно й натисни <b>➕ Додати</b>. Потім натисни <b>Увійти</b> біля цього стрімера.</li>
-<li>Стрімер додасться до списку. Його можна закріпити 📌, перейменувати або видалити, а наступного разу просто натиснути «Увійти».</li>
-<li>Коли капсула вгорі зазеленіє й покаже пінг, зв'язок є. Напис «OBS: видно» означає, що віджет у стрімера працює.</li>
+<li>Стрімер надсилає тобі код. Встав його в рядок угорі й натисни <b>➕ Додати</b>. Якщо натиснути <kbd>Ctrl+V</kbd> поза рядком або перетягнути код у вікно, він додасться сам. Потім натисни <b>Увійти</b> біля цього стрімера.</li>
+<li>Стрімер додасться до списку. У меню ⋯ його можна закріпити 📌, перейменувати або видалити, а наступного разу просто натиснути «Увійти».</li>
+<li>Коли капсула вгорі покаже мережу й пінг, зв'язок є (зелена: швидкий, жовта й червона: повільніший). Напис «OBS: видно» означає, що віджет у стрімера працює.</li>
 </ol>
 <p>Другому модератору стрімер надсилає той самий код. Він дає повне керування, тому надсилай його лише довіреним людям.</p>`],
 ['connect', '', ``],
@@ -369,7 +382,7 @@ uk: {
 <li><b>Шапка</b>: капсула зв'язку (мережа, <b>пінг</b>, стан OBS), загальна гучність, стрілки ↶ ↷ (скасувати й повернути), «Сховати все», ❓ і меню <b>⋯ Ще</b> (рамка, пароль, моє ім'я, очистити все).</li>
 <li><b>Ім'я.</b> Під час першого входу пульт питає модератора, як його звати. Ім'я бачать стрімер та інші модератори, зокрема біля курсора. Змінити: <b>⋯ Ще → Моє ім'я</b>.</li>
 <li><b>Ліворуч рейка вкладок</b>: ➕ Додати (текст, картинки, відео, сайти, віджети, ефекти), 🎞 Сцени й бібліотека, 💬 Чат, ⚡ Сценарії, 🎁 Розіграш, 🎯 CS2, 🔊 Звук, ⚙ Налаштування.</li>
-<li><b>У центрі полотно</b> — екран стрімера. Тягни елемент, змінюй розмір за кут, <b>розтягуй картинку за бічні маркери</b>, крути за гурток. Над полотном вирівнювання, групування 🔗 (коли виділено групу, та сама кнопка розгруповує), показати/сховати, копія й видалення. Картинку можна перетягнути з теки або вставити через <kbd>Ctrl+V</kbd>.</li>
+<li><b>У центрі полотно</b> — екран стрімера. Тягни елемент, змінюй розмір за кут, <b>розтягуй картинку за бічні маркери</b>, крути за гурток. Над полотном вирівнювання, групування 🔗 (коли виділено групу, та сама кнопка розгруповує), показати/сховати, копія й видалення; кнопка <b>Вигляд</b> вмикає сітку та курсори модераторів. Картинку можна перетягнути з теки або вставити через <kbd>Ctrl+V</kbd>.</li>
 <li><b>Праворуч шари</b> і налаштування вибраного елемента: шрифт, колір, анімації, «показати на N секунд». Око 👁 ховає зі стріму, не видаляючи.</li>
 <li><b>Папки в шарах.</b> Виділи кілька елементів (Shift+клік по шарах виділяє діапазон, Ctrl+клік додає один) і натисни Ctrl+G: вони стануть папкою «Група 1», яка рухається разом. Подвійний клік по назві або F2 перейменує папку, ▸ згортає її. 👁 і ⚡ папки діють на все всередині. Щоб сховати одразу багато шарів, затисни 👁 і проведи по рядках.</li>
 <li><b>Сцени</b> запам'ятовують весь екран, а <b>бібліотека</b> зберігає окремі елементи.</li>
@@ -383,12 +396,12 @@ uk: {
 <p>У пульті вкладка ➕ Додати, блок <b>Трансляція</b>: кнопки <b>Камера</b>, <b>Екран</b> і <b>Мікрофон</b>. Натисни кнопку, обери пристрій (для екрана чи вікна відкриється системний вибір), і на полотні з'явиться шар. Це звичайний шар: рухай, змінюй розмір, обрізай (Alt + край), ховай оком. Кнопка ще раз або ■ у списку зупиняє трансляцію.</p>
 <ul>
 <li><b>Стрімер</b> показує свої камеру, екран і мікрофон без дозволів. Картинка йде <b>напряму</b> у віджет OBS на цьому ж ПК.</li>
-<li><b>Модератор</b> може ділитися камерою, екраном і мікрофоном, лише якщо стрімер увімкнув це перемикачами в Hudini Host (за замовчуванням усе вимкнено). Без дозволу кнопки неактивні. Стрімер підтверджує кожну трансляцію в доці й будь-коли може її вимкнути, тоді шар на стрімі гасне одразу.</li>
+<li><b>Модератор</b> може ділитися камерою, екраном і мікрофоном, лише якщо стрімер увімкнув це перемикачами в Hudini Host, розділ «Права та файли» (за замовчуванням усе вимкнено). Без дозволу кнопки неактивні. Стрімер підтверджує кожну трансляцію у вікні Hudini Host або в доці OBS і будь-коли може її вимкнути, тоді шар на стрімі гасне одразу.</li>
 <li><b>Мікрофон</b> з'являється шаром без картинки: у нього є гучність і мʼют, він є і у вкладці «Звук».</li>
 <li><b>Фон під полотном.</b> У вкладці «Додати» у стрімера є розділ <b>Показати модераторам</b>: обери «Мій екран» або «Камера OBS» і натисни «Почати показ». Для камери спершу натисни в OBS «Запустити віртуальну камеру». Картинка приходить швидше, ніж із Twitch; рядок під кнопкою каже, що зараз бачать модератори. Кожен модератор може прибрати цю картинку в себе перемикачем «Екран від стрімера» у розділі «Фон під полотном»; там само задаються канал Twitch або картинка, які видно без неї. На стрім фон не потрапляє.</li>
 </ul>
-<p><b>Як це їде.</b> Спочатку пробується пряме зʼєднання (WebRTC): із затримкою в десятки мілісекунд, без серверів посередині. Між різними ПК воно працює за адресами VPN (Tailscale, Radmin, ZeroTier) і в одній локальній мережі. Якщо за 5 секунд пряма звʼязь не піднялася (Porthole, прокинутий порт, закритий UDP), картинка йде запасним шляхом через Hudini Host стрімера, затримка близько секунди. Який шлях зараз, видно в списку трансляцій і на шарі: «пряме · 40 мс» або «через Host · ~1 с».</p>
-<p><b>Безпека.</b> Усе зашифровано: домовленість про зʼєднання запечатана ключем кімнати, відео йде по DTLS-SRTP, а запасний шлях шле шматки, запечатані ключем кімнати, тож Hudini Host не може їх переглянути. Публічних серверів немає, адреси з мережі не виходять за межі приватних діапазонів.</p>
+<p><b>Як це їде.</b> Спочатку пробується пряме зʼєднання (WebRTC): із затримкою в десятки мілісекунд, без серверів посередині. Між різними ПК воно працює за адресами Tailscale і ZeroTier та в одній локальній мережі. Якщо за 5 секунд прямий звʼязок не піднявся (Radmin VPN, Porthole, прокинутий порт, закритий UDP), картинка йде запасним шляхом через Hudini Host стрімера, затримка близько секунди. Там, де WebRTC немає (так буває в програмі на Linux), картинка одразу йде через Host. Який шлях зараз, видно в списку трансляцій і на шарі: «пряме · 40 мс» або «через Host · ~1 с».</p>
+<p><b>Безпека.</b> Усе зашифровано: домовленість про зʼєднання запечатана ключем кімнати, відео йде по DTLS-SRTP, а запасний шлях шле шматки, запечатані ключем кімнати, а Hudini Host передає їх далі, не розшифровуючи. Публічних серверів немає, публічні IP-адреси в домовленість не потрапляють.</p>
 <p>Якщо кнопка «Екран» не працює в застосунку на Linux, системі потрібні пакети WebRTC і PipeWire.</p>`],
 ['draw', 'Малювання', `
 <p>Додати → <b>Малюнок</b> створює шар для малювання. Малюєш просто на полотні пульта, над полотном з'являється смуга з інструментами.</p>
@@ -401,17 +414,17 @@ uk: {
 <li>Малювати можуть усі модератори одразу, штрихи не губляться. Готовий малюнок зберігається в бібліотеку, як будь-який елемент.</li>
 </ul>`],
 ['files', 'Файли й місце', `
-<p>Картинки, GIF і відео з комп'ютера зберігаються у стрімера в Hudini, <b>зашифрованими</b>: програма не може їх прочитати, розшифровує лише віджет.</p>
-<p>Під кнопкою «З файлу» видно, скільки місця лишилося. Якщо місце скінчилося, завантаження не пройде, і пульт запропонує <b>🧹 Видалити невикористані файли</b>: видаляться ті, яких немає на екрані, у сценах, бібліотеці й сценаріях. Сама програма нічого не видаляє.</p>
-<p>Ліміти змінює стрімер у вікні Hudini стрімера.</p>`],
+<p>Картинки, GIF і відео з комп'ютера зберігаються у стрімера в Hudini, <b>зашифрованими</b> ключем кімнати: відкривають їх віджет і пульти. Прямі посилання на адреси локальної мережі (картинки, відео, звуки) на стрімі не завантажуються: завантаж файл.</p>
+<p>Під кнопкою «З файлу» видно, скільки місця лишилося. Якщо місце скінчилося, завантаження не пройде, і пульт запропонує <b>🧹 Видалити невикористані файли</b>: видаляться ті, яких немає на екрані, у сценах, бібліотеці й сценаріях (файли інших модераторів теж враховуються, якщо вони підключалися після оновлення). Та сама кнопка є на вкладці «Налаштування». Сама програма нічого не видаляє.</p>
+<p>Ліміти змінює стрімер у вікні Hudini Host, розділ «Права та файли».</p>`],
 ['chat', 'Чат, голосування, лічильники', `
 <p>Вкладка 💬 Чат читає чат Twitch без входу в акаунт. Клік по повідомленню показує його на стрімі.</p>
-<p>Якщо стрімер указав канал у Hudini Host, пульт бере його звідти й підключається сам: поля каналу в чаті, у шарі «Чат на стрімі», у колонці браузера та у фоні перегляду змінюються лише в Host.</p>
+<p>Якщо стрімер указав канал у Hudini Host (картка «Канал Twitch»), пульт бере його звідти й підключається сам: поля каналу в чаті, у шарі «Чат на стрімі» та в колонці браузера змінюються лише в Host. У «Фоні під полотном» замість каналу можна вставити посилання на картинку.</p>
 <p>Кнопка <b>💬 Чат на стрімі</b> на вкладці «Додати» виводить на стрім стрічку всіх повідомлень каналу збоку. Тему оформлення (скло, бульбашки, мінімалізм, неон, панель, картки), зникання повідомлень через N секунд, порядок (нові знизу або зверху) та значки налаштовують праворуч. Повідомлення, яке модератор видалив, або глядач, якого забанили чи відправили в таймаут, одразу зникають і з екрана. Показ одного повідомлення кліком працює як раніше.</p>
-<p>Кнопка <b>🪟 Додати панель</b> у шапці відкриває й закриває браузер праворуч. За замовчуванням там чат Twitch твого каналу: увійди у свій акаунт один раз, і всі кнопки модератора (видалити, таймаут, бан) працюють як на сайті. Кнопка «+» додає вкладки з будь-якими сайтами. Ширина колонки змінюється за її лівий край. Це працює в програмі Hudini; на сайті замість неї вбудований чат.</p>
-<p><b>Голосування</b>: глядачі пишуть цифру варіанта. Один глядач — один голос, зараховується останній вибір. <b>Лічильник чату</b> рахує команду чи слово (наприклад, «F»).</p>
-<p><b>Команди в чаті</b> (Чат → «Команди в чаті», вибери, кому можна): <code>!опрос</code>, <code>!опрос 60</code> — закрити саме через 60 с, <code>!опрос стоп</code>; <code>!таймер 5м</code>, <code>!таймер стоп</code> / <code>старт</code> / <code>сброс</code>.</p>
-<p><b>Смайли 7TV, BTTV і FFZ.</b> У налаштуваннях чату три перемикачі на кожну кімнату, за замовчуванням вимкнені. Увімкнені смайли видно в стрічці пульта, у чаті й у повідомленнях на стрімі. Смайли вантажаться із зовнішніх серверів, про це нагадує підказка «?» біля заголовка.</p>`],
+<p>Кнопка <b>🪟 Додати панель</b> у шапці відкриває й закриває браузер праворуч. За замовчуванням там чат Twitch підключеного каналу: увійди у свій акаунт один раз, і всі кнопки модератора (видалити, таймаут, бан) працюють як на сайті. Кнопка «+» додає вкладки з будь-якими сайтами. Ширина колонки змінюється за її лівий край.</p>
+<p><b>Голосування</b>: глядачі пишуть цифру варіанта. Один глядач — один голос, зараховується останній вибір. <b>Лічильник</b> у режимі «За повідомленнями в чаті» рахує команду чи слово (наприклад, «F»), можна лише від модераторів.</p>
+<p><b>Команди в чаті</b> (Чат → «Команди в чаті», вибери, кому можна): <code>!poll</code>, <code>!poll 60</code> — закрити саме через 60 с, <code>!poll stop</code>; <code>!timer 5m</code>, <code>!timer stop</code> / <code>start</code> / <code>reset</code>.</p>
+<p><b>Смайли 7TV, BTTV і FFZ.</b> У налаштуваннях чату три перемикачі на кожну кімнату, за замовчуванням вимкнені. Увімкнені смайли видно в стрічці пульта, у чаті й у повідомленнях на стрімі. Смайли вантажаться із зовнішніх серверів, про це нагадує підказка «?» біля заголовка. Якщо ці сервери не відкриваються, смайли приходять через Hudini Host стрімера. Свої смайли стрімер додає в Host: картка «Канал Twitch» → «Завантажити емоути вручну» (PNG, GIF або WebP до 1 МБ, усього до 500); вони працюють і з вимкненими перемикачами.</p>`],
 ['scenarios', 'Сценарії β', `
 <p>«Якщо… → то…»: наприклад, хтось написав <code>!крінж</code> → показати картинку на 5 секунд і запустити конфеті. Умови: команда в чаті, подія CS2, кінець таймера, мета лічильника або кнопка.</p>
 <p>Сценарій це не сцена: сцена зберігає набір елементів на екрані, а сценарій сам виконує дії за умовою (зокрема може показати сцену).</p>
@@ -420,9 +433,9 @@ uk: {
 <p>Вкладка <b>🎁 Розіграш</b>: один розіграш, чотири вигляди. Угорі завжди <b>«Крутити»</b>, <b>«Тест»</b> і скидання, нижче чотири кроки, які можна згортати.</p>
 <ul>
 <li><b>1. Учасники</b>: <b>З чату</b> (глядачі пишуть слово, збір на час, лише підписники, шанс x2), <b>Список</b> (один нік у рядку, «нік x3» дає потрійний шанс, до 200 ніків; той, кому випало, може вибувати) або <b>Один нік</b>.</li>
-<li><b>2. Як обрати</b>: <b>Стрічка</b>, <b>Кейс</b>, <b>Колесо</b> або <b>Капсули</b>. Учасники й призи під час зміни вигляду залишаються. Стрічка в режимі «За ніками» обирає переможця, у режимі «За призами» обирає приз для ніка. Призи: назва, шанс у відсотках, колір або рідкісність, картинка. Якщо разом не 100%, шанси рахуються пропорційно.</li>
+<li><b>2. Як обрати</b>: <b>Стрічка</b>, <b>Кейс</b>, <b>Колесо</b> або <b>Капсули</b>. Учасники й призи під час зміни вигляду залишаються. Стрічка в режимі «За ніками» обирає переможця, у режимі «За призами» обирає приз для ніка. Призи: назва, шанс у відсотках, колір або рідкісність, а у стрічки й кейса ще картинка. Якщо разом не 100%, шанси рахуються пропорційно.</li>
 <li><b>Кейс</b> відкривається чотирма способами: <b>Звичайний</b> (чесна стрічка), <b>«Майже випало»</b>, <b>Випадковий</b> (пульт обирає з цих двох, глядачі не знають) і <b>Другий шанс</b> (випала картка «Перекрут», і стрічка крутиться ще раз).</li>
-<li><b>3. Ефект перемоги</b>: свій звук, відео (можна з гринскріном), конфеті. Для стрічки за ніками можна чекати відповіді переможця в чаті: не відповів вчасно, і стрічка крутиться заново без нього.</li>
+<li><b>3. Ефект перемоги</b>: свій звук, відео (можна з гринскріном), конфеті. Для стрічки за ніками з учасниками з чату можна чекати відповіді переможця в чаті: не відповів вчасно, і стрічка крутиться заново без нього.</li>
 <li><b>4. На екрані</b>: показувати на стрімі, заголовок, скільки тримати підсумок, нік і шанс призу, видалення та історія переможців. Розмір і місце змінюються мишею на полотні.</li>
 <li><b>Команди в чаті</b> для стрімера й тих, кому дозволені команди: <code>!giveaway start</code>, <code>!giveaway 90</code> (збір на 90 секунд), <code>stop</code>, <code>spin</code>, <code>reset</code>. Якщо пульт відкритий у двох модераторів, крутить один.</li>
 <li><b>Запуск глядачами</b> (крок 1 → «Ще» зі списком або одним ніком, входити в Twitch не треба): <b>команда в чаті</b> (за замовчуванням «!крутити», з іншою мовою написів на стрімі «!крутить», «!spin» або «!drehen»; слово змінюється), «хто може»: стрімер і модератори, саби або всі. Режим «додати в учасники» кладе глядача в список, «крутити одразу» крутить приз для його ніка. «Пауза» не дає запускати частіше, «ліміт на глядача» обмежує кількість запусків однієї людини (0 означає без ліміту).</li>
@@ -432,7 +445,7 @@ uk: {
 <p>Вкладка <b>🔊 Звук</b>: загальна гучність (та сама, що в шапці), гучність ефектів і окремий повзунок на кожен звук.</p>
 <p>Відео, сайти, кейс, таймер і розіграш мають власну гучність, на стрімі вона множиться на загальну. Значок 🔇 вимикає звук елемента (у відео й сайтів це їхній власний звук).</p>`],
 ['cs2', 'CS2', `
-<p>У вікні Hudini стрімера натисни <b>🎯 Підключити CS2</b> і перезапусти гру. Це офіційна функція Valve (Game State Integration): гра сама надсилає дані програмі. Нічого не впроваджується в гру, бану за це немає.</p>
+<p>У вікні Hudini Host, розділ «OBS і CS2», натисни <b>🎯 Підключити CS2</b> і перезапусти гру. Це офіційна функція Valve (Game State Integration): гра сама надсилає дані програмі. Нічого не впроваджується в гру, бану за це немає.</p>
 <p>У пульті додай віджет 🎯 CS2 і вибери вигляд: картка гравця, K/D/A, HP, гроші, зброя, спливашка DOUBLE / TRIPLE / ACE. Вигляди «спостерігач» (α) працюють, коли стрімер дивиться гру глядачем.</p>
 <ul>
 <li><b>Кілфід</b> Hudini за замовчуванням вимкнений, на екрані видно кілфід самої гри. Вмикається перемикачем в елемента CS2.</li>
@@ -446,15 +459,17 @@ uk: {
 <li><b>Гранати на радарі</b>: молотов, HE, флешка й дим летять зі слідом і лишають зону дії. Вмикається в налаштуваннях радара, типи й вигляд (значки зі слідом або точки) обираються там же. Потрібен файл CS2 з Hudini Host: після оновлення натисни «Підключити CS2» і перезапусти гру. Працює, коли ти дивишся матч глядачем.</li>
 </ul>`],
 ['perms', 'Права модераторів і док OBS', `
-<p><b>Права.</b> У налаштуваннях Hudini стрімер обирає, що дозволено модераторам. Сім перемикачів. Увімкнені за замовчуванням: звуки й відео; сайти й файли; чат, малювання й ефекти; кейси, розіграші, опитування й CS2. Вимкнені за замовчуванням: камера, екран і мікрофон модераторів. Вимкнене зникає з пульта й не проходить на стрім.</p>
-<p><b>Швидкі вимикачі</b> в доці OBS вимикають на стрімі просто зараз чат, CS2-HUD, звуки, малюнки або ефекти.</p>
-<p><b>Док OBS</b> тепер показує статуси, список елементів на екрані з очками (стрімер сам ховає зайве), блок «Хто на зв'язку» (модератори, пінг, спосіб зв'язку, кнопка «відключити») і блок CS2 з рахунком, гравцем, за яким стежать, і великою підказкою «файт».</p>
-<p><b>Стрімер сам собі модератор.</b> Кнопка <b>«Відкрити пульт»</b> у Hudini відкриває повний пульт на цьому ж ПК без коду й пароля. Модератори можуть працювати паралельно.</p>
-<p><b>Журнал і «Про програму».</b> У вікні Hudini є журнал підключень (адреси модераторів записано частково, наприклад <code>100.x.x.12 (Tailscale)</code>) і розділ «Про програму» з версією та подяками тестерам.</p>`],
+<p><b>Права.</b> У вікні Hudini Host у розділі «Права та файли» стрімер обирає, що дозволено модераторам. Сім перемикачів і загальний вимикач «Трансляції модераторів». Увімкнені за замовчуванням: звуки й відео; сайти й файли; чат, малювання й ефекти; кейси, розіграші, опитування й CS2. Вимкнені за замовчуванням: камера, екран і мікрофон модераторів. Вимкнене зникає з пульта й не проходить на стрім.</p>
+<p><b>Швидкі вимикачі</b> в доці OBS вимикають на стрімі просто зараз чат, CS2-HUD, звуки, малюнки, ефекти або авто-таб CS2.</p>
+<p><b>Док OBS</b>: вкладки «Статус», «Елементи» (кнопка 📺 ховає елемент лише на стрімі), «Люди» (хто на зв'язку, пінг, спосіб зв'язку, кнопка «Відключити», трансляції) і «CS2» (рахунок і гравець, за яким стежать). Велика підказка «файт» спливає поверх будь-якої вкладки.</p>
+<p><b>Відключити модератора.</b> «Відключити» в доку або у вікні Hudini Host (картка «На зв'язку») не пускає його 10 хвилин, «Пустити знову» у вікні Host скасовує заборону. Через Porthole заборона діє, доки модератор не перезапустить пульт. Щоб прибрати назовсім, видай новий код. Перемикач «Пускати модераторів» у картці коду закриває вхід усім.</p>
+<p><b>Стрімер сам собі модератор.</b> Кнопка <b>«Відкрити пульт»</b> у вікні Hudini Host відкриває повний пульт на цьому ж ПК без коду й пароля. Модератори можуть працювати паралельно.</p>
+<p><b>Журнал і «Про програму».</b> У вікні Hudini Host у розділі «Стан і журнал» є журнал підключень (адреси модераторів записано частково, наприклад <code>100.x.x.12 (Tailscale)</code>), а в розділі «Запуск і оновлення» картка «Про програму» з версією та подяками тестерам.</p>`],
 ['updates', 'Оновлення та сповіщення', `
 <ul>
-<li><b>Оновлення</b> (у стрімера: розділ «Запуск і оновлення»). Програма ніколи не перезапускається сама: нову версію ставить лише твій клік по кнопці оновлення. Якщо в цей час іде стрим, окреме вікно перепитає.</li>
+<li><b>Оновлення</b> (у стрімера: розділ «Запуск і оновлення»; у модератора: кнопка «Оновлення» на першому екрані або ⚙ Налаштування → Вигляд пульта → «Оновлення застосунку»). Програма ніколи не перезапускається сама: нову версію ставить лише твій клік по кнопці оновлення. Якщо в цей час іде стрим, окреме вікно перепитає.</li>
 <li><b>Канал оновлень.</b> «Стабільна» отримує готові версії, «Бета» отримує нове раніше, але в ній можливі помилки. Якщо після бета-версії повернутися на стабільний канал, можна відкотитися на останню стабільну або дочекатися нової.</li>
+<li><b>Оновлюйтеся разом.</b> Якщо версії у стрімера й модератора різні, пульт підказує це, а у вікні Hudini Host модератор, який відстав, позначений «стара версія». Після оновлення стрімера один раз онови джерело «Браузер» в OBS.</li>
 <li><b>Сповіщення</b> (розділ «Сповіщення» у стрімера): модератори, OBS, CS2 і сама програма. Кожну групу можна розгорнути й вимкнути окремі події. Поки вікно на видноті, системними сповіщеннями приходять лише запити камери, екрана та мікрофона.</li>
 <li><b>Звуки програми</b> вмикаються й вимикаються в налаштуваннях. Віджет в OBS їх не грає.</li>
 </ul>`],
@@ -463,34 +478,37 @@ uk: {
 ['layout', 'Вигляд пульта й навчання', `
 <p>Налаштування → 🎛 Вигляд пульта: готові розкладки (Класика, Велике полотно, Ноутбук, Вільні вікна), розмір тексту, анімації, компактний режим. Колонки тягнуться за край, вкладки перетягуються, розділи згортаються кліком по заголовку.</p>
 <p>Вигляд зберігається лише в цьому браузері. Його можна зберегти у файл і завантажити в іншому браузері. Якщо збережений вигляд не завантажиться, пульт поверне попередню версію або стандартний.</p>
-<p>Кнопка <b>❓</b> вгорі повторить навчання й відкриє цю довідку.</p>`],
+<p>Кнопка <b>❓</b> вгорі відкриває меню: повторити навчання, ця довідка та клавіші. Тур по вікну Hudini Host повторюється в розділі «Запуск і оновлення» («Показати тур по вікну»).</p>`],
 ['security', 'Безпека й дані', `
 <ul>
 <li>Модератор підключається <b>напряму</b> до ПК стрімера по TLS. Відбиток сертифіката лежить у коді, і Hudini його перевіряє: підміна по дорозі не пройде.</li>
 <li>Усе, що йде на екран, <b>шифрується</b> (AES-256) і <b>підписується</b> ключем модератора. Віджет відкидає все, що не підписано.</li>
 <li>У Hudini немає власних серверів і акаунтів. Екран, файли й дані CS2 ідуть лише через ПК стрімера.</li>
-<li>Файли зберігаються у стрімера зашифрованими: програма не може їх прочитати, розшифровує лише віджет.</li>
-<li>Пароль на пульт (⋯ Ще → Захистити паролем) шифрує кімнати й ключі на ПК модератора. Бекап теж шифрується паролем.</li>
+<li>Файли зберігаються у стрімера зашифрованими ключем кімнати: відкривають їх віджет і пульти.</li>
+<li>Файли віджета, які Hudini Host завантажує із сайту, приймаються лише з правильним підписом.</li>
+<li>Пароль на пульт (⋯ Ще → Захистити паролем) шифрує кімнати й ключі на ПК модератора. Бекап завжди шифрується паролем (можна тим самим).</li>
 <li>Якщо код витік, стрімер натискає «Новий код» у вікні Hudini: усі відключаються, старий код не працює.</li>
 <li>Якщо користуєшся Porthole, тримай лобі приватним і запрошуй лише свого модератора.</li>
 </ul>`],
 ['trouble', 'Якщо щось не працює', `
 <ul>
-<li><b>Капсула вгорі пише «Чекаємо Hudini Host»</b>: немає зв'язку зі стрімером. Перевір, що Hudini у стрімера запущений, що ви в одній мережі (VPN, Porthole або прокинутий порт), що код свіжий (якщо адреси змінилися, потрібен новий) і що Windows не блокує програму. Докладніше в розділі «Як підключитися».</li>
-<li><b>Пише про сертифікат чи відбиток</b>: стрімер перестворив кімнату або сертифікат. Попроси в нього новий код.</li>
+<li><b>Капсула вгорі пише «сервер не відповідає» або «Чекаємо Hudini Host»</b>: немає зв'язку зі стрімером. Перевір, що Hudini у стрімера запущений, що ви в одній мережі (VPN, Porthole або прокинутий порт), що код свіжий (якщо адреси змінилися, потрібен новий) і що Windows не блокує програму. Докладніше в розділі «Як підключитися».</li>
+<li><b>«Відбиток не збігся: код застарів»</b>: у Hudini стрімера інший сертифікат (наприклад, програму поставили заново без теки data). Попроси в нього новий код.</li>
+<li><b>«Невірний пароль»</b>: стрімер видав новий код або перестворив кімнату. Попроси новий код.</li>
+<li><b>«Стрімер поставив керування на паузу»</b>: стрімер натиснув паузу або відключив тебе на 10 хвилин. Пульт повернеться сам, коли пустять. Якщо стрімер вимкнув «Пускати модераторів», зайти вийде, коли він увімкне його назад.</li>
 <li><b>«OBS: не видно»</b>: джерело «Браузер» вимкнене, не в поточній сцені або в ньому старе посилання. У властивостях джерела натисни «Оновити кеш поточної сторінки».</li>
 <li><b>«OBS: ⚠ не 16:9»</b>: у джерела не той розмір (типово 800×600). Постав 1920×1080 і натисни <kbd>Ctrl+F</kbd>.</li>
 <li><b>Не вантажиться файл</b>: перевір місце (під кнопкою «З файлу») і ліміт на один файл.</li>
-<li><b>Зникли сесії чи кімнати</b>: відновлюй із бекапу (⚙ Налаштування → З бекапу).</li>
-<li><b>Потрібен журнал</b>: на першому екрані Hudini є кнопка «📁 Журнали». Додай файл, коли пишеш про проблему.</li>
+<li><b>Зникли кімнати, сцени чи сценарії</b>: віднови з бекапу (⚙ Налаштування → Бекап → «З бекапу»). Стрімера, який зник зі списку сесій, додай заново за кодом.</li>
+<li><b>Потрібен журнал</b>: на першому екрані Hudini є кнопка «📁 Журнали», у вікні Hudini Host є розділ «Стан і журнал». Додай файл, коли пишеш про проблему.</li>
 </ul>
 <p>Не допомогло? <a href="https://niko-ua-designer.github.io/hudini/report.html?lang=uk" target="_blank" rel="noopener">Запропонуй ідею або повідом про проблему</a>.</p>`],
 ['keys', 'Клавіші', `
 <ul>
 <li><kbd>Ctrl+Z</kbd> скасувати · <kbd>Ctrl+Y</kbd> / <kbd>Ctrl+Shift+Z</kbd> повернути · <kbd>Del</kbd> видалити · <kbd>Esc</kbd> зняти виділення</li>
 <li><kbd>Ctrl+C</kbd> / <kbd>Ctrl+V</kbd> копіювати й вставити · <kbd>Ctrl+X</kbd> вирізати · <kbd>Ctrl+D</kbd> копія поруч</li>
-<li><kbd>Shift</kbd>+клік або рамкою — виділити кілька · <kbd>Ctrl+A</kbd> усе · <kbd>Ctrl+G</kbd> група</li>
-<li><kbd>H</kbd> сховати/показати · <kbd>F</kbd> показати на N секунд · <kbd>1</kbd>…<kbd>9</kbd> шар із цим номером</li>
+<li><kbd>Shift</kbd>+клік або рамкою — виділити кілька · <kbd>Ctrl+A</kbd> усе · <kbd>Ctrl+G</kbd> група · <kbd>Ctrl+Shift+G</kbd> розгрупувати · <kbd>F2</kbd> перейменувати папку</li>
+<li><kbd>H</kbd> сховати/показати · <kbd>F</kbd> показати на N секунд · <kbd>1</kbd>…<kbd>9</kbd> те саме для шару з цим номером</li>
 <li>Стрілки — зсув (<kbd>Shift</kbd> сильніше) · коліщатко — розмір · <kbd>Alt</kbd>+коліщатко — поворот</li>
 <li>Елемент прилипає до країв і центрів інших (блакитна лінія) · <kbd>Ctrl</kbd> під час перетягування вимикає прилипання</li>
 <li><kbd>Пробіл</kbd> таймер · <kbd>+</kbd>/<kbd>−</kbd> лічильник · <kbd>P</kbd> анімація</li>
@@ -513,34 +531,35 @@ de: {
 <ol>
 <li>Lade Hudini für dein System von <a href="https://github.com/niko-ua-designer/hudini/releases/latest" target="_blank" rel="noopener">Releases</a> herunter, entpacke es und starte es.</li>
 <li>Wähle den Tab <b>Streamer</b> und drücke „Starten“. Der Schalter „Rolle merken“ überspringt diesen Bildschirm beim nächsten Mal.</li>
-<li>Drücke im Steuerfenster in der Karte <b>„Link für OBS“</b> auf Kopieren. In OBS: Quellen → <b>+</b> → <b>Browser</b>, Link einfügen, Breite <b>1920</b>, Höhe <b>1080</b>, dann die Quelle auswählen und <kbd>Strg+F</kbd> drücken.</li>
+<li>Drücke im Hudini-Host-Fenster (Bereiche links, beginne mit „Übersicht“) in der Karte <b>„OBS-Link“</b> auf Kopieren. In OBS: Quellen → <b>+</b> → <b>Browser</b>, Link einfügen, Breite <b>1920</b>, Höhe <b>1080</b>, dann die Quelle auswählen und <kbd>Strg+F</kbd> drücken.</li>
 <li>Vereinbart mit deinem Mod, wie ihr euch verbindet (Abschnitt „Wie verbinden wir uns?“ unten). Beim ersten Start fragt Windows nach der Firewall: erlaube private Netzwerke.</li>
-<li>Drücke in der Karte <b>„🔑 Code für den Mod“</b> auf Code kopieren und schick ihn dem Mod privat.</li>
+<li>Drücke in der Karte <b>„🔑 Moderator-Code“</b> auf Code kopieren und schick ihn dem Mod privat.</li>
+<li>Trage in der Karte <b>„Twitch-Kanal“</b> deinen Kanal ein: Er erscheint von selbst im Chat aller Mods.</li>
 </ol>
 <p><b>Der Code ist ein Zugangsschlüssel</b>: Er enthält Passwort, Raumschlüssel, Zertifikat-Fingerabdruck und Adressen. Gib ihn nur Leuten, denen du vertraust. „Neuer Code“ trennt alle Mods, und der alte Code funktioniert nicht mehr.</p>
-<p><b>Panel in OBS (optional):</b> Die Karte „🎛 Panel in OBS“ zeigt, wie du ein kleines Panel mit Status und den Knöpfen „Overlay verstecken“, „Töne stoppen“ und „Mods pausieren“ hinzufügst.</p>
-<p>Lass Hudini offen, solange du streamst. Zur Rollenwahl kommst du über das Tray-Symbol („Rolle wechseln“) zurück.</p>`],
+<p><b>Dock in OBS (optional):</b> Im Bereich „OBS &amp; CS2“ zeigt die Karte „Dock in OBS (optional)“, wie du ein kleines Panel mit Status und den Knöpfen „Overlay verstecken“, „Töne stoppen“ und „Mods pausieren“ hinzufügst.</p>
+<p>Beende Hudini nicht, solange du streamst (das Schließen-Kreuz versteckt das Fenster nur im Tray). Zur Rollenwahl kommst du über das Tray-Symbol („Rolle wechseln“) zurück.</p>`],
 ['mod', 'Mod: erster Start', `
 <ol>
 <li>Lade Hudini herunter, starte es und wähle den Tab <b>Moderator</b>.</li>
-<li>Der Streamer schickt dir einen Code. Füge ihn in die Zeile oben ein (<kbd>Strg+V</kbd>) oder zieh ihn ins Fenster und drücke <b>➕ Hinzufügen</b>. Danach drücke bei diesem Streamer <b>Beitreten</b>.</li>
-<li>Der Streamer erscheint in der Liste. Du kannst ihn anpinnen 📌, umbenennen oder löschen und beim nächsten Mal einfach „Beitreten“ drücken.</li>
-<li>Wird die Kapsel oben grün und zeigt den Ping, steht die Verbindung. „OBS: sichtbar“ heißt, dass das Widget beim Streamer läuft.</li>
+<li>Der Streamer schickt dir einen Code. Füge ihn in die Zeile oben ein und drücke <b>➕ Hinzufügen</b>. Drückst du <kbd>Strg+V</kbd> außerhalb der Zeile oder ziehst den Code ins Fenster, wird er von selbst hinzugefügt. Danach drücke bei diesem Streamer <b>Betreten</b>.</li>
+<li>Der Streamer erscheint in der Liste. Im Menü ⋯ kannst du ihn anpinnen 📌, umbenennen oder löschen und beim nächsten Mal einfach „Betreten“ drücken.</li>
+<li>Zeigt die Kapsel oben Netzwerk und Ping, steht die Verbindung (Grün ist schnell, Gelb und Rot sind langsamer). „OBS: sichtbar“ heißt, dass das Widget beim Streamer läuft.</li>
 </ol>
 <p>Einem zweiten Mod schickt der Streamer denselben Code. Er gibt volle Kontrolle, also teile ihn nur mit vertrauten Leuten.</p>`],
 ['connect', '', ``],
 ['panel', 'Das Pult: was wo ist', `
 <ul>
-<li><b>Kopfzeile</b>: Verbindungskapsel (Netzwerk, <b>Ping</b>, OBS-Status), Gesamtlautstärke, die Pfeile ↶ ↷ (rückgängig und wiederherstellen), „Alles verstecken“, ❓ und das Menü <b>⋯ Mehr</b> (Rahmen, Passwort, mein Name, alles löschen).</li>
+<li><b>Kopfzeile</b>: Verbindungskapsel (Netzwerk, <b>Ping</b>, OBS-Status), Gesamtlautstärke, die Pfeile ↶ ↷ (rückgängig und wiederherstellen), „Alles ausblenden“, ❓ und das Menü <b>⋯ Mehr</b> (Rahmen, Passwort, mein Name, alles löschen).</li>
 <li><b>Name.</b> Beim ersten Besuch fragt das Pult den Moderator nach seinem Namen. Streamer und andere Moderatoren sehen ihn, auch neben dem Cursor. Ändern unter <b>⋯ Mehr → Mein Name</b>.</li>
 <li><b>Tab-Leiste links</b>: ➕ Hinzufügen (Text, Bilder, Video, Websites, Widgets, Effekte), 🎞 Szenen und Bibliothek, 💬 Chat, ⚡ Szenarien, 🎁 Gewinnspiel, 🎯 CS2, 🔊 Ton, ⚙ Einstellungen.</li>
-<li><b>In der Mitte die Fläche</b> — der Bildschirm des Streamers. Element ziehen, an der Ecke skalieren, <b>ein Bild an den seitlichen Griffen strecken</b>, am Kreis drehen. Über der Fläche: ausrichten, gruppieren 🔗 (ist eine Gruppe markiert, löst derselbe Knopf sie auf), zeigen/verstecken, kopieren und löschen. Ein Bild lässt sich aus einem Ordner hineinziehen oder mit <kbd>Strg+V</kbd> einfügen.</li>
+<li><b>In der Mitte die Fläche</b> — der Bildschirm des Streamers. Element ziehen, an der Ecke skalieren, <b>ein Bild an den seitlichen Griffen strecken</b>, am Kreis drehen. Über der Fläche: ausrichten, gruppieren 🔗 (ist eine Gruppe markiert, löst derselbe Knopf sie auf), zeigen/verstecken, kopieren und löschen; der Knopf <b>Ansicht</b> schaltet Raster und Moderator-Cursor ein. Ein Bild lässt sich aus einem Ordner hineinziehen oder mit <kbd>Strg+V</kbd> einfügen.</li>
 <li><b>Rechts die Ebenen</b> und die Einstellungen des gewählten Elements: Schrift, Farbe, Animationen, „für N Sekunden zeigen“. Das Auge 👁 versteckt es im Stream, ohne zu löschen.</li>
 <li><b>Ordner in den Ebenen.</b> Wähle mehrere Elemente (Shift+Klick wählt einen Bereich von Ebenen, Strg+Klick fügt eine hinzu) und drücke Strg+G: Sie werden zu einem Ordner „Gruppe 1“, der sich gemeinsam bewegt. Doppelklick auf den Namen oder F2 benennt ihn um, ▸ klappt ihn zu. 👁 und ⚡ des Ordners wirken auf alles darin. Um viele Ebenen auf einmal zu verstecken, halte 👁 gedrückt und ziehe über die Zeilen.</li>
 <li><b>Szenen</b> merken sich den ganzen Bildschirm, die <b>Bibliothek</b> einzelne Elemente.</li>
 <li><b>Strg+C / Strg+V</b> kopieren Elemente, auch in einen anderen Raum. Die Tasten stehen am Ende dieser Hilfe.</li>
 <li><b>Ebenen.</b> Ebenenzeilen lassen sich mit der Maus ziehen, so ändert sich die Reihenfolge. Ein Element, das auf einen Ordner fallen gelassen wird, kommt hinein, eines, das herausgezogen wird, verlässt ihn. Jede Zeile hat eine Löschtaste.</li>
-<li><b>Alles ausblenden</b> in der Kopfzeile schließt die Augen der sichtbaren Elemente und merkt sie sich. „Alles zeigen“ öffnet genau diese, und was du zwischendurch von Hand geöffnet hast, bleibt offen.</li>
+<li><b>Alles ausblenden</b> in der Kopfzeile schließt die Augen der sichtbaren Elemente und merkt sie sich. „Alles einblenden“ öffnet genau diese, und was du zwischendurch von Hand geöffnet hast, bleibt offen.</li>
 <li><b>Seitenleisten.</b> Zwei Tasten in der Kopfzeile blenden die linke und die rechte Leiste aus, die Fläche wird größer. Die Wahl wird gemerkt.</li>
 <li><b>Rückgängig pro Element.</b> <kbd>Ctrl+Z</kbd> macht deine letzte Aktion rückgängig, <kbd>Ctrl+Y</kbd> oder <kbd>Ctrl+Shift+Z</kbd> stellt sie wieder her. Das betrifft nur deine eigenen Änderungen: Hat ein anderer Moderator inzwischen ein anderes Element geändert, wird seine Arbeit nicht zurückgedreht.</li>
 </ul>`],
@@ -548,12 +567,12 @@ de: {
 <p>Im Pult: Tab ➕ Hinzufügen, Block <b>Übertragung</b> mit den Knöpfen <b>Kamera</b>, <b>Bildschirm</b> und <b>Mikrofon</b>. Knopf drücken, Gerät wählen (bei Bildschirm oder Fenster öffnet sich die Systemauswahl), und auf der Fläche erscheint eine Ebene. Das ist eine normale Ebene: verschieben, skalieren, zuschneiden (Alt + Kante), mit dem Auge ausblenden. Der Knopf noch einmal oder ■ in der Liste beendet die Übertragung.</p>
 <ul>
 <li>Der <b>Streamer</b> zeigt seine Kamera, seinen Bildschirm und sein Mikrofon ohne Erlaubnis. Das Bild geht <b>direkt</b> ins OBS-Widget auf demselben PC.</li>
-<li>Ein <b>Moderator</b> darf Kamera, Bildschirm oder Mikrofon nur teilen, wenn der Streamer es mit den Schaltern in Hudini Host eingeschaltet hat (standardmäßig ist alles aus). Ohne Erlaubnis sind die Knöpfe gesperrt. Der Streamer bestätigt jede Übertragung im Dock und kann sie jederzeit abschalten, dann verschwindet die Ebene sofort vom Stream.</li>
+<li>Ein <b>Moderator</b> darf Kamera, Bildschirm oder Mikrofon nur teilen, wenn der Streamer es mit den Schaltern in Hudini Host, Bereich „Rechte &amp; Dateien“, eingeschaltet hat (standardmäßig ist alles aus). Ohne Erlaubnis sind die Knöpfe gesperrt. Der Streamer bestätigt jede Übertragung im Hudini-Host-Fenster oder im OBS-Dock und kann sie jederzeit abschalten, dann verschwindet die Ebene sofort vom Stream.</li>
 <li>Das <b>Mikrofon</b> ist eine Ebene ohne Bild, mit Lautstärke und Stummschaltung, auch im Tab „Ton“.</li>
 <li><b>Hintergrund unter der Leinwand.</b> Im Tab „Hinzufügen“ hat der Streamer den Abschnitt <b>Moderatoren zeigen</b>: „Mein Bildschirm“ oder „OBS-Kamera“ wählen und „Zeigen starten“ drücken. Für die Kamera zuerst in OBS „Virtuelle Kamera starten“ drücken. Das Bild kommt schneller an als über Twitch; die Zeile unter der Taste sagt, was die Moderatoren gerade sehen. Jeder Moderator kann dieses Bild mit dem Schalter „Bildschirm des Streamers“ im Abschnitt „Hintergrund unter der Leinwand“ bei sich ausblenden; dort stehen auch Twitch-Kanal oder Bild, die ohne es zu sehen sind. Der Hintergrund erscheint nie im Stream.</li>
 </ul>
-<p><b>Der Weg.</b> Zuerst wird eine direkte Verbindung (WebRTC) versucht: einige Dutzend Millisekunden, kein Server dazwischen. Zwischen verschiedenen PCs klappt das über VPN-Adressen (Tailscale, Radmin, ZeroTier) und im selben lokalen Netz. Steht die direkte Verbindung nach 5 Sekunden nicht (Porthole, weitergeleiteter Port, gesperrtes UDP), nimmt das Bild den Ersatzweg über das Hudini Host des Streamers, etwa eine Sekunde Verzögerung. Der aktuelle Weg steht in der Liste und auf der Ebene: „direkt · 40 ms“ oder „über Host · ~1 s“.</p>
-<p><b>Sicherheit.</b> Alles ist verschlüsselt: Der Verbindungsaufbau ist mit dem Raumschlüssel versiegelt, das Video läuft über DTLS-SRTP, und der Ersatzweg sendet mit dem Raumschlüssel versiegelte Stücke, die Hudini Host nicht ansehen kann. Keine öffentlichen Server; Netzadressen bleiben in den privaten Bereichen.</p>
+<p><b>Der Weg.</b> Zuerst wird eine direkte Verbindung (WebRTC) versucht: einige Dutzend Millisekunden, kein Server dazwischen. Zwischen verschiedenen PCs klappt das über Tailscale- und ZeroTier-Adressen und im selben lokalen Netz. Steht die direkte Verbindung nach 5 Sekunden nicht (Radmin VPN, Porthole, weitergeleiteter Port, gesperrtes UDP), nimmt das Bild den Ersatzweg über das Hudini Host des Streamers, etwa eine Sekunde Verzögerung. Wo es kein WebRTC gibt (das kommt in der App unter Linux vor), geht das Bild gleich über Host. Der aktuelle Weg steht in der Liste und auf der Ebene: „direkt · 40 ms“ oder „über Host · ~1 s“.</p>
+<p><b>Sicherheit.</b> Alles ist verschlüsselt: Der Verbindungsaufbau ist mit dem Raumschlüssel versiegelt, das Video läuft über DTLS-SRTP, und der Ersatzweg sendet mit dem Raumschlüssel versiegelte Stücke, die Hudini Host weitergibt, ohne sie zu entschlüsseln. Keine öffentlichen Server, und öffentliche IP-Adressen kommen nicht in den Verbindungsaufbau.</p>
 <p>Funktioniert der Knopf „Bildschirm“ in der App unter Linux nicht, braucht das System die Pakete WebRTC und PipeWire.</p>`],
 ['draw', 'Zeichnen', `
 <p>Hinzufügen → <b>Zeichnung</b> erstellt eine Ebene zum Zeichnen. Du zeichnest direkt auf der Fläche des Pults, über der Fläche erscheint eine Werkzeugleiste.</p>
@@ -561,22 +580,22 @@ de: {
 <li><b>Pinsel</b>: Stift, Marker, Neon, Formen und Pfeile (Linie, Pfeil, Kreis, Rechteck) und ein Radierer.</li>
 <li><b>Fotopinsel</b>: Wähle ein Bild und einen von zwei Modi. „Stempel“ setzt Kopien des Bildes entlang der Linie, „Textur“ füllt die Linie mit dem Foto.</li>
 <li><b>Pipette</b> nimmt eine Farbe von der Fläche oder aus einem Foto. Die <b>Palette aus einem Foto</b> zeigt die 6–8 Hauptfarben des Bildes.</li>
-<li><b>„Live“</b>: Ein Strich ist sofort im Stream zu sehen. <b>„Per Knopf“</b>: Der Stream sieht die Zeichnung nach „Zeigen“.</li>
+<li><b>„Live“</b>: Ein Strich ist sofort im Stream zu sehen. <b>„Per Button“</b>: Der Stream sieht die Zeichnung nach „Zeigen“.</li>
 <li><b>Striche verblassen</b>: standardmäßig aus, Linien bleiben. Mit eingeschaltetem Schalter werden sie nach einer festen Zeit ausgeblendet (Regler von 1 bis 60 s).</li>
 <li>Alle Moderatoren können gleichzeitig zeichnen, Striche gehen nicht verloren. Eine fertige Zeichnung kommt wie jedes Element in die Bibliothek.</li>
 </ul>`],
 ['files', 'Dateien und Speicherplatz', `
-<p>Bilder, GIFs und Videos von deinem Computer liegen beim Streamer in Hudini, <b>verschlüsselt</b>: Das Programm kann sie nicht lesen, nur das Widget entschlüsselt sie.</p>
-<p>Unter dem Knopf „Aus Datei“ zeigt das Pult, wie viel Platz frei ist. Ist er voll, wird der Upload abgelehnt und das Panel bietet <b>🧹 Unbenutzte Dateien löschen</b> an: Gelöscht wird, was weder auf dem Bildschirm noch in Szenen, Bibliothek oder Szenarien vorkommt. Das Programm selbst löscht nie etwas.</p>
-<p>Die Limits ändert der Streamer im Hudini-Fenster des Streamers.</p>`],
+<p>Bilder, GIFs und Videos von deinem Computer liegen beim Streamer in Hudini, mit dem Raumschlüssel <b>verschlüsselt</b>: Geöffnet werden sie vom Widget und von den Pulten. Direkte Links ins lokale Netz (Bilder, Videos, Töne) werden im Stream nicht geladen: Lade die Datei hoch.</p>
+<p>Unter dem Knopf „Aus Datei“ zeigt das Pult, wie viel Platz frei ist. Ist er voll, wird der Upload abgelehnt und das Panel bietet <b>🧹 Unbenutzte Dateien löschen</b> an: Gelöscht wird, was weder auf dem Bildschirm noch in Szenen, Bibliothek oder Szenarien vorkommt (Dateien anderer Mods zählen mit, wenn sie seit dem Update verbunden waren). Denselben Knopf gibt es im Tab „Einstellungen“. Das Programm selbst löscht nie etwas.</p>
+<p>Die Limits ändert der Streamer im Hudini-Host-Fenster, Bereich „Rechte &amp; Dateien“.</p>`],
 ['chat', 'Chat, Umfragen, Zähler', `
 <p>Der Tab 💬 Chat liest den Twitch-Chat ohne Anmeldung. Ein Klick auf eine Nachricht zeigt sie im Stream.</p>
-<p>Hat der Streamer in Hudini Host einen Kanal eingetragen, übernimmt das Pult ihn und verbindet sich selbst: Die Kanalfelder im Chat, in der Ebene „Chat im Stream“, in der Browser-Spalte und im Vorschau-Hintergrund werden nur im Host geändert.</p>
+<p>Hat der Streamer in Hudini Host (Karte „Twitch-Kanal“) einen Kanal eingetragen, übernimmt das Pult ihn und verbindet sich selbst: Die Kanalfelder im Chat, in der Ebene „Chat im Stream“ und in der Browser-Spalte werden nur im Host geändert. Im „Hintergrund unter der Leinwand“ kannst du statt des Kanals einen Bild-Link einsetzen.</p>
 <p>Die Schaltfläche <b>💬 Chat im Stream</b> im Tab „Hinzufügen“ zeigt am Rand des Streams einen Feed aller Kanalnachrichten. Design (Glas, Blasen, Minimal, Neon, Panel, Karten), wie lange eine Nachricht stehen bleibt, die Reihenfolge (neue unten oder oben) und die Abzeichen stellst du rechts ein. Eine vom Moderator gelöschte Nachricht oder ein gesperrter bzw. stummgeschalteter Zuschauer verschwindet sofort auch vom Bildschirm. Einzelne Nachrichten per Klick zeigen funktioniert wie bisher.</p>
-<p>Die Schaltfläche <b>🪟 Panel hinzufügen</b> in der Kopfzeile öffnet und schließt rechts einen Browser. Standardmäßig zeigt er den Twitch-Chat deines Kanals: Melde dich einmal an, und alle Moderatorknöpfe (löschen, Timeout, Bann) funktionieren wie auf der Seite. Mit „+“ fügst du Tabs mit beliebigen Websites hinzu. Die Breite änderst du am linken Rand der Spalte. Das funktioniert in der Hudini-App; auf der Website wird stattdessen ein eingebetteter Chat gezeigt.</p>
-<p><b>Umfrage</b>: Zuschauer schreiben die Nummer einer Option. Ein Zuschauer, eine Stimme; die letzte Wahl zählt. Der <b>Chat-Zähler</b> zählt einen Befehl oder ein Wort (zum Beispiel „F“).</p>
+<p>Die Schaltfläche <b>🪟 Panel hinzufügen</b> in der Kopfzeile öffnet und schließt rechts einen Browser. Standardmäßig zeigt er den Twitch-Chat des verbundenen Kanals: Melde dich einmal an, und alle Moderatorknöpfe (löschen, Timeout, Bann) funktionieren wie auf der Seite. Mit „+“ fügst du Tabs mit beliebigen Websites hinzu. Die Breite änderst du am linken Rand der Spalte.</p>
+<p><b>Umfrage</b>: Zuschauer schreiben die Nummer einer Option. Ein Zuschauer, eine Stimme; die letzte Wahl zählt. Der <b>Zähler</b> im Modus „Nach Chatnachrichten“ zählt einen Befehl oder ein Wort (zum Beispiel „F“), wahlweise nur von Mods.</p>
 <p><b>Chat-Befehle</b> (Chat → „Chat-Befehle“, wähle, wer sie nutzen darf): <code>!poll</code>, <code>!poll 60</code> schließt nach 60 s, <code>!poll stop</code>; <code>!timer 5m</code>, <code>!timer stop</code> / <code>start</code> / <code>reset</code>.</p>
-<p><b>Emotes von 7TV, BTTV und FFZ.</b> In den Chat-Einstellungen gibt es drei Schalter pro Raum, standardmäßig aus. Eingeschaltete Emotes erscheinen im Feed des Pults, im Chat und in Nachrichten im Stream. Sie werden von externen Servern geladen, darauf weist der „?“-Hinweis an der Überschrift hin.</p>`],
+<p><b>Emotes von 7TV, BTTV und FFZ.</b> In den Chat-Einstellungen gibt es drei Schalter pro Raum, standardmäßig aus. Eingeschaltete Emotes erscheinen im Feed des Pults, im Chat und in Nachrichten im Stream. Sie werden von externen Servern geladen, darauf weist der „?“-Hinweis an der Überschrift hin. Öffnen sich diese Server nicht, kommen die Emotes über das Hudini Host des Streamers. Eigene Emotes fügt der Streamer im Host hinzu: Karte „Twitch-Kanal“ → „Emotes von Hand hochladen“ (PNG, GIF oder WebP bis 1 MB, insgesamt bis zu 500); sie funktionieren auch bei ausgeschalteten Schaltern.</p>`],
 ['scenarios', 'Szenarien β', `
 <p>„Wenn… → dann…“: Zum Beispiel schreibt jemand <code>!cringe</code> → ein Bild 5 Sekunden zeigen und Konfetti starten. Auslöser: ein Chat-Befehl, ein CS2-Ereignis, ein abgelaufener Timer, ein Zählerziel oder ein Knopf.</p>
 <p>Ein Szenario ist keine Szene: Eine Szene speichert die Elemente auf dem Bildschirm, ein Szenario führt bei erfüllter Bedingung selbst Aktionen aus (auch eine Szene zeigen).</p>
@@ -585,9 +604,9 @@ de: {
 <p>Der Tab <b>🎁 Gewinnspiel</b>: ein Gewinnspiel, vier Ansichten. Oben stehen immer <b>„Drehen“</b>, <b>„Test“</b> und Zurücksetzen, darunter vier Schritte zum Einklappen.</p>
 <ul>
 <li><b>1. Teilnehmer</b>: <b>Aus Chat</b> (Zuschauer schreiben ein Wort, Teilnahme auf Zeit, nur Abonnenten, x2-Chance), eine <b>Liste</b> (ein Name pro Zeile, „Name x3“ verdreifacht die Chance, bis zu 200 Namen; wer gezogen wurde, kann ausscheiden) oder <b>Ein Name</b>.</li>
-<li><b>2. Auswahl</b>: <b>Leiste</b>, <b>Case</b>, <b>Rad</b> oder <b>Kapseln</b>. Teilnehmer und Preise bleiben beim Wechsel. Die Leiste wählt im Modus „Namen“ einen Gewinner, im Modus „Preise“ einen Preis für einen Namen. Preise haben Namen, Chance in Prozent, Farbe oder Seltenheit und ein Bild. Ergibt die Summe nicht 100 %, wird anteilig gerechnet.</li>
-<li><b>Ein Case</b> öffnet sich auf vier Arten: <b>Normal</b> (ehrliche Rolle), <b>„Knapp daneben“</b>, <b>Zufällig</b> (das Pult wählt eines der beiden, Zuschauer merken es nicht) und <b>Zweite Chance</b> (die Karte „Nochmal“ erscheint und die Rolle dreht erneut).</li>
-<li><b>3. Siegeffekt</b>: eigener Ton, Video (auch mit Greenscreen), Konfetti. Die Namensleiste kann auf eine Antwort des Gewinners im Chat warten: Kommt keine, dreht sie ohne ihn neu.</li>
+<li><b>2. Auswahl</b>: <b>Leiste</b>, <b>Case</b>, <b>Rad</b> oder <b>Kapseln</b>. Teilnehmer und Preise bleiben beim Wechsel. Die Leiste wählt im Modus „Namen“ einen Gewinner, im Modus „Preise“ einen Preis für einen Namen. Preise haben Namen, Chance in Prozent und Farbe oder Seltenheit, in Leiste und Case auch ein Bild. Ergibt die Summe nicht 100 %, wird anteilig gerechnet.</li>
+<li><b>Ein Case</b> öffnet sich auf vier Arten: <b>Normal</b> (ehrliche Rolle), <b>„Knapp daneben“</b>, <b>Zufällig</b> (das Pult wählt eines der beiden, Zuschauer merken es nicht) und <b>Zweite Chance</b> (die Karte „Respin“ erscheint und die Rolle dreht erneut).</li>
+<li><b>3. Siegeffekt</b>: eigener Ton, Video (auch mit Greenscreen), Konfetti. Bei Teilnehmern aus dem Chat kann die Namensleiste auf eine Antwort des Gewinners im Chat warten: Kommt keine, dreht sie ohne ihn neu.</li>
 <li><b>4. Auf dem Bildschirm</b>: im Stream zeigen, Titel, wie lange das Ergebnis bleibt, Name und Chance des Preises, Löschen und der Gewinnerverlauf. Ort und Größe änderst du mit der Maus auf der Fläche.</li>
 <li><b>Chat-Befehle</b> für den Streamer und alle mit Befehlsrecht: <code>!giveaway start</code>, <code>!giveaway 90</code> (Teilnahme 90 Sekunden), <code>stop</code>, <code>spin</code>, <code>reset</code>. Haben zwei Mods das Pult offen, dreht nur eines.</li>
 <li><b>Start durch Zuschauer</b> (Schritt 1 → „Mehr“ bei Liste oder einem Namen, ohne Twitch-Anmeldung): ein <b>Chat-Befehl</b> (standardmäßig „!drehen“, bei anderer Sprache der Stream-Texte „!крутить“, „!spin“ oder „!крутити“; das Wort lässt sich ändern) mit „Wer darf“: Streamer und Mods, Abos oder alle. „Zu den Teilnehmern hinzufügen“ setzt den Zuschauer auf die Liste, „sofort drehen“ dreht einen Preis für seinen Namen. „Pause“ verhindert zu häufige Starts, das „Limit pro Zuschauer“ begrenzt die Starts einer Person (0 heißt ohne Limit).</li>
@@ -597,7 +616,7 @@ de: {
 <p>Der Tab <b>🔊 Ton</b>: Gesamtlautstärke (dieselbe wie in der Kopfzeile), Effektlautstärke und ein eigener Regler für jeden Ton.</p>
 <p>Videos, Websites, Case, Timer und Gewinnspiel haben eine eigene Lautstärke, die im Stream mit der Gesamtlautstärke multipliziert wird. Das Symbol 🔇 schaltet ein Element stumm (bei Videos und Websites ist das ihr eigener Ton).</p>`],
 ['cs2', 'CS2', `
-<p>Klicke im Hudini-Fenster des Streamers auf <b>🎯 CS2 verbinden</b> und starte das Spiel neu. Das ist eine offizielle Valve-Funktion (Game State Integration): Das Spiel schickt die Daten selbst an das Programm. Es wird nichts ins Spiel eingeschleust, also kein Bann-Risiko.</p>
+<p>Klicke im Hudini-Host-Fenster, Bereich „OBS &amp; CS2“, auf <b>🎯 CS2 verbinden</b> und starte das Spiel neu. Das ist eine offizielle Valve-Funktion (Game State Integration): Das Spiel schickt die Daten selbst an das Programm. Es wird nichts ins Spiel eingeschleust, also kein Bann-Risiko.</p>
 <p>Füge im Pult das Widget 🎯 CS2 hinzu und wähle eine Ansicht: Spielerkarte, K/D/A, HP, Geld, Waffe, DOUBLE / TRIPLE / ACE-Popup. Die „Zuschauer“-Ansichten (α) funktionieren, wenn der Streamer ein Match als Zuschauer verfolgt.</p>
 <ul>
 <li><b>Killfeed.</b> Der eigene Killfeed von Hudini ist standardmäßig aus, auf dem Bildschirm ist der Killfeed des Spiels zu sehen. Mit dem Schalter am CS2-Element schaltest du ihn ein.</li>
@@ -606,20 +625,22 @@ de: {
 <li><b>Kartenserie</b>: Format BO1, BO3 oder BO5. Host speichert das Ergebnis jeder Karte selbst, den Stand kannst du zurücksetzen oder von Hand korrigieren. Die Serie steht im Scorebar, im hud_tour und im Auto-Tab.</li>
 <li><b>Auto-Tab</b>: eine animierte Tabelle mit allen Spielern (K/D, ADR, HS%, Geld, Waffe, Stand, Serie). Sie erscheint von selbst bei taktischen Auszeiten und Pausen, beim Seitenwechsel und am Kartenende mit Ergebnis und MVP. Schalter und Auswahl der Momente sind im CS2-Tab, es gibt vier Stile.</li>
 <li><b>Spielernummern.</b> Der Auto-Tab hat einen Schalter: „wie im Spiel“ (die Zuschauertasten von CS2) oder „in HUD-Reihenfolge“ (links 1–5, rechts 6–0).</li>
-<li><b>Aus Nicknamen entfernen.</b> In den CS2-Einstellungen gibt es eine Wortliste, die aus den Spielernamen auf dem Bildschirm herausgeschnitten wird (zum Beispiel die Zusätze Lite und Premium). Die Wörter stehen durch Kommas getrennt, standardmäßig „Lite, Premium“; ein leeres Feld entfernt nichts.</li>
+<li><b>Aus Nicks entfernen.</b> In den CS2-Einstellungen gibt es eine Wortliste, die aus den Spielernamen auf dem Bildschirm herausgeschnitten wird (zum Beispiel die Zusätze Lite und Premium). Die Wörter stehen durch Kommas getrennt, standardmäßig „Lite, Premium“; ein leeres Feld entfernt nichts.</li>
 <li><b>Radar</b>: wo jeder Spieler steht, Teamfarbe, Slot-Nummer, Tote und die Bombe. Eigene Karten in drei Themen.</li>
 <li><b>Granaten auf dem Radar</b>: Molotow, HE, Flash und Rauch fliegen mit Spur und lassen ihre Wirkungszone zurück. Das schaltest du in den Radar-Einstellungen ein, dort wählst du auch Typen und Look (Symbole mit Spur oder einfache Punkte). Nötig ist die CS2-Datei aus Hudini Host: nach dem Update "CS2 verbinden" drücken und das Spiel neu starten. Funktioniert, wenn du ein Match als Zuschauer ansiehst.</li>
 </ul>`],
 ['perms', 'Rechte der Moderatoren und das OBS-Dock', `
-<p><b>Rechte.</b> In den Einstellungen von Hudini legt der Streamer fest, was Moderatoren dürfen. Sieben Schalter. Standardmäßig an: Sounds und Videos; Websites und Dateien; Chat, Zeichnen und Effekte; Cases, Gewinnspiele, Umfragen und CS2. Standardmäßig aus: Kamera, Bildschirm und Mikrofon der Moderatoren. Was aus ist, verschwindet aus dem Pult und gelangt nicht in den Stream.</p>
-<p><b>Schnellschalter</b> im OBS-Dock schalten Chat, CS2-HUD, Sounds, Zeichnungen oder Effekte im Stream sofort aus.</p>
-<p><b>Das OBS-Dock</b> zeigt jetzt den Status, eine Liste der Elemente auf dem Bildschirm mit Augen (der Streamer blendet Überflüssiges selbst aus), einen Block „Wer ist online“ (Moderatoren, Ping, Verbindungsart, Knopf „trennen“) und einen CS2-Block mit Spielstand, beobachtetem Spieler und einem großen „Fight“-Hinweis.</p>
-<p><b>Streamer als eigener Moderator.</b> Die Taste <b>„Pult öffnen“</b> in Hudini öffnet das volle Pult auf demselben PC ohne Code und Passwort. Moderatoren können gleichzeitig arbeiten.</p>
-<p><b>Protokoll und „Über das Programm“.</b> Das Hudini-Fenster hat ein Verbindungsprotokoll (Moderator-Adressen sind teilweise verdeckt, zum Beispiel <code>100.x.x.12 (Tailscale)</code>) und einen Bereich „Über das Programm“ mit Version und Dank an die Tester.</p>`],
+<p><b>Rechte.</b> Im Hudini-Host-Fenster, Bereich „Rechte &amp; Dateien“, legt der Streamer fest, was Moderatoren dürfen. Sieben Schalter und der Hauptschalter „Moderator-Übertragungen“. Standardmäßig an: Sounds und Videos; Websites und Dateien; Chat, Zeichnen und Effekte; Cases, Gewinnspiele, Umfragen und CS2. Standardmäßig aus: Kamera, Bildschirm und Mikrofon der Moderatoren. Was aus ist, verschwindet aus dem Pult und gelangt nicht in den Stream.</p>
+<p><b>Schnellschalter</b> im OBS-Dock schalten Chat, CS2-HUD, Sounds, Zeichnungen, Effekte oder den CS2-Auto-Tab im Stream sofort aus.</p>
+<p><b>Das OBS-Dock</b> hat die Tabs „Status“, „Elemente“ (der Knopf 📺 versteckt ein Element nur im Stream), „Leute“ (wer ist online, Ping, Verbindungsart, Knopf „Trennen“, Übertragungen) und „CS2“ (Spielstand und beobachteter Spieler). Ein großer „Fight“-Hinweis erscheint über jedem Tab.</p>
+<p><b>Moderator trennen.</b> „Trennen“ im Dock oder im Hudini-Host-Fenster (Karte „Online“) sperrt die Person für 10 Minuten, „Wieder zulassen“ im Host-Fenster hebt das auf. Über Porthole gilt die Sperre nur, bis die Person ihr Pult neu startet. Zum dauerhaften Aussperren gib einen neuen Code aus. Der Schalter „Moderatoren hereinlassen“ in der Code-Karte schließt den Zugang für alle.</p>
+<p><b>Streamer als eigener Moderator.</b> Die Taste <b>„Panel öffnen“</b> im Hudini-Host-Fenster öffnet das volle Pult auf demselben PC ohne Code und Passwort. Moderatoren können gleichzeitig arbeiten.</p>
+<p><b>Protokoll und „Über das Programm“.</b> Im Hudini-Host-Fenster steht im Bereich „Status &amp; Protokoll“ ein Verbindungsprotokoll (Moderator-Adressen sind teilweise verdeckt, zum Beispiel <code>100.x.x.12 (Tailscale)</code>) und unter „Start &amp; Updates“ die Karte „Über das Programm“ mit Version und Dank an die Tester.</p>`],
 ['updates', 'Updates und Mitteilungen', `
 <ul>
-<li><b>Updates</b> (beim Streamer: Bereich „Start & Updates“). Die App startet nie von selbst neu: Eine neue Version wird erst installiert, wenn du auf den Update-Knopf klickst. Läuft gerade ein Stream, fragt ein eigenes Fenster noch einmal nach.</li>
+<li><b>Updates</b> (beim Streamer: Bereich „Start & Updates“; beim Mod: Knopf „Updates“ auf dem ersten Bildschirm oder ⚙ Einstellungen → Aussehen des Pults → „App-Updates“). Die App startet nie von selbst neu: Eine neue Version wird erst installiert, wenn du auf den Update-Knopf klickst. Läuft gerade ein Stream, fragt ein eigenes Fenster noch einmal nach.</li>
 <li><b>Update-Kanal.</b> „Stabil“ bekommt fertige Versionen, „Beta“ bekommt Neues früher, kann aber Fehler haben. Wer von einer Beta auf den stabilen Kanal zurückkehrt, kann auf die letzte stabile Version zurückgehen oder auf die nächste warten.</li>
+<li><b>Gemeinsam aktualisieren.</b> Laufen bei Streamer und Mod verschiedene Versionen, sagt das Pult es, und im Hudini-Host-Fenster ist ein zurückliegender Mod als „alte Version“ markiert. Nach dem Update des Streamers einmal die Browser-Quelle in OBS aktualisieren.</li>
 <li><b>Mitteilungen</b> (Bereich „Mitteilungen“ beim Streamer): Moderatoren, OBS, CS2 und die App selbst. Jede Gruppe lässt sich öffnen, einzelne Ereignisse lassen sich ausschalten. Solange das Fenster sichtbar ist, kommen nur Anfragen für Kamera, Bildschirm und Mikrofon als Systemmitteilungen.</li>
 <li><b>Programm-Sounds</b> schaltest du in den Einstellungen ein und aus. Das Widget in OBS spielt sie nicht.</li>
 </ul>`],
@@ -628,34 +649,37 @@ de: {
 ['layout', 'Aussehen des Pults und Tour', `
 <p>Einstellungen → 🎛 Aussehen des Pults: fertige Layouts (Klassisch, Große Leinwand, Laptop, Freie Fenster), Textgröße, Animationen, Kompaktmodus. Spalten lassen sich am Rand ziehen, Tabs umsortieren, Abschnitte per Klick auf die Überschrift einklappen.</p>
 <p>Das Aussehen wird nur in diesem Browser gespeichert. Du kannst es als Datei sichern und in einem anderen Browser laden. Lässt es sich nicht laden, nimmt das Pult die vorige Version oder den Standard.</p>
-<p>Der Knopf <b>❓</b> oben wiederholt die Tour und öffnet diese Hilfe.</p>`],
+<p>Der Knopf <b>❓</b> oben öffnet ein Menü: die Tour noch einmal, diese Hilfe und die Tastenkürzel. Die Tour durch das Hudini-Host-Fenster wiederholst du unter „Start & Updates“ („Fenster-Tour zeigen“).</p>`],
 ['security', 'Sicherheit und Daten', `
 <ul>
 <li>Der Mod verbindet sich <b>direkt</b> per TLS mit dem PC des Streamers. Der Zertifikat-Fingerabdruck steckt im Code und Hudini prüft ihn: Auf dem Weg kann niemand die Verbindung austauschen.</li>
 <li>Alles, was auf den Bildschirm geht, wird <b>verschlüsselt</b> (AES-256) und mit dem Schlüssel des Mods <b>signiert</b>. Das Widget verwirft alles Unsignierte.</li>
 <li>Hudini hat keine eigenen Server oder Konten. Bildschirm, Dateien und CS2-Daten laufen nur über den PC des Streamers.</li>
-<li>Dateien liegen verschlüsselt beim Streamer: Das Programm kann sie nicht lesen, nur das Widget entschlüsselt sie.</li>
-<li>Das Pult-Passwort (⋯ Mehr → Mit Passwort schützen) verschlüsselt Räume und Schlüssel auf dem PC des Mods. Auch das Backup wird mit dem Passwort verschlüsselt.</li>
+<li>Dateien liegen beim Streamer, mit dem Raumschlüssel verschlüsselt: Geöffnet werden sie vom Widget und von den Pulten.</li>
+<li>Widget-Dateien, die Hudini Host von der Website lädt, werden nur mit gültiger Signatur übernommen.</li>
+<li>Das Pult-Passwort (⋯ Mehr → Mit Passwort schützen) verschlüsselt Räume und Schlüssel auf dem PC des Mods. Ein Backup wird immer mit einem Passwort verschlüsselt (es kann dasselbe sein).</li>
 <li>Ist der Code durchgesickert, drückt der Streamer im Hudini-Fenster „Neuer Code“: Alle werden getrennt, der alte Code funktioniert nicht mehr.</li>
 <li>Wenn du Porthole nutzt, halte die Lobby privat und lade nur deinen Mod ein.</li>
 </ul>`],
 ['trouble', 'Wenn etwas nicht klappt', `
 <ul>
-<li><b>Die Kapsel oben sagt „Warte auf Hudini Host“</b>: keine Verbindung zum Streamer. Prüfe, ob Hudini beim Streamer läuft, ob ihr im selben Netzwerk seid (VPN, Porthole oder Portweiterleitung), ob der Code aktuell ist (haben sich Adressen geändert, braucht ihr einen neuen) und ob Windows das Programm blockiert. Mehr unter „Wie verbinden wir uns?“.</li>
-<li><b>Es geht um Zertifikat oder Fingerabdruck</b>: Der Streamer hat den Raum oder das Zertifikat neu erstellt. Bitte um einen neuen Code.</li>
-<li><b>„OBS: nicht sichtbar“</b>: Die Browser-Quelle ist aus, nicht in der aktuellen Szene oder hat einen alten Link. Drücke in den Quelleneigenschaften „Cache der aktuellen Seite aktualisieren“.</li>
+<li><b>Die Kapsel oben sagt „Server antwortet nicht“ oder „Warte auf Hudini Host“</b>: keine Verbindung zum Streamer. Prüfe, ob Hudini beim Streamer läuft, ob ihr im selben Netzwerk seid (VPN, Porthole oder Portweiterleitung), ob der Code aktuell ist (haben sich Adressen geändert, braucht ihr einen neuen) und ob Windows das Programm blockiert. Mehr unter „Wie verbinden wir uns?“.</li>
+<li><b>„Fingerabdruck stimmt nicht: Code veraltet“</b>: Hudini beim Streamer hat ein anderes Zertifikat (zum Beispiel neu installiert ohne den Ordner data). Bitte um einen neuen Code.</li>
+<li><b>„Falsches Passwort“</b>: Der Streamer hat einen neuen Code ausgegeben oder den Raum neu erstellt. Bitte um einen neuen Code.</li>
+<li><b>„Der Streamer hat die Steuerung pausiert“</b>: Der Streamer hat pausiert oder dich für 10 Minuten getrennt. Das Pult kommt von selbst zurück, sobald du wieder hineindarfst. Hat der Streamer „Moderatoren hereinlassen“ ausgeschaltet, kommst du hinein, wenn er es wieder einschaltet.</li>
+<li><b>„OBS: unsichtbar“</b>: Die Browser-Quelle ist aus, nicht in der aktuellen Szene oder hat einen alten Link. Drücke in den Quelleneigenschaften „Cache der aktuellen Seite aktualisieren“.</li>
 <li><b>„OBS: ⚠ nicht 16:9“</b>: Die Quelle hat die falsche Größe (standardmäßig 800×600). Stelle 1920×1080 ein und drücke <kbd>Strg+F</kbd>.</li>
-<li><b>Eine Datei lädt nicht hoch</b>: Prüfe den freien Platz (unter dem Knopf „Datei“) und das Limit pro Datei.</li>
-<li><b>Sitzungen oder Räume fehlen</b>: Stelle sie aus einem Backup wieder her (⚙ Einstellungen → Aus Backup).</li>
-<li><b>Du brauchst ein Protokoll</b>: Der erste Hudini-Bildschirm hat den Knopf „📁 Protokolle“. Hänge die Datei an, wenn du ein Problem meldest.</li>
+<li><b>Eine Datei lädt nicht hoch</b>: Prüfe den freien Platz (unter dem Knopf „Aus Datei“) und das Limit pro Datei.</li>
+<li><b>Räume, Szenen oder Szenarien fehlen</b>: Stelle sie aus einem Backup wieder her (⚙ Einstellungen → Backup → „Aus Backup“). Einen Streamer, der in der Sitzungsliste fehlt, fügst du mit dem Code neu hinzu.</li>
+<li><b>Du brauchst ein Protokoll</b>: Der erste Hudini-Bildschirm hat den Knopf „📁 Protokolle“, das Hudini-Host-Fenster den Bereich „Status &amp; Protokoll“. Hänge die Datei an, wenn du ein Problem meldest.</li>
 </ul>
 <p>Weiter nichts? <a href="https://niko-ua-designer.github.io/hudini/report.html?lang=de" target="_blank" rel="noopener">Idee vorschlagen oder Problem melden</a>.</p>`],
 ['keys', 'Tastenkürzel', `
 <ul>
 <li><kbd>Strg+Z</kbd> rückgängig · <kbd>Strg+Y</kbd> / <kbd>Strg+Umschalt+Z</kbd> wiederholen · <kbd>Entf</kbd> löschen · <kbd>Esc</kbd> Auswahl aufheben</li>
 <li><kbd>Strg+C</kbd> / <kbd>Strg+V</kbd> kopieren und einfügen · <kbd>Strg+X</kbd> ausschneiden · <kbd>Strg+D</kbd> duplizieren</li>
-<li><kbd>Umschalt</kbd>+Klick oder Rahmen ziehen: mehrere wählen · <kbd>Strg+A</kbd> alle · <kbd>Strg+G</kbd> gruppieren</li>
-<li><kbd>H</kbd> verstecken/zeigen · <kbd>F</kbd> für N Sekunden zeigen · <kbd>1</kbd>…<kbd>9</kbd> Ebene mit dieser Nummer</li>
+<li><kbd>Umschalt</kbd>+Klick oder Rahmen ziehen: mehrere wählen · <kbd>Strg+A</kbd> alle · <kbd>Strg+G</kbd> gruppieren · <kbd>Strg+Umschalt+G</kbd> Gruppe lösen · <kbd>F2</kbd> Ordner umbenennen</li>
+<li><kbd>H</kbd> verstecken/zeigen · <kbd>F</kbd> für N Sekunden zeigen · <kbd>1</kbd>…<kbd>9</kbd> dasselbe für die Ebene mit dieser Nummer</li>
 <li>Pfeiltasten verschieben (<kbd>Umschalt</kbd> weiter) · Mausrad ändert die Größe · <kbd>Alt</kbd>+Mausrad dreht</li>
 <li>Ein Element rastet an Kanten und Mitten anderer ein (blaue Linie) · <kbd>Strg</kbd> beim Ziehen schaltet das Einrasten aus</li>
 <li><kbd>Leertaste</kbd> Timer · <kbd>+</kbd>/<kbd>−</kbd> Zähler · <kbd>P</kbd> Animation</li>
