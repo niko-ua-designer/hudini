@@ -449,6 +449,7 @@ body.web #web{display:flex}
   body,body.compact{--k-h:40px;--k-h-sm:34px;--k-h-lg:44px}
   .layer.k-item .k-x{width:32px;min-width:32px;height:32px}
 }
+/* body.motion: animations are on by the panel's own setting («Яркие», «Мягкие»), which beats the system one */
 @media (prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+  body:not(.motion),body:not(.motion) *,body:not(.motion) *::before,body:not(.motion) *::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
 }

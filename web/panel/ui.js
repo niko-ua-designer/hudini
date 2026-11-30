@@ -61,6 +61,13 @@
   }
 
   // ---------- apply ----------
+  // motion: "auto" follows the system setting (reduced motion → almost none), otherwise soft
+  const REDUCE = matchMedia('(prefers-reduced-motion: reduce)');
+  function applyMotion(){
+    const b = document.body, m = ui.motion === 'auto' ? (REDUCE.matches ? 'min' : 'soft') : ui.motion;
+    b.classList.toggle('nomotion', m === 'min'); b.classList.toggle('motion', m !== 'min'); b.classList.toggle('bright', m === 'bright');
+  }
+  REDUCE.addEventListener('change', applyMotion);
   function apply(){
     const b = document.body;
     b.style.setProperty('--lw', ui.lw + 'px'); b.style.setProperty('--rw', ui.rw + 'px'); b.style.setProperty('--bw', ui.bw + 'px'); b.style.setProperty('--fs', ui.fs + 'px');
@@ -68,10 +75,7 @@
     // the header buttons mean the physical sides; with swapped columns the left side is the #right panel
     b.classList.toggle('hide-left', ui.swap ? ui.hideR : ui.hideL); b.classList.toggle('hide-right', ui.swap ? ui.hideL : ui.hideR);
     panelState();
-    // motion: "auto" follows the system setting (reduced motion → almost none), otherwise soft
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const m = ui.motion === 'auto' ? (reduce ? 'min' : 'soft') : ui.motion;
-    b.classList.toggle('nomotion', m === 'min'); b.classList.toggle('motion', m !== 'min'); b.classList.toggle('bright', m === 'bright');
+    applyMotion();
     b.classList.toggle('free', ui.free);
     placeWindows();
     const nav = $('tabs');

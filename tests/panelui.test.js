@@ -224,6 +224,22 @@ const { step, check, eq, until, sleep } = T;
     await p.context().close();
   });
 
+  await step('animations: «as in the system» follows it at once, an explicit choice beats it', async () => {
+    const p = await open();
+    // the length of a pane animation: the one thing every mode sets differently
+    const look = async () => { await sleep(150); return p.evaluate(() => { const s = getComputedStyle(document.querySelector('section[data-pane]:not([hidden])'));
+      return [s.animationName === 'none' ? 0 : parseFloat(s.animationDuration) > .01 ? 1 : 0, document.body.classList.contains('nomotion') ? 'min' : document.body.classList.contains('bright') ? 'bright' : 'soft']; }); };
+    const choose = async v => { await p.click('[data-tab=room]'); await p.evaluate(() => { for(let d = document.getElementById('uiMotion').closest('details'); d; d = d.parentElement.closest('details')) d.open = true; }); await p.click(`#uiMotion [data-v=${v}]`); };
+    await p.emulateMedia({ reducedMotion: 'no-preference' });
+    eq(await look(), [1, 'soft'], 'system allows motion: soft');
+    await p.emulateMedia({ reducedMotion: 'reduce' });
+    eq(await look(), [0, 'min'], 'the system switches to reduced motion while the panel is open: almost none');
+    for(const v of ['soft', 'bright']){ await choose(v); eq(await look(), [1, v], `«${v}» works with reduced motion in the system`); }
+    await choose('min'); await p.emulateMedia({ reducedMotion: 'no-preference' });
+    eq(await look(), [0, 'min'], '«almost none» stays without the system setting');
+    await p.context().close();
+  });
+
   await web.close(); await T.closeBrowser();
   process.exit(T.finish());
 })().catch(e => { console.error(e); process.exit(1); });
