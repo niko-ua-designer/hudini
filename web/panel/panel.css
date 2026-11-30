@@ -107,10 +107,10 @@ header .k-banner{flex:1 1 100%;min-height:38px}
 /* ---------- left column: rail of tabs and the open tab ---------- */
 #left{display:grid;grid-template-columns:var(--rail,100px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);overflow:hidden}
 #tabs{grid-column:1;grid-row:2;display:flex;flex-direction:column;gap:4px;padding:8px 6px;overflow-y:auto;background:var(--panel);border-right:1px solid var(--line)}
-#tabs .k-item{position:relative;flex:none;flex-direction:column;justify-content:center;gap:4px;padding:9px 1px;color:var(--muted);text-align:center;font-size:22px}
+#tabs .k-item{position:relative;flex:none;flex-direction:column;justify-content:center;gap:4px;padding:9px 0;color:var(--muted);text-align:center;font-size:22px}
 #tabs .k-item:hover{color:var(--k-text)}
 #tabs .k-item[aria-current]{color:#fff}
-#tabs .k-item>span:not(.lvl){max-width:100%;font-size:11px;line-height:1.15;overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto}
+#tabs .k-item>span:not(.lvl){max-width:100%;font-size:11px;letter-spacing:-.2px;line-height:1.15;overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto}
 #tabs .k-item>.ic{width:22px;height:22px;stroke-width:1.8}
 #tabs button.drag-over{box-shadow:inset 0 3px 0 var(--acc)}
 #tabs button.dragging{opacity:.4}
@@ -221,6 +221,12 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
 #inspActs{flex:none;grid-template-columns:repeat(4,minmax(max-content,1fr))}
 :root #inspActs .k-tile{min-height:0;padding:7px 2px 6px}
 :root #inspActs .k-tile>span{white-space:nowrap;overflow-wrap:normal;hyphens:manual}
+/* narrower windows with a wide system font: a caption may take two lines instead of leaving the column */
+@media (max-width:1280px){
+  #inspActs{grid-template-columns:repeat(4,auto);gap:2px}
+  :root #inspActs .k-tile{padding-left:0;padding-right:0}
+  :root #inspActs .k-tile>span{white-space:normal}
+}
 #insp{display:flex;flex-direction:column;gap:var(--gap);min-width:0}
 #insp-empty{padding:12px 0;text-align:center}
 .layer{position:relative;flex:none;user-select:none;-webkit-user-select:none}

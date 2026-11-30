@@ -130,13 +130,13 @@ body.nomotion *,body.nomotion *::before,body.nomotion *::after{animation:none!im
 }
 @media (max-width:1100px){
   body{--rail:80px}
-  #tabs{padding:6px 2px;gap:2px}
+  #tabs{padding:6px 1px;gap:2px}
   /* narrow columns: widget tiles in two, smaller captions in the inspector */
   #panes .k-tiles.tiles3.widgets{--k-cols:2}
   #right .k-tiles{gap:2px}
   :root body #right .k-tile>span:not(.k-ti){font-size:10px;letter-spacing:-.25px}
   #tabs .k-item{padding:7px 0;font-size:20px}
-  #tabs .k-item>span:not(.lvl){font-size:10px}
+  #tabs .k-item>span:not(.lvl){font-size:10px;letter-spacing:-.4px}
   /* narrow columns: smaller tile captions, fields of the inspector on their own line */
   :root body #panes .k-tile>span:not(.k-ti){font-size:10px;letter-spacing:-.25px}
   #panes .k-tile{padding-left:0;padding-right:0}

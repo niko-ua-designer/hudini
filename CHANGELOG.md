@@ -38,6 +38,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - Giveaway: participant and mode tiles are locked during a spin, "Test" does not touch an open chat entry, and "Start over" does not erase a giveaway that changed meanwhile.
 - Accepting an invite never makes a second room with the same code.
 - The "Disconnect" button in the dock reacts every time.
+- Panel: with a wide system font (some Linux systems), tabs and element buttons no longer stick out or break words.
 
 **RU**
 
@@ -70,6 +71,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - Розыгрыш: во время прокрутки плитки участников и режима заблокированы, «Тест» не трогает идущий сбор из чата, «Начать заново» не стирает розыгрыш, изменившийся за это время.
 - Приём приглашения не создаёт вторую комнату с тем же кодом.
 - Кнопка «Отключить» в доке срабатывает всегда.
+- Пульт: с широким системным шрифтом (часть Linux-систем) вкладки и кнопки элемента не вылезают и не рвут слова.
 
 **UK**
 
@@ -102,6 +104,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - Розіграш: під час прокрутки плитки учасників і режиму заблоковані, «Тест» не чіпає поточний збір із чату, «Почати заново» не стирає розіграш, який тим часом змінився.
 - Прийняття запрошення не створює другу кімнату з тим самим кодом.
 - Кнопка «Відключити» в доку спрацьовує завжди.
+- Пульт: із широким системним шрифтом (частина Linux-систем) вкладки й кнопки елемента не вилазять і не розривають слова.
 
 **DE**
 
@@ -134,6 +137,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - Gewinnspiel: Während des Drehs sind die Kacheln für Teilnehmer und Modus gesperrt, „Test“ lässt eine laufende Chat-Sammlung in Ruhe, und „Neu beginnen“ löscht kein Gewinnspiel, das sich inzwischen geändert hat.
 - Eine Einladung anzunehmen erzeugt keinen zweiten Raum mit demselben Code.
 - Der Knopf „Trennen“ im Dock reagiert immer.
+- Pult: Mit einer breiten Systemschrift (manche Linux-Systeme) ragen Tabs und Elementknöpfe nicht mehr heraus und Wörter werden nicht zerteilt.
 
 ### Testing
 
