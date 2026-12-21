@@ -6909,15 +6909,25 @@ Object.assign(HUDINI_DICT.de, {
     // 1–2 letter keys (units like «с») are too ambiguous inside sentences: whole-text match only
     const keys = Object.keys(dict).filter(k => CYR.test(k) && k.length > 2).sort((a, b) => b.length - a.length);
     // Longest first; word boundaries only where the key itself starts/ends with a letter
-    const re = new RegExp(keys.map(k =>
-      (isWord.test(k[0]) ? '(?<![\\p{L}\\p{N}])' : '') + esc(k) + (isWord.test(k[k.length-1]) ? '(?![\\p{L}\\p{N}])' : '')
-    ).join('|'), 'gu');
+    const re = new RegExp(keys.map(k => esc(k) + (isWord.test(k[k.length-1]) ? '(?![\\p{L}\\p{N}])' : '')).join('|'), 'gu');
+    // The boundary in front is checked here, not with a lookbehind: WebKit before 16.4 cannot even build such a regex.
+    // A match that starts inside a word is dropped and the search goes on from the next character.
+    const afterWord = /[\p{L}\p{N}]$/u;
+    const replace = s => {
+      let out = '', done = 0, m;
+      re.lastIndex = 0;
+      while((m = re.exec(s))){
+        if(isWord.test(m[0][0]) && afterWord.test(s.slice(Math.max(0, m.index - 2), m.index))){ re.lastIndex = m.index + 1; continue; }
+        out += s.slice(done, m.index) + (dict[m[0]] ?? m[0]); done = re.lastIndex;
+      }
+      return out + s.slice(done);
+    };
     const line = s => {
       if(!CYR.test(s)) return s;
       const core = s.trim().replace(/\s+/g, ' ');
       const hit = dict[core];
       if(hit !== undefined) return s.match(/^\s*/)[0] + hit + s.match(/\s*$/)[0];
-      return s.replace(re, m => dict[m] ?? m);
+      return replace(s);
     };
     const cache = new Map();
     translate = s => {
