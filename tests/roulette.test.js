@@ -142,6 +142,37 @@ const { step, check, eq, until, sleep } = T;
     await wid.evaluate(() => { window.__rouFreeze = null; }); await mod.evaluate(() => { window.__rouFreeze = null; });
   });
 
+  await step('a hidden machine stops drawing, an idle wheel draws once, a spin resumes on show', async () => {
+    const loop = page => page.evaluate(() => !!document.querySelector('.rou')?._loop);
+    const edit = code => mod.evaluate(`(() => { const e = state.els.find(x => x.type === 'roulette'); beginChange(); ${code} commit(); })()`);
+    const frames = () => wid.evaluate(async () => { let n = 0; const seen = new MutationObserver(m => n += m.length);
+      seen.observe(document.querySelector('.rou'), { subtree: true, attributes: true, childList: true }); await new Promise(r => setTimeout(r, 700)); seen.disconnect(); return n; });
+    const picture = () => wid.evaluate(() => document.querySelector('.rou canvas').toDataURL());
+    await edit('rouReset(e);');
+    check(await until(async () => !(await loop(wid))), 'an idle wheel keeps no frame loop');
+    const before = await picture();
+    await edit('e.prizes = e.prizes.slice(0, 2);');
+    check(await until(async () => (await picture()) !== before), 'a change is drawn');
+    await mod.click('#gViews [data-v=capsule]');
+    check(await until(() => loop(wid)), 'the capsule machine moves while idle on screen');
+    await edit('e.hidden = true;');
+    check(await until(async () => !(await loop(wid))), 'hidden: the loop stops');
+    await sleep(300);
+    eq([await loop(wid), await frames()], [false, 0], 'and stays stopped, nothing is drawn');
+    await edit('rouSpin(e, "late", false);');   // a spin shows the machine
+    check(await until(() => loop(wid)), 'a spin draws again');
+    await edit('e.hidden = true;');
+    check(await until(async () => !(await loop(wid))), 'hidden mid-spin: the loop stops');
+    await sleep(1200);
+    await edit('e.hidden = false;');
+    check(await until(async () => (await loop(wid)) && (await wid.evaluate(() => document.querySelector('.rou').dataset.ph)) === 'shake', 3000), 'shown mid-spin: it goes on from the current moment');
+    await host.api('/api/control', { action: 'hide' });
+    check(await until(async () => !(await loop(wid))), 'the streamer hid the overlay: the loop stops');
+    await host.api('/api/control', { action: 'show' });
+    check(await until(() => loop(wid)), 'and starts again');
+    await edit('rouReset(e);');
+  });
+
   await step('sounds are synthesized: both views render a WAV', async () => {
     const r = await mod.evaluate(async () => {
       const e = state.els.find(x => x.type === 'roulette'); const out = {};
