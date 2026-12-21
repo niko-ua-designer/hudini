@@ -281,6 +281,16 @@ const IMG = path.join(__dirname, 'fixtures/img.png'), GIF = path.join(__dirname,
     eq(off, 600, 'corrected by the difference measured from the CS2 data');
   });
 
+  await step('refused by the Host: code 3 is a disconnect by the streamer, code 5 a pause', async () => {
+    const p = await T.newPage('refused', { app: false });
+    await p.goto(`${S.web.url}/panel/moderator.html`); await p.waitForFunction(() => window.hudiniReady, null, { timeout: 15000 });
+    const refuse = (code, text) => p.evaluate(([code, text]) => { dropHome(); openHome({ url: 'ws://127.0.0.1:1/mqtt', pass: 'x' });
+      homeClient.emit('error', Object.assign(new Error('Connection refused: ' + text), { code })); return document.getElementById('status').textContent; }, [code, text]);
+    check(/Стример отключил тебя или закрыл вход/.test(await refuse(3, 'Server unavailable')), 'code 3 says the streamer disconnected you or closed the entrance');
+    check(/паузу/.test(await refuse(5, 'Not authorized')), 'code 5 is still the pause');
+    await p.context().close();
+  });
+
   await step('widget size check', async () => {
     const small = await T.newPage('widget-800', { w: 800, h: 600 });
     await small.goto(S.obsLink);

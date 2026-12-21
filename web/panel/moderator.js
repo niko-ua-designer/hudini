@@ -191,7 +191,7 @@ function statusModel(){
         +(tried.length ? '\n'+T('Что не сработало:')+'\n'+tried.join('\n') : '') } };
   }
   if(!homeClient && hostNote){
-    const bad=/пароль|Не удалось/.test(hostNote);
+    const bad=/пароль|Не удалось|отключил/.test(hostNote);
     return { cls:bad ? 'bad' : 'warn', bars:0, text:hostNote, title:'Экран стримера меняется только через программу Hudini Host.', strip:bad ? { head:hostNote, why:'' } : null };
   }
   if(R?.state==='connecting' || relayPort && !homeClient) return { cls:'warn', bars:1, text:'подключаюсь к адресам из кода…', title:'Пробую адреса из кода стримера: '+(session?.addrs?.length||1), strip:null };
@@ -333,7 +333,9 @@ function openHome(info){
     const first=client!==c; useMain(c);
     if(first) toast('🏠 Подключено к Hudini Host', 2500);
   });
-  c.on('error', e=>{ if(homeClient===c && /auth|password|Not authorized/i.test(String(e.message))){
+  c.on('error', e=>{ if(homeClient===c && (e.code===3 || /auth|password|Not authorized/i.test(String(e.message)))){
+    // код 3: стример отключил этого модератора или закрыл вход
+    if(e.code===3){ pausedRoom=null; hostNote='Стример отключил тебя или закрыл вход'; dropHome(); return retryHome(); }
     // код 5 («Not authorized») программа отвечает только на паузе, неверный пароль — код 4
     if(/Not authorized/i.test(String(e.message))) return pausedByStreamer();
     pausedRoom=null;
