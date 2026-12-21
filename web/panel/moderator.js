@@ -115,6 +115,7 @@ window.hudiniStreamLive=()=>{
   if(list.some(h=>h.live===true)) return 'on';
   return list.length && !list.some(h=>h.live===false) ? 'unknown' : null;
 };
+const CLOCK_WARN='Часы расходятся больше чем на 5 минут: виджет пропускает изменения и эффекты. Проверь время на ПК стримера и у себя';
 function renderObs(){
   const now=Date.now(), pill=$('obsStatus');
   for(const [id,h] of widgets) if(now-h.at>9000) widgets.delete(id);
@@ -126,11 +127,13 @@ function renderObs(){
     return;
   }
   if(hostCtl?.hidden){ setPill(pill, 'warn', 'OBS: 🙈 спрятано стримером'); pill.title='Стример нажал «Спрятать оверлей» в доке OBS. Изменения сохраняются, на стриме их видно не будет, пока он не вернёт.'; return; }
-  const h=list[0], old=list.some(x=>(x.ver||0)<WIDGET_VER), err=list.find(x=>x.err)?.err;
+  const h=list[0], old=list.some(x=>(x.ver||0)<WIDGET_VER), clock=list.some(x=>x.err==='clock'), err=list.find(x=>x.err && x.err!=='clock')?.err;
+  if(clock && !renderObs.clockWarned) toast('⚠ '+CLOCK_WARN, 7000);
+  renderObs.clockWarned=clock;
   const bad=list.find(x=>x.bad || (x.h>0 && Math.abs(x.w/x.h-16/9)>0.03));
-  setPill(pill, err||old||bad ? 'warn' : 'ok', `OBS: виден · ${list.length>1?list.length+' шт, ':''}${h.w}×${h.h}${bad?' ⚠ не 16:9':''}${err?' ⚠ ошибка':''}${old?' ⚠ старая версия':''}`);
+  setPill(pill, err||clock||old||bad ? 'warn' : 'ok', `OBS: виден · ${list.length>1?list.length+' шт, ':''}${h.w}×${h.h}${bad?' ⚠ не 16:9':''}${err||clock?' ⚠ ошибка':''}${old?' ⚠ старая версия':''}`);
   pill.title = (bad ? `⚠ Источник «Браузер» ${bad.w}×${bad.h}, а нужно 16:9. Всё на стриме будет сплюснуто.\nOBS → свойства источника → Ширина 1920, Высота 1080 → ОК, потом выдели источник и Ctrl+F.\n` : '') +
-    (err ? 'Ошибка в виджете: '+err+'\n' : '') + (old ? 'У стримера старая версия виджета: свойства источника → «Обновить кэш текущей страницы».\n' : '') +
+    (clock ? CLOCK_WARN+'.\n' : '') + (err ? 'Ошибка в виджете: '+err+'\n' : '') + (old ? 'У стримера старая версия виджета: свойства источника → «Обновить кэш текущей страницы».\n' : '') +
     `Окно источника ${h.w}×${h.h}, элементов на экране: ${h.n}.` + (!bad && h.w<1280 ? '\nОкно меньше 1280×720: текст на стриме может быть мыльным, лучше 1920×1080.' : '');
   // предупреждаем один раз за сеанс, чтобы модератор сразу сказал стримеру
   if(bad && !renderObs.warned){ renderObs.warned=true; toast(`⚠ У стримера источник ${bad.w}×${bad.h}, а нужно 1920×1080: оверлей будет сплюснут`, 7000); }
@@ -4075,7 +4078,8 @@ $('taShow').onclick=()=>{ const m=$('taMoment').value; if(sendFx({ type:'cs2tab'
 
 function serCmd(cmd){
   if(!client?.connected){ toast('Нет связи с Hudini Host'); return false; }
-  sealedPublish(topics(room).base+'/cs2cmd', { ...cmd, from:clientId, t:Date.now() }, { qos:1 }).catch(()=>toast('Не отправилось'));
+  // программа сверяет время команды со своими часами: поправка на разницу известна из данных CS2
+  sealedPublish(topics(room).base+'/cs2cmd', { ...cmd, from:clientId, t:Date.now()-(CS2?._skew||0) }, { qos:1 }).catch(()=>toast('Не отправилось'));
   return true;
 }
 function serMapsNow(){ return serDirty && serDraft ? serDraft : (CS2_SERIES?.maps || []).map(m=>({ map:m.map, a:m.a.score, b:m.b.score })); }

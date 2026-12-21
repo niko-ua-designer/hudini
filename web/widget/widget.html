@@ -88,6 +88,7 @@ const MSG={
 };
 const L=MSG[(navigator.language||'').slice(0,2).toLowerCase()]||MSG.en;
 let lastError='';
+let clockOff=false;   // часы этого ПК дальше 5 минут от часов пульта: пульт узнаёт об этом из сигнала «виджет жив»
 addEventListener('error', e=>{ lastError=String(e.message||e.error||'ошибка').slice(0,200); });
 addEventListener('unhandledrejection', e=>{ lastError=String(e.reason?.message||e.reason||'ошибка').slice(0,200); });
 const stage=document.getElementById('stage');
@@ -493,7 +494,7 @@ async function start(){
   // Сообщаем пульту, что виджет жив (зашифровано ключом комнаты)
   const wid=Math.random().toString(36).slice(2,8);
   const beat=async()=>{ if(!client.connected) return;
-    client.publish(T.hb, await sealJSON(KEYS, { id:wid, ver:WIDGET_VER, w:innerWidth, h:innerHeight, bad:badRatio(), n:nodes.size, vis:visible, err:lastError, live:obsLive, t:Date.now() }, false), { qos:0 });
+    client.publish(T.hb, await sealJSON(KEYS, { id:wid, ver:WIDGET_VER, w:innerWidth, h:innerHeight, bad:badRatio(), n:nodes.size, vis:visible, err:clockOff ? 'clock' : lastError, live:obsLive, t:Date.now() }, false), { qos:0 });
   };
   setInterval(()=>{ obsAsk(); beat(); }, 3000);
   obsWatch(beat);   // о начале и конце трансляции программа узнаёт сразу
@@ -535,6 +536,11 @@ async function start(){
     if(!plain){ console.warn('[overlay] отброшено неподписанное сообщение', topic); return; }
     let msg; try{ msg=JSON.parse(TD.decode(plain)); }catch{ return; }
     if(!msg || typeof msg!=='object') return;
+    // такой экран и эффекты отбрасываются ниже: говорим пульту, почему
+    if((topic===T.state || topic===T.fx) && !packet.retain){
+      const off=Math.abs(Number(msg.t)-Date.now())>=CLOCK_MAX;
+      if(off!==clockOff){ clockOff=off; beat(); }
+    }
     // живой штрих рисунка: модератор ещё ведёт линию (только свежие, подписанные модератором)
     if(topic===T.ink){ if(!packet.retain && Math.abs(nowMs()-(Number(msg.t)||0))<20000) DrawFx.ink(msg); return; }
     // сообщение экрана нельзя выдать за эффект и наоборот

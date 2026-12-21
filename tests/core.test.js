@@ -265,6 +265,22 @@ const IMG = path.join(__dirname, 'fixtures/img.png'), GIF = path.join(__dirname,
     eq(web, [false, false, false, false, false, true], 'web elements cannot embed the panel, Hudini pages or this PC');
   });
 
+  await step('a PC clock more than 5 minutes off is reported, not silently ignored', async () => {
+    await widget.evaluate(() => { window.__now = Date.now.bind(Date); Date.now = () => window.__now() - 6 * 60000; });
+    await panel.evaluate(() => { beginChange(); state.els.push(sanitizeEl({ id: 'late1', type: 'text', text: 'LATE' })); commit(); });
+    const told = () => panel.evaluate(() => [...document.querySelectorAll('.k-toast, #toast')].map(n => n.textContent).join(' '));
+    check(await until(async () => /Часы расходятся/.test(await told())), 'the panel says the clocks differ', await told());
+    check(await until(async () => /Часы расходятся/.test(await panel.getAttribute('#obsStatus', 'title'))), 'and the OBS indicator explains it');
+    await widget.evaluate(() => { Date.now = window.__now; });
+    await panel.evaluate(() => publishNow(1));
+    check(await until(async () => !/Часы расходятся/.test(await panel.getAttribute('#obsStatus', 'title')), 12000), 'the clocks agree again: the warning goes away');
+    await panel.evaluate(() => { beginChange(); state.els = state.els.filter(e => e.id !== 'late1'); commit(); });
+    // CS2 series commands carry the Host's time, which is what it checks them against
+    const off = await panel.evaluate(() => { const real = sealedPublish, was = CS2; let t = 0; window.sealedPublish = (topic, data) => { t = data.t; return Promise.resolve(); };
+      CS2 = { _skew: 600000 }; serCmd({ op: 'bo', bo: 3 }); window.sealedPublish = real; CS2 = was; return Math.round((Date.now() - t) / 1000); });
+    eq(off, 600, 'corrected by the difference measured from the CS2 data');
+  });
+
   await step('widget size check', async () => {
     const small = await T.newPage('widget-800', { w: 800, h: 600 });
     await small.goto(S.obsLink);
