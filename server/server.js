@@ -159,6 +159,8 @@ function pruneLogs(){
 }
 pruneLogs(); setInterval(pruneLogs, 6*3600e3);
 if(cfgDamage) log(cfgDamage);
+if(cfg.ctlHidden) log('🙈 The overlay is still hidden, as before the restart');
+if(cfg.ctlPaused) log('⏸ Moderators are still paused, as before the restart');
 // Падение: стек в crash-<дата-время>.log и код 70. Обычное закрытие (QUIT, SIGTERM, выключение ПК) крашем не считается.
 let shuttingDown = false;
 function crash(kind, e){
@@ -449,7 +451,7 @@ const OFF_NAMES = { chat:'chat', cs2:'CS2 HUD', sound:'sounds', draw:'drawings',
 const cleanOff = o => Object.fromEntries(OFF_KEYS.map(k => [k, o?.[k]===true]));
 // hideIds — элементы, которые стример спрятал глазиком в доке: их прячет только виджет, экран модераторов не меняется
 const cleanIds = a => [...new Set((Array.isArray(a) ? a : []).filter(x => typeof x==='string' && x.length>0 && x.length<=40))].slice(0, 200);
-const ctl = { hidden:false, paused:false, stop:0, off:cleanOff(cfg.ctlOff), hideIds:cleanIds(cfg.hideIds), mediaOff:cfg.mediaOff===true };
+const ctl = { hidden:cfg.ctlHidden===true, paused:cfg.ctlPaused===true, stop:0, off:cleanOff(cfg.ctlOff), hideIds:cleanIds(cfg.hideIds), mediaOff:cfg.mediaOff===true };
 async function publishCtl(){
   if(!ROOM || !AES) return;
   aedes.publish({ cmd:'publish', topic:T('host'), payload:await sealAES({ ...ctl, t:Date.now() }), qos:1, retain:true, dup:false }, ()=>{});
@@ -2703,9 +2705,9 @@ const local = http.createServer(async (req, res) => {
           logc('👤 Streamer disconnected a moderator:', who(ip), '— not let in for', fmtDur(Math.round(KICK_MS/1000)));
           return send(res, 200, JSON.stringify({ ok:true, until }), 'application/json');
         }
-        else if(action==='hide' || action==='show'){ ctl.hidden = action==='hide'; log(ctl.hidden ? '🙈 Streamer hid the overlay' : '👁 Streamer showed the overlay'); }
+        else if(action==='hide' || action==='show'){ ctl.hidden = action==='hide'; cfg.ctlHidden = ctl.hidden; saveCfg(); log(ctl.hidden ? '🙈 Streamer hid the overlay' : '👁 Streamer showed the overlay'); }
         else if(action==='stopsounds'){ ctl.stop++; log('⏹ Streamer stopped the sounds'); }
-        else if(action==='pause' || action==='resume'){ ctl.paused = action==='pause'; log(ctl.paused ? '⏸ Moderators paused' : '▶ Moderators can change the screen again'); await announce(); if(ctl.paused) pauseMods().catch(e => log('⚠ Pause:', e?.message || e)); }
+        else if(action==='pause' || action==='resume'){ ctl.paused = action==='pause'; cfg.ctlPaused = ctl.paused; saveCfg(); log(ctl.paused ? '⏸ Moderators paused' : '▶ Moderators can change the screen again'); await announce(); if(ctl.paused) pauseMods().catch(e => log('⚠ Pause:', e?.message || e)); }
         else if(action==='taboff' || action==='tabon'){ ctl.tabOff = action==='taboff'; log(ctl.tabOff ? '🎯 CS2 auto-tab turned off on stream' : '🎯 CS2 auto-tab turned back on'); }   // быстрый выключатель авто-таба (док)
         else throw new HttpErr(400, 'неизвестное действие');
         await publishCtl();

@@ -85,6 +85,25 @@ const online = async p => (await p.getAttribute('#status', 'class')).includes('o
     check(await until(async () => !PAUSE.test(await status(late)), 25000), 'then: ' + await status(late));
   });
 
+  await step('the pause and the hidden overlay survive a restart and a crash of the Host', async () => {
+    const dir = require('fs').mkdtempSync(require('path').join(require('os').tmpdir(), 'hudini-pause-'));
+    const start = async () => { const h = T.startHost({ OVERLAY_HOST_DIR: dir, OVERLAY_SITE: 'off' }); await h.ready(); await until(async () => (await h.api('/api/status')).room); return h; };
+    const kill = async h => { h.proc.kill('SIGKILL'); await until(() => h.proc.exitCode !== null || h.proc.signalCode !== null, 3000); };
+    const login = async h => { const { pass } = await h.api('/api/code'); return new Promise(ok => { const c = mqtt.connect(`wss://127.0.0.1:${h.modPort}/mqtt`, { username: 'mod', password: pass, reconnectPeriod: 0, rejectUnauthorized: false });
+      c.on('connect', () => { c.end(true); ok('in'); }); c.on('error', e => { c.end(true); ok(e.code); }); }); };
+    const state = async h => { const c = (await h.api('/api/status')).ctl; return [c.hidden, c.paused]; };
+    let h = await start();
+    await h.api('/api/control', { action: 'pause' }); await h.api('/api/control', { action: 'hide' });
+    await kill(h); h = await start();
+    eq(await state(h), [true, true], 'still hidden and paused after a crash');
+    eq(await login(h), 5, 'and moderators are still refused');
+    await h.api('/api/control', { action: 'resume' }); await h.api('/api/control', { action: 'show' });
+    await h.stop(); h = await start();
+    eq(await state(h), [false, false], 'lifted stays lifted');
+    eq(await login(h), 'in', 'moderators get in');
+    await h.stop();
+  });
+
   await host.stop(); await web.close(); await T.closeBrowser();
   process.exit(T.finish());
 })().catch(e => { console.error(e); process.exit(1); });
