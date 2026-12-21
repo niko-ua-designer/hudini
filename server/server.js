@@ -2176,9 +2176,22 @@ function stopForRestart(){
   shuttingDown=true;
   try{ local.closeAllConnections?.(); local.close(); modSrv.closeAllConnections?.(); modSrv.close(); }catch{}
 }
+// Starts the new version. Resolves once its process exists, rejects if it could not be started: until then this one stays
+function launch(file, args, opts){
+  return new Promise((ok, no) => {
+    const child = spawn(file, args, { ...opts, detached:true, stdio:'ignore', env:{ ...process.env, OVERLAY_UPDATED:'1' } });
+    child.on('error', no);
+    child.once('spawn', () => { child.unref(); ok(); });
+  });
+}
+function launchFailed(e){
+  upd.staged=null; upd.state='error'; upd.err='не смог поставить обновление: '+e.message;
+  log('⚠ Update: the new version did not start, staying on', VERSION+':', e.message);
+  appSay('UPDATE '+upd.state+' '+(upd.latest||'-'));
+}
 // Программа с окном: старые файлы → *.old (работающие файлы переименовать можно), новые на их место,
 // потом запускаем новую программу с окном. Она ждёт, пока старая закроется, и поднимает новый сервер.
-function applyAppUpdate(staged){
+async function applyAppUpdate(staged){
   const src = staged.dir, moved = [];
   const names = fs.readdirSync(src);
   try{
@@ -2192,28 +2205,36 @@ function applyAppUpdate(staged){
       moveSync(path.join(src, n), dst);
     }
   }catch(e){
-    // откатываем всё, что успели поменять
-    for(const m of moved.reverse()){ try{ fs.rmSync(m.dst, { recursive:true, force:true }); }catch{} try{ if(m.old) fs.renameSync(m.old, m.dst); }catch{} }
+    putBack(moved);
     upd.staged=null; upd.state='error'; upd.err='не смог заменить файлы программы: '+e.message; log('⚠ Update: could not replace program files:', e.message);
     return false;
   }
-  try{ fs.rmSync(path.join(BASE, 'update'), { recursive:true, force:true }); }catch{}
   log('🔄 Restarting with version', staged.ver, '…');
-  stopForRestart();
   const args = ['--updated', '--wait-pid', String(APP_PID), ...(appTray ? ['--minimized'] : [])];
-  const child=spawn(APP_EXE, args, { cwd:APP_ROOT, detached:true, stdio:'ignore', env:{ ...process.env, OVERLAY_UPDATED:'1' } });
-  child.on('error', e => log('⚠ New version failed to start:', e.message));
-  child.unref();
+  try{ await launch(APP_EXE, args, { cwd:APP_ROOT }); }
+  catch(e){ putBack(moved); launchFailed(e); return false; }
+  stopForRestart();
+  try{ fs.rmSync(path.join(BASE, 'update'), { recursive:true, force:true }); }catch{}
   appSay('RESTART');   // программа с окном закрывается сама
   setTimeout(()=>process.exit(0), 400);
   return true;
 }
+// откатываем всё, что успели поменять
+function putBack(moved){
+  for(const m of [...moved].reverse()){ try{ fs.rmSync(m.dst, { recursive:true, force:true }); }catch{} try{ if(m.old) fs.renameSync(m.old, m.dst); }catch{} }
+}
 // Только по кнопке. Ошибка здесь не должна ронять сервер, а программа не должна остаться без своего файла. true — перезапускаемся
+let applying=false;   // a second press while the new version is starting does nothing
 async function applyUpdate(staged = upd.staged){
-  if(!staged || shuttingDown) return false;
+  if(!staged || shuttingDown || applying) return false;
+  applying=true;
+  try{ return await installStaged(staged); }
+  finally{ applying=false; }
+}
+async function installStaged(staged){
   if(!staged.rollback && cmpVer(staged.ver, VERSION)<=0) return false;   // старая версия — только откатом
   if(APP){
-    try{ return applyAppUpdate(staged); }
+    try{ return await applyAppUpdate(staged); }
     catch(e){ upd.staged=null; upd.state='error'; upd.err='не смог поставить обновление: '+e.message; log('⚠ Update: could not install:', e.message); return false; }
   }
   const exe=process.execPath, old=exe+'.old';
@@ -2227,10 +2248,12 @@ async function applyUpdate(staged = upd.staged){
     upd.staged=null; upd.state='error'; upd.err='не смог заменить программу: '+e.message; log('⚠ Update: could not replace the program:', e.message); return false;
   }
   log('🔄 Restarting with version', staged.ver, '…');
+  try{ await launch(exe, [], { cwd:BASE }); }
+  catch(e){
+    try{ fs.rmSync(exe, { force:true }); fs.renameSync(old, exe); }catch(e2){ log('⚠ Could not restore the old version:', e2.message); }
+    launchFailed(e); return false;
+  }
   stopForRestart();
-  const child=spawn(exe, [], { cwd:BASE, detached:true, stdio:'ignore', env:{ ...process.env, OVERLAY_UPDATED:'1' } });
-  child.on('error', e => log('⚠ New version failed to start:', e.message));
-  child.unref();
   setTimeout(()=>process.exit(0), 400);
   return true;
 }

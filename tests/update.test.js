@@ -475,6 +475,53 @@ const zipOne = (file, name) => zipMany([{ name, data: fs.readFileSync(file) }]);
     p.stdin.end(); await until(() => p.exitCode !== null, 5000);
   });
 
+  // the new program cannot be started at all: its interpreter does not exist
+  const broken = '#!/no/such/interpreter\n';
+
+  if(process.platform !== 'win32') await step('app mode: a new app that does not start: the old files come back and the Host keeps running', async () => {
+    const bad = `HudiniHost-${APP_OS}-1.0.3.zip`;
+    fs.writeFileSync(path.join(rel, bad), zipMany([
+      { name: 'HudiniHost/Hudini', data: Buffer.from(broken), mode: 0o755 },
+      { name: 'HudiniHost/hudini-server', data: newServer },
+      { name: 'HudiniHost/README.txt', data: Buffer.from('readme of 1.0.3') },
+    ]));
+    list = [{ tag_name: 'v1.0.3', assets: [{ name: bad, browser_download_url: url(bad) }, ...assets.slice(2)] }];
+    sums = sha(fs.readFileSync(path.join(rel, bad))) + '  ' + bad + '\n'; sigVer = '1.0.3';
+    for(const n of fs.readdirSync(inst)) if(n.endsWith('.old')) fs.rmSync(path.join(inst, n), { recursive: true, force: true });
+    fs.copyFileSync(path.join(app, ASSET), path.join(inst, 'hudini-server'));   // 1.0.0
+    fs.writeFileSync(path.join(inst, 'Hudini'), '#!/bin/sh\necho old app\n', { mode: 0o755 });
+    fs.writeFileSync(path.join(inst, 'README.txt'), 'old readme');
+    const appEnv = { ...env, OVERLAY_APP: '1', OVERLAY_APP_EXE: path.join(inst, 'Hudini'), OVERLAY_APP_PID: '4646', OVERLAY_APP_TOKEN: 'line', OVERLAY_HOST_DIR: path.join(inst, 'data') };
+    const p = spawn(path.join(inst, 'hudini-server'), [], { cwd: inst, env: appEnv, stdio: ['pipe', 'pipe', 'ignore'] });
+    let out = ''; p.stdout.on('data', d => out += d);
+    check(!!(await stateIs('ready')), 'downloaded');
+    const before = fs.readFileSync(path.join(inst, 'hudini-server'));
+    await post('/api/update/apply');
+    const s = await until(async () => { const x = await status(); return x && x.upd.state === 'error' && x; }, 10000);
+    check(!!s, 'the failure is reported' + (p.exitCode !== null ? ', but the Host has exited' : ''));
+    await T.sleep(1000);
+    check(p.exitCode === null && !!(await status()), 'the old Host keeps running and answering');
+    check(!/^line RESTART$/m.test(out), 'the app is not told to close');
+    eq([fs.readFileSync(path.join(inst, 'README.txt'), 'utf8'), /old app/.test(fs.readFileSync(path.join(inst, 'Hudini'), 'utf8')), fs.readFileSync(path.join(inst, 'hudini-server')).equals(before)], ['old readme', true, true], 'the old files are back');
+    check(!fs.readdirSync(inst).some(n => /\.old\d*$/.test(n)), 'no .old left');
+    p.stdin.end(); await until(() => p.exitCode !== null, 5000);
+  });
+
+  if(process.platform !== 'win32') await step('standalone: a new program that does not start: the old one is put back and keeps running', async () => {
+    const exe = path.join(app, ASSET), was = fs.readFileSync(exe);
+    const file = path.join(dir, 'broken-program'); fs.writeFileSync(file, broken);
+    list = [release('1.0.4', '', file)];
+    run();
+    check(!!(await stateIs('ready')), 'downloaded');
+    await post('/api/update/apply');
+    check(!!(await until(async () => { const x = await status(); return x && x.upd.state === 'error' && x; }, 10000)), 'the failure is reported');
+    await T.sleep(1000);
+    check(!!(await status()), 'the Host keeps running');
+    check(fs.readFileSync(exe).equals(was), 'the program file is the old one');
+    check(!fs.existsSync(exe + '.old') && !fs.existsSync(exe + '.new'), 'nothing left over');
+    await stopAll();
+  });
+
   srv.close(); fs.rmSync(dir, { recursive: true, force: true });
   process.exit(T.finish());
 })().catch(e => { console.error(e); process.exit(1); });
