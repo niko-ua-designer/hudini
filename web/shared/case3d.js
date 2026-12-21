@@ -895,13 +895,11 @@
     c._wsig = null;
     api.kick(c, el);
   }
-  // Виджет помечает спрятанное классом off: там кадры не рисуем. Показали — tickNode или paint запустят цикл снова
-  const unseen = c => !!c.closest('.off');
   function rKick(c, el){
     c._el = el;
-    if(c._loop || unseen(c)) return; c._loop = true; c._last = 0;
+    if(c._loop || offAir(c)) return; c._loop = true; c._last = 0;
     const loop = ts => {
-      if(!c.isConnected || unseen(c)){ c._loop = false; return; }
+      if(!c.isConnected || offAir(c)){ c._loop = false; return; }
       const e = c._el, dt = c._last ? Math.min(0.05, (ts - c._last) / 1000) : 0.016; c._last = ts;
       try{
         const S = rState(e);

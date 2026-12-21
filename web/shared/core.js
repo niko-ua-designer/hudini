@@ -780,6 +780,8 @@ function caseReelX2(el, t){
 }
 // Момент напряжения байтовой ленты: тряска, вспышка и «УХХ!»
 const CASE_BAIT = [0.74, 0.93];
+// Спрятанное после затухания (класс faded ставит виджет) не рисуем
+const offAir = n => !!n.closest?.('.faded');
 function caseKick(c, el){
   c._el=el;   // цикл кадров всегда берёт последнее состояние элемента
   if(!el.openAt && c.dataset.ph){ delete c.dataset.ph; window.Case3D?.stop(c); }   // итог убрали: кейса на экране нет
@@ -789,10 +791,12 @@ function caseKick(c, el){
     const el=c._el, end=el.openAt+caseT(el).reveal+el.hideAfter*1000+1500;
     const now = window.__caseFreeze!=null ? el.openAt+window.__caseFreeze : nowMs();   // __caseFreeze: стоп-кадр для тестов и скриншотов
     if(!c.isConnected || now>end || c._t0!==el.openAt){ c._loop=false; if(now>end) c.dataset.ph='gone'; window.Case3D?.stop(c); return; }
+    if(offAir(c)){ c._loop=false; return; }
     caseFrame(c, el, now-el.openAt);
     requestAnimationFrame(step);
   };
   if(nowMs()>el.openAt+caseT(el).reveal+el.hideAfter*1000+1500){ c.dataset.ph='gone'; c._loop=false; return; }
+  if(offAir(c)){ c._loop=false; return; }   // показали: tickNode или paint запустят снова
   requestAnimationFrame(step);
 }
 function caseFrame(c, el, t){
@@ -1091,7 +1095,7 @@ function tickNode(node, el, now){
   if(el.type==='roulette'){ const c=node.querySelector('.rou'); if(c) window.Rou?.kick(c, el); giveWin(node, el, el.spinAt && el.win>=0 ? el.spinAt+rouDur(el) : 0, now); return null; }
   if(el.type==='poll'){ const f=node.querySelector('.poll')?.children[2]; if(f) pollFoot(f, el, now); return null; }
   if(el.type==='cs2'){
-    const c=node.querySelector('.cs2'); if(!c) return null;
+    const c=node.querySelector('.cs2'); if(!c || offAir(c)) return null;
     if(el.view==='streak') c.classList.toggle('on', Date.now() < (c._until||0));
     if(el.view==='scorebar'){ const t=c.querySelector('.sb-time'); if(t) timerSet(t, false); }
     if(CS2_FULL.has(el.view)){
@@ -1794,6 +1798,7 @@ function cs2View(el, d){
   return out;
 }
 function paintCs2(c, el){
+  if(offAir(c)){ c._seen=null; return; }   // мульти-киллы, прошедшие пока было спрятано, потом не всплывают
   let d = cs2Fresh() ? cs2View(el, CS2) : null;
   if(c._view!==el.view){ c.replaceChildren(); c._view=el.view; c._seen=null; c.classList.remove('nodata','on','pop'); }
   if(el.view==='streak'){
