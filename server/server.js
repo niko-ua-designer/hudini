@@ -76,8 +76,22 @@ const asText = v => typeof v==='string' || typeof v==='number' ? String(v) : '';
 const asNum = v => typeof v==='number' || typeof v==='string' ? Number(v) : NaN;
 // A broker listener that waits for something: a rejection there would end the program
 const onPublish = fn => aedes.on('publish', (packet, client) => fn(packet, client).catch(e => log('⚠ Message:', e?.message || e)));
-let cfg = {};
-try{ cfg = JSON.parse(fs.readFileSync(CFG_FILE, 'utf8')); }catch{}
+const CFG_BAK = CFG_FILE + '.bak';
+// undefined: no such file; null: there is one, but it does not hold settings
+function readCfg(file){
+  try{ const j = JSON.parse(fs.readFileSync(file, 'utf8')); return j && typeof j==='object' && !Array.isArray(j) ? j : null; }
+  catch(e){ return e?.code==='ENOENT' ? undefined : null; }
+}
+let cfg = readCfg(CFG_FILE), cfgDamage = '';   // cfgDamage goes to the log, which is not open yet
+if(cfg===null){
+  // the damaged file holds room keys that may still be recovered by hand: it is moved away, not overwritten
+  const aside = `${CFG_FILE}.damaged-${Date.now()}`;
+  try{ fs.renameSync(CFG_FILE, aside); }catch{}
+  cfg = readCfg(CFG_BAK);
+  cfgDamage = `⚠ Settings file is damaged, kept as ${path.basename(aside)}: ` + (cfg ? 'restored from the copy' : 'no usable copy, starting with new settings and a new room');
+}
+const cfgLost = !!cfgDamage && !cfg;
+cfg ||= {};
 const hadCfg = Object.keys(cfg).length > 0;   // настройки уже были: это не первый запуск на этом компьютере
 const hadCloudflare = !!cfg.link && !cfg.direct;   // настройки от версии с туннелем Cloudflare
 cfg = { port:7777, link:'', modPass:rnd(18), gsiToken:rnd(18), extAddr:'', modsOn:true, name:'Hudini', ...cfg };
@@ -96,7 +110,20 @@ let betaClosed = false;   // «Закрыть» на плашке беты: до
 const uiState = () => ({ sounds:cfg.ui.sounds, tourDone:cfg.ui.tourDone, whatsNew:cfg.ui.seenVer===VERSION ? null : { ver:VERSION, beta:VERSION.includes('-') } });
 const betaBar = () => VERSION.includes('-') && !betaClosed && cfg.ui.betaHide!==VERSION;
 // в настройках пароль модераторов, токен CS2 и ключи комнаты: файл читает только владелец
-const saveCfg = () => { fs.writeFileSync(CFG_FILE, JSON.stringify(cfg, null, 2), { mode:0o600 }); try{ fs.chmodSync(CFG_FILE, 0o600); }catch{} };
+// Written whole or not at all: a temporary file, flushed to disk, then renamed over the old one. A power cut in the middle
+// leaves the previous settings. The .bak next to it is a second copy of the same settings
+function writeWhole(file, data){
+  const tmp = file + '.tmp', fd = fs.openSync(tmp, 'w', 0o600);
+  try{ fs.writeFileSync(fd, data); fs.fsyncSync(fd); }finally{ fs.closeSync(fd); }
+  try{ fs.chmodSync(tmp, 0o600); }catch{}
+  try{ fs.renameSync(tmp, file); }
+  catch{ fs.writeFileSync(file, data, { mode:0o600 }); try{ fs.rmSync(tmp, { force:true }); }catch{} }   // Windows: another program holds the file open
+}
+const saveCfg = () => {
+  const data = JSON.stringify(cfg, null, 2);
+  writeWhole(CFG_FILE, data);
+  try{ writeWhole(CFG_BAK, data); }catch{}
+};
 saveCfg();
 const okPort = v => { const n = Number(v); return Number.isInteger(n) && n>=1024 && n<=65534 ? n : 0; };
 // PORT — страница управления и виджет (только этот компьютер); MPORT — порт для модераторов (TLS, снаружи)
@@ -131,6 +158,7 @@ function pruneLogs(){
   } }catch{}
 }
 pruneLogs(); setInterval(pruneLogs, 6*3600e3);
+if(cfgDamage) log(cfgDamage);
 // Падение: стек в crash-<дата-время>.log и код 70. Обычное закрытие (QUIT, SIGTERM, выключение ПК) крашем не считается.
 let shuttingDown = false;
 function crash(kind, e){
@@ -2846,7 +2874,7 @@ if(ROLE_MOD){
       catch(e){ log('⚠ Could not create the room:', e.message); }
     }
     else if(cfg.link){ try{ await setRoom(cfg.link, cfg.room); }catch(e){ log('⚠', e.message); } }
-    else { try{ await createRoom(); log('🆕 Room created'); }catch(e){ log('⚠ Could not create the room:', e.message); } }
+    else { try{ await createRoom(); log('🆕 Room created'); if(cfgLost) notifyApp('roomNew'); }catch(e){ log('⚠ Could not create the room:', e.message); } }
     // если файл для CS2 уже ставили — обновляем его (новые поля), CS2 подхватит при следующем запуске
     if(cfg.gsiFile && path.basename(cfg.gsiFile)==='gamestate_integration_streamoverlay.cfg' && fs.existsSync(cfg.gsiFile)){ try{ if(fs.readFileSync(cfg.gsiFile,'utf8')!==gsiCfgText()){ fs.writeFileSync(cfg.gsiFile, gsiCfgText()); log('✓ CS2 config file updated — restart CS2'); } status.gsiPath=cfg.gsiFile; }catch{} }
     appSay('READY '+PORT);
