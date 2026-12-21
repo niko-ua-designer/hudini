@@ -420,6 +420,7 @@ async function onMessage(topic, payload, packet){
   stateSeenT.set(room, t);
   if(msg.from===clientId && !packet.retain) return;   // своё эхо
   if(msg.from!==clientId && !packet.retain && (Number(msg.wv)||0)<GIVE_WV) noteOldPanel();
+  noteLocalLinks(msg.els);
   const s=sanitizeState(msg);
   if(giveKeep(s, Number(msg.wv)||0)) scheduleSend();     // старый пульт выбросил новые поля розыгрыша: возвращаем
   if(takeRemote(s, cleanSeen(msg.vv))) scheduleSend();   // наши правки, которых в чужом экране ещё нет: дошлём
@@ -473,6 +474,7 @@ function mergeOffline(msg, t){
   const w=offlineWait; clearTimeout(w.timer); offlineWait=null;
   if(t<=w.seen && !sentSteps.some(x=>x.lost)){ publishNow(1); return; }
   stateSeenT.set(room, t);
+  noteLocalLinks(msg.els);
   const remote=sanitizeState(msg), vv=cleanSeen(msg.vv), have=new Set(drawList(remote).map(e=>e.id));
   const kept=giveKeep(remote, Number(msg.wv)||0);
   // свои правки, которых в этом экране нет: не ушедшие из-за обрыва связи, недавние и всё изменённое после
@@ -498,6 +500,14 @@ function syncClash(s, d){
   for(const [id, { b, a }] of d.els) if(b && a && lost(b, a, s.els.find(e=>e.id===id)||null, plain)) return true;
   for(const [k, { b, a }] of d.top) if(lost(b, a, SYNC_TOP[k](s), k==='raffle' ? plain : canonJSON)) return true;
   return false;
+}
+// Ссылки на этот компьютер и домашнюю сеть на экран не берутся: говорим, сколько элементов пропущено
+const localSkipText=n=>'⚠ Пропущены элементы со ссылками на этот компьютер или домашнюю сеть: '+n;
+let localSaid='';   // о присланном экране говорим один раз, а не на каждую его повторную отправку
+function noteLocalLinks(els){
+  const l=localLinks(els), key=l.length ? room+':'+l.map(e=>e.id).join() : '';
+  if(key && key!==localSaid) toast(localSkipText(l.length), 5000);
+  localSaid=key;
 }
 // Всё, что уходит на экран, подписывается и шифруется. Очередь сохраняет порядок.
 let pubChain=Promise.resolve();
@@ -1947,7 +1957,9 @@ $('roomFile').onchange=async e=>{
   for(const [code, list] of Object.entries(inScn)){
     const have=new Set((scnStore[code]||[]).map(x=>x.id)); scnStore[code]=[...(scnStore[code]||[]), ...list.filter(x=>!have.has(x.id))].slice(0, 200); }
   saveRooms(); saveLib(); saveAnims(); saveScenes(); saveScn(); renderRooms(); renderLib(); renderKfPresets(); renderScenes(); renderScn();
-  toast(`Добавлено: комнат ${added}, элементов ${libAdded}, анимаций ${animAdded}`);
+  const scEls=v=>v && typeof v==='object' ? Object.values(v).flatMap(l=>arr(l).flatMap(x=>arr(x?.els))) : [];
+  const skipped=localLinks([...arr(data.library).map(x=>x?.el), ...scEls(data.scenes)]).length;
+  toast(`Добавлено: комнат ${added}, элементов ${libAdded}, анимаций ${animAdded}`+(skipped ? ' · '+localSkipText(skipped) : ''), skipped ? 6000 : undefined);
 };
 
 // --- пароль на пульт ---
@@ -3553,7 +3565,12 @@ function cleanScenes(v){
   return out;
 }
 let scenes=Object.create(null);
-function loadScenes(){ scenes=cleanScenes(lsGet('overlay.scenes', null)); }
+function loadScenes(){
+  const v=lsGet('overlay.scenes', null); scenes=cleanScenes(v);
+  // сцены, сохранённые прежней версией, могли держать такие ссылки
+  const n=localLinks(Object.values(v||{}).flatMap(l=>Array.isArray(l) ? l.flatMap(x=>x?.els||[]) : [])).length;
+  if(n) toast(localSkipText(n), 5000);
+}
 loadScenes();
 function saveScenes(){ lsSet('overlay.scenes', scenes); }
 function renderScenes(){

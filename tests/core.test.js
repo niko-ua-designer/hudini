@@ -291,6 +291,27 @@ const IMG = path.join(__dirname, 'fixtures/img.png'), GIF = path.join(__dirname,
     await p.context().close();
   });
 
+  await step('elements with local links that are left out are counted and said', async () => {
+    const p = await T.newPage('local', { app: false });
+    await p.addInitScript(() => { window.__toasts = []; document.addEventListener('DOMContentLoaded', () => { const t = document.getElementById('toast'); if(t) new MutationObserver(() => __toasts.push(t.textContent)).observe(t, { childList: true }); }); });
+    await p.goto(`${S.web.url}/panel/moderator.html`); await p.waitForFunction(() => window.hudiniReady, null, { timeout: 15000 });
+    const local = n => p.evaluate(n => __toasts.filter(t => t.includes('домашнюю сеть: ' + n)).length, n);
+    const els = [{ id: 'l1', type: 'image', src: 'http://192.168.0.5/a.png' }, { id: 'l2', type: 'web', url: 'http://10.0.0.1/' }, { id: 'ok', type: 'text', text: 'kept' }];
+    await p.evaluate(async els => {
+      const msg = { v: 2, from: 'mod_x', t: Date.now(), els };
+      for(let i = 0; i < 2; i++) await onMessage(topics(room).state, await sealJSON(KEYS, msg, true), { retain: true });
+    }, els);
+    eq([await local(2), await p.evaluate(() => state.els.map(e => e.id))], [1, ['ok']], 'a received screen: said once, the rule stays');
+    await T.autoKit(p);
+    await p.setInputFiles('#roomFile', { name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ overlayBackup: 1,
+      library: [{ name: 'x', room: await p.evaluate(() => room), el: els[0] }], scenes: { [await p.evaluate(() => room)]: [{ name: 's', els }] } })) });
+    check(await until(async () => (await local(3)) === 1), 'a backup: three left out', await p.evaluate(() => __toasts));
+    await p.evaluate(els => HudiniStore.set('overlay.scenes', { [room]: [{ name: 'old', els }] }), els);
+    await p.reload(); await p.waitForFunction(() => window.hudiniReady, null, { timeout: 15000 });
+    check(await until(async () => (await local(2)) >= 1), 'a scene stored by an older version: said when the panel loads it', await p.evaluate(() => __toasts));
+    await p.context().close();
+  });
+
   await step('widget size check', async () => {
     const small = await T.newPage('widget-800', { w: 800, h: 600 });
     await small.goto(S.obsLink);

@@ -156,6 +156,15 @@ function localMedia(url){
 }
 function safeMediaUrl(u){ const href = safeUrl(u); return href && !localMedia(href) ? href : null; }
 function safeSrc(u){ return assetId(u) ? u : safeMediaUrl(u); }
+// Элементы списка (ещё не очищенные), которые sanitizeEl выбросит из-за ссылки на этот компьютер или домашнюю сеть
+function localLinks(list){
+  return (Array.isArray(list) ? list : []).filter(e=>{
+    const web=e?.type==='web';
+    if(!web && e?.type!=='image' && e?.type!=='video') return false;
+    const u=safeUrl(web ? e.url : e.src);
+    return !!u && (web ? blockedEmbed(u) : localMedia(u));
+  });
+}
 function isVideoUrl(u){ try{ return /\.(mp4|webm|mov|m4v)$/i.test(new URL(u).pathname); }catch{ return false; } }
 function rgba(h, a){ const n = parseInt(h.slice(1),16); return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`; }
 const tzOk = new Map();
