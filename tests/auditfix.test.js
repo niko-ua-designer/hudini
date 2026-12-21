@@ -197,7 +197,7 @@ const { step, check, eq, until, sleep } = T;
       check(await until(async () => (await view()).bars.join() === bar), `${action}: its strip`, await view());
       eq((await view()).hero, 'Кое-что выключено', `${action}: no «ready to stream»`);
       eq([(await view()).on, (await view()).tag], action === 'pause' ? [false, 'пауза'] : [true, ''], `${action}: the moderators switch tells the truth`);
-      await ui.click('#nav [data-go="rights"]'); check(await ui.isVisible('#' + bar), 'seen from another section too');
+      await ui.click('#nav [data-go="mods"]'); check(await ui.isVisible('#' + bar), 'seen from another section too');
       eq(await ui.evaluate(() => perm_cam.closest('.k-tg').classList.contains('over')), action === 'mediaoff', 'the stream permissions are dimmed only while the streams are off');
       await ui.click(`#${bar} button`);
       check(await until(async () => (await view()).bars.length === 0 && (await view()).hero === 'Всё готово к стриму'), `${action}: «Restore» brings it back`, await view());

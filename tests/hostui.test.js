@@ -4,7 +4,7 @@
 'use strict';
 const T = require('./lib');
 const { step, check, eq, until, sleep } = T;
-const VIEWS = ['home', 'obs', 'code', 'rights', 'notify', 'app', 'log'];
+const VIEWS = ['home', 'obs', 'mods', 'notify', 'app', 'log'];
 const EVIL = '<img src=x onerror="window.__pwned=1">';
 
 (async () => {
@@ -80,11 +80,11 @@ const EVIL = '<img src=x onerror="window.__pwned=1">';
   await step('every section opens; each card and its ids are in place', async () => {
     const p = await open();
     for (const [v, ids] of [['home', ['codeBox', 'copyCode', 'modsOn', 'obs', 'copyObs', 'modBox']], ['obs', ['obs', 'copyObs', 'dockUrl', 'copyDock', 'gsiInstall', 'gsiDl']],
-      ['code', ['codeBox', 'copyCode', 'fpTxt', 'addrBody', 'extAddr']], ['rights', ['permCard', 'limCard', 'limSave']], ['app', ['updCard', 'aboutCard', 'reportLink']], ['log', ['sObs', 'sTun', 'logs', 'logCopy']]]) {
+      ['mods', ['codeBox', 'copyCode', 'fpTxt', 'addrBody', 'extAddr', 'permCard', 'limCard', 'limSave']], ['app', ['updCard', 'aboutCard', 'reportLink']], ['log', ['sObs', 'sTun', 'logs', 'logCopy']]]) {
       await go(p, v);
       eq([await page(p), (await Promise.all(ids.map(async id => await p.$eval('#' + id, e => !!e.getClientRects().length) ? null : id))).filter(Boolean)], [v, []], 'section ' + v);
     }
-    await go(p, 'code');
+    await go(p, 'mods');
     eq([await p.isVisible('#newPass'), await p.isVisible('#newRoom')], [false, false], 'the buttons that cut everybody off are folded away');
     await p.click('#codeLeak summary');
     eq([await p.isVisible('#newPass'), await p.isVisible('#newRoom')], [true, true], '«If the code leaked» opens them');
@@ -93,13 +93,25 @@ const EVIL = '<img src=x onerror="window.__pwned=1">';
     await p.context().close();
   });
 
+  await step('the addresses of the two former pages lead to «Moderators»', async () => {
+    const p = await open({ w: 720, h: 520 });
+    for (const old of ['code', 'rights']) {
+      await go(p, 'home');
+      await p.evaluate(h => { location.hash = h; }, old);
+      check(await until(async () => await page(p) === 'mods' && await p.evaluate(() => location.hash) === '#mods'), '#' + old + ' from inside the window');
+      await p.goto('about:blank'); await p.goto(`${host.admin}/#${old}`); await p.waitForFunction(() => document.getElementById('ver').textContent !== '—');
+      eq(await page(p), 'mods', '#' + old + ' on load');
+    }
+    await p.context().close();
+  });
+
   await step('polling does not move the reader: section, focus, scroll, typed text, open groups', async () => {
     fake = newFake();
     const p = await open({ w: 720, h: 520 });
-    await go(p, 'code');
+    await go(p, 'mods');
     await p.fill('#extAddr', 'half-typed'); await p.focus('#extAddr');
     await polls();
-    eq([await page(p), await p.evaluate(() => document.activeElement.id), await p.inputValue('#extAddr')], ['code', 'extAddr', 'half-typed'], 'section, focus and text stay');
+    eq([await page(p), await p.evaluate(() => document.activeElement.id), await p.inputValue('#extAddr')], ['mods', 'extAddr', 'half-typed'], 'section, focus and text stay');
     await go(p, 'notify');
     await p.click('#ng_cs2'); await p.click('#ng_moderators');
     await p.focus('#ng_system');
