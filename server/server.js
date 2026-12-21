@@ -755,8 +755,8 @@ const WS_MAX = 16*1048576, MOD_CONNS = 64;
 // Порт модераторов открыт всем в сети. aedes копит пакет целиком, сколько бы байт ни объявил его заголовок,
 // и делает это ещё до проверки пароля. Поэтому: до входа клиент может прислать не больше PRE_AUTH байт,
 // после входа один пакет MQTT не больше WS_MAX. Кадр WebSocket (до WS_MAX) буферизуется раньше нас,
-// поэтому ещё не вошедших соединений одновременно не больше PENDING, а с одного адреса (кроме 127.0.0.1, там Porthole) — не больше IP_CONNS.
-const PRE_AUTH = 64*1024, IP_CONNS = 8, PENDING = 16;
+// поэтому ещё не вошедших соединений одновременно не больше PENDING, а с одного адреса (кроме 127.0.0.1, там Porthole) — не больше IP_CONNS, из них не вошедших IP_PENDING.
+const PRE_AUTH = 64*1024, IP_CONNS = 8, PENDING = 16, IP_PENDING = 3;
 // Следит за заголовками пакетов MQTT в потоке байт: длина пакета больше max → bad()
 function mqttGuard(max, bad){
   let skip = 0, hdr = [];   // skip — сколько байт текущего пакета ещё впереди; hdr — начатый заголовок (тип + длина)
@@ -801,9 +801,11 @@ function wsUpgrade(mod){
     const resume = mod ? url.searchParams.get('resume') : null;
     req.url = pth;
     if(mod){
-      let pending = 0; for(const w of wss.clients) if(!w._stream?._authed) pending++;
+      let pending = 0, mine = 0;
+      for(const w of wss.clients) if(!w._stream?._authed){ pending++; if(w._stream?._ip===ip) mine++; }
       const why = !cfg.modsOn ? 'entrance closed' : wss.clients.size >= MOD_CONNS ? 'limit: too many connections' : pending >= PENDING ? 'limit: too many waiting to log in'
-        : !isLoop(ip) && (perIp.get(ip)||0) >= IP_CONNS ? 'limit: too many connections from one address' : '';
+        : !isLoop(ip) && (perIp.get(ip)||0) >= IP_CONNS ? 'limit: too many connections from one address'
+        : !isLoop(ip) && mine >= IP_PENDING ? 'limit: too many waiting to log in from one address' : '';
       if(why){ refuse(ip, why); socket.destroy(); return; }
     }
     wss.handleUpgrade(req, socket, head, ws => {

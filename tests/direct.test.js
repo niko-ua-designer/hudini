@@ -97,6 +97,34 @@ const dial = (url, password) => new Promise(res => {
     check(!bad.ok, 'wrong password refused: ' + bad.err);
   });
 
+  await step('one address may keep only three connections that have not logged in', async () => {
+    if(!lan){ console.log('  (no non-loopback IPv4 address here: skipped)'); return; }
+    const WebSocket = require('ws');
+    const open = addr => new Promise(res => { const ws = new WebSocket(`wss://${addr}:${MPORT}/mqtt`, 'mqtt', { rejectUnauthorized: false }); ws.on('open', () => res(ws)); ws.on('error', () => res(null)); });
+    const silent = [];
+    for(let i = 0; i < 6; i++) silent.push(await open(lan.address));
+    eq(silent.map(Boolean), [true, true, true, false, false, false], 'from the network');
+    const { pass } = await host.api('/api/code');
+    const local = [];
+    for(let i = 0; i < 6; i++) local.push(await open('127.0.0.1'));
+    check(local.every(Boolean), 'the address of this computer is not limited: every guest of a tunnel comes from it');
+    for(const ws of local) ws?.terminate();
+    silent[0].terminate(); await sleep(300);
+    const again = await dial(`wss://${lan.address}:${MPORT}/mqtt`, pass);
+    check(again.ok, 'a free place lets the next one in: ' + again.err);
+    // logged in connections do not count
+    const more = await dial(`wss://${lan.address}:${MPORT}/mqtt`, pass);
+    check(more.ok, 'and after it has logged in, one more: ' + more.err);
+    again.c.end(true); more.c.end(true);
+    for(const ws of silent) ws?.terminate();
+    await sleep(300);
+    const logged = [];
+    for(let i = 0; i < 10; i++) logged.push(await dial(`wss://${lan.address}:${MPORT}/mqtt`, pass));
+    eq(logged.filter(x => x.ok).length, 8, 'at most 8 connections from one address in all');
+    for(const x of logged) x.c.end(true);
+    await sleep(300);
+  });
+
   await step('password limits: loopback (Porthole) is rate-limited but the real password still works', async () => {
     const { pass } = await host.api('/api/code');
     await sleep(100);
@@ -205,7 +233,7 @@ const dial = (url, password) => new Promise(res => {
         const ws = new WebSocket(`wss://${lan.address}:${MPORT}/mqtt`, 'mqtt', { rejectUnauthorized: false });
         ws.on('open', () => r(ws)); ws.on('error', () => r(null));
       }));
-      eq(opened.map(Boolean).filter(Boolean).length, 8, 'at most 8 connections from one non-loopback address');
+      eq(opened.map(Boolean).filter(Boolean).length, 3, 'at most 3 of them wait for login from one non-loopback address');
       opened.forEach(ws => ws && ws.terminate());
     }
     await sleep(300);
