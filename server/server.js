@@ -569,6 +569,9 @@ const ipOf = req => String(req.socket?.remoteAddress || '?').slice(0, 64);
 // только хэш и только пока живо соединение. По нему тот же пульт, сменивший сеть, узнаётся с нового адреса.
 const RESUME_RE = /^[A-Za-z0-9_-]{22,128}$/;
 const samePanel = (a, b) => !!(a.conn._resume && b.conn._resume) && nodeCrypto.timingSafeEqual(a.conn._resume, b.conn._resume);
+// No sessions are kept: a client that asked for one (clean: false) would leave its subscriptions and a growing queue
+// of messages in this program's memory after it is gone. The pages here always ask for a clean one
+aedes.preConnect = (client, packet, cb) => { packet.clean = true; cb(null, true); };
 aedes.authenticate = (client, user, pass, cb) => {
   // Занятый clientId не отбирают: ни другой тип клиента (пульт стримера, виджет, модератор), ни модератор без секрета
   // того же пульта, с какого бы адреса он ни пришёл (за одним NAT сидят разные люди). Пульт старой версии секрета не имеет:

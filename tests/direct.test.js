@@ -289,6 +289,23 @@ const dial = (url, password) => new Promise(res => {
     check(!twin, 'no identical neighbouring lines: ' + twin);
   });
 
+  await step('no session is kept for a client that asks for one', async () => {
+    const { pass } = await host.api('/api/code'), { data } = await host.code();
+    const topic = `stream-overlay/v1/${data.room}/host`;
+    const open = () => new Promise((res, rej) => { const c = mqtt.connect(`wss://127.0.0.1:${MPORT}/mqtt`, { clientId: 'mod_keeps', clean: false, username: 'mod', password: pass, reconnectPeriod: 0, rejectUnauthorized: false });
+      const got = []; c.on('message', t => got.push(t)); c.on('connect', ack => res({ c, ack, got })); c.on('error', rej); });
+    const end = c => new Promise(r => c.end(false, {}, r));
+    const a = await open();
+    await new Promise(r => a.c.subscribe(topic, { qos: 1 }, r));
+    await end(a.c); await sleep(200);
+    await host.api('/api/control', { action: 'hide' }); await host.api('/api/control', { action: 'show' });
+    const b = await open();
+    await sleep(500);
+    check(!b.ack.sessionPresent, 'the next connection starts with no session');
+    eq(b.got, [], 'nothing was queued while it was away');
+    await end(b.c);
+  });
+
   await step('logs on disk and no crash log after a normal exit', async () => {
     const dir = path.join(host.dir, 'logs'), files = fs.readdirSync(dir);
     const main = files.find(f => /^host-\d{4}-\d\d-\d\d\.log$/.test(f));
