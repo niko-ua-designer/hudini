@@ -97,6 +97,22 @@ const PORT = 17810 + Number(process.env.HUDINI_TEST_PORT_OFFSET || 0) + 40;
     eq((await get(id)).length, 2 * part.length, 'a whole download still works');
   });
 
+  await step('unfinished uploads left on disk are removed at start, and only by the Host that took the port', async () => {
+    const fs = require('fs'), os = require('os'), path = require('path');
+    const data = fs.mkdtempSync(path.join(os.tmpdir(), 'hudini-part-')), room = path.join(data, 'files', 'abcdefgh');
+    fs.mkdirSync(room, { recursive: true });
+    const part = path.join(room, 'halfaaaaaaaaaaaa.part'), whole = path.join(room, 'wholeaaaaaaaaaaa');
+    fs.writeFileSync(part, A); fs.writeFileSync(whole, A);   // written a moment ago: a restart right after the upload was cut
+    const start = () => T.startHost({ OVERLAY_HOST_DIR: data, OVERLAY_PORT: String(PORT + 20), OVERLAY_SITE: 'off' });
+    const h = start(); await h.ready();
+    eq([fs.existsSync(part), fs.existsSync(whole)], [false, true], 'the part is gone, the file stays');
+    fs.writeFileSync(part, A);
+    const second = start();   // the program opened twice: the second copy finds the port taken
+    await T.until(() => second.proc.exitCode !== null, 15000);
+    check(fs.existsSync(part), 'a second copy leaves the uploads of the running one alone');
+    await h.stop();
+  });
+
   await step('the Host log does not contain the user name from the settings folder path', async () => {
     const fs = require('fs'), os = require('os'), path = require('path');
     const home = fs.mkdtempSync(path.join(os.tmpdir(), 'hudini-home-')), user = path.join(home, 'SecretPerson');

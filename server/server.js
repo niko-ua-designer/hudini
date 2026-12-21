@@ -2303,7 +2303,6 @@ function scanFiles(){
     let list; try{ list = fs.readdirSync(path.join(FILES, r)); }catch{ continue; }
     for(const f of list){
       const full = path.join(FILES, r, f);
-      if(f.endsWith('.part')){ try{ if(Date.now()-fs.statSync(full).mtimeMs > 3600e3) fs.rmSync(full, { force:true }); }catch{} continue; }
       if(!okId(f)) continue;
       try{ const st = fs.statSync(full); out.set(r+'/'+f, { room:r, id:f, size:st.size, at:st.mtimeMs }); }catch{}
     }
@@ -2311,6 +2310,13 @@ function scanFiles(){
   return out;
 }
 let fileIndex = scanFiles();
+// An upload cannot go on after a restart, so every .part found then is waste. Called once the port is ours:
+// a second copy of the program must not delete what the running one is receiving
+function dropParts(){
+  for(const r of fs.readdirSync(FILES)) if(okRoom(r)) try{
+    for(const f of fs.readdirSync(path.join(FILES, r))) if(f.endsWith('.part')) try{ fs.rmSync(path.join(FILES, r, f), { force:true }); }catch{}
+  }catch{}
+}
 // Незаконченные загрузки: «комната/id» → { bytes, at }. Они тоже занимают место, иначе квоту обходят параллельными .part
 const uploads = new Map(), UPLOADS_MAX = 4;
 const finished = new Map();   // недавно сохранённые файлы: чтобы повтор последнего куска не давал 409
@@ -2915,6 +2921,7 @@ if(ROLE_MOD){
   if(process.env.OVERLAY_UPDATED) log('✓ Updated to version', VERSION);
 } else {
   local.listen(PORT, '127.0.0.1', async () => {
+    dropParts();
     listenMod();
     // Программа с окном пишет stdout в краш-отчёт: ссылку входа (в ней токен) туда не выводим, окно входит само
     if(!APP) console.log(`\n${startBox(['Hudini '+VERSION, 'Не закрывай это окно, пока идёт стрим'])}\n  Управление (ссылка входа): ${AUTH_URL()}\n`);
