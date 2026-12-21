@@ -24,6 +24,28 @@ const { step, check, eq, until, sleep } = T;
     check(await mod.evaluate(() => !document.querySelector('#chatFeed img[src="x"]')), 'HTML in chat stays text');
   });
 
+  await step('a chat connection that went silent is opened again', async () => {
+    const p = await T.newPage('silent', { app: false });
+    await p.goto(`${S.web.url}/panel/moderator.html`); await p.waitForFunction(() => window.hudiniReady, null, { timeout: 15000 });
+    await p.evaluate(() => {
+      window.__socks = []; window.__alive = false; CHAT_PING.ms = 200;
+      window.WebSocket = function(){ const ws = { sent: [], closed: false, close(){ this.closed = true; },   // a dead socket never calls onclose
+        send(m){ this.sent.push(m); if(window.__alive && m.startsWith('PING')) setTimeout(() => this.onmessage({ data: ':tmi.twitch.tv PONG tmi.twitch.tv :tmi.twitch.tv' }), 5); } };
+        __socks.push(ws); setTimeout(() => ws.onopen(), 5); return ws; };
+      window.__unsub = TwitchChat.subscribe('other', () => {});
+      chatConnect('chan');
+    });
+    const socks = () => p.evaluate(() => __socks.map(w => [w.sent.find(m => m.startsWith('JOIN')), w.sent.filter(m => m.startsWith('PING')).length, w.closed]));
+    check(await until(async () => (await socks()).length >= 4, 8000), 'both the panel chat and the chat on screen connect again', await socks());
+    eq((await socks()).slice(0, 2), [['JOIN #other', 2, true], ['JOIN #chan', 2, true]], 'after two pings without a reply, and the old sockets are closed');
+    await p.evaluate(() => { window.__alive = true; });
+    await sleep(4000);
+    const n = (await socks()).length; await sleep(4200);
+    eq((await socks()).length, n, 'a connection that answers is kept');
+    await p.evaluate(() => { __unsub(); chatDisconnect(); });
+    await p.context().close();
+  });
+
   await step('every room has its own chat; the old single channel moves to the first room', async () => {
     const p = await T.newPage('rooms', { irc: true, app: false });
     await p.addInitScript(() => { try { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('store:overlay.chat', JSON.stringify('oldchan')); } } catch {} });

@@ -2602,6 +2602,31 @@ function ircMessage(line){
   if(m) return { type:'clear', login:(m[2]||'').toLowerCase() };
   return null;
 }
+// Соединение с чатом Twitch (анонимное чтение). line(строка) на всё, кроме PING; down(ws): связь потеряна, откройте заново.
+// Молча оборвавшееся соединение само onclose не даёт: раз в минуту PING, после двух без ответа считаем его потерянным
+const CHAT_PING={ ms:60000 };
+function chatSocket(ch, line, down){
+  const ws=new WebSocket('wss://irc-ws.chat.twitch.tv:443');
+  let timer=0, waiting=0, lost=false;
+  const drop=()=>{ if(lost) return; lost=true; clearInterval(timer); down(ws); };
+  ws.onopen=()=>{
+    ws.send('CAP REQ :twitch.tv/tags twitch.tv/commands'); ws.send('PASS SCHMOOPIIE'); ws.send('NICK justinfan'+(10000+Math.random()*80000|0)); ws.send('JOIN #'+ch);
+    timer=setInterval(()=>{
+      if(waiting>=2){ drop(); ws.close(); return; }   // закрытие мёртвого сокета может тянуться долго: сообщаем, не дожидаясь
+      waiting++; ws.send('PING :tmi.twitch.tv');
+    }, CHAT_PING.ms);
+  };
+  ws.onmessage=ev=>{
+    waiting=0;
+    for(const l of String(ev.data).split('\r\n')){
+      if(!l) continue;
+      if(l.startsWith('PING')){ ws.send('PONG'+l.slice(4)); continue; }
+      line(l);
+    }
+  };
+  ws.onclose=drop;
+  return ws;
+}
 const TwitchChat={
   _c:new Map(),
   subscribe(ch, cb){      // → функция отписки; когда подписчиков не осталось, соединение закрывается
@@ -2617,18 +2642,11 @@ const TwitchChat={
     };
   },
   _open(c){
-    const ws=new WebSocket('wss://irc-ws.chat.twitch.tv:443'); c.ws=ws;
-    ws.onopen=()=>{ ws.send('CAP REQ :twitch.tv/tags twitch.tv/commands'); ws.send('PASS SCHMOOPIIE'); ws.send('NICK justinfan'+(10000+Math.random()*80000|0)); ws.send('JOIN #'+c.ch); };
-    ws.onmessage=ev=>{
-      for(const line of String(ev.data).split('\r\n')){
-        if(!line) continue;
-        if(line.startsWith('PING')){ ws.send('PONG'+line.slice(4)); continue; }
-        const r=ircMessage(line); if(!r) continue;
-        if(r.type==='room') ThirdEmotes.room(r.id);
-        for(const cb of [...c.subs]){ try{ cb(r); }catch(e){ console.error(e); } }
-      }
-    };
-    ws.onclose=()=>{ if(c.closed || c.ws!==ws) return; c.timer=setTimeout(()=>{ if(!c.closed) this._open(c); }, 3000); };
+    c.ws=chatSocket(c.ch, line=>{
+      const r=ircMessage(line); if(!r) return;
+      if(r.type==='room') ThirdEmotes.room(r.id);
+      for(const cb of [...c.subs]){ try{ cb(r); }catch(e){ console.error(e); } }
+    }, ws=>{ if(c.closed || c.ws!==ws) return; c.timer=setTimeout(()=>{ if(!c.closed) this._open(c); }, 3000); });
   }
 };
 // лента элемента «Чат»: подписка на канал, строки, исчезание, удалённое модератором

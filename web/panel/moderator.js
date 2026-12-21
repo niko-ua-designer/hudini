@@ -2049,23 +2049,17 @@ function chatConnect(ch){
   ch=cleanChannel(ch);
   if(!ch) return;
   { const r=curRoom(); if(r && (r.chat!==ch || r.chatOff)){ const other=r.chat!==ch; r.chat=ch; delete r.chatOff; saveRooms(); if(other) window.__webChatRefresh?.(); } } $('chatChan').value=ch;
-  const ws=new WebSocket('wss://irc-ws.chat.twitch.tv:443'); chatWs=ws; chatChanNow=ch;
+  const ws=chatSocket(ch, line=>{
+    if(/ 366 /.test(line)) setPill($('chatStatus'), 'ok', '#'+ch);
+    const r=ircMessage(line);
+    if(r?.type==='room') ThirdEmotes.room(r.id);
+    if(r?.type!=='msg') return;
+    const msg=r.msg;
+    onChat(msg.login, msg.text, msg);
+    addChatRow(msg);
+  }, ws=>{ if(chatWs!==ws) return; setPill($('chatStatus'), 'bad', 'переподключение…'); setTimeout(()=>{ if(chatWs===ws) chatConnect(ch); }, 3000); });
+  chatWs=ws; chatChanNow=ch;
   setPill($('chatStatus'), 'warn', 'подключение…'); setText($('chatBtn'), 'Отключить');
-  ws.onopen=()=>{ ws.send('CAP REQ :twitch.tv/tags twitch.tv/commands'); ws.send('PASS SCHMOOPIIE'); ws.send('NICK justinfan'+(10000+Math.random()*80000|0)); ws.send('JOIN #'+ch); };
-  ws.onmessage=ev=>{
-    for(const line of String(ev.data).split('\r\n')){
-      if(!line) continue;
-      if(line.startsWith('PING')){ ws.send('PONG'+line.slice(4)); continue; }
-      if(/ 366 /.test(line)) setPill($('chatStatus'), 'ok', '#'+ch);
-      const r=ircMessage(line);
-      if(r?.type==='room') ThirdEmotes.room(r.id);
-      if(r?.type!=='msg') continue;
-      const msg=r.msg;
-      onChat(msg.login, msg.text, msg);
-      addChatRow(msg);
-    }
-  };
-  ws.onclose=()=>{ if(chatWs!==ws) return; setPill($('chatStatus'), 'bad', 'переподключение…'); setTimeout(()=>{ if(chatWs===ws) chatConnect(ch); }, 3000); };
 }
 // ---- лента чата в пульте ----
 function chatRowNode(m){
