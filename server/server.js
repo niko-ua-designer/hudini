@@ -603,7 +603,7 @@ aedes.authenticate = (client, user, pass, cb) => {
   }
   if(ctl.paused){ refuse(client.conn._ip, 'moderators paused'); return cb(Object.assign(new Error('пауза'), { returnCode:5 }), false); }   // стример поставил модераторов на паузу
   if(!cfg.modsOn){ refuse(client.conn._ip, 'entrance closed'); return cb(Object.assign(new Error('off'), { returnCode:3 }), false); }   // 3: сервер не принимает
-  if(kickedOut(client)){ refuse(client.conn._ip, 'disconnected by the streamer'); return cb(Object.assign(new Error('kick'), { returnCode:5 }), false); }
+  if(kickedOut(client)){ refuse(client.conn._ip, 'disconnected by the streamer'); return cb(Object.assign(new Error('kick'), { returnCode:3 }), false); }   // 3, as for a closed entrance: 5 means the pause only
   const ok = user==='mod' && passOk(client.conn._ip, pass);
   if(ok) client.conn._authed = true;   // снимает лимит PRE_AUTH в wsServer
   if(ok && moved) logc('👤 Moderator is back from another address, replacing the old connection:', who(moved.conn._ip), '→', who(client.conn._ip));
