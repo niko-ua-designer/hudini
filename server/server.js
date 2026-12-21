@@ -2022,22 +2022,46 @@ async function releases(){
   if(!r.ok) throw new Error('GitHub ответил '+r.status);
   return r.json();
 }
+// A download ends when nothing arrives for IDLE_MS, however long it takes in all, and when it grows past max
+const IDLE_MS = Number(process.env.HUDINI_TEST_IDLE_MS) || 60000;
+const SUMS_MAX = 64*1024, ARCHIVE_MAX = 300*1048576;
+// anyStatus: an error page is returned as the body and fails the signature check
+async function fetchCapped(url, max, { anyStatus=false, onStart=()=>{}, onData=()=>{} }={}){
+  const stop = new AbortController();
+  let timer;
+  const alive = () => { clearTimeout(timer); timer = setTimeout(() => stop.abort(new Error('The download timed out: no data for '+Math.round(IDLE_MS/1000)+' s')), IDLE_MS); };
+  const tooBig = () => new Error('архив повреждён: слишком большой');
+  try{
+    alive();
+    const resp = await fetch(url, { signal:stop.signal });
+    if(!resp.ok && !anyStatus) throw new Error('GitHub ответил '+resp.status);
+    const declared = Number(resp.headers.get('content-length')) || 0;
+    if(declared > max) throw tooBig();
+    onStart(declared);
+    const chunks = []; let size = 0;
+    for await(const c of resp.body){
+      alive();
+      if((size += c.length) > max) throw tooBig();
+      chunks.push(c); onData(c.length);
+    }
+    return Buffer.concat(chunks);
+  }catch(e){ throw stop.signal.aborted ? stop.signal.reason : e; }
+  finally{ clearTimeout(timer); stop.abort(); }
+}
 // Скачать версию и проверить подпись и контрольную сумму; ставит её applyUpdate
 async function download(rel, ver){
   const zipA=pickAsset(rel.assets, ver), sumA=rel.assets?.find(a=>a.name==='SHA256SUMS.txt'), sigA=rel.assets?.find(a=>a.name==='SHA256SUMS.txt.sig');
   if(!zipA || !sumA) throw new Error('в релизе нет файла для этой системы');
   if(!sigA) throw new Error('у релиза нет подписи, обновление отменено');
   upd.state='downloading'; log('⬇ Downloading update', ver, '…');
-  const sums=await (await fetch(sumA.browser_download_url, { signal:AbortSignal.timeout(30000) })).text();
-  const sig=await (await fetch(sigA.browser_download_url, { signal:AbortSignal.timeout(30000) })).text();
+  const sums=(await fetchCapped(sumA.browser_download_url, SUMS_MAX, { anyStatus:true })).toString('utf8');
+  const sig=(await fetchCapped(sigA.browser_download_url, SUMS_MAX, { anyStatus:true })).toString('utf8');
   if(!sigOk('hudini-update', ver, sums, sig)) throw new Error('подпись релиза не совпала, обновление отменено');
   const line=sums.split('\n').find(l=>l.trim().replace(/^\S+\s+\*?/,'')===zipA.name);
   const want=(line||'').trim().split(/\s+/)[0];
-  const resp=await fetch(zipA.browser_download_url, { signal:AbortSignal.timeout(10*60*1000) });
-  if(!resp.ok) throw new Error('GitHub ответил '+resp.status);
-  const chunks=[]; upd.prog={ done:0, total:Number(resp.headers.get('content-length')) || zipA.size || 0 };
-  for await(const c of resp.body){ chunks.push(c); upd.prog.done+=c.length; }
-  const zip=Buffer.concat(chunks); upd.prog=null;
+  const zip=await fetchCapped(zipA.browser_download_url, ARCHIVE_MAX,
+    { onStart:declared => { upd.prog={ done:0, total:declared || zipA.size || 0 }; }, onData:n => { upd.prog.done+=n; } });
+  upd.prog=null;
   const got=nodeCrypto.createHash('sha256').update(zip).digest('hex');
   if(!want || got!==want) throw new Error('контрольная сумма не совпала, обновление отменено');
   let staged;

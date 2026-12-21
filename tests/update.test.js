@@ -83,7 +83,9 @@ const zipOne = (file, name) => zipMany([{ name, data: fs.readFileSync(file) }]);
   fs.copyFileSync(path.join(app, ASSET), path.join(inst, 'hudini-server')); fs.chmodSync(path.join(inst, 'hudini-server'), 0o755);
   fs.writeFileSync(path.join(inst, 'Hudini'), '#!/bin/sh\necho old app\n', { mode: 0o755 });
   fs.writeFileSync(path.join(inst, 'README.txt'), 'old readme');
+  let serve = null;   // a step's own answer to a request; returns true when it has taken it
   const srv = http.createServer((q, s) => {
+    if(serve?.(q, s)) return;
     if(q.url === '/releases'){ s.setHeader('content-type', 'application/json'); return s.end(JSON.stringify(list)); }
     if(q.url === '/SHA256SUMS.txt') return s.end(sums);
     if(q.url === '/SHA256SUMS.txt.sig'){
@@ -522,6 +524,45 @@ const zipOne = (file, name) => zipMany([{ name, data: fs.readFileSync(file) }]);
     await stopAll();
   });
 
-  srv.close(); fs.rmSync(dir, { recursive: true, force: true });
+  await step('download limits: no data for a while ends it, a slow one goes on; sizes are capped', async () => {
+    const p = spawn(path.join(app, ASSET), [], { cwd: app, env: { ...env, HUDINI_TEST_IDLE_MS: '2000' }, detached: true }); p.unref();
+    check(!!(await until(async () => await status())), 'running');
+    const file = path.join(rel, ASSET);
+    let n = 4;
+    // every release is a new version, so nothing downloaded before is reused
+    const tryOne = async (what, handler, ms = 20000) => {
+      list = [release('1.0.' + ++n, '', file)]; serve = handler;
+      post('/api/update/check').catch(() => {});
+      const s = await until(async () => { const x = await status(); return x && x.upd.latest === '1.0.' + n && /ready|error/.test(x.upd.state) && x; }, ms);
+      serve = null;
+      return s ? [s.upd.state, s.upd.err] : [what + ': still ' + (await status())?.upd.state, ''];
+    };
+    const body = () => fs.readFileSync(path.join(rel, ASSET + '.zip'));
+    const zip = q => q.url === '/' + ASSET + '.zip';
+
+    let r = await tryOne('stall', (q, s) => { if(!zip(q)) return false; const b = body(); s.writeHead(200, { 'content-length': b.length }); s.write(b.subarray(0, 1000)); return true; });
+    eq(r[0], 'error', 'a download that stops sending is given up');
+    check(/timed out/.test(r[1]), 'and says why: ' + r[1]);
+
+    r = await tryOne('slow', (q, s) => { if(!zip(q)) return false; const b = body(), k = Math.ceil(b.length / 8); s.writeHead(200, { 'content-length': b.length });
+      let i = 0; const t = setInterval(() => { s.write(b.subarray(i * k, (i + 1) * k)); if(++i === 8){ clearInterval(t); s.end(); } }, 600); return true; });
+    eq(r[0], 'ready', 'a slow download that keeps coming is not cut off after the same time in all: ' + r[1]);
+
+    for(const [what, url] of [['SHA256SUMS', '/SHA256SUMS.txt'], ['signature', '/SHA256SUMS.txt.sig']]){
+      r = await tryOne(what, (q, s) => { if(q.url !== url) return false; const good = url.endsWith('.sig') ? signFor(sigVer, sums) : sums; s.end(good + '\n'.repeat(70 * 1024)); return true; });
+      // a longer SHA256SUMS does not match its signature, so the message is what tells the two refusals apart
+      eq([r[0], /слишком большой/.test(r[1])], ['error', true], what + ' over 64 KB is refused: ' + r[1]);
+    }
+
+    r = await tryOne('declared', (q, s) => { if(!zip(q)) return false; s.writeHead(200, { 'content-length': 301 * 1048576 }); s.write('x'); return true; });
+    eq([r[0], /слишком большой/.test(r[1])], ['error', true], 'an archive declared over 300 MB is refused at once: ' + r[1]);
+
+    r = await tryOne('endless', (q, s) => { if(!zip(q)) return false; s.writeHead(200);   // no length: only counting the bytes can stop it
+      const block = Buffer.alloc(1048576); let sent = 0; const more = () => { while(sent < 302){ sent++; if(!s.write(block)) return void s.once('drain', more); } s.end(); }; more(); return true; }, 60000);
+    eq([r[0], /слишком большой/.test(r[1])], ['error', true], 'and one that turns out to be over 300 MB: ' + r[1]);
+    await stopAll();
+  });
+
+  srv.closeAllConnections(); srv.close(); fs.rmSync(dir, { recursive: true, force: true });
   process.exit(T.finish());
 })().catch(e => { console.error(e); process.exit(1); });
