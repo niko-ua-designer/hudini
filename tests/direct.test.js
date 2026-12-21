@@ -43,6 +43,27 @@ const dial = (url, password) => new Promise(res => {
     check(fs.existsSync(path.join(host.dir, 'tls', 'cert.pem')), 'certificate stored in data/tls');
   });
 
+  await step('a request path that is not a URL is refused and the Host keeps running', async () => {
+    const raw = (port, secure, pth, upgrade) => new Promise(res => {
+      let got = '';
+      const head = `GET ${pth} HTTP/1.1\r\nHost: localhost:${port}\r\n` +
+        (upgrade ? 'Upgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n' : 'Connection: close\r\n') + '\r\n';
+      const send = () => s.write(head);
+      const s = secure ? tls.connect({ host: '127.0.0.1', port, rejectUnauthorized: false }, send) : require('net').connect({ host: '127.0.0.1', port }, send);
+      const done = () => { s.destroy(); res(got.split('\r\n')[0]); };
+      s.on('data', d => { got += d; }); s.on('end', done); s.on('close', done); s.on('error', done); s.setTimeout(3000, done);
+    });
+    for(const [port, secure] of [[PORT, false], [MPORT, true]]) for(const pth of ['//', '//[', 'http://[']){
+      const answer = await raw(port, secure, pth, false);
+      check(/ 400 /.test(answer), `request ${pth} on ${port}: ${answer}`);
+      const up = await raw(port, secure, pth, true);
+      check(!/ 101 /.test(up), `upgrade ${pth} on ${port} is not accepted: ${up}`);
+    }
+    await sleep(300);
+    check(host.proc.exitCode === null, 'the Host is still running: ' + host.proc.exitCode);
+    eq((await fetch(`https://127.0.0.1:${MPORT}/ping`)).status, 200, 'and answers');
+  });
+
   await step('127.0.0.1:7777 is closed without the admin cookie', async () => {
     eq((await fetch(A + '/api/status')).status, 200, 'status without cookie is only "alive"');
     const bare = await (await fetch(A + '/api/status')).json();

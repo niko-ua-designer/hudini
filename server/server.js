@@ -733,11 +733,23 @@ function mqttGuard(max, bad){
     }
   };
 }
+// A request target such as `//` or `http://[` is not a URL: new URL() throws on it. null: the caller refuses the request
+function reqUrl(req, base='http://x'){ try{ return new URL(req.url, base); }catch{ return null; } }
+// An upgrade has no response object: anything thrown while handling it only closes that socket
 function wsServer(mod){
+  const upgrade = wsUpgrade(mod);
+  return (req, socket, head) => {
+    try{ upgrade(req, socket, head); }
+    catch(e){ log('⚠ Upgrade error:', e?.message || e); socket.destroy(); }
+  };
+}
+function wsUpgrade(mod){
   const wss = new WebSocketServer({ noServer:true, maxPayload:WS_MAX, handleProtocols: p => p.has('mqtt') ? 'mqtt' : false });
   const perIp = new Map();
   return (req, socket, head) => {
-    const pth = new URL(req.url, 'http://x').pathname;
+    const url = reqUrl(req);
+    if(!url){ socket.destroy(); return; }
+    const pth = url.pathname;
     if(pth==='/media') return mediaUpgrade(mod, req, socket, head);   // запасной путь для камеры и экрана
     if(pth !== '/mqtt'){ socket.destroy(); return; }
     // локально подключается только виджет OBS с этого же адреса: чужой сайт в браузере стримера сюда не пустим
@@ -746,7 +758,7 @@ function wsServer(mod){
     if(!mod && (!okHost(req.headers.host) || (req.headers.origin && !okOrigin(req.headers.origin) && !panel))){ socket.destroy(); return; }
     const ip = ipOf(req);
     // из секрета возобновления берётся только хэш, а из запроса он убирается: дальше ему попадать некуда
-    const resume = mod ? new URL(req.url, 'http://x').searchParams.get('resume') : null;
+    const resume = mod ? url.searchParams.get('resume') : null;
     req.url = pth;
     if(mod){
       let pending = 0; for(const w of wss.clients) if(!w._stream?._authed) pending++;
@@ -2512,7 +2524,9 @@ function obsLink(){
 }
 const local = http.createServer(async (req, res) => {
   if(!okHost(req.headers.host)) return send(res, 421, 'wrong host');   // защита от DNS-rebinding
-  const url = new URL(req.url, `http://localhost:${PORT}`), p = url.pathname;
+  const url = reqUrl(req, `http://localhost:${PORT}`);
+  if(!url) return send(res, 400, 'bad request');
+  const p = url.pathname;
   try{
     if(p==='/files' || p.startsWith('/files/')) return await filesApi(req, res, url, false);
     if(p.startsWith('/emotes/')) return await emotesApi(req, res, url, false);
@@ -2716,7 +2730,9 @@ local.on('upgrade', wsServer(false));
 // Порт для модераторов (TLS, все интерфейсы): MQTT по WebSocket, файлы с паролем и /ping для замера задержки.
 // Страница управления здесь не отдаётся никогда.
 const modSrv = https.createServer({ key:TLS.key, cert:TLS.cert, minVersion:'TLSv1.2' }, async (req, res) => {
-  const url = new URL(req.url, 'http://x'), p = url.pathname;
+  const url = reqUrl(req);
+  if(!url) return send(res, 400, 'bad request');
+  const p = url.pathname;
   try{
     if(p==='/ping') return send(res, 200, 'pong', 'text/plain; charset=utf-8', CORS);
     if(p==='/files' || p.startsWith('/files/')) return await filesApi(req, res, url, true);
