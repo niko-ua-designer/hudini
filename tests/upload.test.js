@@ -75,6 +75,28 @@ const PORT = 17810 + Number(process.env.HUDINI_TEST_PORT_OFFSET || 0) + 40;
     eq(await mreq('DELETE', '/files/modpauseaaaaaaa'), 200, 'after resume delete works');
   });
 
+  await step('a download that is broken off closes the file', async () => {
+    if(process.platform !== 'linux') return console.log('  (open files are counted through /proc: Linux only)');
+    const fs = require('fs'), http = require('http'), https = require('https');
+    const id = 'bigfileaaaaaaaa', part = Buffer.alloc(8 * 1048576, 7);
+    await put(id, 0, part); eq((await put(id, 1, part, true)).status, 200, '16 MB uploaded');
+    const fds = () => fs.readdirSync(`/proc/${host.proc.pid}/fd`).filter(n => { try{ return fs.readlinkSync(`/proc/${host.proc.pid}/fd/${n}`).endsWith('/' + id); }catch{ return false; } }).length;
+    // takes the first bytes and drops the connection
+    const abort = (lib, port) => new Promise(done => {
+      const r = lib.get({ host: '127.0.0.1', port, path: '/files/' + id, rejectUnauthorized: false, agent: false, headers: { host: `localhost:${port}`, authorization: 'Bearer ' + pass } }, res => {
+        res.once('data', () => { r.destroy(); done(res.statusCode); });
+      });
+      r.on('error', () => done(0));
+    });
+    for(const [what, lib, port] of [['local port', http, PORT], ["moderators' port", https, host.modPort]]){
+      const codes = [];
+      for(let i = 0; i < 15; i++) codes.push(await abort(lib, port));
+      check(codes.every(c => c === 200), what + ': the downloads started', codes);
+      check(await T.until(() => fds() === 0, 5000), what + ': no file left open: ' + fds());
+    }
+    eq((await get(id)).length, 2 * part.length, 'a whole download still works');
+  });
+
   await step('the Host log does not contain the user name from the settings folder path', async () => {
     const fs = require('fs'), os = require('os'), path = require('path');
     const home = fs.mkdtempSync(path.join(os.tmpdir(), 'hudini-home-')), user = path.join(home, 'SecretPerson');

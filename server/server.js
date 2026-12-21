@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import https from 'node:https';
+import { pipeline } from 'node:stream';
 import { spawn, exec, execFile } from 'node:child_process';
 import nodeCrypto from 'node:crypto';
 import zlib from 'node:zlib';
@@ -2465,7 +2466,7 @@ async function filesApi(req, res, url, mod){
   if(req.method==='GET'){
     const f = fileIndex.get(room+'/'+id); if(!f) return j(404, { ok:false, error:'файла нет' });
     res.writeHead(200, { 'content-type':'application/octet-stream', 'content-length':f.size, 'cache-control':'private, max-age=31536000, immutable', 'x-content-type-options':'nosniff', ...extra });
-    fs.createReadStream(filePath(room, id)).on('error', () => res.destroy()).pipe(res);
+    pipeline(fs.createReadStream(filePath(room, id)), res, () => {});   // closes the file when the download is broken off too
     return;
   }
   if(room!==ROOM.room) return j(403, { ok:false, error:'менять можно только файлы текущей комнаты' });
