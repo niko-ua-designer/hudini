@@ -928,6 +928,40 @@ const { step, check, eq, until, sleep } = T;
     await p.context().close();
   });
 
+  await step('edits and deletions made without the link survive another moderator\'s change', async () => {
+    const p = await T.newPage('offline', { app: false });
+    await p.goto(`${S.web.url}/panel/moderator.html`); await p.waitForFunction(() => window.hudiniReady, null, { timeout: 15000 });
+    const r = await p.evaluate(async () => {
+      const sleep = ms => new Promise(r => setTimeout(r, ms));
+      const sent = [], toasts = [], say = window.toast; window.toast = (m, ...a) => { toasts.push(m); return say(m, ...a); };
+      const fake = () => ({ connected: true, subscribe(){}, unsubscribe(){}, publish(topic, box, opts, cb){ sent.push(topic); cb(); }, on(){}, end(){} });
+      const inject = async msg => { await onMessage(topics(room).state, await sealJSON(KEYS, msg, true), { retain: true }); await sleep(80); };
+      const el = (id, text) => ({ id, type: 'text', text });
+      const other = els => ({ v: 2, from: 'mod_x', t: Date.now() + 5, els });
+      const texts = () => state.els.map(e => e.text), clash = () => toasts.filter(t => /другой модератор/.test(t)).length;
+      const out = {};
+      useMain(fake()); await inject(other([el('a', 'A'), el('b', 'B'), el('c', 'C')]));
+      useMain(null); state.els[0].text = 'A MINE'; commit(); state.els = state.els.filter(e => e.id !== 'b'); commit();
+      useMain(fake()); let s = sent.length; await inject(other([el('a', 'A'), el('b', 'B'), el('c', 'C THEIRS')]));
+      out.merged = texts(); out.sent = sent.length - s; out.quiet = clash();
+      // the same element changed on both sides: theirs stays, the panel says so
+      useMain(null); state.els[0].text = 'A OFFLINE'; commit();
+      useMain(fake()); await inject(other([el('a', 'A THEIRS'), el('c', 'C THEIRS')]));
+      out.conflict = texts(); out.told = clash();
+      // the link drops while the screen is being sealed: the publish fails and the edit still waits for the link
+      const c = fake(); useMain(c); state.els[0].text = 'A LOST'; commit(); c.connected = false; await sleep(150);
+      out.pending = pendingOffline === room;
+      useMain(fake()); await inject(other([el('a', 'A THEIRS'), el('c', 'C AGAIN')]));
+      out.lost = texts();
+      return out;
+    });
+    eq([r.merged, r.sent, r.quiet], [['A MINE', 'C THEIRS'], 1, 0], 'my edit and deletion are applied over their change');
+    eq([r.conflict, r.told], [['A THEIRS', 'C THEIRS'], 1], 'a real conflict keeps theirs and is reported');
+    check(r.pending, 'a publish that failed with the link waits for the link');
+    eq(r.lost, ['A LOST', 'C AGAIN'], 'and the edit is sent after the reconnect');
+    await p.context().close();
+  });
+
   await step('clock skew: edits from a panel with a slow clock are still newer than what it has seen', async () => {
     const p = await T.newPage('skew', { app: false });
     await p.goto(`${S.web.url}/panel/moderator.html`); await p.waitForFunction(() => window.hudiniReady, null, { timeout: 15000 });

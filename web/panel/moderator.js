@@ -463,20 +463,36 @@ function acceptState(s, t){
 }
 // Первый экран комнаты после подключения, когда у нас есть изменения без связи.
 // Экран не менялся с тех пор, как мы его видели: отправляем свой целиком. Менялся (или видим впервые):
-// оставляем его и добавляем только элементы, созданные без связи.
+// берём его и повторяем поверх свои правки и удаления; где то же самое поменяли и там, остаётся их вариант.
 function mergeOffline(msg, t){
   const w=offlineWait; clearTimeout(w.timer); offlineWait=null;
-  if(t<=w.seen){ publishNow(1); return; }
+  if(t<=w.seen && !sentSteps.some(x=>x.lost)){ publishNow(1); return; }
   stateSeenT.set(room, t);
-  const remote=sanitizeState(msg), have=new Set(drawList(remote).map(e=>e.id));
+  const remote=sanitizeState(msg), vv=cleanSeen(msg.vv), have=new Set(drawList(remote).map(e=>e.id));
   const kept=giveKeep(remote, Number(msg.wv)||0);
-  noteRemote(remote, cleanSeen(msg.vv)); sentSteps=[];   // что из правок без связи остаётся, решается здесь
-  const mine=state.els.filter(e=>!have.has(e.id) && !syncedIds.has(e.id));
-  remote.els=[...remote.els, ...mine].slice(0, MAX_ELS);
-  const myRaf=!remote.raffle && state.raffle && !syncedIds.has(state.raffle.id);
-  if(myRaf) remote.raffle=state.raffle;
+  // свои правки, которых в этом экране нет: не ушедшие из-за обрыва связи, недавние и всё изменённое после
+  const now=performance.now(), mine=sentSteps.filter(x=>x.t>(vv?.[clientId]||0) && (x.lost || vv && now-x.at<SENT_KEEP_MS)).map(x=>x.d);
+  const unsent=syncDiff(netState, state); if(unsent) mine.push(unsent);
+  noteRemote(remote, vv); sentSteps=[];
+  let did=false;
+  if(mine.length){
+    const d=syncFold(mine), clash=syncClash(remote, d);
+    did=replayOwn(remote, d);
+    // новые элементы остаются поверх чужих
+    const added=id=>!have.has(id), pos=new Map(state.els.map((e, i)=>[e.id, i]));
+    remote.els=[...remote.els.filter(e=>!added(e.id)), ...remote.els.filter(e=>added(e.id)).sort((x, y)=>pos.get(x.id)-pos.get(y.id))];
+    if(clash) toast('Часть правок пропущена: их уже поменял другой модератор', 3500);
+  }
   acceptState(remote);
-  if(mine.length || myRaf || kept) publishNow(1);
+  if(did || kept) publishNow(1);
+}
+// правки d, которые нельзя повторить на экране s: то же самое там поменяли иначе или удалили
+function syncClash(s, d){
+  const lost=(b, a, cur, canon)=>canon(a)!==canon(b) && canon(cur)!==canon(b) && canon(cur)!==canon(a);
+  const plain=e=>elCanon(e?.type==='draw' ? { ...e, strokes:[], del:[] } : e);   // штрихи объединяет Draw.merge
+  for(const [id, { b, a }] of d.els) if(b && a && lost(b, a, s.els.find(e=>e.id===id)||null, plain)) return true;
+  for(const [k, { b, a }] of d.top) if(lost(b, a, SYNC_TOP[k](s), k==='raffle' ? plain : canonJSON)) return true;
+  return false;
 }
 // Всё, что уходит на экран, подписывается и шифруется. Очередь сохраняет порядок.
 let pubChain=Promise.resolve();
@@ -514,11 +530,15 @@ function publishNow(qos=0){
   window.Draw?.beforeSend();
   // время не меньше самого нового увиденного экрана: если часы у этого ПК отстают, правки всё равно примут
   const t=Math.max(Date.now(), Math.floor(stateSeenT.get(room)||0)+1)+T_FRAC;
-  noteSent(t);
+  const step=noteSent(t), code=room;
   const msg={ v:2, wv:WIDGET_VER, from:clientId, t, lang:STREAM_LANG, visible:true, hidAll:state.hidAll||[], vol:state.vol, fxVol:state.fxVol, raffle:state.raffle, els:state.els, claims:state.claims||[], fonts:state.fonts||[], emx:emxNow(), cs2auto:taCfg(), vv:seenBy };
   stateSeenT.set(room, Math.max(stateSeenT.get(room)||0, msg.t));
   syncedIds=new Set(drawList(state).map(e=>e.id));
-  sealedPublish(topics(room).state, msg, { qos, retain:true }).catch(()=>{});
+  sealedPublish(topics(room).state, msg, { qos, retain:true }).catch(()=>{
+    // связь оборвалась посреди отправки: после подключения эту правку надо отправить снова
+    if(client?.connected || room!==code) return;
+    pendingOffline=code; if(step) step.lost=true;
+  });
 }
 function scheduleSend(){
   if(sendTimer) return;
@@ -771,8 +791,10 @@ function takeRemote(s, vv){
 function noteSent(t){
   const now=performance.now(), snap=cloneJ(state), d=syncDiff(netState, snap);
   sentSteps=sentSteps.filter(x=>now-x.at<SENT_KEEP_MS);
-  if(d) sentSteps.push({ t, at:now, d });
+  const step=d && { t, at:now, d };
+  if(step) sentSteps.push(step);
   netState=snap; seenBy=cleanSeen({ ...seenBy, [clientId]:t });
+  return step;
 }
 
 // ================== СОЗДАНИЕ ==================
