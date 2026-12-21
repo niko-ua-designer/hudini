@@ -1,6 +1,7 @@
 // The widget does no work for what nobody sees: faded elements are invisible to the renderer, their animations stand still,
 // CS2 and the case are not drawn, videos pause while the streamer hides the overlay. Shown again, everything is up to date.
 'use strict';
+const fs = require('fs'), path = require('path');
 const T = require('./lib');
 const { step, check, eq, until, sleep } = T;
 
@@ -60,6 +61,49 @@ const { step, check, eq, until, sleep } = T;
     await host.api('/api/control', { action: 'show' });
     check(await until(async () => (await look('txt')).join() === 'visible,running' && !(await paused()) && (await caseRuns())), 'all of it runs again');
     check(await until(async () => (await score()).includes('7')), 'with the current score', await score());
+  });
+
+  await step('an expired "show for N seconds" on a layer the streamer hid does not redraw the screen for ever', async () => {
+    await host.api('/api/control', { action: 'hideel', key: 'ttl', on: true });
+    check(await until(() => wid.evaluate(() => HIDE_IDS.has('ttl'))), 'hidden in the dock');
+    // straight to the widget: an open panel would end the timed show itself
+    await wid.evaluate(() => applyState({ ...lastState, els: [sanitizeEl({ id: 'ttl', type: 'text', text: 'SOON', ttl: Date.now() + 300 })] }));
+    await sleep(1000);
+    const n = await wid.evaluate(async () => { const real = applyState; let n = 0; window.applyState = s => { n++; real(s); }; await new Promise(r => setTimeout(r, 1000)); window.applyState = real; return n; });
+    check(n <= 1, 'the screen is not applied ten times a second', n);
+    await host.api('/api/control', { action: 'hideel', key: 'ttl', on: false });
+  });
+
+  await step('a video hidden before it could start stays stopped', async () => {
+    await wid.context().route('https://media.example/tiny.webm', async r => { await sleep(800); r.fulfill({ body: fs.readFileSync(path.join(__dirname, 'fixtures/tiny.webm')), contentType: 'video/webm' }); });
+    await edit(`state.els = [sanitizeEl({ id: 'quick', type: 'video', src: 'https://media.example/tiny.webm' })];`);
+    check(await until(() => wid.evaluate(() => !!document.querySelector('.el video'))), 'created');
+    await show('quick', false);
+    check(await until(() => wid.evaluate(() => document.querySelector('.el video').readyState >= 3), 8000), 'loaded after it was hidden');
+    await sleep(500);
+    check(await paused(), 'it does not play');
+    await show('quick', true);
+    check(await until(async () => !(await paused())), 'and plays when shown');
+    await edit(`state.els = [sanitizeEl({ id: 'born', type: 'video', src: 'https://media.example/tiny.webm', hidden: true })];`);
+    check(await until(() => wid.evaluate(() => document.querySelector('.el[data-id="born"] video')?.readyState >= 3), 8000), 'one that arrives hidden is loaded');
+    await sleep(500);
+    check(await wid.evaluate(() => document.querySelector('.el[data-id="born"] video').paused), 'and does not play either');
+  });
+
+  await step('the error of the widget is reported for a minute, not for ever', async () => {
+    const title = () => mod.getAttribute('#obsStatus', 'title');
+    await wid.evaluate(() => window.dispatchEvent(new ErrorEvent('error', { message: 'boom-test' })));
+    check(await until(async () => (await title()).includes('boom-test'), 10000), 'reported');
+    await wid.evaluate(() => { errorAt -= 61000; });
+    check(await until(async () => !(await title()).includes('boom-test'), 10000), 'gone after a minute');
+  });
+
+  await step('the widget starts while Google Fonts does not answer', async () => {
+    const slow = await T.newPage('widget-slow', { w: 1920, h: 1080 });
+    await slow.context().route(/fonts\.googleapis\.com/, () => {});   // never answered
+    await slow.goto(S.obsLink, { waitUntil: 'commit' });
+    check(await until(() => slow.evaluate(() => typeof lastState !== 'undefined' && document.querySelectorAll('.el').length > 0), 8000), 'the screen is drawn');
+    await slow.context().close();
   });
 
   eq(T.pageErrors, [], 'no page errors');

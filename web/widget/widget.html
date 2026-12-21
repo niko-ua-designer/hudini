@@ -6,7 +6,6 @@
 <title>Hudini</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Comfortaa:wght@700&family=Montserrat:wght@900&family=Press+Start+2P&family=Russo+One&family=Noto+Color+Emoji&display=swap">
 <link rel="stylesheet" href="../shared/core.css?v=20">
 <script src="https://unpkg.com/mqtt@5.16.1/dist/mqtt.min.js" integrity="sha384-ilRYg/zm2XqUafLvBoGVk40UfNRnvUkYMy+e/JPo4YgsFR6X9Q3jYEkqFQXquX4r" crossorigin="anonymous"></script>
 <script src="../shared/core.js?v=28"></script>
@@ -87,10 +86,11 @@ const MSG={
     host:'Hudini needs the <b>Hudini Host</b> app', hostMore:s=>`This is an old link. The streamer runs Hudini Host (download: ${s}),<br>pastes the moderator's link into it and uses the link from the app in OBS (http://localhost:7777/…).` },
 };
 const L=MSG[(navigator.language||'').slice(0,2).toLowerCase()]||MSG.en;
-let lastError='';
+let lastError='', errorAt=0;
+const noteError=m=>{ lastError=String(m||'ошибка').slice(0,200); errorAt=Date.now(); };
 let clockOff=false;   // часы этого ПК дальше 5 минут от часов пульта: пульт узнаёт об этом из сигнала «виджет жив»
-addEventListener('error', e=>{ lastError=String(e.message||e.error||'ошибка').slice(0,200); });
-addEventListener('unhandledrejection', e=>{ lastError=String(e.reason?.message||e.reason||'ошибка').slice(0,200); });
+addEventListener('error', e=>noteError(e.message||e.error));
+addEventListener('unhandledrejection', e=>noteError(e.reason?.message||e.reason));
 const stage=document.getElementById('stage');
 const qs=new URLSearchParams(location.search);
 // Ключи стоят после # : эта часть ссылки не уходит ни на сайт, ни на сервер
@@ -180,9 +180,10 @@ function applyState(s){
   stage.classList.toggle('all-hidden', !s.visible);
   setOff(stage, !s.visible || hostHidden());
   const seen=new Set(), now=nowMs();
+  // «показать на N секунд»: время вышло, прячем и без пульта. Отметка ставится на сам элемент, и у запрещённого тоже: иначе таймер ниже перерисовывал бы экран без конца
+  for(const el of drawList(s)) if(el.ttl && now>=el.ttl) el.hidden=true;
   drawList(s).map(el=>blockedEl(el) ? { ...el, hidden:true } : el).forEach((el,i)=>{
     seen.add(el.id);
-    if(el.ttl && now>=el.ttl) el.hidden=true;   // «показать на N секунд»: время вышло, прячем и без пульта
     let node=nodes.get(el.id);
     if(node && node.dataset.type!==el.type){ chatUnbind(node); node.remove(); nodes.delete(el.id); node=null; }
     const isNew=!node;
@@ -200,8 +201,9 @@ function applyState(s){
       const restart = el.restart && el.restart!==node._restart;
       node._restart=el.restart;
       if(show && ((!node._shown && !isNew) || restart)) v.currentTime=0;
-      if(show && !hostHidden()){ if(v.paused) v.play().catch(()=>{ v.muted=true; v.play().catch(()=>{}); }); }
-      else if(!v.paused || hostHidden()) v.pause();
+      if(show && !hostHidden()){ // отказ приходит и тогда, когда нас прервала пауза: спрятанное заново не запускаем
+        if(v.paused) v.play().catch(()=>{ if(!node._vis || hostHidden()) return; v.muted=true; v.play().catch(()=>{}); }); }
+      else v.pause();
     }
     if(el.type==='web'){
       // скрытый сайт/ролик выгружаем, чтобы не играл звук; при показе он начнётся заново
@@ -494,7 +496,7 @@ async function start(){
   // Сообщаем пульту, что виджет жив (зашифровано ключом комнаты)
   const wid=Math.random().toString(36).slice(2,8);
   const beat=async()=>{ if(!client.connected) return;
-    client.publish(T.hb, await sealJSON(KEYS, { id:wid, ver:WIDGET_VER, w:innerWidth, h:innerHeight, bad:badRatio(), n:nodes.size, vis:visible, err:clockOff ? 'clock' : lastError, live:obsLive, t:Date.now() }, false), { qos:0 });
+    client.publish(T.hb, await sealJSON(KEYS, { id:wid, ver:WIDGET_VER, w:innerWidth, h:innerHeight, bad:badRatio(), n:nodes.size, vis:visible, err:clockOff ? 'clock' : Date.now()-errorAt<60000 ? lastError : '', live:obsLive, t:Date.now() }, false), { qos:0 });
   };
   setInterval(()=>{ obsAsk(); beat(); }, 3000);
   obsWatch(beat);   // о начале и конце трансляции программа узнаёт сразу
@@ -564,5 +566,7 @@ async function start(){
 }
 start();
 </script>
+<!-- шрифты в конце страницы: пока Google Fonts не отвечает, скрипты выше уже работают -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Comfortaa:wght@700&family=Montserrat:wght@900&family=Press+Start+2P&family=Russo+One&family=Noto+Color+Emoji&display=swap">
 </body>
 </html>
