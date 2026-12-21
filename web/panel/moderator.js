@@ -14,7 +14,6 @@ if(window.top!==window.self){
 const TOPIC_PREFIX = 'stream-overlay/v1';
 const SEND_INTERVAL_MS = 50;           // как часто слать обновления при перетаскивании
 const PART_BYTES = 8*1048576;           // файлы уходят в программу кусками по 8 МБ
-const HOST_DL = 'https://github.com/niko-ua-designer/hudini/releases/latest';
 // ===============================================
 
 const $ = id => document.getElementById(id);
@@ -1519,7 +1518,6 @@ function showSnap(vx, vy, ids){
   snapShown=(vx!=null || vy!=null) ? [...new Set(ids||[])] : [];
   for(const id of snapShown) nodes.get(id)?.classList.add('snapT');
 }
-const noSnap = e => e.ctrlKey || e.metaKey;
 // ---- размер за любой край: общий расчёт для одного элемента (оси элемента) и группы (оси кадра) ----
 // Магнит двигаемого края: сетка, края и центры других элементов, границы и середина кадра. Работает без поворота (или на 180°).
 function rzSnap(d, axis, pos){
@@ -3661,24 +3659,13 @@ async function checkPanelUpdate(){
 // В приложении это настоящий webview поверх колонки (вход в Twitch, кнопки модератора работают как в обычном браузере),
 // вне приложения (сайт, тесты) — iframe: там Twitch и многие сайты встраивание запрещают.
 const WEB_KEY='overlay.browser', WEB_NATIVE=!!TAURI?.core;
-// Адрес этого ПК или домашней сети (включая IPv4 внутри IPv6 и имя с точкой на конце)
-function localHost(host){
-  let h=String(host||'').toLowerCase().replace(/^\[|\]$/g,'').replace(/\.+$/,'');
-  let m=/^::(?:ffff:)?([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(h);
-  if(m){ const a=parseInt(m[1],16), b=parseInt(m[2],16); h=`${a>>8}.${a&255}.${b>>8}.${b&255}`; }
-  else if((m=/^::(?:ffff:)?(\d+\.\d+\.\d+\.\d+)$/.exec(h))) h=m[1];
-  if(h==='localhost' || h.endsWith('.localhost') || h==='::1' || h==='::') return true;
-  const v4=/^(\d+)\.(\d+)\.\d+\.\d+$/.exec(h);
-  if(v4){ const a=+v4[1], b=+v4[2];
-    return a===0 || a===127 || a===10 || (a===172 && b>=16 && b<=31) || (a===192 && b===168) || (a===169 && b===254) || (a===100 && b>=64 && b<=127); }
-  return h.includes(':') && (/^f[cd]/.test(h) || /^fe[89ab]/.test(h));   // fc00::/7, fe80::/10
-}
 function webUrl(raw){   // http(s) и только чужие сайты; без схемы считаем https
   raw=String(raw||'').trim(); if(!raw) return null;
   if(!/^https?:\/\//i.test(raw)){ if(/^(javascript|data|file|blob|vbscript|about|mailto|tauri|chrome|ftp):/i.test(raw)) return null; raw='https://'+raw; }
   let u; try{ u=new URL(raw); }catch{ return null; }
   if(!/^https?:$/.test(u.protocol)) return null;
-  if(localHost(u.hostname)) return null;
+  const h=u.hostname.toLowerCase().replace(/^\[|\]$/g,'').replace(/\.+$/,'');
+  if(h==='localhost' || h.endsWith('.localhost') || localHost(h)) return null;   // localHost — из core.js
   if(/^https?:$/.test(location.protocol) && u.origin===location.origin) return null;   // сам пульт и страницы рядом с ним
   return u.href;
 }

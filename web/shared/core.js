@@ -125,7 +125,7 @@ function localHost(h){
     if(h==='::' || h==='::1') return true;
     const w = h.split(':')[0];
     if(/^f[cd][0-9a-f]{2}$/.test(w) || /^fe[89ab][0-9a-f]$/.test(w)) return true;   // fc00::/7, fe80::/10
-    const m = /^(?:0:){0,5}:?(?:0:)*ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(h) || /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(h);
+    const m = /^(?:0:){0,5}:?(?:0:)*ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(h) || /^::(?:ffff:)?([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(h);
     if(m){ const x = parseInt(m[1],16); return localV4(x>>8, x&255); }
     const d = /^::(?:ffff:)?(\d+\.\d+\.\d+\.\d+)$/.exec(h);
     return !!d && localHost(d[1]);
@@ -213,7 +213,6 @@ const ROU_T = { capsule:7600, wheel:7000 };
 const rouDur = el => ROU_T[el.view] || ROU_T.capsule;
 // Крутится (плюс короткая пауза, пока показывается итог): пока так, новую прокрутку не начинаем
 const rouBusy = (el, now) => !!el.spinAt && now < el.spinAt + rouDur(el) + 800;
-const rouShown = (el, now) => !!el.spinAt && now < el.spinAt + rouDur(el) + el.hideAfter*1000;
 function rouPrizes(list){
   return (Array.isArray(list)?list:[]).slice(0,ROU_MAX).map((x,i)=>{
     const o={ n:str(x?.n,40), w:num(x?.w,1,0,1000), c:hex(x?.c, ROU_COLORS[i%ROU_COLORS.length]), note:str(x?.note,80) };
