@@ -70,6 +70,12 @@ if(compiled && !process.env.OVERLAY_HOST_DIR) for(const f of ['overlay-host.json
 }
 const CFG_FILE = path.join(BASE, 'overlay-host.json');
 const rnd = n => nodeCrypto.randomBytes(n).toString('base64url');
+// A value from a message may be anything JSON can hold. String() and Number() throw on an object with its own
+// toString / valueOf, so only real strings and numbers are converted
+const asText = v => typeof v==='string' || typeof v==='number' ? String(v) : '';
+const asNum = v => typeof v==='number' || typeof v==='string' ? Number(v) : NaN;
+// A broker listener that waits for something: a rejection there would end the program
+const onPublish = fn => aedes.on('publish', (packet, client) => fn(packet, client).catch(e => log('⚠ Message:', e?.message || e)));
 let cfg = {};
 try{ cfg = JSON.parse(fs.readFileSync(CFG_FILE, 'utf8')); }catch{}
 const hadCfg = Object.keys(cfg).length > 0;   // настройки уже были: это не первый запуск на этом компьютере
@@ -495,7 +501,7 @@ function locked(ip){
 function passOk(ip, pass){
   // Porthole: верный пароль пускает всегда (иначе один гость запер бы остальных на минуту); перебор 144-битного пароля бессмыслен
   if(locked(ip) && !isLoop(ip)){ refuse(ip, 'limit: pause after wrong passwords'); return false; }
-  const a = Buffer.from(String(pass||'')), b = Buffer.from(cfg.modPass);
+  const a = Buffer.from(Buffer.isBuffer(pass) ? String(pass) : asText(pass)), b = Buffer.from(cfg.modPass);
   const ok = a.length===b.length && nodeCrypto.timingSafeEqual(a, b);
   if(ok){ fails.delete(ip); return true; }
   if(isLoop(ip)){
@@ -694,7 +700,7 @@ async function sendInfo(){
   if(ROOM.room!==room) return publishInfo();   // комнату сменили, пока шифровали
   aedes.publish({ cmd:'publish', topic, payload:box, qos:1, retain:true, dup:false }, ()=>{});
 }
-aedes.on('publish', async (packet, client) => {
+onPublish(async (packet, client) => {
   if(!(client?.conn?._mod || client?.conn?._streamer) || !inRoom(packet.topic) || packet.topic!==T('me')) return;
   const msg = await openSigned(packet.payload, ME_MAX);
   const m = modList.get(client.id);
@@ -1094,7 +1100,7 @@ function mediaUpgrade(mod, req, socket, head){
         if(!cl) return bad();
         if(mod){
           if(m.u!=='mod' || !passOk(ip, m.p) || ctl.paused || !cl.conn?._mod || !cl.conn._authed || cl.conn._ip!==ip) return bad();
-        }else if(m.u==='streamer'){ if(!panel || !panelSessionOk(String(m.p||'')) || !cl.conn?._streamer) return bad(); }
+        }else if(m.u==='streamer'){ if(!panel || !panelSessionOk(asText(m.p)) || !cl.conn?._streamer) return bad(); }
         else if(m.u==='widget' && !panel){ if(cl.conn?._mod || cl.conn?._streamer) return bad(); }
         else return bad();
         id = idOf(cl); ws._id = id; ws._cl = cl;
@@ -1150,7 +1156,7 @@ const hostOf = u => { try{ return new URL(String(u)).hostname.slice(0, 40); }cat
 function elLabel(e){
   const t = e.type;
   return line40(t==='text' ? e.text : t==='msg' ? (line40(e.user) ? line40(e.user)+': ' : '')+line40(e.text) : e.label || e.title || e.name || e.chan || e.gn)
-    || (t==='web' ? hostOf(e.url) : t==='image' || t==='video' ? (/^asset:/.test(String(e.src)) ? '' : hostOf(e.src)) : t==='cs2' ? line40(e.view) : '');
+    || (t==='web' ? hostOf(e.url) : t==='image' || t==='video' ? (/^asset:/.test(asText(e.src)) ? '' : hostOf(e.src)) : t==='cs2' ? line40(e.view) : '');
 }
 // Отложенные виды розыгрыша (скрыты и parked, пока на экране другой вид с тем же gw) в слоях пульта не показываются
 // (isParked в raffle.js), в доке тоже. Остался один такой вид (остальные удалили) — обычный скрытый элемент.
@@ -1163,19 +1169,20 @@ function shownEls(list){
 function noteScreen(buf){
   screenBuf = buf; if(screenBusy) return;
   screenBusy = true;
-  setTimeout(async () => {
-    const b = screenBuf; screenBuf = null;
-    const m = await openSigned(b);
-    if(m && Array.isArray(m.els) && (!screen || (Number(m.t)||0) >= screen.t)){
-      screenNum = m.cs2auto?.num==='hud' ? 'hud' : 'game';
-      screenStrip = typeof m.cs2auto?.strip==='string' ? m.cs2auto.strip.slice(0, 200) : 'Lite, Premium';
-      const list = [...m.els.slice(0, 200), ...(m.raffle && typeof m.raffle==='object' ? [m.raffle] : [])];
-      screen = { t:Number(m.t)||0, els:shownEls(list.filter(e => e && typeof e==='object' && typeof e.id==='string' && typeof e.type==='string'))
-        .map(e => ({ id:e.id.slice(0, 40), type:e.type.slice(0, 12), name:elLabel(e), hidden:e.hidden===true, ...(e.type==='stream' ? { kind:line40(e.kind) } : {}) })) };
-    }
-    screenBusy = false;
-    if(screenBuf) noteScreen(screenBuf);
-  }, 250);
+  setTimeout(() => parseScreen()
+    .catch(e => log('⚠ Screen for the dock:', e?.message || e))
+    .finally(() => { screenBusy = false; if(screenBuf) noteScreen(screenBuf); }), 250);
+}
+async function parseScreen(){
+  const b = screenBuf; screenBuf = null;
+  const m = await openSigned(b);
+  if(m && Array.isArray(m.els) && (!screen || (asNum(m.t)||0) >= screen.t)){
+    screenNum = m.cs2auto?.num==='hud' ? 'hud' : 'game';
+    screenStrip = typeof m.cs2auto?.strip==='string' ? m.cs2auto.strip.slice(0, 200) : 'Lite, Premium';
+    const list = [...m.els.slice(0, 200), ...(m.raffle && typeof m.raffle==='object' ? [m.raffle] : [])];
+    screen = { t:asNum(m.t)||0, els:shownEls(list.filter(e => e && typeof e==='object' && typeof e.id==='string' && typeof e.type==='string'))
+      .map(e => ({ id:e.id.slice(0, 40), type:e.type.slice(0, 12), name:elLabel(e), hidden:e.hidden===true, ...(e.type==='stream' ? { kind:line40(e.kind) } : {}) })) };
+  }
 }
 
 // ---------- состояние для пульта, уже подключённого к программе ----------
@@ -1518,20 +1525,20 @@ async function pushCs2(data){
 // Без имён «Команда 1» (a) — кто начал карту за CT, стороны меняются на каждом перерыве (map.phase intermission).
 // Файл data/cs2-series.json переживает перезапуск программы. Чистые функции ниже (до «let series») проверяет tests/cs2auto.test.js.
 const SER_BO = [1, 3, 5], SER_MAX = 7;
-const serName = v => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 40);
-const serNum = v => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(99, Math.max(0, n)) : 0; };
+const serName = v => asText(v).replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 40);
+const serNum = v => { const n = Math.round(asNum(v)); return Number.isFinite(n) ? Math.min(99, Math.max(0, n)) : 0; };
 const SER_STALE = 6 * 3600 * 1000;   // последняя карта старше: серия вчерашняя, начинаем заново
 // режимы без серии: deathmatch, gungame*/armsrace, training, survival, coop*; остальные (competitive, wingman, casual, кастомные) идут в зачёт
-const serSkipMode = v => /deathmatch|gungame|armsrace|training|survival|coop/i.test(String(v ?? ''));
-const serMapName = v => String(v ?? '').replace(/[^a-z0-9_]/gi, '').toLowerCase().slice(0, 40);
+const serSkipMode = v => /deathmatch|gungame|armsrace|training|survival|coop/i.test(asText(v));
+const serMapName = v => asText(v).replace(/[^a-z0-9_]/gi, '').toLowerCase().slice(0, 40);
 function serMap(m){
   if(!m || typeof m!=='object') return null;
   const a = serNum(m.a?.score), b = serNum(m.b?.score);
   const win = m.win==='a' || m.win==='b' ? m.win : m.win==='' && 'win' in m ? '' : a>b ? 'a' : b>a ? 'b' : '';
-  return { map:serMapName(m.map), a:{ name:serName(m.a?.name), score:a }, b:{ name:serName(m.b?.name), score:b }, win, at:Number.isFinite(Number(m.at)) && Number(m.at)>0 ? Math.round(Number(m.at)) : 0 };
+  return { map:serMapName(m.map), a:{ name:serName(m.a?.name), score:a }, b:{ name:serName(m.b?.name), score:b }, win, at:Number.isFinite(asNum(m.at)) && asNum(m.at)>0 ? Math.round(asNum(m.at)) : 0 };
 }
 function cleanSeries(j){
-  const s = { v:1, bo:SER_BO.includes(Number(j?.bo)) ? Number(j.bo) : 3, names:{ a:serName(j?.names?.a), b:serName(j?.names?.b) },
+  const s = { v:1, bo:SER_BO.includes(asNum(j?.bo)) ? Number(j.bo) : 3, names:{ a:serName(j?.names?.a), b:serName(j?.names?.b) },
     maps:(Array.isArray(j?.maps) ? j.maps : []).slice(0, 50).map(serMap).filter(Boolean).slice(0, SER_MAX), cur:null,
     touched:Number.isFinite(Number(j?.touched)) && Number(j.touched)>0 ? Math.round(Number(j.touched)) : 0 };
   const c = j?.cur;
@@ -1591,12 +1598,12 @@ function seriesView(s, p){
 // Команда пульта (тема cs2cmd): формат, сброс, ручная правка карт и имён
 function seriesCmd(s, m, now = Date.now()){
   if(!m || typeof m!=='object') return false;
-  if(m.op==='bo' && SER_BO.includes(Number(m.bo))){ s.bo = Number(m.bo); return true; }
+  if(m.op==='bo' && SER_BO.includes(asNum(m.bo))){ s.bo = Number(m.bo); return true; }
   if(m.op==='reset'){ s.maps = []; s.names = { a:'', b:'' }; return true; }
   if(m.op==='edit'){
     const old = s.maps;
     const t = cleanSeries({ bo:s.bo, names:m.names, maps:(Array.isArray(m.maps) ? m.maps : []).map((x, i) => x && typeof x==='object' ? { ...x, at:old[i] && old[i].map===serMapName(x.map) && old[i].at ? old[i].at : now } : x) });
-    s.maps = t.maps; s.names = t.names; if(SER_BO.includes(Number(m.bo))) s.bo = Number(m.bo);
+    s.maps = t.maps; s.names = t.names; if(SER_BO.includes(asNum(m.bo))) s.bo = Number(m.bo);
     s.touched = now;
     return true;
   }
@@ -1621,10 +1628,10 @@ async function publishSeries(force){
 }
 // Пульт подписывает команду ключом модератора: openSigned проверяет подпись открытым ключом комнаты и расшифровывает.
 // Команды шлют модераторы и пульт стримера на этом ПК (у обоих в PUB_MOD есть cs2cmd).
-aedes.on('publish', async (packet, client) => {
+onPublish(async (packet, client) => {
   if(!(client?.conn?._mod || client?.conn?._streamer) || !inRoom(packet.topic) || !packet.topic.endsWith('/cs2cmd')) return;
   const m = await openSigned(packet.payload, 16384);
-  if(!m || !(Math.abs(Date.now() - Number(m.t)) < 120000)) return;   // старую команду повторно не принимаем
+  if(!m || !(Math.abs(Date.now() - asNum(m.t)) < 120000)) return;   // старую команду повторно не принимаем
   if(seriesCmd(series, m)){ saveSeries(); log('🏆 CS2 series:', m.op==='bo' ? 'BO'+series.bo : m.op==='reset' ? 'reset' : 'manual edit'); publishSeries(true); }
 });
 function gsiCfgText(){
