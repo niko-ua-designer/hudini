@@ -129,7 +129,10 @@ const stored = (page, key) => page.evaluate(k => { try{ return JSON.parse(localS
 let browser = null;
 const extraArgs = [];   // a test may add Chromium flags before the first page (fake camera, screen capture)
 const pageErrors = [];
-async function newPage(name, { w = 1600, h = 900, lang = 'ru', irc = false, tour = false, askName = false, app = !name.startsWith('widget') } = {}){
+// «Spin»: the panel claims the spin first, so the result comes a moment after the click
+async function spin(page){ await page.click('#gSpin'); await sleep(700); }
+async function newPage(name, { w = 1600, h = 900, lang = 'ru', irc = false, tour = false, askName = false, addHidden = false, app = !name.startsWith('widget') } = {}){
+  // addHidden: the saved choice «new elements hidden» (tests show what they add); null: never chosen
   // HUDINI_TEST_GPU=1: real GPU (Vulkan) instead of software GL: smooth 3D and animations in screen recordings
   browser ||= await chromium.launch({ args: [...extraArgs, ...(process.env.HUDINI_TEST_GPU ? ['--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=vulkan', '--enable-features=Vulkan', '--disable-vulkan-surface'] : [])] });
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: Number(process.env.HUDINI_TEST_DSF || 1), ignoreHTTPSErrors: true });   // HUDINI_TEST_DSF=2: sharper screen recordings
@@ -149,6 +152,10 @@ async function newPage(name, { w = 1600, h = 900, lang = 'ru', irc = false, tour
     else if(!localStorage.getItem('store:overlay.vaultWarn')) localStorage.setItem('store:overlay.vaultWarn', String(snooze));
     if(!tour && !localStorage.getItem('hudini.ui')) localStorage.setItem('hudini.ui', JSON.stringify({ v:1, tour:2 }));
   }catch{} }, [lang, tour, app, askName]);
+  if(addHidden !== null) await ctx.addInitScript(([v, app]) => { try{
+    if(app){ const s = JSON.parse(localStorage.getItem('fake.store') || '{}'); if(!('overlay.addHidden' in s)){ s['overlay.addHidden'] = v; localStorage.setItem('fake.store', JSON.stringify(s)); } }
+    else if(localStorage.getItem('store:overlay.addHidden') == null) localStorage.setItem('store:overlay.addHidden', JSON.stringify(v));
+  }catch{} }, [addHidden, app]);
   await ctx.addInitScript(testHelpers);
   await ctx.route(/player\.twitch\.tv|embed\.twitch\.tv/, r => r.fulfill({ body: '<!DOCTYPE html>', contentType: 'text/html' }));
   await ctx.route(/jtvnw\.net/, r => r.fulfill({ body: fs.readFileSync(path.join(__dirname, 'fixtures/img.png')), contentType: 'image/png' }));
@@ -257,4 +264,4 @@ function finish(){
   return bad.length ? 1 : 0;
 }
 // A sealed asset made the same way the panel does it, using core.js inside a page
-module.exports = { autoKit, kitWatch, panelLink, fakeWidget, extraArgs, answerPw, ROOT, ADMIN_TOKEN, attach, PORTS, sleep, until, check, eq, step, stored, webServer, startHost, newPage, closeBrowser, stack, finish, pageErrors };
+module.exports = { autoKit, kitWatch, panelLink, fakeWidget, extraArgs, answerPw, ROOT, ADMIN_TOKEN, attach, PORTS, sleep, until, check, eq, step, stored, webServer, startHost, newPage, spin, closeBrowser, stack, finish, pageErrors };

@@ -275,7 +275,7 @@
     <div id="gHead">
       <div class="k-row">
         <span class="k-title">Розыгрыш</span><span class="k-tag k-dot" id="gStatus" hidden></span><span class="k-sp"></span>
-        <span data-tip class="k-help"><b>Розыгрыш</b><span>Участники, вид, эффект победы и экран: четыре шага сверху вниз. «Крутить» выбирает победителя или приз здесь, в пульте, а стрим и другие модераторы показывают то же самое.</span><span>Из чата (стример и модераторы): !розыгрыш старт, стоп, крути, сброс или время сбора, например 90 или 2м.</span><span>Эти команды действуют на ленту и на вид, где участники берутся из чата.</span></span>
+        <span data-tip class="k-help"><b>Розыгрыш</b><span>Вид, участники, эффект победы и экран: сверху вниз. «Крутить» выбирает победителя или приз здесь, в пульте, а стрим и другие модераторы показывают то же самое.</span><span>Из чата (стример и модераторы): !розыгрыш старт, стоп, крути, сброс или время сбора, например 90 или 2м.</span><span>Эти команды действуют на ленту и на вид, где участники берутся из чата.</span></span>
       </div>
       <div class="k-row" id="gActs">
         <button type="button" class="k-btn k-primary k-lg k-grow" id="gSpin">🎰 Крутить</button>
@@ -297,8 +297,15 @@
     <div class="k-col" id="gBody">
       <div class="k-fld" id="gWhich" hidden><div class="k-fl"><span>Настраивается</span></div><div class="k-fc"><select class="k-inp" id="gWhichSel"></select></div></div>
 
+      <div class="k-tiles" id="gViews" role="group" aria-label="Вид розыгрыша">
+        <button type="button" class="k-tile" data-v="reel"><span class="k-ti">📼</span><span>Лента</span></button>
+        <button type="button" class="k-tile" data-v="case"><span class="k-ti">📦</span><span>Кейс</span></button>
+        <button type="button" class="k-tile" data-v="wheel"><span class="k-ti">🎡</span><span>Колесо</span></button>
+        <button type="button" class="k-tile" data-v="capsule"><span class="k-ti">🔮</span><span>Капсулы</span></button>
+      </div>
+
       <details class="k-card" data-step="1">
-        <summary class="k-ch"><span class="k-chw"><h3 class="k-h">1. Участники</h3><span class="k-sum" id="gSum1"></span></span></summary>
+        <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Участники</h3><span class="k-sum" id="gSum1"></span></span></summary>
         <div class="k-cb">
           <div class="k-seg" id="gSrc" role="group" aria-label="Участники">
             <button type="button" data-v="chat">Из чата</button><button type="button" data-v="list">Список</button><button type="button" data-v="one">Один ник</button>
@@ -366,14 +373,8 @@
       </details>
 
       <details class="k-card" data-step="2">
-        <summary class="k-ch"><span class="k-chw"><h3 class="k-h">2. Как выбрать</h3><span class="k-sum" id="gSum2"></span></span></summary>
+        <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Как выбрать</h3><span class="k-sum" id="gSum2"></span></span></summary>
         <div class="k-cb">
-          <div class="k-tiles" id="gViews" role="group" aria-label="Вид розыгрыша">
-            <button type="button" class="k-tile" data-v="reel"><span class="k-ti">📼</span><span>Лента</span></button>
-            <button type="button" class="k-tile" data-v="case"><span class="k-ti">📦</span><span>Кейс</span></button>
-            <button type="button" class="k-tile" data-v="wheel"><span class="k-ti">🎡</span><span>Колесо</span></button>
-            <button type="button" class="k-tile" data-v="capsule"><span class="k-ti">🔮</span><span>Капсулы</span></button>
-          </div>
           <div class="k-row g-mode" data-gshow="v-reel"><span class="g-lbl">Режим</span><div class="k-seg k-grow" id="gMode" role="group" aria-label="Режим"><button type="button" data-v="names">По никам</button><button type="button" data-v="prize">По призам</button></div></div>
           <div class="k-row" data-gshow="v-reel names">
             <input type="text" class="k-inp k-grow" id="gPrize" maxlength="120" placeholder="Приз, например: AK-47 | Redline" aria-label="Приз">
@@ -408,7 +409,7 @@
       </details>
 
       <details class="k-card" data-step="3">
-        <summary class="k-ch"><span class="k-chw"><h3 class="k-h">3. Эффект победы</h3><span class="k-sum" id="gSum3"></span></span></summary>
+        <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Эффект победы</h3><span class="k-sum" id="gSum3"></span></span></summary>
         <div class="k-cb">
           <div class="k-fld" data-gshow="v-reel,v-wheel,v-capsule"><div class="k-fl"><span>Свой звук</span></div><div class="k-fc g-right"><button type="button" class="k-btn k-grow" id="gSnd"></button><button type="button" class="k-btn k-icon" id="gSndPlay" title="Послушать" hidden>▶</button><button type="button" class="k-btn k-icon k-danger" id="gSndDel" title="Убрать свой звук" hidden>🗑</button></div></div>
           <div class="k-fld"><div class="k-fl"><span>Видео</span></div><div class="k-fc g-right"><button type="button" class="k-btn k-grow" id="gVfx"></button><button type="button" class="k-btn k-icon k-danger" id="gVfxDel" title="Убрать видео" hidden>🗑</button></div></div>
@@ -437,7 +438,7 @@
       </details>
 
       <details class="k-card" data-step="4">
-        <summary class="k-ch"><span class="k-chw"><h3 class="k-h">4. На экране</h3><span class="k-sum" id="gSum4"></span></span></summary>
+        <summary class="k-ch"><span class="k-chw"><h3 class="k-h">На экране</h3><span class="k-sum" id="gSum4"></span></span></summary>
         <div class="k-cb">
           <label class="k-tg"><span class="k-tl">Показывать на стриме</span><input type="checkbox" class="k-sw" id="gShown"></label>
           <div class="k-fld"><div class="k-fl"><span>Заголовок</span></div><div class="k-fc"><input type="text" class="k-inp" id="gTitle" aria-label="Заголовок" placeholder="Например: Розыгрыш скина"></div></div>

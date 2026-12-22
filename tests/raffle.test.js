@@ -51,6 +51,37 @@ const { step, check, eq, until, sleep } = T;
     await clean();
   });
 
+  await step('the four views stand above the folded cards, and no card is numbered', async () => {
+    await tab(); await p.click('#gNew [data-v=wheel]');
+    await p.evaluate(() => { for (const d of document.querySelectorAll('#gRoot details[data-step]')) d.open = false; });
+    const top = await p.evaluate(() => [$('gViews').offsetParent !== null, !$('gViews').closest('details'), $('gViews').getBoundingClientRect().bottom <= document.querySelector('#gRoot details[data-step]').getBoundingClientRect().top]);
+    eq(top, [true, true, true], 'always open, above every card');
+    eq(await p.$$eval('#gRoot details[data-step] .k-h', n => n.map(x => x.textContent)), ['Участники', 'Как выбрать', 'Эффект победы', 'На экране'], 'the headings');
+    await clean();
+  });
+
+  await step('«new elements hidden» is on until the person chooses; «Spin» still shows a new giveaway', async () => {
+    const q = await T.newPage('fresh', { app: false, addHidden: null });
+    const open = async () => { await q.goto(`${S.web.url}/panel/moderator.html`); await q.waitForFunction(() => window.hudiniReady); };
+    await open();
+    eq(await q.evaluate(() => $('addHidden').checked), true, 'never chosen: on');
+    for (const view of ['wheel', 'case', 'capsule', 'reel']) {
+      await q.evaluate(() => { beginChange(); state.raffle = null; state.els = []; selectedId = null; givePick = null; commit(); });
+      await q.click('[data-tab=raffle]'); await q.click(`#gNew [data-v=${view}]`);
+      await q.evaluate(() => { beginChange(); const g = giveCurrent(); g.source = 'list'; g.people = [{ n: 'amy', w: 1 }, { n: 'bob', w: 1 }]; commit(); });
+      if (view !== 'reel') eq(await q.evaluate(() => giveCurrent().hidden), true, view + ': a new one is hidden');
+      await q.click('#gSpin');
+      check(await until(() => q.evaluate(() => hasResult(giveCurrent()) && !stageOf(giveCurrent()).hidden)), view + ': «Spin» shows it on stream');
+    }
+    // switching the view of a giveaway that is on screen does not take it off
+    await q.evaluate(() => { beginChange(); state.raffle = null; state.els = []; selectedId = null; givePick = null; commit(); createGive('wheel'); beginChange(); giveCurrent().hidden = false; commit(); switchView('reel'); });
+    eq(await q.evaluate(() => [viewOf(giveCurrent()), stageOf(giveCurrent()).hidden]), ['reel', false], 'it stays on screen under another view');
+    await q.click('[data-tab=add]'); await q.click('[data-pane=add] label:has(#addHidden) .k-tl');
+    await q.reload(); await q.waitForFunction(() => window.hudiniReady);
+    eq(await q.evaluate(() => $('addHidden').checked), false, 'switched off: stays off');
+    await q.context().close();
+  });
+
   await step('one giveaway, four views: one of them on stream, settings and prizes shared', async () => {
     await tab();
     await p.click('#gNew [data-v=reel]');
@@ -97,7 +128,7 @@ const { step, check, eq, until, sleep } = T;
     eq([r.phase, r.people.length, r.winners, r.tst === r.spinAt], ['spin', 3, [], true], 'test: the reel runs, nobody is counted');
     await p.click('#gReset');
     eq(await p.evaluate(() => [state.raffle.phase, state.raffle.winner]), ['idle', ''], 'reset removes the result');
-    await p.click('#gSpin'); r = await p.evaluate(() => state.raffle);
+    await T.spin(p); r = await p.evaluate(() => state.raffle);
     check(['amy', 'bob', 'carl'].includes(r.winner) && r.people.length === 2 && r.used[0].n === r.winner && r.cUntil === 0, 'a winner from the list, who leaves it', r.winner);
     await p.evaluate(() => { window.__rafFreeze = 8600; }); await wid.evaluate(() => { window.__rafFreeze = 8600; });
     check(await until(async () => (await wid.textContent('.rf-wname').catch(() => '')).includes(r.winner) && await wid.evaluate(() => !!document.querySelector('.raf.reveal'))), 'the stream names the winner');
@@ -112,7 +143,7 @@ const { step, check, eq, until, sleep } = T;
   await step('while the reel spins, the tiles of participants and of the mode do not take it off the stream', async () => {
     await tab(); await p.click('#gNew [data-v=reel]');
     await p.click('#gSrc [data-v=list]'); await p.fill('#gPeople', 'amy\nbob\ncat'); await p.press('#gPeople', 'Tab');
-    await p.click('#gSpin');
+    await T.spin(p);
     const off = () => p.evaluate(() => [...document.querySelectorAll('#gSrc button, #gMode button')].filter(b => b.disabled).map(b => b.dataset.v));
     check(await until(async () => JSON.stringify(await off()) === JSON.stringify(['chat', 'one', 'prize'])), 'the other tiles are off', await off());
     // the buttons are repainted twice a second: a click that gets in before that is refused too
@@ -148,7 +179,7 @@ const { step, check, eq, until, sleep } = T;
     await tab(); await p.click('#gNew [data-v=reel]');
     await p.click('#gMode [data-v=prize]');
     await p.evaluate(() => { beginChange(); const e = state.raffle; e.prizes = [{ n: 'Gold', w: 100, c: '#ffd166', note: '' }, { n: 'Never', w: 0, c: '#ff0000', note: '' }]; e.prize = 'my prize'; commit(); });
-    await p.click('#gCollect'); await chat('Alice', '!участвую'); await p.click('#gSpin');
+    await p.click('#gCollect'); await chat('Alice', '!участвую'); await T.spin(p);
     let r = await p.evaluate(() => state.raffle);
     eq([r.phase, r.winner, r.segs[r.win].n, r.prize, r.keep.prize, r.winners, r.pz === r.spinAt], ['spin', 'Alice', 'Gold', 'Gold', 'my prize', ['Alice'], true], 'the participant and the prize are decided in the panel');
     check(r.reel.length === 72 && r.reel[62][0] === 'Gold' && r.reel.every(x => x[0] !== 'Never'), 'the reel runs over the prizes that can drop');
@@ -165,7 +196,7 @@ const { step, check, eq, until, sleep } = T;
     // one nickname
     await p.click('#gSrc [data-v=one]');
     eq(await p.evaluate(() => state.raffle.mode), 'prize', 'one nickname switches the reel to prizes');
-    await p.fill('#gNick', 'Solo'); await p.click('#gSpin');
+    await p.fill('#gNick', 'Solo'); await T.spin(p);
     eq(await p.evaluate(() => [state.raffle.winner, state.raffle.segs[state.raffle.win].n]), ['Solo', 'Gold'], 'the typed viewer gets a prize');
     await clean();
   });
@@ -211,7 +242,7 @@ const { step, check, eq, until, sleep } = T;
   await step('win effects of the other views: confetti, own video and own sound once, at the result', async () => {
     await tab(); await p.click('#gNew [data-v=wheel]');
     await p.click('#gFxc'); await wid.evaluate(() => { window.__wins = []; const w = RaffleFx.win; RaffleFx.win = el => { window.__wins.push([el.type, el.fxc]); w(el); }; });
-    await p.click('#gSrc [data-v=one]'); await p.fill('#gNick', 'x'); await p.click('#gSpin');
+    await p.click('#gSrc [data-v=one]'); await p.fill('#gNick', 'x'); await T.spin(p);
     check(await until(() => wid.evaluate(() => window.__wins.length === 1), 12000), 'the wheel result calls the effect');
     await sleep(600);
     eq(await wid.evaluate(() => window.__wins), [['roulette', true]], 'once');
@@ -261,6 +292,30 @@ const { step, check, eq, until, sleep } = T;
     await sleep(5000);
     eq(await spins(), 1, 'one spin although both panels watch the clock');
     await clean(); await sleep(500);
+  });
+
+  await step('two panels press «Spin» at the same moment: one spin, also after a reset', async () => {
+    for (const view of ['reel', 'wheel']) {
+      await tab(); await p.click(`#gNew [data-v=${view}]`);
+      await p.click('#gSrc [data-v=list]'); await p.fill('#gPeople', 'amy\nbob\ncat\ndan\neve'); await p.press('#gPeople', 'Tab');
+      check(await until(() => p2.evaluate(() => giveCurrent()?.people.length === 5)), view + ': both panels see the giveaway');
+      for (const round of ['first', 'after a reset']) {
+        for (const page of [p, p2]) await page.evaluate(() => { window.__spins = 0; });
+        await Promise.all([p, p2].map(page => page.evaluate(() => $('gSpin').click())));
+        await sleep(2000);
+        eq(await spins(), 1, `${view}, ${round}: one spin in total`);
+        eq(await p.evaluate(() => [giveCurrent().used.length, hasResult(giveCurrent())]), [round === 'first' ? 1 : 2, true], `${view}, ${round}: one viewer left the list`);
+        if (view === 'reel') {
+          const at = await p.evaluate(() => state.raffle.spinAt);
+          check(await p.isDisabled('#gSpin'), 'reel: the button is off while it spins');
+          await p.evaluate(() => { $('gSpin').disabled = false; $('gSpin').click(); }); await sleep(800);
+          eq(await p.evaluate(() => [state.raffle.spinAt, state.raffle.used.length]), [at, round === 'first' ? 1 : 2], 'and a second spin is refused');
+        }
+        await p.click('#gReset');
+        check(await until(() => p2.evaluate(() => !hasResult(giveCurrent()))), 'both see the reset');
+      }
+      await clean(); await sleep(500);
+    }
   });
 
   // one view of a giveaway: on stream, in the layers of both panels and in their states
@@ -392,7 +447,7 @@ const { step, check, eq, until, sleep } = T;
     const both = async at => { for (const page of [p, wid]) await page.evaluate(at => { window.__rafFreeze = at; }, at); };
     const shownAt = async at => { await both(at); await sleep(600); const r = await wid.evaluate(() => !!document.querySelector('.raf.reveal')); await both(null); return r; };
     await tab(); await p.click('#gNew [data-v=reel]'); await p.click('#gSrc [data-v=list]'); await p.fill('#gPeople', 'amy\nbob'); await p.press('#gPeople', 'Tab');
-    await p.click('#gSpin');
+    await T.spin(p);
     check(await until(() => wid.evaluate(() => !!document.querySelector('.raf .rf-strip') && lastState.raffle.ro === lastState.raffle.spinAt)), 'a spin of this panel: marked as short');
     eq([await shownAt(8200), await shownAt(8400)], [false, true], 'the winner after 8.3 s');
     // the same spin as a panel before 1.2.0-rc.2 writes it: no mark
