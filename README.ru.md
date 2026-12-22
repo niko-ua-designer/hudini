@@ -75,7 +75,7 @@ Windows и Linux обновляются сами. Если на Mac у вас в
 
 Пошаговые инструкции по каждому способу есть в [Справке](https://niko-ua-designer.github.io/hudini/help.html?lang=ru).
 
-Porthole [скачать можно там](https://porthole.sestudio.org/#download).
+Porthole [скачать можно там](https://porthole.sestudio.org/#download). Делись только портом 7778 (порт модераторов, как в Host), но никогда 7777: он управляет Hudini.
 
 <details>
 <summary><b>Для разработчиков</b></summary>

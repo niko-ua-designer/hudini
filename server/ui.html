@@ -438,6 +438,7 @@ dialog.k-dialog>p:empty{display:none}
             <div class="k-ch"><span class="k-hic" aria-hidden="true">🌐</span><div class="k-chw"><h2 class="k-h">Адреса, по которым тебя можно найти</h2></div></div>
             <div class="k-cb">
               <table class="tbl addr"><thead><tr><th>Сеть</th><th>Адрес</th><th>Что нужно</th><th></th></tr></thead><tbody id="addrBody"></tbody></table>
+              <p class="k-hint"><span data-i18n-skip>Porthole:</span> <a href="https://porthole.sestudio.org/#download" target="_blank" rel="noopener noreferrer">скачать можно там</a>. <span>Делись только портом</span> <b id="mpTxt" data-i18n-skip>7778</b>. <span>Порт</span> <b id="lpTxt" data-i18n-skip>7777</b> <span>управляет Hudini: не раздавай его никогда.</span></p>
             </div>
           </section>
           <section class="k-card" id="permCard">
@@ -1214,7 +1215,7 @@ const NEED={ tailscale:'Tailscale у обоих', radmin:'Radmin VPN у обои
 let lastCode='', hist=new Map();
 const rttCls=ms=>ms==null?'':ms<80?'good':ms<200?'mid':'slow';
 function renderConnect(s){
-  lastCode=s.code||'';
+  lastCode=s.code||''; setRaw($('mpTxt'), String(s.mport)); setRaw($('lpTxt'), location.port||'7777');
   if($('codeBox').textContent!==(lastCode||'—')) $('codeBox').textContent=lastCode||'—';
   setRaw($('fpTxt'), s.fp ? s.fp.slice(0,8)+'…'+s.fp.slice(-6) : '—');
   // тумблер показывает, пускает ли программа модераторов сейчас: пауза из дока тоже закрывает вход

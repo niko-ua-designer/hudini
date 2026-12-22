@@ -5,7 +5,7 @@ window.HUDINI_CONNECT = {
   en: {
     get: { radmin: 'Get Radmin VPN', tailscale: 'Get Tailscale', zerotier: 'Get ZeroTier' },
     title: 'How do we connect?',
-    other: 'Porthole: <a href="https://porthole.sestudio.org/#download" target="_blank" rel="noopener noreferrer">can be downloaded there</a>.',
+    other: 'Porthole: <a href="https://porthole.sestudio.org/#download" target="_blank" rel="noopener noreferrer">can be downloaded there</a>. Share only port 7778 (the moderators’ port shown in Host), never 7777: it controls Hudini.',
     lead: 'Hudini has no server in the middle. The streamer and the moderator just need to be on one network. Pick what you already have.',
     q: 'What do you and your moderator already have?',
     pick: { easy: 'Nothing yet, I want the easiest way', tailscale: 'Tailscale', radmin: 'Radmin VPN', zerotier: 'ZeroTier', port: 'I can open a port on my router' },
@@ -38,7 +38,7 @@ window.HUDINI_CONNECT = {
   ru: {
     get: { radmin: 'Скачать Radmin VPN', tailscale: 'Скачать Tailscale', zerotier: 'Скачать ZeroTier' },
     title: 'Как подключиться?',
-    other: 'Porthole: <a href="https://porthole.sestudio.org/#download" target="_blank" rel="noopener noreferrer">скачать можно там</a>.',
+    other: 'Porthole: <a href="https://porthole.sestudio.org/#download" target="_blank" rel="noopener noreferrer">скачать можно там</a>. Делись только портом 7778 (порт модераторов, как в Host), но никогда 7777: он управляет Hudini.',
     lead: 'Между вами нет сервера Hudini. Стримеру и модератору достаточно оказаться в одной сети. Выбери то, что у вас уже есть.',
     q: 'Что у вас с модератором уже есть?',
     pick: { easy: 'Пока ничего, хочу самый простой способ', tailscale: 'Tailscale', radmin: 'Radmin VPN', zerotier: 'ZeroTier', port: 'Могу открыть порт на роутере' },
@@ -71,7 +71,7 @@ window.HUDINI_CONNECT = {
   uk: {
     get: { radmin: 'Завантажити Radmin VPN', tailscale: 'Завантажити Tailscale', zerotier: 'Завантажити ZeroTier' },
     title: 'Як підключитися?',
-    other: 'Porthole: <a href="https://porthole.sestudio.org/#download" target="_blank" rel="noopener noreferrer">завантажити можна там</a>.',
+    other: 'Porthole: <a href="https://porthole.sestudio.org/#download" target="_blank" rel="noopener noreferrer">завантажити можна там</a>. Ділись лише портом 7778 (порт модераторів, як у Host), але ніколи 7777: він керує Hudini.',
     lead: 'Між вами немає сервера Hudini. Стрімеру й модератору достатньо опинитися в одній мережі. Обери те, що у вас уже є.',
     q: 'Що у вас із модератором уже є?',
     pick: { easy: 'Поки нічого, хочу найпростіший спосіб', tailscale: 'Tailscale', radmin: 'Radmin VPN', zerotier: 'ZeroTier', port: 'Можу відкрити порт на роутері' },
@@ -104,7 +104,7 @@ window.HUDINI_CONNECT = {
   de: {
     get: { radmin: 'Radmin VPN herunterladen', tailscale: 'Tailscale herunterladen', zerotier: 'ZeroTier herunterladen' },
     title: 'Wie verbinden wir uns?',
-    other: 'Porthole: <a href="https://porthole.sestudio.org/#download" target="_blank" rel="noopener noreferrer">dort herunterladen</a>.',
+    other: 'Porthole: <a href="https://porthole.sestudio.org/#download" target="_blank" rel="noopener noreferrer">dort herunterladen</a>. Gib nur Port 7778 frei (den Mod-Port aus Host), nie 7777: er steuert Hudini.',
     lead: 'Zwischen euch steht kein Hudini-Server. Streamer und Mod müssen nur im selben Netzwerk sein. Wähle, was ihr schon habt.',
     q: 'Was habt ihr beide schon?',
     pick: { easy: 'Noch nichts, ich will den einfachsten Weg', tailscale: 'Tailscale', radmin: 'Radmin VPN', zerotier: 'ZeroTier', port: 'Ich kann am Router einen Port öffnen' },

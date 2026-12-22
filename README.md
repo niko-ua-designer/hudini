@@ -75,7 +75,7 @@ The streamer and the moderator connect directly over TLS, so they only need a ne
 
 Step-by-step guides for each way are in the [Help](https://niko-ua-designer.github.io/hudini/help.html).
 
-Porthole [can be downloaded there](https://porthole.sestudio.org/#download).
+Porthole [can be downloaded there](https://porthole.sestudio.org/#download). Share only port 7778 (the moderators' port shown in Host), never 7777: it controls Hudini.
 
 <details>
 <summary><b>For developers</b></summary>

@@ -75,7 +75,7 @@ Streamer und Moderator verbinden sich direkt über TLS, sie brauchen also nur ei
 
 Schritt-für-Schritt-Anleitungen für jeden Weg findest du in der [Hilfe](https://niko-ua-designer.github.io/hudini/help.html?lang=de).
 
-Porthole [kann man dort herunterladen](https://porthole.sestudio.org/#download).
+Porthole [kann man dort herunterladen](https://porthole.sestudio.org/#download). Gib nur Port 7778 frei (den Mod-Port aus Host), nie 7777: er steuert Hudini.
 
 <details>
 <summary><b>Für Entwickler</b></summary>
