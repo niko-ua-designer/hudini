@@ -169,7 +169,7 @@ function homeHttp(){
 function netName(n){ const r=(window.HudiniSessions?.NET_NAMES||{})[n] || n || ''; return window.HudiniI18n ? window.HudiniI18n.t(r) : r; }
 const NET_FAIL={ tailscale:'включи Tailscale у себя и у стримера', radmin:'включи Radmin VPN у себя и у стримера, вы должны быть в одной сети', hamachi:'включи Hamachi у себя и у стримера',
   zerotier:'включи ZeroTier у себя и у стримера', lan:'работает только в одной локальной сети со стримером', inet:'порт стримера должен быть открыт из интернета',
-  porthole:'проверь, что в Porthole открыт порт модераторов', ext:'проверь проброс порта на роутере стримера' };
+  ext:'проверь проброс порта на роутере стримера' };
 // Модель индикатора: { cls, text, title, bars (0..4), strip: { head, why } | null }
 function statusModel(){
   const R=relayInfo, T=t=>window.HudiniI18n ? window.HudiniI18n.t(t) : t;
@@ -184,9 +184,9 @@ function statusModel(){
     why:'Сертификат сервера стримера не совпал с отпечатком из твоего кода. Попроси стримера прислать новый код и вставь его на экране сессий.' } };
   if(R?.state==='offline'){
     // what to check for every address of the code: which network failed and what it needs
-    const tried=(session?.addrs||[]).map(a=>`• ${netName(a.net)} (${a.h}:${a.port}): ${T(NET_FAIL[a.net]||'проверь, что стример в той же сети')}`);
+    const tried=(session?.addrs||[]).filter(a=>a.net!=='porthole').map(a=>`• ${netName(a.net)} (${a.h}:${a.port}): ${T(NET_FAIL[a.net]||'проверь, что стример в той же сети')}`);
     return { cls:'bad', bars:0, text:'сервер не отвечает', title:'', strip:{ head:'сервер не отвечает', multiline:true,
-      why:T('Hudini Host не отвечает ни по одному адресу из кода. Проверь, что у тебя и у стримера включён один и тот же VPN (Tailscale, Radmin, Porthole), а программа запущена.')
+      why:T('Hudini Host не отвечает ни по одному адресу из кода. Проверь, что у тебя и у стримера включён один и тот же VPN (Tailscale, Radmin), а программа запущена.')
         +(tried.length ? '\n'+T('Что не сработало:')+'\n'+tried.join('\n') : '') } };
   }
   if(!homeClient && hostNote){

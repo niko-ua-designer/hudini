@@ -58,7 +58,7 @@ ru: {
 <li><b>Микрофон</b> появляется слоем без картинки: у него громкость и мьют, он есть и во вкладке «Звук».</li>
 <li><b>Фон под холстом.</b> Во вкладке «Добавить» у стримера есть раздел <b>Показать модераторам</b>: выбери «Мой экран» или «Камера OBS» и нажми «Начать показ». Для камеры сначала нажми в OBS «Запустить виртуальную камеру». Картинка приходит быстрее, чем с Twitch; строка под кнопкой говорит, что сейчас видят модераторы. Каждый модератор может убрать эту картинку у себя переключателем «Экран от стримера» в разделе «Фон под холстом»; там же задаются канал Twitch или картинка, которые видны без неё. На стрим фон не попадает.</li>
 </ul>
-<p><b>Как это едет.</b> Сначала пробуется прямое соединение (WebRTC): с задержкой в десятки миллисекунд, без серверов посередине. Между разными ПК оно работает по адресам Tailscale и ZeroTier и в одной локальной сети. Если за 5 секунд прямая связь не поднялась (Radmin VPN, Porthole, проброс порта, закрытый UDP), картинка идёт запасным путём через Hudini Host стримера, задержка около секунды. Там, где WebRTC нет (так бывает в программе на Linux), картинка сразу идёт через Host. Какой путь сейчас, видно в списке трансляций и на слое: «прямое · 40 мс» или «через Host · ~1 с».</p>
+<p><b>Как это едет.</b> Сначала пробуется прямое соединение (WebRTC): с задержкой в десятки миллисекунд, без серверов посередине. Между разными ПК оно работает по адресам Tailscale и ZeroTier и в одной локальной сети. Если за 5 секунд прямая связь не поднялась (Radmin VPN, проброс порта, закрытый UDP), картинка идёт запасным путём через Hudini Host стримера, задержка около секунды. Там, где WebRTC нет (так бывает в программе на Linux), картинка сразу идёт через Host. Какой путь сейчас, видно в списке трансляций и на слое: «прямое · 40 мс» или «через Host · ~1 с».</p>
 <p><b>Безопасность.</b> Всё зашифровано: договорённость о соединении запечатана ключом комнаты, видео идёт по DTLS-SRTP, а запасной путь шлёт куски, запечатанные ключом комнаты, а Hudini Host передаёт их дальше, не расшифровывая. Публичных серверов нет, публичные IP-адреса в договорённость не попадают.</p>
 <p>Если кнопка «Экран» не работает в приложении на Linux, системе нужны пакеты WebRTC и PipeWire.</p>`],
 ['draw', 'Рисование', `
@@ -121,7 +121,7 @@ ru: {
 <p><b>Права.</b> В окне Hudini Host в разделе «Модераторы» стример выбирает, что разрешено модераторам. Семь переключателей и общий выключатель «Трансляции модераторов». Включены по умолчанию: звуки и видео; сайты и файлы; чат, рисование и эффекты; кейсы, розыгрыши, опросы и CS2. Выключены по умолчанию: камера, экран и микрофон модераторов. Выключенное пропадает из пульта и не проходит на стрим.</p>
 <p><b>Быстрые выключатели</b> в доке OBS отключают на стриме прямо сейчас чат, CS2-HUD, звуки, рисунки, эффекты или авто-таб CS2.</p>
 <p><b>Док OBS</b>: вкладки «Статус», «Элементы» (кнопка 📺 прячет элемент только на стриме), «Люди» (кто на связи, пинг, способ связи, кнопка «Отключить», трансляции) и «CS2» (счёт и наблюдаемый игрок). Крупная подсказка «файт» всплывает поверх любой вкладки.</p>
-<p><b>Отключить модератора.</b> «Отключить» в доке или в окне Hudini Host (карточка «На связи») не пускает его 10 минут, «Пустить снова» в окне Host отменяет запрет. Через Porthole запрет держится, пока модератор не перезапустит пульт. Чтобы убрать насовсем, выдай новый код. Переключатель «Пускать модераторов» в карточке кода закрывает вход всем.</p>
+<p><b>Отключить модератора.</b> «Отключить» в доке или в окне Hudini Host (карточка «На связи») не пускает его 10 минут, «Пустить снова» в окне Host отменяет запрет. Если модератор подключён через туннель на своём ПК (адрес 127.0.0.1), запрет снимается и после перезапуска пульта. Чтобы убрать насовсем, выдай новый код. Переключатель «Пускать модераторов» в карточке кода закрывает вход всем.</p>
 <p><b>Стример сам себе модератор.</b> Кнопка <b>«Открыть пульт»</b> в окне Hudini Host открывает полный пульт на этом же ПК без кода и пароля. Модераторы могут работать параллельно.</p>
 <p><b>Журнал и «О программе».</b> В окне Hudini Host в разделе «Состояние и журнал» есть журнал подключений (адреса модераторов записаны частично, например <code>100.x.x.12 (Tailscale)</code>), а в разделе «Запуск и обновления» карточка «О программе» с версией и благодарностями тестерам.</p>`],
 ['updates', 'Обновления и уведомления', `
@@ -147,11 +147,10 @@ ru: {
 <li>Файлы виджета, которые Hudini Host скачивает с сайта, принимаются только с верной подписью.</li>
 <li>Пароль на пульт (⋯ Ещё → Защитить паролем) шифрует комнаты и ключи на ПК модератора. Бэкап всегда шифруется паролем (можно тем же).</li>
 <li>Если код утёк, стример нажимает «Новый код» в окне Hudini: все отключаются, старый код не работает.</li>
-<li>Если используешь Porthole, держи лобби приватным и приглашай только своего модератора.</li>
 </ul>`],
 ['trouble', 'Если что-то не работает', `
 <ul>
-<li><b>Капсула вверху пишет «сервер не отвечает» или «Ждём Hudini Host»</b>: нет связи со стримером. Проверь, что Hudini у стримера запущен, что вы в одной сети (VPN, Porthole или проброс порта), что код свежий (если адреса менялись, нужен новый) и что Windows не блокирует программу. Подробнее в разделе «Как подключиться».</li>
+<li><b>Капсула вверху пишет «сервер не отвечает» или «Ждём Hudini Host»</b>: нет связи со стримером. Проверь, что Hudini у стримера запущен, что вы в одной сети (VPN или проброс порта), что код свежий (если адреса менялись, нужен новый) и что Windows не блокирует программу. Подробнее в разделе «Как подключиться».</li>
 <li><b>«Отпечаток не совпал: код устарел»</b>: у Hudini стримера другой сертификат (например, программу поставили заново без папки data). Попроси у него новый код.</li>
 <li><b>«Неверный пароль»</b>: стример выдал новый код или пересоздал комнату. Попроси новый код.</li>
 <li><b>«Стример поставил управление на паузу»</b>: стример нажал паузу или отключил тебя на 10 минут. Пульт вернётся сам, когда пустят. Если стример выключил «Пускать модераторов», зайти получится, когда он включит его обратно.</li>
@@ -230,7 +229,7 @@ en: {
 <li>The <b>microphone</b> is a layer without a picture: it has a volume and a mute, and it is in the Sound tab too.</li>
 <li><b>Backdrop under the canvas.</b> On the “Add” tab the streamer has the <b>Show to moderators</b> section: pick “My screen” or “OBS camera” and press “Start showing”. For the camera, press “Start Virtual Camera” in OBS first. The picture arrives faster than from Twitch; the line under the button says what the moderators see now. Each moderator can switch this picture off with “The streamer's screen” in the “Backdrop under the canvas” section; the Twitch channel or picture shown without it is set there too. The backdrop never reaches the stream.</li>
 </ul>
-<p><b>How it travels.</b> First a direct connection (WebRTC) is tried: tens of milliseconds, no server in between. Between different PCs it works over Tailscale and ZeroTier addresses and inside one local network. If the direct link does not come up in 5 seconds (Radmin VPN, Porthole, a forwarded port, blocked UDP), the picture takes the fallback road through the streamer's Hudini Host, about a second of delay. Where there is no WebRTC (this happens in the app on Linux), the picture goes through Host right away. The current road shows in the broadcast list and on the layer: “direct · 40 ms” or “via Host · ~1 s”.</p>
+<p><b>How it travels.</b> First a direct connection (WebRTC) is tried: tens of milliseconds, no server in between. Between different PCs it works over Tailscale and ZeroTier addresses and inside one local network. If the direct link does not come up in 5 seconds (Radmin VPN, a forwarded port, blocked UDP), the picture takes the fallback road through the streamer's Hudini Host, about a second of delay. Where there is no WebRTC (this happens in the app on Linux), the picture goes through Host right away. The current road shows in the broadcast list and on the layer: “direct · 40 ms” or “via Host · ~1 s”.</p>
 <p><b>Security.</b> Everything is encrypted: the connection set-up is sealed with the room key, video runs over DTLS-SRTP, and the fallback sends pieces sealed with the room key, and Hudini Host passes them on without decrypting. No public servers, and public IP addresses never go into the connection set-up.</p>
 <p>If the Screen button does not work in the app on Linux, the system needs the WebRTC and PipeWire packages.</p>`],
 ['draw', 'Drawing', `
@@ -293,7 +292,7 @@ en: {
 <p><b>Permissions.</b> In the Hudini Host window, section “Moderators”, the streamer chooses what moderators may do. Seven switches and a master switch, “Moderator broadcasts”. On by default: sounds and video; websites and files; chat, drawing and effects; cases, giveaways, polls and CS2. Off by default: the moderators' camera, screen and microphone. Whatever is off disappears from the panel and does not reach the stream.</p>
 <p><b>Quick switches</b> in the OBS dock turn off chat, the CS2 HUD, sounds, drawings, effects or the CS2 auto tab on the stream right now.</p>
 <p><b>The OBS dock</b> has the tabs “Status”, “Elements” (the 📺 button hides an element on stream only), “People” (who is online, ping, connection method, the “Disconnect” button, broadcasts) and “CS2” (the score and the watched player). A big “fight” hint pops up over any tab.</p>
-<p><b>Disconnecting a moderator.</b> “Disconnect” in the dock or in the Hudini Host window (the “Online” card) keeps them out for 10 minutes, and “Let back in” in the Host window undoes it. Over Porthole the block lasts only until they restart their panel. To remove someone for good, issue a new code. The “Let moderators in” switch in the code card closes the entrance to everyone.</p>
+<p><b>Disconnecting a moderator.</b> “Disconnect” in the dock or in the Hudini Host window (the “Online” card) keeps them out for 10 minutes, and “Let back in” in the Host window undoes it. If they connect through a tunnel on their own PC (address 127.0.0.1), restarting their panel also lifts the block. To remove someone for good, issue a new code. The “Let moderators in” switch in the code card closes the entrance to everyone.</p>
 <p><b>Streamer as their own moderator.</b> The <b>“Open the panel”</b> button in the Hudini Host window opens the full panel on the same PC with no code and no password. Moderators can work at the same time.</p>
 <p><b>Log and “About”.</b> In the Hudini Host window the “Status &amp; log” section has a connection log (moderator addresses are partly hidden, for example <code>100.x.x.12 (Tailscale)</code>), and “Startup &amp; updates” has the “About” card with the version and thanks to the testers.</p>`],
 ['updates', 'Updates and notifications', `
@@ -319,11 +318,10 @@ en: {
 <li>Widget files that Hudini Host downloads from the website are used only with a valid signature.</li>
 <li>The panel password (⋯ More → Protect with a password) encrypts rooms and keys on the moderator's PC. A backup is always encrypted with a password (it can be the same one).</li>
 <li>If the code leaks, the streamer presses “New code” in the Hudini window: everyone is disconnected and the old code stops working.</li>
-<li>If you use Porthole, keep the lobby private and invite only your moderator.</li>
 </ul>`],
 ['trouble', 'If something does not work', `
 <ul>
-<li><b>The capsule at the top says “server not responding” or “Waiting for Hudini Host”</b>: there is no connection to the streamer. Check that Hudini runs on the streamer's side, that you are on one network (VPN, Porthole or a forwarded port), that the code is fresh (if the addresses changed you need a new one) and that Windows is not blocking the program. See “How do we connect?”.</li>
+<li><b>The capsule at the top says “server not responding” or “Waiting for Hudini Host”</b>: there is no connection to the streamer. Check that Hudini runs on the streamer's side, that you are on one network (VPN or a forwarded port), that the code is fresh (if the addresses changed you need a new one) and that Windows is not blocking the program. See “How do we connect?”.</li>
 <li><b>“Fingerprint mismatch: the code is outdated”</b>: the streamer's Hudini has another certificate (for example, it was installed anew without the data folder). Ask for a new code.</li>
 <li><b>“Wrong password”</b>: the streamer issued a new code or re-created the room. Ask for a new code.</li>
 <li><b>“The streamer paused control”</b>: the streamer pressed pause or disconnected you for 10 minutes. The panel comes back by itself once you are let in. If the streamer switched off “Let moderators in”, you can get in after they switch it back on.</li>
@@ -402,7 +400,7 @@ uk: {
 <li><b>Мікрофон</b> з'являється шаром без картинки: у нього є гучність і мʼют, він є і у вкладці «Звук».</li>
 <li><b>Фон під полотном.</b> У вкладці «Додати» у стрімера є розділ <b>Показати модераторам</b>: обери «Мій екран» або «Камера OBS» і натисни «Почати показ». Для камери спершу натисни в OBS «Запустити віртуальну камеру». Картинка приходить швидше, ніж із Twitch; рядок під кнопкою каже, що зараз бачать модератори. Кожен модератор може прибрати цю картинку в себе перемикачем «Екран від стрімера» у розділі «Фон під полотном»; там само задаються канал Twitch або картинка, які видно без неї. На стрім фон не потрапляє.</li>
 </ul>
-<p><b>Як це їде.</b> Спочатку пробується пряме зʼєднання (WebRTC): із затримкою в десятки мілісекунд, без серверів посередині. Між різними ПК воно працює за адресами Tailscale і ZeroTier та в одній локальній мережі. Якщо за 5 секунд прямий звʼязок не піднявся (Radmin VPN, Porthole, прокинутий порт, закритий UDP), картинка йде запасним шляхом через Hudini Host стрімера, затримка близько секунди. Там, де WebRTC немає (так буває в програмі на Linux), картинка одразу йде через Host. Який шлях зараз, видно в списку трансляцій і на шарі: «пряме · 40 мс» або «через Host · ~1 с».</p>
+<p><b>Як це їде.</b> Спочатку пробується пряме зʼєднання (WebRTC): із затримкою в десятки мілісекунд, без серверів посередині. Між різними ПК воно працює за адресами Tailscale і ZeroTier та в одній локальній мережі. Якщо за 5 секунд прямий звʼязок не піднявся (Radmin VPN, прокинутий порт, закритий UDP), картинка йде запасним шляхом через Hudini Host стрімера, затримка близько секунди. Там, де WebRTC немає (так буває в програмі на Linux), картинка одразу йде через Host. Який шлях зараз, видно в списку трансляцій і на шарі: «пряме · 40 мс» або «через Host · ~1 с».</p>
 <p><b>Безпека.</b> Усе зашифровано: домовленість про зʼєднання запечатана ключем кімнати, відео йде по DTLS-SRTP, а запасний шлях шле шматки, запечатані ключем кімнати, а Hudini Host передає їх далі, не розшифровуючи. Публічних серверів немає, публічні IP-адреси в домовленість не потрапляють.</p>
 <p>Якщо кнопка «Екран» не працює в застосунку на Linux, системі потрібні пакети WebRTC і PipeWire.</p>`],
 ['draw', 'Малювання', `
@@ -465,7 +463,7 @@ uk: {
 <p><b>Права.</b> У вікні Hudini Host у розділі «Модератори» стрімер обирає, що дозволено модераторам. Сім перемикачів і загальний вимикач «Трансляції модераторів». Увімкнені за замовчуванням: звуки й відео; сайти й файли; чат, малювання й ефекти; кейси, розіграші, опитування й CS2. Вимкнені за замовчуванням: камера, екран і мікрофон модераторів. Вимкнене зникає з пульта й не проходить на стрім.</p>
 <p><b>Швидкі вимикачі</b> в доці OBS вимикають на стрімі просто зараз чат, CS2-HUD, звуки, малюнки, ефекти або авто-таб CS2.</p>
 <p><b>Док OBS</b>: вкладки «Статус», «Елементи» (кнопка 📺 ховає елемент лише на стрімі), «Люди» (хто на зв'язку, пінг, спосіб зв'язку, кнопка «Відключити», трансляції) і «CS2» (рахунок і гравець, за яким стежать). Велика підказка «файт» спливає поверх будь-якої вкладки.</p>
-<p><b>Відключити модератора.</b> «Відключити» в доку або у вікні Hudini Host (картка «На зв'язку») не пускає його 10 хвилин, «Пустити знову» у вікні Host скасовує заборону. Через Porthole заборона діє, доки модератор не перезапустить пульт. Щоб прибрати назовсім, видай новий код. Перемикач «Пускати модераторів» у картці коду закриває вхід усім.</p>
+<p><b>Відключити модератора.</b> «Відключити» в доку або у вікні Hudini Host (картка «На зв'язку») не пускає його 10 хвилин, «Пустити знову» у вікні Host скасовує заборону. Якщо модератор підключений через тунель на своєму ПК (адреса 127.0.0.1), заборона знімається і після перезапуску пульта. Щоб прибрати назовсім, видай новий код. Перемикач «Пускати модераторів» у картці коду закриває вхід усім.</p>
 <p><b>Стрімер сам собі модератор.</b> Кнопка <b>«Відкрити пульт»</b> у вікні Hudini Host відкриває повний пульт на цьому ж ПК без коду й пароля. Модератори можуть працювати паралельно.</p>
 <p><b>Журнал і «Про програму».</b> У вікні Hudini Host у розділі «Стан і журнал» є журнал підключень (адреси модераторів записано частково, наприклад <code>100.x.x.12 (Tailscale)</code>), а в розділі «Запуск і оновлення» картка «Про програму» з версією та подяками тестерам.</p>`],
 ['updates', 'Оновлення та сповіщення', `
@@ -491,11 +489,10 @@ uk: {
 <li>Файли віджета, які Hudini Host завантажує із сайту, приймаються лише з правильним підписом.</li>
 <li>Пароль на пульт (⋯ Ще → Захистити паролем) шифрує кімнати й ключі на ПК модератора. Бекап завжди шифрується паролем (можна тим самим).</li>
 <li>Якщо код витік, стрімер натискає «Новий код» у вікні Hudini: усі відключаються, старий код не працює.</li>
-<li>Якщо користуєшся Porthole, тримай лобі приватним і запрошуй лише свого модератора.</li>
 </ul>`],
 ['trouble', 'Якщо щось не працює', `
 <ul>
-<li><b>Капсула вгорі пише «сервер не відповідає» або «Чекаємо Hudini Host»</b>: немає зв'язку зі стрімером. Перевір, що Hudini у стрімера запущений, що ви в одній мережі (VPN, Porthole або прокинутий порт), що код свіжий (якщо адреси змінилися, потрібен новий) і що Windows не блокує програму. Докладніше в розділі «Як підключитися».</li>
+<li><b>Капсула вгорі пише «сервер не відповідає» або «Чекаємо Hudini Host»</b>: немає зв'язку зі стрімером. Перевір, що Hudini у стрімера запущений, що ви в одній мережі (VPN або прокинутий порт), що код свіжий (якщо адреси змінилися, потрібен новий) і що Windows не блокує програму. Докладніше в розділі «Як підключитися».</li>
 <li><b>«Відбиток не збігся: код застарів»</b>: у Hudini стрімера інший сертифікат (наприклад, програму поставили заново без теки data). Попроси в нього новий код.</li>
 <li><b>«Невірний пароль»</b>: стрімер видав новий код або перестворив кімнату. Попроси новий код.</li>
 <li><b>«Стрімер поставив керування на паузу»</b>: стрімер натиснув паузу або відключив тебе на 10 хвилин. Пульт повернеться сам, коли пустять. Якщо стрімер вимкнув «Пускати модераторів», зайти вийде, коли він увімкне його назад.</li>
@@ -574,7 +571,7 @@ de: {
 <li>Das <b>Mikrofon</b> ist eine Ebene ohne Bild, mit Lautstärke und Stummschaltung, auch im Tab „Ton“.</li>
 <li><b>Hintergrund unter der Leinwand.</b> Im Tab „Hinzufügen“ hat der Streamer den Abschnitt <b>Moderatoren zeigen</b>: „Mein Bildschirm“ oder „OBS-Kamera“ wählen und „Zeigen starten“ drücken. Für die Kamera zuerst in OBS „Virtuelle Kamera starten“ drücken. Das Bild kommt schneller an als über Twitch; die Zeile unter der Taste sagt, was die Moderatoren gerade sehen. Jeder Moderator kann dieses Bild mit dem Schalter „Bildschirm des Streamers“ im Abschnitt „Hintergrund unter der Leinwand“ bei sich ausblenden; dort stehen auch Twitch-Kanal oder Bild, die ohne es zu sehen sind. Der Hintergrund erscheint nie im Stream.</li>
 </ul>
-<p><b>Der Weg.</b> Zuerst wird eine direkte Verbindung (WebRTC) versucht: einige Dutzend Millisekunden, kein Server dazwischen. Zwischen verschiedenen PCs klappt das über Tailscale- und ZeroTier-Adressen und im selben lokalen Netz. Steht die direkte Verbindung nach 5 Sekunden nicht (Radmin VPN, Porthole, weitergeleiteter Port, gesperrtes UDP), nimmt das Bild den Ersatzweg über das Hudini Host des Streamers, etwa eine Sekunde Verzögerung. Wo es kein WebRTC gibt (das kommt in der App unter Linux vor), geht das Bild gleich über Host. Der aktuelle Weg steht in der Liste und auf der Ebene: „direkt · 40 ms“ oder „über Host · ~1 s“.</p>
+<p><b>Der Weg.</b> Zuerst wird eine direkte Verbindung (WebRTC) versucht: einige Dutzend Millisekunden, kein Server dazwischen. Zwischen verschiedenen PCs klappt das über Tailscale- und ZeroTier-Adressen und im selben lokalen Netz. Steht die direkte Verbindung nach 5 Sekunden nicht (Radmin VPN, weitergeleiteter Port, gesperrtes UDP), nimmt das Bild den Ersatzweg über das Hudini Host des Streamers, etwa eine Sekunde Verzögerung. Wo es kein WebRTC gibt (das kommt in der App unter Linux vor), geht das Bild gleich über Host. Der aktuelle Weg steht in der Liste und auf der Ebene: „direkt · 40 ms“ oder „über Host · ~1 s“.</p>
 <p><b>Sicherheit.</b> Alles ist verschlüsselt: Der Verbindungsaufbau ist mit dem Raumschlüssel versiegelt, das Video läuft über DTLS-SRTP, und der Ersatzweg sendet mit dem Raumschlüssel versiegelte Stücke, die Hudini Host weitergibt, ohne sie zu entschlüsseln. Keine öffentlichen Server, und öffentliche IP-Adressen kommen nicht in den Verbindungsaufbau.</p>
 <p>Funktioniert der Knopf „Bildschirm“ in der App unter Linux nicht, braucht das System die Pakete WebRTC und PipeWire.</p>`],
 ['draw', 'Zeichnen', `
@@ -637,7 +634,7 @@ de: {
 <p><b>Rechte.</b> Im Hudini-Host-Fenster, Bereich „Mods“, legt der Streamer fest, was Moderatoren dürfen. Sieben Schalter und der Hauptschalter „Moderator-Übertragungen“. Standardmäßig an: Sounds und Videos; Websites und Dateien; Chat, Zeichnen und Effekte; Cases, Gewinnspiele, Umfragen und CS2. Standardmäßig aus: Kamera, Bildschirm und Mikrofon der Moderatoren. Was aus ist, verschwindet aus dem Pult und gelangt nicht in den Stream.</p>
 <p><b>Schnellschalter</b> im OBS-Dock schalten Chat, CS2-HUD, Sounds, Zeichnungen, Effekte oder den CS2-Auto-Tab im Stream sofort aus.</p>
 <p><b>Das OBS-Dock</b> hat die Tabs „Status“, „Elemente“ (der Knopf 📺 versteckt ein Element nur im Stream), „Leute“ (wer ist online, Ping, Verbindungsart, Knopf „Trennen“, Übertragungen) und „CS2“ (Spielstand und beobachteter Spieler). Ein großer „Fight“-Hinweis erscheint über jedem Tab.</p>
-<p><b>Moderator trennen.</b> „Trennen“ im Dock oder im Hudini-Host-Fenster (Karte „Online“) sperrt die Person für 10 Minuten, „Wieder zulassen“ im Host-Fenster hebt das auf. Über Porthole gilt die Sperre nur, bis die Person ihr Pult neu startet. Zum dauerhaften Aussperren gib einen neuen Code aus. Der Schalter „Moderatoren hereinlassen“ in der Code-Karte schließt den Zugang für alle.</p>
+<p><b>Moderator trennen.</b> „Trennen“ im Dock oder im Hudini-Host-Fenster (Karte „Online“) sperrt die Person für 10 Minuten, „Wieder zulassen“ im Host-Fenster hebt das auf. Verbindet sich die Person über einen Tunnel auf ihrem eigenen PC (Adresse 127.0.0.1), hebt auch ein Neustart ihres Pults die Sperre auf. Zum dauerhaften Aussperren gib einen neuen Code aus. Der Schalter „Moderatoren hereinlassen“ in der Code-Karte schließt den Zugang für alle.</p>
 <p><b>Streamer als eigener Moderator.</b> Die Taste <b>„Panel öffnen“</b> im Hudini-Host-Fenster öffnet das volle Pult auf demselben PC ohne Code und Passwort. Moderatoren können gleichzeitig arbeiten.</p>
 <p><b>Protokoll und „Über das Programm“.</b> Im Hudini-Host-Fenster steht im Bereich „Status &amp; Protokoll“ ein Verbindungsprotokoll (Moderator-Adressen sind teilweise verdeckt, zum Beispiel <code>100.x.x.12 (Tailscale)</code>) und unter „Start &amp; Updates“ die Karte „Über das Programm“ mit Version und Dank an die Tester.</p>`],
 ['updates', 'Updates und Mitteilungen', `
@@ -663,11 +660,10 @@ de: {
 <li>Widget-Dateien, die Hudini Host von der Website lädt, werden nur mit gültiger Signatur übernommen.</li>
 <li>Das Pult-Passwort (⋯ Mehr → Mit Passwort schützen) verschlüsselt Räume und Schlüssel auf dem PC des Mods. Ein Backup wird immer mit einem Passwort verschlüsselt (es kann dasselbe sein).</li>
 <li>Ist der Code durchgesickert, drückt der Streamer im Hudini-Fenster „Neuer Code“: Alle werden getrennt, der alte Code funktioniert nicht mehr.</li>
-<li>Wenn du Porthole nutzt, halte die Lobby privat und lade nur deinen Mod ein.</li>
 </ul>`],
 ['trouble', 'Wenn etwas nicht klappt', `
 <ul>
-<li><b>Die Kapsel oben sagt „Server antwortet nicht“ oder „Warte auf Hudini Host“</b>: keine Verbindung zum Streamer. Prüfe, ob Hudini beim Streamer läuft, ob ihr im selben Netzwerk seid (VPN, Porthole oder Portweiterleitung), ob der Code aktuell ist (haben sich Adressen geändert, braucht ihr einen neuen) und ob Windows das Programm blockiert. Mehr unter „Wie verbinden wir uns?“.</li>
+<li><b>Die Kapsel oben sagt „Server antwortet nicht“ oder „Warte auf Hudini Host“</b>: keine Verbindung zum Streamer. Prüfe, ob Hudini beim Streamer läuft, ob ihr im selben Netzwerk seid (VPN oder Portweiterleitung), ob der Code aktuell ist (haben sich Adressen geändert, braucht ihr einen neuen) und ob Windows das Programm blockiert. Mehr unter „Wie verbinden wir uns?“.</li>
 <li><b>„Fingerabdruck stimmt nicht: Code veraltet“</b>: Hudini beim Streamer hat ein anderes Zertifikat (zum Beispiel neu installiert ohne den Ordner data). Bitte um einen neuen Code.</li>
 <li><b>„Falsches Passwort“</b>: Der Streamer hat einen neuen Code ausgegeben oder den Raum neu erstellt. Bitte um einen neuen Code.</li>
 <li><b>„Der Streamer hat die Steuerung pausiert“</b>: Der Streamer hat pausiert oder dich für 10 Minuten getrennt. Das Pult kommt von selbst zurück, sobald du wieder hineindarfst. Hat der Streamer „Moderatoren hereinlassen“ ausgeschaltet, kommst du hinein, wenn er es wieder einschaltet.</li>
@@ -699,11 +695,11 @@ de: {
   for(const l in window.HUDINI_HELP){
     const g = C[l] || C.en, s = window.HUDINI_HELP[l].sections.find(x => x[0] === 'connect'); if(!s) continue;
     s[1] = g.title;
-    s[2] = '<p>' + g.lead + '</p>' + ['radmin', 'porthole', 'tailscale', 'zerotier', 'port'].map(k => g.methods[k]).map(m =>
+    s[2] = '<p>' + g.lead + '</p>' + ['radmin', 'tailscale', 'zerotier', 'port'].map(k => g.methods[k]).map(m =>
       '<h3>' + m.name + '</h3><p class="hint">' + m.tag + '</p><p>' + m.when + '</p>' +
       '<p><b>' + g.secS + '</b></p>' + list(m.s) + '<p><b>' + g.secM + '</b></p>' + list(m.m) +
       (m.warn ? '<p class="warnText">⚠ ' + m.warn + '</p>' : '') +
       '<p><b>' + g.secFix + '</b></p><ul>' + m.fix.map(x => '<li>' + x + '</li>').join('') + '</ul>').join('') +
-      '<p>' + g.firewall + '</p><p><b>' + g.secCheck + '.</b> ' + g.check + '</p>';
+      '<p>' + g.other + '</p><p>' + g.firewall + '</p><p><b>' + g.secCheck + '.</b> ' + g.check + '</p>';
   }
 })();

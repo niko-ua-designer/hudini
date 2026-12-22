@@ -69,12 +69,13 @@ The streamer and the moderator connect directly over TLS, so they only need a ne
 | Way | In one line |
 |---|---|
 | Radmin VPN | Easiest. Windows, both join one network. |
-| Porthole (Steam) | No VPN and no router settings. |
 | Tailscale | Most reliable, works through any router. |
 | ZeroTier | Good if you already have a network. |
 | Port forwarding | Forward TCP 7778 to the streamer's PC. |
 
 Step-by-step guides for each way are in the [Help](https://niko-ua-designer.github.io/hudini/help.html).
+
+Porthole [can be downloaded there](https://porthole.sestudio.org/#download). Share only port 7778 (the moderators' port shown in Host), never 7777: it controls Hudini.
 
 <details>
 <summary><b>For developers</b></summary>

@@ -3,6 +3,98 @@
 The release workflow copies the section for the tag version (the heading must be exactly `## <version>`) into the release notes.
 Hudini Host shows this file too ("What's new"): keep the format described in `docs/RELEASING.md`.
 
+## 1.2.0-rc.3
+
+<!-- date: 2026-12-25 -->
+
+**EN**
+
+#### New
+
+- Hudini Host: code, addresses, permissions and files are on one "Moderators" page.
+- Giveaway: winners are written to winners.txt in the data folder.
+- Giveaway: the four views stand above the folded cards; the "Add new elements hidden" switch is remembered.
+- "Show to moderators": the streamer sees who really gets the picture, and a moderator sees a line above the canvas while it is on. Direct links also work over Radmin VPN and Hamachi.
+- The panel tells a moderator that they were disconnected or that moderators are not let in.
+- The panel says when the clocks of two computers differ by more than 5 minutes, and how many elements with local links were left out.
+- Porthole is no longer one of the described ways to connect; it can be downloaded there: https://porthole.sestudio.org/#download
+
+#### Fixes and security
+
+- Hudini Host no longer exits on a broken request or message, and recovers a damaged settings file from its copy.
+- Pause and the hidden overlay stay after a restart.
+- Updates: the old program stops only after the new one has started; a stalled or oversized download is given up.
+- Changes made while the connection was lost are kept when another moderator changed the screen.
+- Hidden elements take no rendering work in OBS; Twitch chat reconnects when it goes silent.
+- Stricter limits for connections that are waiting for login; unfinished uploads are removed at start.
+- The panel loads on older WebKit (before 16.4).
+
+**RU**
+
+#### Новое
+
+- Hudini Host: код, адреса, права и файлы теперь на одной странице «Модераторы».
+- Розыгрыш: победители записываются в файл winners.txt в папке с данными.
+- Розыгрыш: четыре вида стоят над свёрнутыми карточками; переключатель «Новые элементы скрытыми» запоминается.
+- «Показать модераторам»: стример видит, кто на самом деле получает картинку, а модератор видит строку над холстом, пока идёт показ. Прямая связь работает и по Radmin VPN и Hamachi.
+- Пульт сообщает модератору, что его отключили или что вход для модераторов закрыт.
+- Пульт говорит, когда часы двух компьютеров расходятся больше чем на 5 минут и сколько элементов с локальными ссылками пропущено.
+- Porthole больше не входит в описанные способы подключения; скачать можно там: https://porthole.sestudio.org/#download
+
+#### Исправления и безопасность
+
+- Hudini Host больше не завершается от неверного запроса или сообщения и восстанавливает испорченный файл настроек из копии.
+- Пауза и спрятанный оверлей сохраняются после перезапуска.
+- Обновление: старая программа останавливается, только когда новая запустилась; зависшее или слишком большое скачивание прерывается.
+- Правки, сделанные без связи, не пропадают, если экран успел изменить другой модератор.
+- Скрытые элементы не нагружают отрисовку в OBS; чат Twitch переподключается, если замолчал.
+- Строже ограничены соединения, ожидающие входа; незаконченные загрузки удаляются при запуске.
+- Пульт открывается на старом WebKit (до 16.4).
+
+**UK**
+
+#### Нове
+
+- Hudini Host: код, адреси, права та файли тепер на одній сторінці «Модератори».
+- Розіграш: переможці записуються у файл winners.txt у папці з даними.
+- Розіграш: чотири види стоять над згорнутими картками; перемикач «Нові елементи прихованими» запам’ятовується.
+- «Показати модераторам»: стрімер бачить, хто насправді отримує картинку, а модератор бачить рядок над полотном, поки триває показ. Прямий зв’язок працює і через Radmin VPN та Hamachi.
+- Пульт повідомляє модератору, що його відключили або що вхід для модераторів закрито.
+- Пульт каже, коли годинники двох комп’ютерів розходяться більш ніж на 5 хвилин і скільки елементів з локальними посиланнями пропущено.
+- Porthole більше не входить до описаних способів підключення; завантажити можна там: https://porthole.sestudio.org/#download
+
+#### Виправлення та безпека
+
+- Hudini Host більше не завершується від хибного запиту чи повідомлення та відновлює пошкоджений файл налаштувань із копії.
+- Пауза та схований оверлей зберігаються після перезапуску.
+- Оновлення: стара програма зупиняється, лише коли нова запустилася; зависле чи завелике завантаження переривається.
+- Зміни, зроблені без зв’язку, не губляться, якщо екран устиг змінити інший модератор.
+- Приховані елементи не навантажують відмальовування в OBS; чат Twitch перепідключається, якщо замовк.
+- Суворіше обмежено з’єднання, що чекають на вхід; незавершені завантаження видаляються під час запуску.
+- Пульт відкривається на старому WebKit (до 16.4).
+
+**DE**
+
+#### Neu
+
+- Hudini Host: Code, Adressen, Rechte und Dateien stehen auf einer Seite „Mods“.
+- Verlosung: Gewinner werden in die Datei winners.txt im Datenordner geschrieben.
+- Verlosung: Die vier Ansichten stehen über den eingeklappten Karten; der Schalter „Neue Elemente versteckt“ wird gemerkt.
+- „Den Mods zeigen“: Der Streamer sieht, wer das Bild wirklich bekommt, und ein Mod sieht währenddessen eine Zeile über der Leinwand. Direkte Verbindungen gehen auch über Radmin VPN und Hamachi.
+- Das Panel sagt einem Mod, dass er getrennt wurde oder dass keine Mods hereingelassen werden.
+- Das Panel meldet, wenn die Uhren zweier Rechner um mehr als 5 Minuten abweichen, und wie viele Elemente mit lokalen Links ausgelassen wurden.
+- Porthole gehört nicht mehr zu den beschriebenen Verbindungswegen; dort herunterladen: https://porthole.sestudio.org/#download
+
+#### Fehlerbehebungen und Sicherheit
+
+- Hudini Host beendet sich nicht mehr bei einer fehlerhaften Anfrage oder Nachricht und stellt eine beschädigte Einstellungsdatei aus der Kopie wieder her.
+- Pause und verstecktes Overlay bleiben nach einem Neustart erhalten.
+- Updates: Das alte Programm stoppt erst, wenn das neue gestartet ist; ein hängender oder zu großer Download wird abgebrochen.
+- Ohne Verbindung gemachte Änderungen bleiben erhalten, wenn ein anderer Mod inzwischen den Bildschirm geändert hat.
+- Versteckte Elemente kosten in OBS keine Rechenzeit beim Zeichnen; der Twitch-Chat verbindet sich neu, wenn er verstummt.
+- Strengere Grenzen für Verbindungen, die auf die Anmeldung warten; unfertige Uploads werden beim Start gelöscht.
+- Das Panel lädt auch in älterem WebKit (vor 16.4).
+
 ## 1.2.0-rc.2
 
 <!-- date: 2026-11-30 -->
