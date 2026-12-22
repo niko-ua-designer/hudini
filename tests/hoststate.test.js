@@ -215,5 +215,70 @@ async function start(dir, env = {}){
     await h.stop();
   });
 
+  await step('the main settings file is gone but the copy is good: the same room comes back', async () => {
+    const dir = tmp(), main = path.join(dir, 'overlay-host.json'), bak = main + '.bak';
+    let h = await start(dir);
+    await until(async () => (await h.api('/api/status')).room);
+    await h.stop();
+    const room = cfgOf(dir).room;
+    fs.rmSync(main);
+    h = await start(dir);
+    await until(async () => (await h.api('/api/status')).room);
+    eq(cfgOf(dir).room, room, 'the same room and keys');
+    eq(JSON.parse(fs.readFileSync(bak, 'utf8')).room, room, 'the copy still holds them');
+    check(/Settings file is missing.*restored from the copy/.test(h.log()), 'the log says so', h.log());
+    await h.stop();
+  });
+
+  await step('a settings file that cannot be read is not a damaged one: the copy is used, or the Host stops', async () => {
+    if(process.platform === 'win32' || process.getuid() === 0) return;   // no way to take the right to read away
+    const dir = tmp(), main = path.join(dir, 'overlay-host.json'), bak = main + '.bak';
+    let h = await start(dir);
+    await until(async () => (await h.api('/api/status')).room);
+    await h.stop();
+    const room = cfgOf(dir).room;
+    fs.chmodSync(main, 0);
+    h = await start(dir);
+    await until(async () => (await h.api('/api/status')).room);
+    eq(cfgOf(dir).room, room, 'with a copy: the same room and keys');
+    eq(fs.readdirSync(dir).filter(f => f.includes('.damaged-')), [], 'the file is not moved away');
+    check(/Settings file cannot be read \(EACCES\).*using the copy/.test(h.log()), 'the log says so', h.log());
+    await h.stop();
+    fs.rmSync(bak); fs.chmodSync(main, 0);
+    const ino = fs.statSync(main).ino, began = Date.now();
+    h = T.startHost({ OVERLAY_HOST_DIR: dir, OVERLAY_PORT: String(PORT), OVERLAY_SITE: 'off' });
+    process.on('exit', () => h.proc.kill('SIGKILL'));
+    check(await until(() => h.proc.exitCode !== null), 'without a copy: the Host stops');
+    check(h.proc.exitCode !== 0 && Date.now() - began >= 900, 'with an error, after trying for about a second', [h.proc.exitCode, Date.now() - began]);
+    check(/Settings file cannot be read \(EACCES\).*Hudini Host stops/.test(h.log()), 'the console says why', h.log());
+    const logFile = fs.readdirSync(path.join(dir, 'logs')).find(f => f.startsWith('host-'));
+    check(fs.readFileSync(path.join(dir, 'logs', logFile), 'utf8').includes('Hudini Host stops'), 'and so does the journal');
+    eq([fs.statSync(main).ino, fs.existsSync(bak), fs.readdirSync(dir).filter(f => f.includes('.damaged-'))], [ino, false, []], 'nothing is created or moved');
+    fs.chmodSync(main, 0o600);
+    eq(cfgOf(dir).room, room, 'the room is still in the file');
+    await h.stop();
+  });
+
+  await step('the streamer\'s switches work even when the settings cannot be saved', async () => {
+    if(process.platform === 'win32' || process.getuid() === 0) return;   // no way to make the folder read-only
+    const dir = tmp(); const h = await start(dir);
+    await until(async () => (await h.api('/api/status')).room);
+    const code = (await h.code()).code;
+    fs.chmodSync(dir, 0o500);
+    try{
+      for(const [what, body, got, want] of [['hide', { action: 'hide' }, c => c.hidden, true], ['pause', { action: 'pause' }, c => c.paused, true],
+        ['quick switch', { action: 'off', key: 'chat', on: true }, c => c.off.chat, true], ['eye', { action: 'hideel', key: 'a', on: true }, c => c.hideIds, ['a']],
+        ['streams off', { action: 'mediaoff' }, c => c.mediaOff, true]]){
+        const r = await h.api('/api/control', body);
+        eq(r.ctl ? got(r.ctl) : r, want, what + ': takes effect and is published');
+      }
+      eq((await h.api('/api/perms', { perms: { web: false } })).perms?.web, false, 'permissions');
+      const fresh = (await h.api('/api/code/new', {})).code;
+      check(!!fresh && fresh !== code, 'a new moderator code');
+      check(/Could not save the settings \(EACCES\)/.test(h.log()), 'the log says the settings are not saved', h.log());
+    }finally{ fs.chmodSync(dir, 0o700); }
+    await h.stop();
+  });
+
   process.exit(T.finish());
 })().catch(e => { console.error(e); process.exit(1); });

@@ -799,11 +799,11 @@ function caseKick(c, el){
     const el=c._el, end=el.openAt+caseT(el).reveal+el.hideAfter*1000+1500;
     const now = window.__caseFreeze!=null ? el.openAt+window.__caseFreeze : nowMs();   // __caseFreeze: стоп-кадр для тестов и скриншотов
     if(!c.isConnected || now>end || c._t0!==el.openAt){ c._loop=false; if(now>end) c.dataset.ph='gone'; window.Case3D?.stop(c); return; }
-    if(offAir(c)){ c._loop=false; return; }
+    if(offAir(c)){ c._loop=false; window.Case3D?.stop(c); return; }   // невидимому кейсу не нужен свой WebGL-контекст
     caseFrame(c, el, now-el.openAt);
     requestAnimationFrame(step);
   };
-  if(nowMs()>el.openAt+caseT(el).reveal+el.hideAfter*1000+1500){ c.dataset.ph='gone'; c._loop=false; return; }
+  if(nowMs()>el.openAt+caseT(el).reveal+el.hideAfter*1000+1500){ c.dataset.ph='gone'; c._loop=false; window.Case3D?.stop(c); return; }
   if(offAir(c)){ c._loop=false; return; }   // показали: tickNode или paint запустят снова
   requestAnimationFrame(step);
 }

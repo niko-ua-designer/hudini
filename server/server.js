@@ -78,18 +78,43 @@ const asNum = v => typeof v==='number' || typeof v==='string' ? Number(v) : NaN;
 // A broker listener that waits for something: a rejection there would end the program
 const onPublish = fn => aedes.on('publish', (packet, client) => fn(packet, client).catch(e => log('⚠ Message:', e?.message || e)));
 const CFG_BAK = CFG_FILE + '.bak';
-// undefined: no such file; null: there is one, but it does not hold settings
+// undefined: no such file; null: there is one, but it does not hold settings; a string: the error code of a file
+// that cannot be read. That is no damage (rights, or another program holds it), so it is tried again for about a second
 function readCfg(file){
-  try{ const j = JSON.parse(fs.readFileSync(file, 'utf8')); return j && typeof j==='object' && !Array.isArray(j) ? j : null; }
-  catch(e){ return e?.code==='ENOENT' ? undefined : null; }
+  let text;
+  for(let i = 0; ; i++){
+    try{ text = fs.readFileSync(file, 'utf8'); break; }
+    catch(e){
+      if(e?.code==='ENOENT') return undefined;
+      if(i>=10) return String(e?.code || 'unknown error');
+      Bun.sleepSync(100);
+    }
+  }
+  try{ const j = JSON.parse(text); return j && typeof j==='object' && !Array.isArray(j) ? j : null; }
+  catch{ return null; }
 }
-let cfg = readCfg(CFG_FILE), cfgDamage = '';   // cfgDamage goes to the log, which is not open yet
-if(cfg===null){
+let cfg = readCfg(CFG_FILE), cfgDamage = '', cfgStop = '', cfgUnread = false;   // the texts go to the log, which is not open yet
+// without the settings the Host must not go on: it would make a new room and write it over the old one
+const stopText = (file, code) => `✖ Settings file cannot be read (${code}): ${path.basename(file)}. No usable copy, Hudini Host stops. Close the program that holds the file or restore the right to read it, then start again`;
+if(typeof cfg==='string'){   // the file stays where it is
+  const code = cfg, copy = readCfg(CFG_BAK);
+  cfgUnread = true;
+  if(copy && typeof copy==='object'){ cfg = copy; cfgDamage = `⚠ Settings file cannot be read (${code}): using the copy`; }
+  else { cfg = undefined; cfgStop = stopText(CFG_FILE, code); }
+}
+else if(cfg===null){
   // the damaged file holds room keys that may still be recovered by hand: it is moved away, not overwritten
   const aside = `${CFG_FILE}.damaged-${Date.now()}`;
   try{ fs.renameSync(CFG_FILE, aside); }catch{}
   cfg = readCfg(CFG_BAK);
-  cfgDamage = `⚠ Settings file is damaged, kept as ${path.basename(aside)}: ` + (cfg ? 'restored from the copy' : 'no usable copy, starting with new settings and a new room');
+  if(typeof cfg==='string'){ cfgStop = stopText(CFG_BAK, cfg); cfg = null; }
+  cfgDamage = `⚠ Settings file is damaged, kept as ${path.basename(aside)}` + (cfgStop ? '' : ': ' + (cfg ? 'restored from the copy' : 'no usable copy, starting with new settings and a new room'));
+}
+// no main file, but the copy holds the settings: a new room would change the keys and overwrite the copy
+else if(cfg===undefined){
+  cfg = readCfg(CFG_BAK);
+  if(typeof cfg==='string'){ cfgStop = stopText(CFG_BAK, cfg); cfg = undefined; }
+  else if(cfg) cfgDamage = '⚠ Settings file is missing: restored from the copy';
 }
 const cfgLost = !!cfgDamage && !cfg;
 cfg ||= {};
@@ -125,7 +150,12 @@ const saveCfg = () => {
   writeWhole(CFG_FILE, data);
   try{ writeWhole(CFG_BAK, data); }catch{}
 };
-saveCfg();
+// For what must take effect at once (hiding, pause, taking rights away): a full or read-only disk must not stop it
+function keepCfg(){
+  try{ saveCfg(); }catch(e){ log('⚠ Could not save the settings (' + (e?.code || e?.message || e) + '): the change works until the Host is closed'); }
+}
+if(!cfgStop) try{ saveCfg(); }
+catch(e){ if(!cfgUnread) throw e; cfgDamage += `. It cannot be written either (${e?.code || e?.message || e})`; }
 const okPort = v => { const n = Number(v); return Number.isInteger(n) && n>=1024 && n<=65534 ? n : 0; };
 // PORT — страница управления и виджет (только этот компьютер); MPORT — порт для модераторов (TLS, снаружи)
 const PORT = okPort(process.env.OVERLAY_PORT) || okPort(cfg.port) || 7777;
@@ -160,6 +190,7 @@ function pruneLogs(){
 }
 pruneLogs(); setInterval(pruneLogs, 6*3600e3);
 if(cfgDamage) log(cfgDamage);
+if(cfgStop){ log(cfgStop); process.exit(1); }
 if(cfg.ctlHidden) log('🙈 The overlay is still hidden, as before the restart');
 if(cfg.ctlPaused) log('⏸ Moderators are still paused, as before the restart');
 // Падение: стек в crash-<дата-время>.log и код 70. Обычное закрытие (QUIT, SIGTERM, выключение ПК) крашем не считается.
@@ -1074,7 +1105,7 @@ function mediaInfo(){
 function mediaAction(action, key){
   if(action==='mediaoff' || action==='mediaon'){
     const off = action==='mediaoff';
-    if(ctl.mediaOff!==off){ ctl.mediaOff = cfg.mediaOff = off; saveCfg(); log(off ? '🎥 Streamer turned off all moderator streams' : '🎥 Moderator streams allowed again (if the toggles are on)'); }
+    if(ctl.mediaOff!==off){ ctl.mediaOff = cfg.mediaOff = off; keepCfg(); log(off ? '🎥 Streamer turned off all moderator streams' : '🎥 Moderator streams allowed again (if the toggles are on)'); }
     if(off) mediaRevoke(x => x.ownerType==='mod', 'streamer turned off moderator streams');
     publishPerms().catch(()=>{});
     return;
@@ -2710,7 +2741,7 @@ const local = http.createServer(async (req, res) => {
       if(req.method==='POST' && p==='/api/mods'){   // «Пускать модераторов»
         const { on } = JSON.parse(await readBody(req, 1024));
         const was = cfg.modsOn;
-        cfg.modsOn = !!on; saveCfg();
+        cfg.modsOn = !!on; keepCfg();
         if(cfg.modsOn!==was) logc(cfg.modsOn ? '▶ Letting moderators in' : '⏸ Not letting moderators in');   // повторный запрос с тем же значением ничего не меняет
         if(!cfg.modsOn) kickMods('streamer closed the entrance');
         return send(res, 200, JSON.stringify({ ok:true, modsOn:cfg.modsOn }), 'application/json');
@@ -2719,7 +2750,7 @@ const local = http.createServer(async (req, res) => {
         const { perms } = JSON.parse(await readBody(req, 1024));
         const next = cleanPerms({ ...cfg.perms, ...(perms && typeof perms==='object' ? perms : {}) });
         const ch = PERM_KEYS.filter(k => next[k]!==cfg.perms[k]);
-        cfg.perms = next; saveCfg();
+        cfg.perms = next; keepCfg();
         for(const k of ch) if(DEFAULT_OFF.includes(k) && !next[k]) mediaRevoke(x => x.kind===k && x.ownerType==='mod', 'streamer turned off: '+PERM_NAMES[k]);
         if(ch.length) log('🔒 Moderator permissions:', ch.map(k => PERM_NAMES[k]+(next[k] ? ' — allowed' : ' — denied')).join('; '));
         await publishPerms();
@@ -2747,13 +2778,13 @@ const local = http.createServer(async (req, res) => {
         else if(action==='off'){   // быстрый выключатель: on=true — выключить на стриме
           if(!OFF_KEYS.includes(key)) throw new HttpErr(400, 'неизвестный выключатель');
           if(ctl.off[key]!==!!on){ log(on ? '🚫 Streamer turned off on stream: '+OFF_NAMES[key] : '✅ Streamer turned back on on stream: '+OFF_NAMES[key]); }
-          ctl.off = { ...ctl.off, [key]:!!on }; cfg.ctlOff = ctl.off; saveCfg();
+          ctl.off = { ...ctl.off, [key]:!!on }; cfg.ctlOff = ctl.off; keepCfg();
         }
         else if(action==='hideel'){   // глазик в доке: спрятать элемент на стриме (только у стримера)
           const id = typeof key==='string' && key.length<=40 ? key : '';
           if(!id) throw new HttpErr(400, 'нет элемента');
           ctl.hideIds = cleanIds(on ? [...ctl.hideIds, id] : ctl.hideIds.filter(x => x!==id));
-          cfg.hideIds = ctl.hideIds; saveCfg();
+          cfg.hideIds = ctl.hideIds; keepCfg();
         }
         else if(action==='kick'){   // «Отключить» одного модератора в доке
           const c = typeof key==='string' && Object.hasOwn(aedes.clients, key) ? aedes.clients[key] : null;
@@ -2764,9 +2795,9 @@ const local = http.createServer(async (req, res) => {
           logc('👤 Streamer disconnected a moderator:', who(ip), '— not let in for', fmtDur(Math.round(KICK_MS/1000)));
           return send(res, 200, JSON.stringify({ ok:true, until }), 'application/json');
         }
-        else if(action==='hide' || action==='show'){ ctl.hidden = action==='hide'; cfg.ctlHidden = ctl.hidden; saveCfg(); log(ctl.hidden ? '🙈 Streamer hid the overlay' : '👁 Streamer showed the overlay'); }
+        else if(action==='hide' || action==='show'){ ctl.hidden = action==='hide'; cfg.ctlHidden = ctl.hidden; keepCfg(); log(ctl.hidden ? '🙈 Streamer hid the overlay' : '👁 Streamer showed the overlay'); }
         else if(action==='stopsounds'){ ctl.stop++; log('⏹ Streamer stopped the sounds'); }
-        else if(action==='pause' || action==='resume'){ ctl.paused = action==='pause'; cfg.ctlPaused = ctl.paused; saveCfg(); log(ctl.paused ? '⏸ Moderators paused' : '▶ Moderators can change the screen again'); await announce(); if(ctl.paused) pauseMods().catch(e => log('⚠ Pause:', e?.message || e)); }
+        else if(action==='pause' || action==='resume'){ ctl.paused = action==='pause'; cfg.ctlPaused = ctl.paused; keepCfg(); log(ctl.paused ? '⏸ Moderators paused' : '▶ Moderators can change the screen again'); await announce(); if(ctl.paused) pauseMods().catch(e => log('⚠ Pause:', e?.message || e)); }
         else if(action==='taboff' || action==='tabon'){ ctl.tabOff = action==='taboff'; log(ctl.tabOff ? '🎯 CS2 auto-tab turned off on stream' : '🎯 CS2 auto-tab turned back on'); }   // быстрый выключатель авто-таба (док)
         else throw new HttpErr(400, 'неизвестное действие');
         await publishCtl();
@@ -2774,7 +2805,7 @@ const local = http.createServer(async (req, res) => {
       }
       if(p==='/api/changelog') return send(res, 200, JSON.stringify(changelog(url.searchParams.get('lang'))), 'application/json');
       if(p==='/api/code') return send(res, 200, JSON.stringify({ ok:true, code:modCode(), fp:TLS.fp, addrs:addresses(), pass:cfg.modPass, name:cfg.name }), 'application/json');
-      if(req.method==='POST' && p==='/api/code/new'){ cfg.modPass = rnd(18); saveCfg(); kicked.clear(); kickMods('new moderator code'); publishInfo(); log('🔑 New moderator code issued'); return send(res, 200, JSON.stringify({ ok:true, code:modCode() }), 'application/json'); }
+      if(req.method==='POST' && p==='/api/code/new'){ cfg.modPass = rnd(18); keepCfg(); kicked.clear(); kickMods('new moderator code'); publishInfo(); log('🔑 New moderator code issued'); return send(res, 200, JSON.stringify({ ok:true, code:modCode() }), 'application/json'); }
       if(req.method==='POST' && p==='/api/room/new'){   // новая комната: новые ключи, пароль и код
         const { name } = JSON.parse(await readBody(req, 1024));
         await createRoom(name); log('🆕 Room recreated'); notifyApp('roomNew', {}, '', 10000);
