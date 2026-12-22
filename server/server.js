@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import https from 'node:https';
+import { pipeline } from 'node:stream';
 import { spawn, exec, execFile } from 'node:child_process';
 import nodeCrypto from 'node:crypto';
 import zlib from 'node:zlib';
@@ -70,8 +71,28 @@ if(compiled && !process.env.OVERLAY_HOST_DIR) for(const f of ['overlay-host.json
 }
 const CFG_FILE = path.join(BASE, 'overlay-host.json');
 const rnd = n => nodeCrypto.randomBytes(n).toString('base64url');
-let cfg = {};
-try{ cfg = JSON.parse(fs.readFileSync(CFG_FILE, 'utf8')); }catch{}
+// A value from a message may be anything JSON can hold. String() and Number() throw on an object with its own
+// toString / valueOf, so only real strings and numbers are converted
+const asText = v => typeof v==='string' || typeof v==='number' ? String(v) : '';
+const asNum = v => typeof v==='number' || typeof v==='string' ? Number(v) : NaN;
+// A broker listener that waits for something: a rejection there would end the program
+const onPublish = fn => aedes.on('publish', (packet, client) => fn(packet, client).catch(e => log('⚠ Message:', e?.message || e)));
+const CFG_BAK = CFG_FILE + '.bak';
+// undefined: no such file; null: there is one, but it does not hold settings
+function readCfg(file){
+  try{ const j = JSON.parse(fs.readFileSync(file, 'utf8')); return j && typeof j==='object' && !Array.isArray(j) ? j : null; }
+  catch(e){ return e?.code==='ENOENT' ? undefined : null; }
+}
+let cfg = readCfg(CFG_FILE), cfgDamage = '';   // cfgDamage goes to the log, which is not open yet
+if(cfg===null){
+  // the damaged file holds room keys that may still be recovered by hand: it is moved away, not overwritten
+  const aside = `${CFG_FILE}.damaged-${Date.now()}`;
+  try{ fs.renameSync(CFG_FILE, aside); }catch{}
+  cfg = readCfg(CFG_BAK);
+  cfgDamage = `⚠ Settings file is damaged, kept as ${path.basename(aside)}: ` + (cfg ? 'restored from the copy' : 'no usable copy, starting with new settings and a new room');
+}
+const cfgLost = !!cfgDamage && !cfg;
+cfg ||= {};
 const hadCfg = Object.keys(cfg).length > 0;   // настройки уже были: это не первый запуск на этом компьютере
 const hadCloudflare = !!cfg.link && !cfg.direct;   // настройки от версии с туннелем Cloudflare
 cfg = { port:7777, link:'', modPass:rnd(18), gsiToken:rnd(18), extAddr:'', modsOn:true, name:'Hudini', ...cfg };
@@ -90,7 +111,20 @@ let betaClosed = false;   // «Закрыть» на плашке беты: до
 const uiState = () => ({ sounds:cfg.ui.sounds, tourDone:cfg.ui.tourDone, whatsNew:cfg.ui.seenVer===VERSION ? null : { ver:VERSION, beta:VERSION.includes('-') } });
 const betaBar = () => VERSION.includes('-') && !betaClosed && cfg.ui.betaHide!==VERSION;
 // в настройках пароль модераторов, токен CS2 и ключи комнаты: файл читает только владелец
-const saveCfg = () => { fs.writeFileSync(CFG_FILE, JSON.stringify(cfg, null, 2), { mode:0o600 }); try{ fs.chmodSync(CFG_FILE, 0o600); }catch{} };
+// Written whole or not at all: a temporary file, flushed to disk, then renamed over the old one. A power cut in the middle
+// leaves the previous settings. The .bak next to it is a second copy of the same settings
+function writeWhole(file, data){
+  const tmp = file + '.tmp', fd = fs.openSync(tmp, 'w', 0o600);
+  try{ fs.writeFileSync(fd, data); fs.fsyncSync(fd); }finally{ fs.closeSync(fd); }
+  try{ fs.chmodSync(tmp, 0o600); }catch{}
+  try{ fs.renameSync(tmp, file); }
+  catch{ fs.writeFileSync(file, data, { mode:0o600 }); try{ fs.rmSync(tmp, { force:true }); }catch{} }   // Windows: another program holds the file open
+}
+const saveCfg = () => {
+  const data = JSON.stringify(cfg, null, 2);
+  writeWhole(CFG_FILE, data);
+  try{ writeWhole(CFG_BAK, data); }catch{}
+};
 saveCfg();
 const okPort = v => { const n = Number(v); return Number.isInteger(n) && n>=1024 && n<=65534 ? n : 0; };
 // PORT — страница управления и виджет (только этот компьютер); MPORT — порт для модераторов (TLS, снаружи)
@@ -125,6 +159,9 @@ function pruneLogs(){
   } }catch{}
 }
 pruneLogs(); setInterval(pruneLogs, 6*3600e3);
+if(cfgDamage) log(cfgDamage);
+if(cfg.ctlHidden) log('🙈 The overlay is still hidden, as before the restart');
+if(cfg.ctlPaused) log('⏸ Moderators are still paused, as before the restart');
 // Падение: стек в crash-<дата-время>.log и код 70. Обычное закрытие (QUIT, SIGTERM, выключение ПК) крашем не считается.
 let shuttingDown = false;
 function crash(kind, e){
@@ -415,7 +452,7 @@ const OFF_NAMES = { chat:'chat', cs2:'CS2 HUD', sound:'sounds', draw:'drawings',
 const cleanOff = o => Object.fromEntries(OFF_KEYS.map(k => [k, o?.[k]===true]));
 // hideIds — элементы, которые стример спрятал глазиком в доке: их прячет только виджет, экран модераторов не меняется
 const cleanIds = a => [...new Set((Array.isArray(a) ? a : []).filter(x => typeof x==='string' && x.length>0 && x.length<=40))].slice(0, 200);
-const ctl = { hidden:false, paused:false, stop:0, off:cleanOff(cfg.ctlOff), hideIds:cleanIds(cfg.hideIds), mediaOff:cfg.mediaOff===true };
+const ctl = { hidden:cfg.ctlHidden===true, paused:cfg.ctlPaused===true, stop:0, off:cleanOff(cfg.ctlOff), hideIds:cleanIds(cfg.hideIds), mediaOff:cfg.mediaOff===true };
 async function publishCtl(){
   if(!ROOM || !AES) return;
   aedes.publish({ cmd:'publish', topic:T('host'), payload:await sealAES({ ...ctl, t:Date.now() }), qos:1, retain:true, dup:false }, ()=>{});
@@ -495,7 +532,7 @@ function locked(ip){
 function passOk(ip, pass){
   // Porthole: верный пароль пускает всегда (иначе один гость запер бы остальных на минуту); перебор 144-битного пароля бессмыслен
   if(locked(ip) && !isLoop(ip)){ refuse(ip, 'limit: pause after wrong passwords'); return false; }
-  const a = Buffer.from(String(pass||'')), b = Buffer.from(cfg.modPass);
+  const a = Buffer.from(Buffer.isBuffer(pass) ? String(pass) : asText(pass)), b = Buffer.from(cfg.modPass);
   const ok = a.length===b.length && nodeCrypto.timingSafeEqual(a, b);
   if(ok){ fails.delete(ip); return true; }
   if(isLoop(ip)){
@@ -533,6 +570,9 @@ const ipOf = req => String(req.socket?.remoteAddress || '?').slice(0, 64);
 // только хэш и только пока живо соединение. По нему тот же пульт, сменивший сеть, узнаётся с нового адреса.
 const RESUME_RE = /^[A-Za-z0-9_-]{22,128}$/;
 const samePanel = (a, b) => !!(a.conn._resume && b.conn._resume) && nodeCrypto.timingSafeEqual(a.conn._resume, b.conn._resume);
+// No sessions are kept: a client that asked for one (clean: false) would leave its subscriptions and a growing queue
+// of messages in this program's memory after it is gone. The pages here always ask for a clean one
+aedes.preConnect = (client, packet, cb) => { packet.clean = true; cb(null, true); };
 aedes.authenticate = (client, user, pass, cb) => {
   // Занятый clientId не отбирают: ни другой тип клиента (пульт стримера, виджет, модератор), ни модератор без секрета
   // того же пульта, с какого бы адреса он ни пришёл (за одним NAT сидят разные люди). Пульт старой версии секрета не имеет:
@@ -563,7 +603,7 @@ aedes.authenticate = (client, user, pass, cb) => {
   }
   if(ctl.paused){ refuse(client.conn._ip, 'moderators paused'); return cb(Object.assign(new Error('пауза'), { returnCode:5 }), false); }   // стример поставил модераторов на паузу
   if(!cfg.modsOn){ refuse(client.conn._ip, 'entrance closed'); return cb(Object.assign(new Error('off'), { returnCode:3 }), false); }   // 3: сервер не принимает
-  if(kickedOut(client)){ refuse(client.conn._ip, 'disconnected by the streamer'); return cb(Object.assign(new Error('kick'), { returnCode:5 }), false); }
+  if(kickedOut(client)){ refuse(client.conn._ip, 'disconnected by the streamer'); return cb(Object.assign(new Error('kick'), { returnCode:3 }), false); }   // 3, as for a closed entrance: 5 means the pause only
   const ok = user==='mod' && passOk(client.conn._ip, pass);
   if(ok) client.conn._authed = true;   // снимает лимит PRE_AUTH в wsServer
   if(ok && moved) logc('👤 Moderator is back from another address, replacing the old connection:', who(moved.conn._ip), '→', who(client.conn._ip));
@@ -694,7 +734,7 @@ async function sendInfo(){
   if(ROOM.room!==room) return publishInfo();   // комнату сменили, пока шифровали
   aedes.publish({ cmd:'publish', topic, payload:box, qos:1, retain:true, dup:false }, ()=>{});
 }
-aedes.on('publish', async (packet, client) => {
+onPublish(async (packet, client) => {
   if(!(client?.conn?._mod || client?.conn?._streamer) || !inRoom(packet.topic) || packet.topic!==T('me')) return;
   const msg = await openSigned(packet.payload, ME_MAX);
   const m = modList.get(client.id);
@@ -715,8 +755,8 @@ const WS_MAX = 16*1048576, MOD_CONNS = 64;
 // Порт модераторов открыт всем в сети. aedes копит пакет целиком, сколько бы байт ни объявил его заголовок,
 // и делает это ещё до проверки пароля. Поэтому: до входа клиент может прислать не больше PRE_AUTH байт,
 // после входа один пакет MQTT не больше WS_MAX. Кадр WebSocket (до WS_MAX) буферизуется раньше нас,
-// поэтому ещё не вошедших соединений одновременно не больше PENDING, а с одного адреса (кроме 127.0.0.1, там Porthole) — не больше IP_CONNS.
-const PRE_AUTH = 64*1024, IP_CONNS = 8, PENDING = 16;
+// поэтому ещё не вошедших соединений одновременно не больше PENDING, а с одного адреса (кроме 127.0.0.1, там Porthole) — не больше IP_CONNS, из них не вошедших IP_PENDING.
+const PRE_AUTH = 64*1024, IP_CONNS = 8, PENDING = 16, IP_PENDING = 3;
 // Следит за заголовками пакетов MQTT в потоке байт: длина пакета больше max → bad()
 function mqttGuard(max, bad){
   let skip = 0, hdr = [];   // skip — сколько байт текущего пакета ещё впереди; hdr — начатый заголовок (тип + длина)
@@ -733,11 +773,23 @@ function mqttGuard(max, bad){
     }
   };
 }
+// A request target such as `//` or `http://[` is not a URL: new URL() throws on it. null: the caller refuses the request
+function reqUrl(req, base='http://x'){ try{ return new URL(req.url, base); }catch{ return null; } }
+// An upgrade has no response object: anything thrown while handling it only closes that socket
 function wsServer(mod){
+  const upgrade = wsUpgrade(mod);
+  return (req, socket, head) => {
+    try{ upgrade(req, socket, head); }
+    catch(e){ log('⚠ Upgrade error:', e?.message || e); socket.destroy(); }
+  };
+}
+function wsUpgrade(mod){
   const wss = new WebSocketServer({ noServer:true, maxPayload:WS_MAX, handleProtocols: p => p.has('mqtt') ? 'mqtt' : false });
   const perIp = new Map();
   return (req, socket, head) => {
-    const pth = new URL(req.url, 'http://x').pathname;
+    const url = reqUrl(req);
+    if(!url){ socket.destroy(); return; }
+    const pth = url.pathname;
     if(pth==='/media') return mediaUpgrade(mod, req, socket, head);   // запасной путь для камеры и экрана
     if(pth !== '/mqtt'){ socket.destroy(); return; }
     // локально подключается только виджет OBS с этого же адреса: чужой сайт в браузере стримера сюда не пустим
@@ -746,12 +798,14 @@ function wsServer(mod){
     if(!mod && (!okHost(req.headers.host) || (req.headers.origin && !okOrigin(req.headers.origin) && !panel))){ socket.destroy(); return; }
     const ip = ipOf(req);
     // из секрета возобновления берётся только хэш, а из запроса он убирается: дальше ему попадать некуда
-    const resume = mod ? new URL(req.url, 'http://x').searchParams.get('resume') : null;
+    const resume = mod ? url.searchParams.get('resume') : null;
     req.url = pth;
     if(mod){
-      let pending = 0; for(const w of wss.clients) if(!w._stream?._authed) pending++;
+      let pending = 0, mine = 0;
+      for(const w of wss.clients) if(!w._stream?._authed){ pending++; if(w._stream?._ip===ip) mine++; }
       const why = !cfg.modsOn ? 'entrance closed' : wss.clients.size >= MOD_CONNS ? 'limit: too many connections' : pending >= PENDING ? 'limit: too many waiting to log in'
-        : !isLoop(ip) && (perIp.get(ip)||0) >= IP_CONNS ? 'limit: too many connections from one address' : '';
+        : !isLoop(ip) && (perIp.get(ip)||0) >= IP_CONNS ? 'limit: too many connections from one address'
+        : !isLoop(ip) && mine >= IP_PENDING ? 'limit: too many waiting to log in from one address' : '';
       if(why){ refuse(ip, why); socket.destroy(); return; }
     }
     wss.handleUpgrade(req, socket, head, ws => {
@@ -1082,7 +1136,7 @@ function mediaUpgrade(mod, req, socket, head){
         if(!cl) return bad();
         if(mod){
           if(m.u!=='mod' || !passOk(ip, m.p) || ctl.paused || !cl.conn?._mod || !cl.conn._authed || cl.conn._ip!==ip) return bad();
-        }else if(m.u==='streamer'){ if(!panel || !panelSessionOk(String(m.p||'')) || !cl.conn?._streamer) return bad(); }
+        }else if(m.u==='streamer'){ if(!panel || !panelSessionOk(asText(m.p)) || !cl.conn?._streamer) return bad(); }
         else if(m.u==='widget' && !panel){ if(cl.conn?._mod || cl.conn?._streamer) return bad(); }
         else return bad();
         id = idOf(cl); ws._id = id; ws._cl = cl;
@@ -1138,7 +1192,7 @@ const hostOf = u => { try{ return new URL(String(u)).hostname.slice(0, 40); }cat
 function elLabel(e){
   const t = e.type;
   return line40(t==='text' ? e.text : t==='msg' ? (line40(e.user) ? line40(e.user)+': ' : '')+line40(e.text) : e.label || e.title || e.name || e.chan || e.gn)
-    || (t==='web' ? hostOf(e.url) : t==='image' || t==='video' ? (/^asset:/.test(String(e.src)) ? '' : hostOf(e.src)) : t==='cs2' ? line40(e.view) : '');
+    || (t==='web' ? hostOf(e.url) : t==='image' || t==='video' ? (/^asset:/.test(asText(e.src)) ? '' : hostOf(e.src)) : t==='cs2' ? line40(e.view) : '');
 }
 // Отложенные виды розыгрыша (скрыты и parked, пока на экране другой вид с тем же gw) в слоях пульта не показываются
 // (isParked в raffle.js), в доке тоже. Остался один такой вид (остальные удалили) — обычный скрытый элемент.
@@ -1151,19 +1205,20 @@ function shownEls(list){
 function noteScreen(buf){
   screenBuf = buf; if(screenBusy) return;
   screenBusy = true;
-  setTimeout(async () => {
-    const b = screenBuf; screenBuf = null;
-    const m = await openSigned(b);
-    if(m && Array.isArray(m.els) && (!screen || (Number(m.t)||0) >= screen.t)){
-      screenNum = m.cs2auto?.num==='hud' ? 'hud' : 'game';
-      screenStrip = typeof m.cs2auto?.strip==='string' ? m.cs2auto.strip.slice(0, 200) : 'Lite, Premium';
-      const list = [...m.els.slice(0, 200), ...(m.raffle && typeof m.raffle==='object' ? [m.raffle] : [])];
-      screen = { t:Number(m.t)||0, els:shownEls(list.filter(e => e && typeof e==='object' && typeof e.id==='string' && typeof e.type==='string'))
-        .map(e => ({ id:e.id.slice(0, 40), type:e.type.slice(0, 12), name:elLabel(e), hidden:e.hidden===true, ...(e.type==='stream' ? { kind:line40(e.kind) } : {}) })) };
-    }
-    screenBusy = false;
-    if(screenBuf) noteScreen(screenBuf);
-  }, 250);
+  setTimeout(() => parseScreen()
+    .catch(e => log('⚠ Screen for the dock:', e?.message || e))
+    .finally(() => { screenBusy = false; if(screenBuf) noteScreen(screenBuf); }), 250);
+}
+async function parseScreen(){
+  const b = screenBuf; screenBuf = null;
+  const m = await openSigned(b);
+  if(m && Array.isArray(m.els) && (!screen || (asNum(m.t)||0) >= screen.t)){
+    screenNum = m.cs2auto?.num==='hud' ? 'hud' : 'game';
+    screenStrip = typeof m.cs2auto?.strip==='string' ? m.cs2auto.strip.slice(0, 200) : 'Lite, Premium';
+    const list = [...m.els.slice(0, 200), ...(m.raffle && typeof m.raffle==='object' ? [m.raffle] : [])];
+    screen = { t:asNum(m.t)||0, els:shownEls(list.filter(e => e && typeof e==='object' && typeof e.id==='string' && typeof e.type==='string'))
+      .map(e => ({ id:e.id.slice(0, 40), type:e.type.slice(0, 12), name:elLabel(e), hidden:e.hidden===true, ...(e.type==='stream' ? { kind:line40(e.kind) } : {}) })) };
+  }
 }
 
 // ---------- состояние для пульта, уже подключённого к программе ----------
@@ -1506,20 +1561,20 @@ async function pushCs2(data){
 // Без имён «Команда 1» (a) — кто начал карту за CT, стороны меняются на каждом перерыве (map.phase intermission).
 // Файл data/cs2-series.json переживает перезапуск программы. Чистые функции ниже (до «let series») проверяет tests/cs2auto.test.js.
 const SER_BO = [1, 3, 5], SER_MAX = 7;
-const serName = v => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 40);
-const serNum = v => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(99, Math.max(0, n)) : 0; };
+const serName = v => asText(v).replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 40);
+const serNum = v => { const n = Math.round(asNum(v)); return Number.isFinite(n) ? Math.min(99, Math.max(0, n)) : 0; };
 const SER_STALE = 6 * 3600 * 1000;   // последняя карта старше: серия вчерашняя, начинаем заново
 // режимы без серии: deathmatch, gungame*/armsrace, training, survival, coop*; остальные (competitive, wingman, casual, кастомные) идут в зачёт
-const serSkipMode = v => /deathmatch|gungame|armsrace|training|survival|coop/i.test(String(v ?? ''));
-const serMapName = v => String(v ?? '').replace(/[^a-z0-9_]/gi, '').toLowerCase().slice(0, 40);
+const serSkipMode = v => /deathmatch|gungame|armsrace|training|survival|coop/i.test(asText(v));
+const serMapName = v => asText(v).replace(/[^a-z0-9_]/gi, '').toLowerCase().slice(0, 40);
 function serMap(m){
   if(!m || typeof m!=='object') return null;
   const a = serNum(m.a?.score), b = serNum(m.b?.score);
   const win = m.win==='a' || m.win==='b' ? m.win : m.win==='' && 'win' in m ? '' : a>b ? 'a' : b>a ? 'b' : '';
-  return { map:serMapName(m.map), a:{ name:serName(m.a?.name), score:a }, b:{ name:serName(m.b?.name), score:b }, win, at:Number.isFinite(Number(m.at)) && Number(m.at)>0 ? Math.round(Number(m.at)) : 0 };
+  return { map:serMapName(m.map), a:{ name:serName(m.a?.name), score:a }, b:{ name:serName(m.b?.name), score:b }, win, at:Number.isFinite(asNum(m.at)) && asNum(m.at)>0 ? Math.round(asNum(m.at)) : 0 };
 }
 function cleanSeries(j){
-  const s = { v:1, bo:SER_BO.includes(Number(j?.bo)) ? Number(j.bo) : 3, names:{ a:serName(j?.names?.a), b:serName(j?.names?.b) },
+  const s = { v:1, bo:SER_BO.includes(asNum(j?.bo)) ? Number(j.bo) : 3, names:{ a:serName(j?.names?.a), b:serName(j?.names?.b) },
     maps:(Array.isArray(j?.maps) ? j.maps : []).slice(0, 50).map(serMap).filter(Boolean).slice(0, SER_MAX), cur:null,
     touched:Number.isFinite(Number(j?.touched)) && Number(j.touched)>0 ? Math.round(Number(j.touched)) : 0 };
   const c = j?.cur;
@@ -1579,12 +1634,12 @@ function seriesView(s, p){
 // Команда пульта (тема cs2cmd): формат, сброс, ручная правка карт и имён
 function seriesCmd(s, m, now = Date.now()){
   if(!m || typeof m!=='object') return false;
-  if(m.op==='bo' && SER_BO.includes(Number(m.bo))){ s.bo = Number(m.bo); return true; }
+  if(m.op==='bo' && SER_BO.includes(asNum(m.bo))){ s.bo = Number(m.bo); return true; }
   if(m.op==='reset'){ s.maps = []; s.names = { a:'', b:'' }; return true; }
   if(m.op==='edit'){
     const old = s.maps;
     const t = cleanSeries({ bo:s.bo, names:m.names, maps:(Array.isArray(m.maps) ? m.maps : []).map((x, i) => x && typeof x==='object' ? { ...x, at:old[i] && old[i].map===serMapName(x.map) && old[i].at ? old[i].at : now } : x) });
-    s.maps = t.maps; s.names = t.names; if(SER_BO.includes(Number(m.bo))) s.bo = Number(m.bo);
+    s.maps = t.maps; s.names = t.names; if(SER_BO.includes(asNum(m.bo))) s.bo = Number(m.bo);
     s.touched = now;
     return true;
   }
@@ -1609,10 +1664,10 @@ async function publishSeries(force){
 }
 // Пульт подписывает команду ключом модератора: openSigned проверяет подпись открытым ключом комнаты и расшифровывает.
 // Команды шлют модераторы и пульт стримера на этом ПК (у обоих в PUB_MOD есть cs2cmd).
-aedes.on('publish', async (packet, client) => {
+onPublish(async (packet, client) => {
   if(!(client?.conn?._mod || client?.conn?._streamer) || !inRoom(packet.topic) || !packet.topic.endsWith('/cs2cmd')) return;
   const m = await openSigned(packet.payload, 16384);
-  if(!m || !(Math.abs(Date.now() - Number(m.t)) < 120000)) return;   // старую команду повторно не принимаем
+  if(!m || !(Math.abs(Date.now() - asNum(m.t)) < 120000)) return;   // старую команду повторно не принимаем
   if(seriesCmd(series, m)){ saveSeries(); log('🏆 CS2 series:', m.op==='bo' ? 'BO'+series.bo : m.op==='reset' ? 'reset' : 'manual edit'); publishSeries(true); }
 });
 function gsiCfgText(){
@@ -1969,22 +2024,46 @@ async function releases(){
   if(!r.ok) throw new Error('GitHub ответил '+r.status);
   return r.json();
 }
+// A download ends when nothing arrives for IDLE_MS, however long it takes in all, and when it grows past max
+const IDLE_MS = Number(process.env.HUDINI_TEST_IDLE_MS) || 60000;
+const SUMS_MAX = 64*1024, ARCHIVE_MAX = 300*1048576;
+// anyStatus: an error page is returned as the body and fails the signature check
+async function fetchCapped(url, max, { anyStatus=false, onStart=()=>{}, onData=()=>{} }={}){
+  const stop = new AbortController();
+  let timer;
+  const alive = () => { clearTimeout(timer); timer = setTimeout(() => stop.abort(new Error('The download timed out: no data for '+Math.round(IDLE_MS/1000)+' s')), IDLE_MS); };
+  const tooBig = () => new Error('архив повреждён: слишком большой');
+  try{
+    alive();
+    const resp = await fetch(url, { signal:stop.signal });
+    if(!resp.ok && !anyStatus) throw new Error('GitHub ответил '+resp.status);
+    const declared = Number(resp.headers.get('content-length')) || 0;
+    if(declared > max) throw tooBig();
+    onStart(declared);
+    const chunks = []; let size = 0;
+    for await(const c of resp.body){
+      alive();
+      if((size += c.length) > max) throw tooBig();
+      chunks.push(c); onData(c.length);
+    }
+    return Buffer.concat(chunks);
+  }catch(e){ throw stop.signal.aborted ? stop.signal.reason : e; }
+  finally{ clearTimeout(timer); stop.abort(); }
+}
 // Скачать версию и проверить подпись и контрольную сумму; ставит её applyUpdate
 async function download(rel, ver){
   const zipA=pickAsset(rel.assets, ver), sumA=rel.assets?.find(a=>a.name==='SHA256SUMS.txt'), sigA=rel.assets?.find(a=>a.name==='SHA256SUMS.txt.sig');
   if(!zipA || !sumA) throw new Error('в релизе нет файла для этой системы');
   if(!sigA) throw new Error('у релиза нет подписи, обновление отменено');
   upd.state='downloading'; log('⬇ Downloading update', ver, '…');
-  const sums=await (await fetch(sumA.browser_download_url, { signal:AbortSignal.timeout(30000) })).text();
-  const sig=await (await fetch(sigA.browser_download_url, { signal:AbortSignal.timeout(30000) })).text();
+  const sums=(await fetchCapped(sumA.browser_download_url, SUMS_MAX, { anyStatus:true })).toString('utf8');
+  const sig=(await fetchCapped(sigA.browser_download_url, SUMS_MAX, { anyStatus:true })).toString('utf8');
   if(!sigOk('hudini-update', ver, sums, sig)) throw new Error('подпись релиза не совпала, обновление отменено');
   const line=sums.split('\n').find(l=>l.trim().replace(/^\S+\s+\*?/,'')===zipA.name);
   const want=(line||'').trim().split(/\s+/)[0];
-  const resp=await fetch(zipA.browser_download_url, { signal:AbortSignal.timeout(10*60*1000) });
-  if(!resp.ok) throw new Error('GitHub ответил '+resp.status);
-  const chunks=[]; upd.prog={ done:0, total:Number(resp.headers.get('content-length')) || zipA.size || 0 };
-  for await(const c of resp.body){ chunks.push(c); upd.prog.done+=c.length; }
-  const zip=Buffer.concat(chunks); upd.prog=null;
+  const zip=await fetchCapped(zipA.browser_download_url, ARCHIVE_MAX,
+    { onStart:declared => { upd.prog={ done:0, total:declared || zipA.size || 0 }; }, onData:n => { upd.prog.done+=n; } });
+  upd.prog=null;
   const got=nodeCrypto.createHash('sha256').update(zip).digest('hex');
   if(!want || got!==want) throw new Error('контрольная сумма не совпала, обновление отменено');
   let staged;
@@ -2123,9 +2202,22 @@ function stopForRestart(){
   shuttingDown=true;
   try{ local.closeAllConnections?.(); local.close(); modSrv.closeAllConnections?.(); modSrv.close(); }catch{}
 }
+// Starts the new version. Resolves once its process exists, rejects if it could not be started: until then this one stays
+function launch(file, args, opts){
+  return new Promise((ok, no) => {
+    const child = spawn(file, args, { ...opts, detached:true, stdio:'ignore', env:{ ...process.env, OVERLAY_UPDATED:'1' } });
+    child.on('error', no);
+    child.once('spawn', () => { child.unref(); ok(); });
+  });
+}
+function launchFailed(e){
+  upd.staged=null; upd.state='error'; upd.err='не смог поставить обновление: '+e.message;
+  log('⚠ Update: the new version did not start, staying on', VERSION+':', e.message);
+  appSay('UPDATE '+upd.state+' '+(upd.latest||'-'));
+}
 // Программа с окном: старые файлы → *.old (работающие файлы переименовать можно), новые на их место,
 // потом запускаем новую программу с окном. Она ждёт, пока старая закроется, и поднимает новый сервер.
-function applyAppUpdate(staged){
+async function applyAppUpdate(staged){
   const src = staged.dir, moved = [];
   const names = fs.readdirSync(src);
   try{
@@ -2139,28 +2231,36 @@ function applyAppUpdate(staged){
       moveSync(path.join(src, n), dst);
     }
   }catch(e){
-    // откатываем всё, что успели поменять
-    for(const m of moved.reverse()){ try{ fs.rmSync(m.dst, { recursive:true, force:true }); }catch{} try{ if(m.old) fs.renameSync(m.old, m.dst); }catch{} }
+    putBack(moved);
     upd.staged=null; upd.state='error'; upd.err='не смог заменить файлы программы: '+e.message; log('⚠ Update: could not replace program files:', e.message);
     return false;
   }
-  try{ fs.rmSync(path.join(BASE, 'update'), { recursive:true, force:true }); }catch{}
   log('🔄 Restarting with version', staged.ver, '…');
-  stopForRestart();
   const args = ['--updated', '--wait-pid', String(APP_PID), ...(appTray ? ['--minimized'] : [])];
-  const child=spawn(APP_EXE, args, { cwd:APP_ROOT, detached:true, stdio:'ignore', env:{ ...process.env, OVERLAY_UPDATED:'1' } });
-  child.on('error', e => log('⚠ New version failed to start:', e.message));
-  child.unref();
+  try{ await launch(APP_EXE, args, { cwd:APP_ROOT }); }
+  catch(e){ putBack(moved); launchFailed(e); return false; }
+  stopForRestart();
+  try{ fs.rmSync(path.join(BASE, 'update'), { recursive:true, force:true }); }catch{}
   appSay('RESTART');   // программа с окном закрывается сама
   setTimeout(()=>process.exit(0), 400);
   return true;
 }
+// откатываем всё, что успели поменять
+function putBack(moved){
+  for(const m of [...moved].reverse()){ try{ fs.rmSync(m.dst, { recursive:true, force:true }); }catch{} try{ if(m.old) fs.renameSync(m.old, m.dst); }catch{} }
+}
 // Только по кнопке. Ошибка здесь не должна ронять сервер, а программа не должна остаться без своего файла. true — перезапускаемся
+let applying=false;   // a second press while the new version is starting does nothing
 async function applyUpdate(staged = upd.staged){
-  if(!staged || shuttingDown) return false;
+  if(!staged || shuttingDown || applying) return false;
+  applying=true;
+  try{ return await installStaged(staged); }
+  finally{ applying=false; }
+}
+async function installStaged(staged){
   if(!staged.rollback && cmpVer(staged.ver, VERSION)<=0) return false;   // старая версия — только откатом
   if(APP){
-    try{ return applyAppUpdate(staged); }
+    try{ return await applyAppUpdate(staged); }
     catch(e){ upd.staged=null; upd.state='error'; upd.err='не смог поставить обновление: '+e.message; log('⚠ Update: could not install:', e.message); return false; }
   }
   const exe=process.execPath, old=exe+'.old';
@@ -2174,10 +2274,12 @@ async function applyUpdate(staged = upd.staged){
     upd.staged=null; upd.state='error'; upd.err='не смог заменить программу: '+e.message; log('⚠ Update: could not replace the program:', e.message); return false;
   }
   log('🔄 Restarting with version', staged.ver, '…');
+  try{ await launch(exe, [], { cwd:BASE }); }
+  catch(e){
+    try{ fs.rmSync(exe, { force:true }); fs.renameSync(old, exe); }catch(e2){ log('⚠ Could not restore the old version:', e2.message); }
+    launchFailed(e); return false;
+  }
   stopForRestart();
-  const child=spawn(exe, [], { cwd:BASE, detached:true, stdio:'ignore', env:{ ...process.env, OVERLAY_UPDATED:'1' } });
-  child.on('error', e => log('⚠ New version failed to start:', e.message));
-  child.unref();
   setTimeout(()=>process.exit(0), 400);
   return true;
 }
@@ -2203,7 +2305,6 @@ function scanFiles(){
     let list; try{ list = fs.readdirSync(path.join(FILES, r)); }catch{ continue; }
     for(const f of list){
       const full = path.join(FILES, r, f);
-      if(f.endsWith('.part')){ try{ if(Date.now()-fs.statSync(full).mtimeMs > 3600e3) fs.rmSync(full, { force:true }); }catch{} continue; }
       if(!okId(f)) continue;
       try{ const st = fs.statSync(full); out.set(r+'/'+f, { room:r, id:f, size:st.size, at:st.mtimeMs }); }catch{}
     }
@@ -2211,6 +2312,13 @@ function scanFiles(){
   return out;
 }
 let fileIndex = scanFiles();
+// An upload cannot go on after a restart, so every .part found then is waste. Called once the port is ours:
+// a second copy of the program must not delete what the running one is receiving
+function dropParts(){
+  for(const r of fs.readdirSync(FILES)) if(okRoom(r)) try{
+    for(const f of fs.readdirSync(path.join(FILES, r))) if(f.endsWith('.part')) try{ fs.rmSync(path.join(FILES, r, f), { force:true }); }catch{}
+  }catch{}
+}
 // Незаконченные загрузки: «комната/id» → { bytes, at }. Они тоже занимают место, иначе квоту обходят параллельными .part
 const uploads = new Map(), UPLOADS_MAX = 4;
 const finished = new Map();   // недавно сохранённые файлы: чтобы повтор последнего куска не давал 409
@@ -2413,7 +2521,7 @@ async function filesApi(req, res, url, mod){
   if(req.method==='GET'){
     const f = fileIndex.get(room+'/'+id); if(!f) return j(404, { ok:false, error:'файла нет' });
     res.writeHead(200, { 'content-type':'application/octet-stream', 'content-length':f.size, 'cache-control':'private, max-age=31536000, immutable', 'x-content-type-options':'nosniff', ...extra });
-    fs.createReadStream(filePath(room, id)).on('error', () => res.destroy()).pipe(res);
+    pipeline(fs.createReadStream(filePath(room, id)), res, () => {});   // closes the file when the download is broken off too
     return;
   }
   if(room!==ROOM.room) return j(403, { ok:false, error:'менять можно только файлы текущей комнаты' });
@@ -2512,7 +2620,9 @@ function obsLink(){
 }
 const local = http.createServer(async (req, res) => {
   if(!okHost(req.headers.host)) return send(res, 421, 'wrong host');   // защита от DNS-rebinding
-  const url = new URL(req.url, `http://localhost:${PORT}`), p = url.pathname;
+  const url = reqUrl(req, `http://localhost:${PORT}`);
+  if(!url) return send(res, 400, 'bad request');
+  const p = url.pathname;
   try{
     if(p==='/files' || p.startsWith('/files/')) return await filesApi(req, res, url, false);
     if(p.startsWith('/emotes/')) return await emotesApi(req, res, url, false);
@@ -2654,9 +2764,9 @@ const local = http.createServer(async (req, res) => {
           logc('👤 Streamer disconnected a moderator:', who(ip), '— not let in for', fmtDur(Math.round(KICK_MS/1000)));
           return send(res, 200, JSON.stringify({ ok:true, until }), 'application/json');
         }
-        else if(action==='hide' || action==='show'){ ctl.hidden = action==='hide'; log(ctl.hidden ? '🙈 Streamer hid the overlay' : '👁 Streamer showed the overlay'); }
+        else if(action==='hide' || action==='show'){ ctl.hidden = action==='hide'; cfg.ctlHidden = ctl.hidden; saveCfg(); log(ctl.hidden ? '🙈 Streamer hid the overlay' : '👁 Streamer showed the overlay'); }
         else if(action==='stopsounds'){ ctl.stop++; log('⏹ Streamer stopped the sounds'); }
-        else if(action==='pause' || action==='resume'){ ctl.paused = action==='pause'; log(ctl.paused ? '⏸ Moderators paused' : '▶ Moderators can change the screen again'); await announce(); if(ctl.paused) pauseMods().catch(e => log('⚠ Pause:', e?.message || e)); }
+        else if(action==='pause' || action==='resume'){ ctl.paused = action==='pause'; cfg.ctlPaused = ctl.paused; saveCfg(); log(ctl.paused ? '⏸ Moderators paused' : '▶ Moderators can change the screen again'); await announce(); if(ctl.paused) pauseMods().catch(e => log('⚠ Pause:', e?.message || e)); }
         else if(action==='taboff' || action==='tabon'){ ctl.tabOff = action==='taboff'; log(ctl.tabOff ? '🎯 CS2 auto-tab turned off on stream' : '🎯 CS2 auto-tab turned back on'); }   // быстрый выключатель авто-таба (док)
         else throw new HttpErr(400, 'неизвестное действие');
         await publishCtl();
@@ -2716,7 +2826,9 @@ local.on('upgrade', wsServer(false));
 // Порт для модераторов (TLS, все интерфейсы): MQTT по WebSocket, файлы с паролем и /ping для замера задержки.
 // Страница управления здесь не отдаётся никогда.
 const modSrv = https.createServer({ key:TLS.key, cert:TLS.cert, minVersion:'TLSv1.2' }, async (req, res) => {
-  const url = new URL(req.url, 'http://x'), p = url.pathname;
+  const url = reqUrl(req);
+  if(!url) return send(res, 400, 'bad request');
+  const p = url.pathname;
   try{
     if(p==='/ping') return send(res, 200, 'pong', 'text/plain; charset=utf-8', CORS);
     if(p==='/files' || p.startsWith('/files/')) return await filesApi(req, res, url, true);
@@ -2811,6 +2923,7 @@ if(ROLE_MOD){
   if(process.env.OVERLAY_UPDATED) log('✓ Updated to version', VERSION);
 } else {
   local.listen(PORT, '127.0.0.1', async () => {
+    dropParts();
     listenMod();
     // Программа с окном пишет stdout в краш-отчёт: ссылку входа (в ней токен) туда не выводим, окно входит само
     if(!APP) console.log(`\n${startBox(['Hudini '+VERSION, 'Не закрывай это окно, пока идёт стрим'])}\n  Управление (ссылка входа): ${AUTH_URL()}\n`);
@@ -2823,7 +2936,7 @@ if(ROLE_MOD){
       catch(e){ log('⚠ Could not create the room:', e.message); }
     }
     else if(cfg.link){ try{ await setRoom(cfg.link, cfg.room); }catch(e){ log('⚠', e.message); } }
-    else { try{ await createRoom(); log('🆕 Room created'); }catch(e){ log('⚠ Could not create the room:', e.message); } }
+    else { try{ await createRoom(); log('🆕 Room created'); if(cfgLost) notifyApp('roomNew'); }catch(e){ log('⚠ Could not create the room:', e.message); } }
     // если файл для CS2 уже ставили — обновляем его (новые поля), CS2 подхватит при следующем запуске
     if(cfg.gsiFile && path.basename(cfg.gsiFile)==='gamestate_integration_streamoverlay.cfg' && fs.existsSync(cfg.gsiFile)){ try{ if(fs.readFileSync(cfg.gsiFile,'utf8')!==gsiCfgText()){ fs.writeFileSync(cfg.gsiFile, gsiCfgText()); log('✓ CS2 config file updated — restart CS2'); } status.gsiPath=cfg.gsiFile; }catch{} }
     appSay('READY '+PORT);

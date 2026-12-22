@@ -181,5 +181,39 @@ async function start(dir, env = {}){
     h.proc.stdin.end(); await h.stop(); blocker.close();
   });
 
+  await step('the settings file is replaced whole, with a copy next to it; a damaged one is restored or set aside', async () => {
+    const dir = tmp(), main = path.join(dir, 'overlay-host.json'), bak = main + '.bak';
+    const aside = () => fs.readdirSync(dir).filter(f => f.startsWith('overlay-host.json.damaged-'));
+    const who = async h => { const c = (await h.code()).data; return [c.room, c.k, c.pass]; };
+    let h = await start(dir);
+    await until(async () => (await h.api('/api/status')).room);
+    const first = await who(h);
+    const ino = fs.statSync(main).ino;
+    await h.api('/api/ui', { sounds: false });
+    check(fs.statSync(main).ino !== ino, 'a save puts a new file in place instead of rewriting the old one');
+    eq(fs.existsSync(bak) && fs.readFileSync(bak, 'utf8') === fs.readFileSync(main, 'utf8'), true, 'the copy has the same settings');
+    if(process.platform !== 'win32') eq([main, bak].map(f => fs.statSync(f).mode & 0o777), [0o600, 0o600], 'both only for the owner');
+    check(!fs.readdirSync(dir).some(f => f.endsWith('.tmp')), 'no temporary files left');
+    await h.stop();
+    for(const [what, text] of [['cut off', fs.readFileSync(main, 'utf8').slice(0, 40)], ['null', 'null'], ['empty', ''], ['a list', '[]']]){
+      const before = aside().length;
+      fs.writeFileSync(main, text);
+      h = await start(dir);
+      await until(async () => (await h.api('/api/status')).room);
+      eq(await who(h), first, what + ': the same room, keys and password');
+      eq(aside().length, before + 1, what + ': the damaged file is kept aside');
+      check(/Settings file is damaged.*restored from the copy/.test(h.log()), what + ': the log says so');
+      await h.stop();
+      await sleep(5);
+    }
+    fs.writeFileSync(main, '{'); fs.writeFileSync(bak, 'null');
+    const before = aside().length;
+    h = await start(dir);
+    check(await until(async () => (await h.api('/api/status')).room), 'no copy either: the Host starts');
+    eq(aside().length, before + 1, 'the damaged file is kept aside');
+    check(/Settings file is damaged.*new settings/.test(h.log()), 'and the log says the room is new');
+    await h.stop();
+  });
+
   process.exit(T.finish());
 })().catch(e => { console.error(e); process.exit(1); });
