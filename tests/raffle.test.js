@@ -69,7 +69,7 @@ const { step, check, eq, until, sleep } = T;
       await q.evaluate(() => { beginChange(); state.raffle = null; state.els = []; selectedId = null; givePick = null; commit(); });
       await q.click('[data-tab=raffle]'); await q.click(`#gNew [data-v=${view}]`);
       await q.evaluate(() => { beginChange(); const g = giveCurrent(); g.source = 'list'; g.people = [{ n: 'amy', w: 1 }, { n: 'bob', w: 1 }]; commit(); });
-      if (view !== 'reel') eq(await q.evaluate(() => giveCurrent().hidden), true, view + ': a new one is hidden');
+      eq(await q.evaluate(() => giveCurrent().hidden), true, view + ': a new one is hidden');
       await q.click('#gSpin');
       check(await until(() => q.evaluate(() => hasResult(giveCurrent()) && !stageOf(giveCurrent()).hidden)), view + ': «Spin» shows it on stream');
     }
