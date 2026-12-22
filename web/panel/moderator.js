@@ -2109,6 +2109,7 @@ $('chatFeed').addEventListener('click', e=>{
 // сводка свёрнутых разделов вкладки: видно настройку, не открывая
 function renderMsgSum(){ const n=num($('msgSecs').value,8,0,600); setText($('msgSum'), (n ? `${n} ${gT('сек')}` : gT('пока не скрою'))+($('msgReplace').checked ? ' · '+gT('заменяет') : '')); }
 $('msgSecs').value=lsGet('overlay.msgSecs', 8); $('msgSecs').onchange=e=>{ lsSet('overlay.msgSecs', num(e.target.value,8,0,600)); renderMsgSum(); };
+$('addHidden').checked=lsGet('overlay.addHidden', true)!==false; $('addHidden').onchange=e=>lsSet('overlay.addHidden', e.target.checked);
 $('msgReplace').checked=lsGet('overlay.msgReplace', true)!==false; $('msgReplace').onchange=e=>{ lsSet('overlay.msgReplace', e.target.checked); renderMsgSum(); };
 renderMsgSum();
 // «Чат на стриме» из вкладки «Чат»: добавить ленту, а если она уже на экране, открыть её настройки

@@ -62,7 +62,7 @@ const { step, check, eq, until, sleep } = T;
     eq(await mod.$$eval('#gNew button', b => b.map(x => x.dataset.v)), ['reel', 'case', 'wheel', 'capsule'], 'an empty tab offers the four views');
     await mod.click('#gNew [data-v=case]');
     check(await until(() => mod.isVisible('#gSpin')), 'case settings open in the tab');
-    await mod.fill('#gNick', 'etsuitoku'); await mod.click('#gSpin');
+    await mod.fill('#gNick', 'etsuitoku'); await T.spin(mod);
     check(await until(() => mod.evaluate(() => !!state.els.find(e => e.type === 'case').openAt)), 'the case opens from the tab');
     check(await until(async () => (await mod.textContent('#gStatus')).includes('крутится')), 'the header shows that it is running');
     check(await until(() => wid.evaluate(() => !!document.querySelector('.case')), 8000), 'case is drawn on stream');
@@ -89,7 +89,7 @@ const { step, check, eq, until, sleep } = T;
   });
 
   await step('spin: one result for the panel and the stream (capsule machine)', async () => {
-    await mod.click('#gSrc [data-v=one]'); await mod.fill('#gNick', 'etsuitoku'); await mod.click('#gSpin');
+    await mod.click('#gSrc [data-v=one]'); await mod.fill('#gNick', 'etsuitoku'); await T.spin(mod);
     const el = await mod.evaluate(() => { const e = state.els.find(x => x.type === 'roulette'); return { win: e.win, viewer: e.viewer, spinAt: e.spinAt, segs: e.segs.map(s => s.n), people: e.people.map(p => p.n), used: e.used.map(p => p.n) }; });
     check(el.win >= 0 && el.win <= 2 && el.segs[el.win] !== 'Never', 'the winner is one of the prizes with weight');
     eq([el.viewer, el.people.includes('etsuitoku'), el.used], ['etsuitoku', false, []], 'the typed nickname is on the ticket');

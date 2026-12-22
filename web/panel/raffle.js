@@ -113,8 +113,10 @@ function makeRaffle(){
 function addRaffle(){
   if(state.raffle) return null;
   const el=makeRaffle();
+  el.hidden=$('addHidden').checked;
   beginChange(); state.raffle=el; commit();
   if(!chatWs) toast('Для розыгрыша подключи чат Twitch слева', 4000);
+  else if(el.hidden) toast('Добавлено скрытым: покажи кнопкой 👁 или ⚡');
   return state.raffle;
 }
 // лента-сборщик участников для вида G: есть своя или создаётся отложенной
@@ -216,7 +218,8 @@ function switchView(view){
   T=copyCommon(G, T);
   if(collecting) T.source='chat';
   putGive(T);
-  arrange(T, visible && !(fresh && $('addHidden').checked));
+  // то, что уже на стриме, от смены вида не пропадает; у кейса своей видимости нет: новый вид по общей настройке
+  arrange(T, G.type==='case' ? !(fresh && $('addHidden').checked) : visible);
   commit();
   setPick(T);
   if(wasSelected) select(stageOf(T).id); else renderAll();
@@ -449,7 +452,7 @@ function giveCanSpin(G){
 }
 // Крутить розыгрыш G. who: ник из поля «Один ник»; test: проверка, участники и победители не меняются
 function giveSpin(G, { who='', amount='', test=false }={}){
-  if(!reelNames(G) && giveBusy(G)) return toast('Розыгрыш ещё крутится'), false;
+  if(giveBusy(G)) return toast('Розыгрыш ещё крутится'), false;
   let ok, nick=String(who||'').trim().slice(0,40), fromChat=false;
   // проверка закрыла бы сбор (или встала бы поверх его карточки), а участники и победители от неё меняться не должны
   const card=raf();
@@ -516,6 +519,20 @@ const spunAt=G=>G.type==='case' ? G.openAt : G.spinAt;
 const spunSince=(G, t)=>spunAt(G)>=t;
 const rafClaimed=new Set();
 function claimOnce(key, fn){ if(rafClaimed.has(key)) return; rafClaimed.add(key); if(rafClaimed.size>200) rafClaimed.delete(rafClaimed.values().next().value); claimChat(key, fn); }
+// У кнопки нет общего номера сообщения: заявку называет сам розыгрыш, каким он был до прокрутки. spinAt после сброса снова 0,
+// а jit каждая прокрутка берёт заново
+const spinKey=G=>claimKey('b', G.id, String(spunAt(G)||0), String(Math.round((G.jit||0)*1e9)));
+const spinLost=new Map();   // заявка другого пульта → когда здесь впервые нажали поверх неё
+// пульт с заявкой мог закрыться и не крутить: через 3 секунды кнопка берёт следующую
+function freeKey(base){
+  let k=base;
+  for(let i=1;i<10;i++){
+    const c=(state.claims||[]).find(x=>x.m===k); if(!c || c.o===clientId) break;
+    const t=spinLost.get(k); if(!t) spinLost.set(k, Date.now()); if(!t || Date.now()-t<3000) break;
+    k=base+'-'+i;
+  }
+  return k;
+}
 function rafTick(){
   let any=false; const now=Date.now();
   try{
@@ -715,7 +732,7 @@ function renderHead(G){
   rafText(st_, label); const want='k-tag '+cls; if(st_.className!==want) st_.className=want;
   const busy=giveBusy(G), again=reelNames(G) && G.phase==='spin';
   rafText($('gSpin'), again ? '🎰 Ещё победитель' : '🎰 Крутить');
-  $('gSpin').disabled=busy && !reelNames(G); $('gTest').disabled=busy;
+  $('gSpin').disabled=$('gTest').disabled=busy;
   const c=raf(), people=c && (G===c || G.source==='chat') && (rafEntries(c.id).size>0 || c.winners.length>0 || c.phase!=='idle');
   $('gReset').disabled=!hasResult(G) && !people;
   const tip=hasResult(G) ? 'Убрать результат' : 'Новый розыгрыш';
@@ -941,10 +958,20 @@ function uiSpin(test){
   const G=giveCurrent(); if(!G) return;
   const one=G.source==='one' && !reelNames(G);
   if(!test && one && !$('gNick').value.trim() && !(G.type==='roulette' && G.people.length)) return toast('Впиши ник зрителя');
-  beginChange();
-  const ok=giveSpin(G, { test, who:!test && one ? $('gNick').value : '', amount:!test && one && G.type==='case' ? $('gAmount').value.trim() : '' });
-  commit();
-  if(ok){ setPick(G); if(!test && one){ $('gNick').value=''; $('gAmount').value=''; } }
+  const who=!test && one ? $('gNick').value : '', amount=!test && one && G.type==='case' ? $('gAmount').value.trim() : '';
+  const run=g=>{
+    beginChange();
+    const ok=giveSpin(g, { test, who, amount });
+    commit();
+    if(ok){ setPick(g); if(!test && one){ $('gNick').value=''; $('gAmount').value=''; } }
+  };
+  // проверка, и когда крутить не из чего (останется только сказать почему): заявка не нужна
+  if(test || giveBusy(G) || !(who.trim() ? hasPrizes(G) : giveCanSpin(G))) return run(G);
+  const id=G.id, base=spinKey(G);
+  claimChat(freeKey(base), ()=>{
+    const g=byId(id); if(!g || spinKey(g)!==base) return;   // уже прокрутили
+    run(g); renderAll(); publishNow(1);
+  });
 }
 async function uiReset(){
   const G=giveCurrent(); if(!G) return;
