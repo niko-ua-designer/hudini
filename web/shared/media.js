@@ -73,13 +73,13 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
   }
 
   // ---------- addresses and SDP ----------
-  // Only addresses that cannot be reached from the internet go out: private, loopback, link-local, VPN (CGNAT) and mDNS names.
+  // Only addresses that cannot be reached from the internet go out: private, loopback, link-local, VPN (CGNAT, Radmin 26.x, Hamachi 25.x) and mDNS names.
   function ipOk(ip){
     if(/^[0-9a-f-]{36}\.local$/i.test(ip)) return true;   // Chromium hides real addresses behind a random mDNS name
     const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(ip);
     if(m){
       const a = +m[1], b = +m[2];
-      return a === 10 || a === 127 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254) || (a === 100 && b >= 64 && b <= 127);
+      return a === 10 || a === 25 || a === 26 || a === 127 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254) || (a === 100 && b >= 64 && b <= 127);
     }
     const v6 = ip.toLowerCase();
     return v6 === '::1' || /^f[cd][0-9a-f]{2}:/.test(v6) || /^fe[89ab][0-9a-f]:/.test(v6);
