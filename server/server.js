@@ -78,23 +78,43 @@ const asNum = v => typeof v==='number' || typeof v==='string' ? Number(v) : NaN;
 // A broker listener that waits for something: a rejection there would end the program
 const onPublish = fn => aedes.on('publish', (packet, client) => fn(packet, client).catch(e => log('⚠ Message:', e?.message || e)));
 const CFG_BAK = CFG_FILE + '.bak';
-// undefined: no such file; null: there is one, but it does not hold settings
+// undefined: no such file; null: there is one, but it does not hold settings; a string: the error code of a file
+// that cannot be read. That is no damage (rights, or another program holds it), so it is tried again for about a second
 function readCfg(file){
-  try{ const j = JSON.parse(fs.readFileSync(file, 'utf8')); return j && typeof j==='object' && !Array.isArray(j) ? j : null; }
-  catch(e){ return e?.code==='ENOENT' ? undefined : null; }
+  let text;
+  for(let i = 0; ; i++){
+    try{ text = fs.readFileSync(file, 'utf8'); break; }
+    catch(e){
+      if(e?.code==='ENOENT') return undefined;
+      if(i>=10) return String(e?.code || 'unknown error');
+      Bun.sleepSync(100);
+    }
+  }
+  try{ const j = JSON.parse(text); return j && typeof j==='object' && !Array.isArray(j) ? j : null; }
+  catch{ return null; }
 }
-let cfg = readCfg(CFG_FILE), cfgDamage = '';   // cfgDamage goes to the log, which is not open yet
-if(cfg===null){
+let cfg = readCfg(CFG_FILE), cfgDamage = '', cfgStop = '', cfgUnread = false;   // the texts go to the log, which is not open yet
+// without the settings the Host must not go on: it would make a new room and write it over the old one
+const stopText = (file, code) => `✖ Settings file cannot be read (${code}): ${path.basename(file)}. No usable copy, Hudini Host stops. Close the program that holds the file or restore the right to read it, then start again`;
+if(typeof cfg==='string'){   // the file stays where it is
+  const code = cfg, copy = readCfg(CFG_BAK);
+  cfgUnread = true;
+  if(copy && typeof copy==='object'){ cfg = copy; cfgDamage = `⚠ Settings file cannot be read (${code}): using the copy`; }
+  else { cfg = undefined; cfgStop = stopText(CFG_FILE, code); }
+}
+else if(cfg===null){
   // the damaged file holds room keys that may still be recovered by hand: it is moved away, not overwritten
   const aside = `${CFG_FILE}.damaged-${Date.now()}`;
   try{ fs.renameSync(CFG_FILE, aside); }catch{}
   cfg = readCfg(CFG_BAK);
-  cfgDamage = `⚠ Settings file is damaged, kept as ${path.basename(aside)}: ` + (cfg ? 'restored from the copy' : 'no usable copy, starting with new settings and a new room');
+  if(typeof cfg==='string'){ cfgStop = stopText(CFG_BAK, cfg); cfg = null; }
+  cfgDamage = `⚠ Settings file is damaged, kept as ${path.basename(aside)}` + (cfgStop ? '' : ': ' + (cfg ? 'restored from the copy' : 'no usable copy, starting with new settings and a new room'));
 }
 // no main file, but the copy holds the settings: a new room would change the keys and overwrite the copy
-if(cfg===undefined){
+else if(cfg===undefined){
   cfg = readCfg(CFG_BAK);
-  if(cfg) cfgDamage = '⚠ Settings file is missing: restored from the copy';
+  if(typeof cfg==='string'){ cfgStop = stopText(CFG_BAK, cfg); cfg = undefined; }
+  else if(cfg) cfgDamage = '⚠ Settings file is missing: restored from the copy';
 }
 const cfgLost = !!cfgDamage && !cfg;
 cfg ||= {};
@@ -130,7 +150,8 @@ const saveCfg = () => {
   writeWhole(CFG_FILE, data);
   try{ writeWhole(CFG_BAK, data); }catch{}
 };
-saveCfg();
+if(!cfgStop) try{ saveCfg(); }
+catch(e){ if(!cfgUnread) throw e; cfgDamage += `. It cannot be written either (${e?.code || e?.message || e})`; }
 const okPort = v => { const n = Number(v); return Number.isInteger(n) && n>=1024 && n<=65534 ? n : 0; };
 // PORT — страница управления и виджет (только этот компьютер); MPORT — порт для модераторов (TLS, снаружи)
 const PORT = okPort(process.env.OVERLAY_PORT) || okPort(cfg.port) || 7777;
@@ -165,6 +186,7 @@ function pruneLogs(){
 }
 pruneLogs(); setInterval(pruneLogs, 6*3600e3);
 if(cfgDamage) log(cfgDamage);
+if(cfgStop){ log(cfgStop); process.exit(1); }
 if(cfg.ctlHidden) log('🙈 The overlay is still hidden, as before the restart');
 if(cfg.ctlPaused) log('⏸ Moderators are still paused, as before the restart');
 // Падение: стек в crash-<дата-время>.log и код 70. Обычное закрытие (QUIT, SIGTERM, выключение ПК) крашем не считается.

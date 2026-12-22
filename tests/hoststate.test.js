@@ -230,5 +230,34 @@ async function start(dir, env = {}){
     await h.stop();
   });
 
+  await step('a settings file that cannot be read is not a damaged one: the copy is used, or the Host stops', async () => {
+    if(process.platform === 'win32' || process.getuid() === 0) return;   // no way to take the right to read away
+    const dir = tmp(), main = path.join(dir, 'overlay-host.json'), bak = main + '.bak';
+    let h = await start(dir);
+    await until(async () => (await h.api('/api/status')).room);
+    await h.stop();
+    const room = cfgOf(dir).room;
+    fs.chmodSync(main, 0);
+    h = await start(dir);
+    await until(async () => (await h.api('/api/status')).room);
+    eq(cfgOf(dir).room, room, 'with a copy: the same room and keys');
+    eq(fs.readdirSync(dir).filter(f => f.includes('.damaged-')), [], 'the file is not moved away');
+    check(/Settings file cannot be read \(EACCES\).*using the copy/.test(h.log()), 'the log says so', h.log());
+    await h.stop();
+    fs.rmSync(bak); fs.chmodSync(main, 0);
+    const ino = fs.statSync(main).ino, began = Date.now();
+    h = T.startHost({ OVERLAY_HOST_DIR: dir, OVERLAY_PORT: String(PORT), OVERLAY_SITE: 'off' });
+    process.on('exit', () => h.proc.kill('SIGKILL'));
+    check(await until(() => h.proc.exitCode !== null), 'without a copy: the Host stops');
+    check(h.proc.exitCode !== 0 && Date.now() - began >= 900, 'with an error, after trying for about a second', [h.proc.exitCode, Date.now() - began]);
+    check(/Settings file cannot be read \(EACCES\).*Hudini Host stops/.test(h.log()), 'the console says why', h.log());
+    const logFile = fs.readdirSync(path.join(dir, 'logs')).find(f => f.startsWith('host-'));
+    check(fs.readFileSync(path.join(dir, 'logs', logFile), 'utf8').includes('Hudini Host stops'), 'and so does the journal');
+    eq([fs.statSync(main).ino, fs.existsSync(bak), fs.readdirSync(dir).filter(f => f.includes('.damaged-'))], [ino, false, []], 'nothing is created or moved');
+    fs.chmodSync(main, 0o600);
+    eq(cfgOf(dir).room, room, 'the room is still in the file');
+    await h.stop();
+  });
+
   process.exit(T.finish());
 })().catch(e => { console.error(e); process.exit(1); });
