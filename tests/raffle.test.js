@@ -318,6 +318,29 @@ const { step, check, eq, until, sleep } = T;
     }
   });
 
+  await step('two panels: a reel deleted and made again spins once each time', async () => {
+    for (const round of [1, 2, 3]) {
+      await p.evaluate(() => { beginChange(); const r = addRaffle(); commit(); r.source = 'list'; r.people = [{ n: 'amy', w: 1 }, { n: 'bob', w: 1 }, { n: 'cat', w: 1 }]; changed(); publishNow(1); });
+      check(await until(() => p2.evaluate(() => state.raffle?.people.length === 3 && state.raffle.phase === 'idle')), round + ': both panels see the new reel');
+      for (const page of [p, p2]) await page.evaluate(() => { window.__spins = 0; setPick(state.raffle); });
+      await Promise.all([p, p2].map(page => page.evaluate(() => $('gSpin').click())));
+      await sleep(1500);
+      eq(await spins(), 1, round + ': one spin in total');
+      await clean(); await sleep(500);
+    }
+  });
+
+  await step('a claim of another panel that never spins: a toast, and the next press spins', async () => {
+    await tab(); await p.click('#gNew [data-v=reel]'); await p.click('#gSrc [data-v=list]'); await p.fill('#gPeople', 'amy\nbob'); await p.press('#gPeople', 'Tab');
+    await p.evaluate(() => { state.claims = [...(state.claims || []), { m: spinKey(state.raffle), o: 'mod_gone' }]; $('toast').textContent = ''; });
+    await T.spin(p);
+    eq(await p.evaluate(() => state.raffle.phase), 'idle', 'the other panel is waited for');
+    check(await until(async () => (await p.textContent('#toast')).includes('Не прокрутилось'), 6000), 'and the panel says nothing came of it');
+    await T.spin(p);
+    eq(await p.evaluate(() => state.raffle.phase), 'spin', 'the next press spins');
+    await clean(); await sleep(500);
+  });
+
   // one view of a giveaway: on stream, in the layers of both panels and in their states
   const oneView = async (what, want) => {
     const front = page => page.evaluate(() => drawList(state).filter(e => isGive(e) && !isParked(e)).map(e => e.type === 'roulette' ? e.view : e.type));
@@ -494,6 +517,18 @@ const { step, check, eq, until, sleep } = T;
     await p.evaluate(() => { beginChange(); Object.assign(giveCurrent(), { cOn: true, cWord: '!case', cWho: 'all', cMode: 'spin', cCd: 0, cLim: 0 }); commit(); });
     await p.evaluate(() => onChat('lucky', '!case', { id: 'cv1', login: 'lucky', user: 'Lucky', mod: false, sub: false, badge: '' }));
     check(await until(() => p.evaluate(() => giveCurrent().donor === 'Lucky' && !!giveCurrent().openAt)), 'the case opens with the viewer name');
+    await clean();
+  });
+
+  await step('a reel made again after a reload of the panel spins at once', async () => {
+    const make = async () => { await tab(); await p.click('#gNew [data-v=reel]'); await p.click('#gSrc [data-v=list]'); await p.fill('#gPeople', 'amy\nbob'); await p.press('#gPeople', 'Tab'); };
+    await make(); await T.spin(p);
+    eq(await p.evaluate(() => state.raffle.phase), 'spin', 'the first reel spins');
+    await clean(); await sleep(1500);
+    await p.reload(); await p.waitForFunction(() => window.hudiniReady);
+    check(await until(async () => (await p.getAttribute('#status', 'class')).includes('ok'), 15000), 'the panel is back');
+    await make(); await T.spin(p);
+    eq(await p.evaluate(() => state.raffle.phase), 'spin', 'the new one spins at once');
     await clean();
   });
 

@@ -357,6 +357,7 @@ body.ld-active,body.ld-active .layer{cursor:grabbing}
 #fightBar{position:absolute;top:6px;left:50%;transform:translateX(-50%);z-index:100000;display:flex;align-items:center;gap:8px;max-width:calc(100% - 24px);padding:5px 14px;border-radius:999px;background:#2a1418f0;border:1px solid #ff5d6c;color:#fff;font-size:14px;white-space:nowrap;box-shadow:0 4px 16px #000a;pointer-events:none;animation:fight-in .25s ease-out}
 #fightBar[hidden]{display:none}
 #bgStrip{position:absolute;top:6px;left:50%;transform:translateX(-50%);z-index:100001;width:max-content;max-width:calc(100% - 24px)}
+#fightBar:not([hidden])~#bgStrip{top:44px}
 #fightBar b{color:#ff8a95;font-weight:800}#fightBar i{font-style:normal;opacity:.7}
 #fightBar span{overflow:hidden;text-overflow:ellipsis;min-width:0}#fightBar .ct{color:#8fbfff}#fightBar .t{color:#ffc46b}
 #fightBar span em{font-style:normal;font-weight:800;display:inline-block;min-width:1.3em;padding:0 4px;margin-right:4px;border-radius:4px;background:#ffffff26;text-align:center}
