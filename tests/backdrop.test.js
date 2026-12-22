@@ -129,7 +129,7 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
     await mod.evaluate(() => $('bcBgSound').click());
     await mod.mouse.click(5, 5);
     check(await until(async () => { r = await look(); return !r.muted && !r.paused; }), 'the switch turns the sound on: ' + JSON.stringify(r));
-    await mod.evaluate(() => $('bcBgSoundRow').scrollIntoView({ block: 'center' }));
+    await mod.evaluate(() => { const r = $('bcBgSoundRow'); r.closest('details').open = true; r.scrollIntoView({ block: 'center' }); });
     await mod.screenshot({ path: shot('moderator-sound') });
     await mod.evaluate(() => $('bcBgSound').click());
     check(await until(async () => (await look()).muted), 'and off again');
