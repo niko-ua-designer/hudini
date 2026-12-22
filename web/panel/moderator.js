@@ -1203,7 +1203,7 @@ function elName(el){
 }
 // ---- вкладка «Звук»: общая громкость, эффекты и каждый звучащий элемент ----
 const muteMem=new Map();   // что было на ползунке до 🔇
-const hasSound = el => ['video','web','stream','case','raffle','roulette'].includes(el.type) || (el.type==='timer' && !!el.endSound);
+const hasSound = el => el.kind!=='cam' && ['video','web','stream','case','raffle','roulette'].includes(el.type) || (el.type==='timer' && !!el.endSound);
 const mxRows = () => [{ key:'master', name:'Общая громкость', hint:'Та же, что в шапке пульта.' }, { key:'fx', name:'Звуковые эффекты', hint:'Кнопка «Проиграть звук» и сценарии.' },
   ...shownList().filter(hasSound).map(el=>({ key:el.id, el, name:elIcon(el)+' '+elName(el) }))];
 function mxGet(r){ return r.key==='master' ? num(state.vol,1,0,1) : r.key==='fx' ? num(state.fxVol,1,0,1) : num(r.el.vol,1,0,1); }
@@ -1423,7 +1423,9 @@ function renderInspector(){
     setText($('cToggle'), el.running ? '⏸ Остановить' : '▶ Считать');
     $('cToggle').classList.toggle('k-primary', !el.running);
   }
-  if(el.type==='video' || el.type==='stream'){ setField(I('iSound'), el.sound, 'checked'); setField(I('iVol'), String(el.vol)); $('vVol').textContent=Math.round(el.vol*100)+'%'; I('iVol').disabled=!el.sound; }
+  if(el.type==='video' || el.type==='stream'){ setField(I('iSound'), el.sound, 'checked'); setField(I('iVol'), String(el.vol)); $('vVol').textContent=Math.round(el.vol*100)+'%'; I('iVol').disabled=!el.sound;
+    const cam=el.kind==='cam'; I('iSound').closest('.k-tg').hidden=cam; I('iVol').closest('.k-fld').hidden=cam;   // a camera has no sound
+  }
   if(el.type==='chat'){
     setField(I('iChChan'), hostChannel() || el.chan); setField(I('iChTheme'), el.theme); setField(I('iChCard'), el.card); setField(I('iChAccent'), el.accent);
     setField(I('iChFade'), String(el.fade)); $('vChFade').textContent = el.fade ? el.fade+' сек' : 'не исчезают';

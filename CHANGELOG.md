@@ -18,6 +18,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - The panel tells a moderator that they were disconnected or that moderators are not let in.
 - The panel says when the clocks of two computers differ by more than 5 minutes, and how many elements with local links were left out.
 - Porthole is no longer one of the described ways to connect; it can be downloaded there: https://porthole.sestudio.org/#download
+- A shared screen can carry sound: "Sound on stream" and volume on the layer, and a "Sound from the streamer" switch for moderators. Off until turned on; tick sound sharing in the system window.
 
 #### Fixes and security
 
@@ -40,6 +41,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - Пульт сообщает модератору, что его отключили или что вход для модераторов закрыт.
 - Пульт говорит, когда часы двух компьютеров расходятся больше чем на 5 минут и сколько элементов с локальными ссылками пропущено.
 - Porthole больше не входит в описанные способы подключения; скачать можно там: https://porthole.sestudio.org/#download
+- Трансляция экрана может идти со звуком: «Звук на стриме» и громкость у слоя, переключатель «Звук от стримера» у модератора. Выключено, пока не включишь; в системном окне отметь общий доступ к звуку.
 
 #### Исправления и безопасность
 
@@ -62,6 +64,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - Пульт повідомляє модератору, що його відключили або що вхід для модераторів закрито.
 - Пульт каже, коли годинники двох комп’ютерів розходяться більш ніж на 5 хвилин і скільки елементів з локальними посиланнями пропущено.
 - Porthole більше не входить до описаних способів підключення; завантажити можна там: https://porthole.sestudio.org/#download
+- Трансляція екрана може йти зі звуком: «Звук на стрімі» та гучність у шару, перемикач «Звук від стрімера» у модератора. Вимкнено, доки не увімкнеш; у системному вікні познач спільний доступ до звуку.
 
 #### Виправлення та безпека
 
@@ -84,6 +87,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - Das Panel sagt einem Mod, dass er getrennt wurde oder dass keine Mods hereingelassen werden.
 - Das Panel meldet, wenn die Uhren zweier Rechner um mehr als 5 Minuten abweichen, und wie viele Elemente mit lokalen Links ausgelassen wurden.
 - Porthole gehört nicht mehr zu den beschriebenen Verbindungswegen; dort herunterladen: https://porthole.sestudio.org/#download
+- Die Bildschirmfreigabe kann Ton mitbringen: "Ton im Stream" und Lautstärke an der Ebene, ein Schalter "Ton vom Streamer" für Moderatoren. Aus, bis man ihn einschaltet; im Systemfenster die Tonfreigabe ankreuzen.
 
 #### Fehlerbehebungen und Sicherheit
 

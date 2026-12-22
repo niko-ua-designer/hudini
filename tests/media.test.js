@@ -326,7 +326,26 @@ async function stubHost(port){
     await panel.click('#bcScreen');
   });
 
-  // ---------- sound is only for a microphone ----------
+  // ---------- a screen may carry sound, silent until asked ----------
+  await step('a screen with a sound track: silent on stream until the layer asks, then heard', async () => {
+    await panel.evaluate(() => {
+      const hub = hudiniBroadcast.hub; hub.stopKind('screen');
+      const cv = document.createElement('canvas'); cv.width = 320; cv.height = 180; const g = cv.getContext('2d'); let i = 0;
+      window.__screenDraw = setInterval(() => { g.fillStyle = 'hsl(' + (i++ * 9 % 360) + ',80%,50%)'; g.fillRect(0, 0, 320, 180); }, 60);
+      const ac = new AudioContext(), osc = ac.createOscillator(), dst = ac.createMediaStreamDestination(); osc.connect(dst); osc.start();
+      const st = cv.captureStream(15); st.addTrack(dst.stream.getAudioTracks()[0]);
+      hub.share('screen', st);
+    });
+    const look = () => wid.evaluate(() => { const e = [...media.recvs.values()].find(x => x.kind === 'screen'); const n = [...nodes.values()].find(x => x._el.kind === 'screen'); const v = n && n.querySelector('video'); return { audio: e && e.stream ? e.stream.getAudioTracks().length : 0, w: v ? v.videoWidth : 0, muted: v ? v.muted : null }; });
+    check(await until(async () => { const r = await look(); return r.audio === 1 && r.w > 0; }, 25000), 'picture and sound arrive: ' + JSON.stringify(await look()));
+    check((await look()).muted === true, 'a screen layer is silent by default');
+    await edit(panel, 'screen', { sound: true, vol: 1 });
+    check(await until(async () => (await look()).muted === false), 'the layer asks for sound and is heard');
+    await edit(panel, 'screen', { sound: false });
+    await panel.evaluate(() => { hudiniBroadcast.hub.stopKind('screen'); clearInterval(window.__screenDraw); });
+  });
+
+  // ---------- a camera has no sound ----------
   await step('a camera that carries a sound track is shown without the sound, even if the layer asks for it', async () => {
     await panel.evaluate(() => {
       const hub = hudiniBroadcast.hub; hub.stopKind('cam');
@@ -460,7 +479,7 @@ async function stubHost(port){
     });
     eq([own.stolen, own.honest], [false, true], 'an offer from another moderator\'s address does not enter his layer; his own address does');
     check(r.tkt === null && r.tkOk, 'a ticket is accepted only as the Host\'s');
-    eq([r.mimeScreen, r.mimeCam, r.mimeMic], ['', 'video/webm;codecs=vp8', ''], 'the recording type must fit the kind (no sound in a screen, no picture in a microphone)');
+    eq([r.mimeScreen, r.mimeCam, r.mimeMic], ['video/webm;codecs=vp8,opus', 'video/webm;codecs=vp8', ''], 'the recording type must fit the kind (a screen may carry sound, no picture in a microphone)');
   });
 
   await step('a receiver whose link is dead starts over on the next offer (also when there is no path through the Host)', async () => {

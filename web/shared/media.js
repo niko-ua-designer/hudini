@@ -19,7 +19,8 @@
 // First text message on /media: { u:'mod', p:<password> } | { u:'streamer', p:<panel session> } | { u:'widget' }, plus t:<ticket>.
 // The ticket is made by the Host for one MQTT connection and one sid, and sent to that connection alone on the `rtc` topic (t:'tkt', from the Host)
 // when it owns the stream or is addressed by an offer/have. Without it /media does not let anyone in.
-// Sound belongs to a microphone only: the audio tracks of a camera and a screen are never played, a microphone has no picture.
+// Sound belongs to a microphone and a screen (what the system dialog lets the person share with it); the audio tracks of a camera
+// are never played, a microphone has no picture. A screen is silent until the layer or the moderator's backdrop switch asks for it.
 // Panel backdrop: the streamer's screen, or a video device of the streamer's computer (OBS Virtual Camera). The device goes out as a
 // second source of kind 'screen' marked bgOnly: it answers nothing but a moderator's backdrop `want`, sends no `have` and never reaches
 // the widget (OBS would show its own picture inside itself). While it runs, the streamer sends a `want` that asks for nothing
@@ -32,8 +33,8 @@
   const RTC_T = ['offer', 'answer', 'ice', 'bye', 'want', 'have', 'tkt'];   // tkt: only the Host makes it (the /media ticket), see onPacket
 const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
   const MIMES = ['video/webm;codecs=vp8,opus', 'video/webm;codecs=vp8', 'audio/webm;codecs=opus'];
-  // What a recording of a kind may carry: a camera and a screen show a picture only, a microphone has sound only. Anything else is not played.
-  const KIND_MIMES = { cam:['video/webm;codecs=vp8'], screen:['video/webm;codecs=vp8'], mic:['audio/webm;codecs=opus'] };
+  // What a recording of a kind may carry: a camera shows a picture only, a screen may come with sound, a microphone has sound only. Anything else is not played.
+  const KIND_MIMES = { cam:['video/webm;codecs=vp8'], screen:['video/webm;codecs=vp8', 'video/webm;codecs=vp8,opus'], mic:['audio/webm;codecs=opus'] };
   const ICE_MS = 5000, STATS_MS = 1000, HAVE_MS = 4000, WANT_MS = 3000, P2_KEEP_MS = 12000, MAX_PEERS = 8, MAX_SDP = 60000, MAX_CHUNK = 900 * 1024, SEG_MS = 3000, QUEUE_BYTES = 600 * 1024;
   // Quality presets: camera 720p30, screen 1080p30, the panel background 720p15 on a smaller bitrate,
   // the backdrop from a video device 720p30 (a live picture to place layers by; every moderator costs the streamer one more encoder)
@@ -43,6 +44,7 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
     bg:{ w:1280, h:720, fps:15, bps:800000 },
     obs:{ w:1280, h:720, fps:30, bps:1500000 },
     mic:{ bps:64000 },
+    screenSound:{ bps:128000 },   // music and game sound, not a voice
   };
   const REC_BPS = { cam:2000000, screen:3500000, mic:64000 };   // the recorder for path 2: together with sound under 4 Mbit/s
   // The pieces of the current segment are kept for a second player of the same stream (the backdrop beside a layer, two copies of a layer)
@@ -169,7 +171,9 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
     const dev = opts.deviceId ? { deviceId:{ exact:opts.deviceId } } : {};
     if(kind === 'screen'){
       const q = QUALITY.screen;
-      return navigator.mediaDevices.getDisplayMedia({ video:{ width:{ ideal:q.w }, height:{ ideal:q.h }, frameRate:{ ideal:q.fps } }, audio:false });
+      // sound as it is, without voice processing; a system that cannot give it returns the picture alone
+      return navigator.mediaDevices.getDisplayMedia({ video:{ width:{ ideal:q.w }, height:{ ideal:q.h }, frameRate:{ ideal:q.fps } },
+        audio:{ echoCancellation:false, noiseSuppression:false, autoGainControl:false, restrictOwnAudio:true }, systemAudio:'include' });
     }
     if(kind === 'mic') return navigator.mediaDevices.getUserMedia({ audio:{ ...dev, echoCancellation:true, noiseSuppression:true, autoGainControl:true }, video:false });
     const q = opts.quality || QUALITY.cam;
@@ -305,7 +309,7 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
         for(const s of pc.getSenders()){
           if(!s.track) continue;
           const p = s.getParameters(); if(!p.encodings?.length) p.encodings = [{}];
-          p.encodings[0].maxBitrate = s.track.kind === 'audio' ? QUALITY.mic.bps : q.bps;
+          p.encodings[0].maxBitrate = s.track.kind === 'audio' ? (src.kind === 'screen' ? QUALITY.screenSound : QUALITY.mic).bps : q.bps;
           if(s.track.kind === 'video'){
             if(q.fps) p.encodings[0].maxFramerate = q.fps;
             const h = s.track.getSettings?.().height; if(peer.bg && h > q.h) p.encodings[0].scaleResolutionDownBy = h / q.h;
@@ -477,9 +481,9 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
       if(o.forceP2?.() || m.p2 || !hasRtc()){ goP2(e); return; }
       e.timer = setTimeout(() => goP2(e), ICE_MS);
       const pc = new RTCPeerConnection({ iceServers:[], bundlePolicy:'max-bundle' }); e.pc = pc;
-      // only the tracks the kind allows: a camera and a screen carry no sound, a microphone no picture (the sender's own checks are not trusted)
+      // only the tracks the kind allows: a camera carries no sound, a microphone no picture (the sender's own checks are not trusted)
       pc.ontrack = ev => {
-        if(e.pc !== pc || ev.track.kind !== (e.kind === 'mic' ? 'audio' : 'video')) return;
+        if(e.pc !== pc || (e.kind !== 'screen' && ev.track.kind !== (e.kind === 'mic' ? 'audio' : 'video'))) return;
         if(!e.stream) e.stream = new MediaStream();
         e.stream.addTrack(ev.track); change();
       };
@@ -751,7 +755,7 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
         else { v.srcObject = null; v.removeAttribute('src'); v.load?.(); }
         if(key) v.play?.().catch(() => { v.muted = true; v.play().catch(() => {}); });
       }
-      v.muted = !!(opts.muted || r?.local || opts.kind !== 'mic');   // sound only from a microphone: a camera and a screen are never played aloud
+      v.muted = !!(opts.muted || r?.local || opts.kind === 'cam');   // a camera is never played aloud
       if(opts.volume != null) v.volume = Math.min(1, Math.max(0, opts.volume));
       return !!key;
     };
