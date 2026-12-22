@@ -1,0 +1,99 @@
+// winners.txt: the Host writes one line per finished spin, taken from the screen it has verified, whichever panel spun.
+'use strict';
+const fs = require('fs'), path = require('path');
+const T = require('./lib');
+const { step, check, eq, until, sleep } = T;
+
+(async () => {
+  const S = await T.stack({ hostEnv: { OVERLAY_SITE: 'off' } });
+  const p = S.panel; let host = S.host;
+  const FILE = path.join(host.dir, 'winners.txt');
+  const read = () => { try{ return fs.readFileSync(FILE, 'utf8'); }catch{ return ''; } };
+  const rows = () => read().split('\n').slice(1).filter(Boolean).map(l => l.split('\t'));
+  const SETTLE = 5000;   // longer than the Host waits before it writes
+  const fresh = (view, set) => p.evaluate(([view, set]) => {
+    beginChange(); if(state.raffle){ rafReset(state.raffle); state.raffle = null; } state.els = []; selectedId = null; givePick = null; commit();
+    createGive(view); beginChange(); const g = giveCurrent(); Object.assign(g, set); commit();
+  }, [view, set]);
+  const spin = test => p.evaluate(t => uiSpin(t), !!test);
+  const spun = () => until(() => p.evaluate(() => hasResult(giveCurrent())));
+  const added = async (n, what) => { await until(() => rows().length >= n, 9000); await sleep(1000); eq(rows().length, n, what); return rows()[n - 1] || []; };
+  const list = { source: 'list', people: [{ n: 'amy', w: 1 }] };
+  const one = [{ n: 'AK-47', w: 1, r: 3, img: '' }];
+
+  await step('«Test» writes nothing, in any view', async () => {
+    for(const view of ['reel', 'wheel', 'capsule', 'case']){
+      await fresh(view, view === 'case' ? { source: 'list', people: list.people } : list);
+      await spin(true); check(await spun(), view + ': the test spin ran'); await sleep(SETTLE);
+    }
+    eq(rows(), [], 'no lines');
+  });
+
+  await step('one line per spin: date and time, type, nickname, prize', async () => {
+    let n = 0;
+    for(const [view, type] of [['wheel', 'Wheel'], ['capsule', 'Capsules'], ['case', 'Case'], ['reel', 'Reel']]){
+      await fresh(view, list);
+      await p.evaluate(one => { beginChange(); const g = giveCurrent(); if(g.type === 'case') g.items = [{ n: one[0].n, r: 3, p: 100, img: '', sp: 0 }]; else { g.prizes = one; if(g.type === 'raffle') g.mode = 'prize'; } commit(); }, one);
+      await spin(); const r = await added(++n, type + ': one line');
+      eq(r.slice(1), [type, 'amy', 'AK-47'], type + ': what is in it');
+      check(/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(r[0]) && Math.abs(new Date(r[0].replace(' ', 'T')) - Date.now()) < 60000, type + ': local date and time', r[0]);
+    }
+    check(read().startsWith('\ufeffDate and time\tGiveaway\tNickname\tPrize\n'), 'a header line');
+    await p.evaluate(() => { beginChange(); giveCurrent().x = 20; commit(); });
+    await sleep(SETTLE); eq(rows().length, n, 'a later state update adds nothing');
+  });
+
+  await step('a result replaced or removed at once is not written', async () => {
+    await fresh('wheel', { ...list, prizes: one }); const n = rows().length;
+    // two presses at the same time: the screen shows one result, then the other
+    await p.evaluate(() => { beginChange(); const g = giveCurrent(); Object.assign(g, { spinAt: Date.now() + 400, win: 0, segs: g.prizes, viewer: 'lost', hidden: false }); commit(); publishNow(1); });
+    await sleep(900);
+    await p.evaluate(() => { beginChange(); Object.assign(giveCurrent(), { spinAt: Date.now() + 400, viewer: 'kept' }); commit(); publishNow(1); });
+    eq((await added(n + 1, 'one line'))[2], 'kept', 'the one that stayed');
+    await p.evaluate(() => { beginChange(); Object.assign(giveCurrent(), { spinAt: Date.now() + 400, viewer: 'gone' }); commit(); publishNow(1); });
+    await sleep(900); await p.evaluate(() => { actG(removeResult); publishNow(1); });
+    await sleep(SETTLE); eq(rows().length, n + 1, 'a removed result adds nothing');
+  });
+
+  await step('a winner who has to answer is written after the answer', async () => {
+    await fresh('reel', { source: 'chat', confirm: 60 }); const n = rows().length;
+    await p.evaluate(() => { beginChange(); const g = giveCurrent(); Object.assign(g, { phase: 'spin', spinAt: Date.now() + 400, winner: 'bob', wlogin: 'bob', prize: 'Skin', cUntil: Date.now() + 60000, ok: false, hidden: false }); commit(); publishNow(1); });
+    await sleep(SETTLE); eq(rows().length, n, 'not yet');
+    await p.evaluate(() => { beginChange(); giveCurrent().ok = true; commit(); publishNow(1); });
+    eq((await added(n + 1, 'one line')).slice(1), ['Reel', 'bob', 'Skin'], 'the confirmed winner');
+  });
+
+  await step('a nickname or a prize cannot break the line or run as a formula', async () => {
+    await fresh('wheel', list); const n = rows().length;
+    await p.evaluate(() => { beginChange(); const g = giveCurrent(); Object.assign(g, { spinAt: Date.now() + 400, win: 0, segs: [{ n: '+1;=2,\t@x', w: 1 }], viewer: '=cmd\r\n\u2028"a', hidden: false }); commit(); publishNow(1); });
+    const r = await added(n + 1, 'one line');
+    eq(r.slice(2), ["'=cmd \"a", "'+1;'=2, '@x"], 'control characters gone, formulas quoted');
+    eq(read().split('\n').length, n + 3, 'header, lines and the last newline only');
+  });
+
+  await step('a restart of the Host does not write the same spin again', async () => {
+    const n = rows().length;
+    await host.stop(); host = T.startHost({ OVERLAY_SITE: 'off', OVERLAY_HOST_DIR: host.dir }); await host.ready();
+    check(await until(async () => (await p.getAttribute('#status', 'class')).includes('ok'), 30000), 'the panel is back');
+    await p.evaluate(() => publishNow(1));
+    await sleep(SETTLE); eq(rows().length, n, 'nothing added');
+  });
+
+  await step('a full file goes to winners.old.txt', async () => {
+    fs.writeFileSync(FILE, 'x'.repeat(1024 * 1024));
+    await p.evaluate(() => { beginChange(); Object.assign(giveCurrent(), { spinAt: Date.now() + 400, viewer: 'new' }); commit(); publishNow(1); });
+    await added(1, 'a new file with one line');
+    eq(fs.statSync(path.join(host.dir, 'winners.old.txt')).size, 1024 * 1024, 'the old one is kept');
+  });
+
+  await step('a write error only logs, and the Host goes on', async () => {
+    fs.rmSync(FILE); fs.mkdirSync(FILE);
+    await p.evaluate(() => { beginChange(); Object.assign(giveCurrent(), { spinAt: Date.now() + 400, viewer: 'lost' }); commit(); publishNow(1); });
+    check(await until(() => host.log().includes('Could not write winners.txt'), 9000), 'logged', host.log().slice(-300));
+    check((await host.api('/api/status')) && host.proc.exitCode === null, 'still running');
+  });
+
+  await host.stop(); await S.close();
+  await T.closeBrowser();
+  process.exit(T.finish());
+})();

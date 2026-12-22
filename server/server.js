@@ -1202,6 +1202,46 @@ function mediaUpgrade(mod, req, socket, head){
   });
 }
 
+// ---------- winners.txt ----------
+// One line per finished spin, taken from the verified screen: whichever panel spun, it ends up there. A result is written only
+// after it has stayed on the screen for a while: of two simultaneous presses one is lost, and only the other stays. A written
+// spin is remembered in winners-seen.json, so neither a later screen nor a restart writes it again. «Test» is not written.
+const WIN_FILE = path.join(BASE, 'winners.txt'), WIN_OLD = path.join(BASE, 'winners.old.txt'), WIN_SEEN_FILE = path.join(BASE, 'winners-seen.json');
+const WIN_MAX = 1048576, WIN_SETTLE = 3000, WIN_STALE = 12*3600e3;   // a result spun long ago is from before the file existed
+let winSeen = []; try{ const a = JSON.parse(fs.readFileSync(WIN_SEEN_FILE, 'utf8')); if(Array.isArray(a)) winSeen = a; }catch{}
+const winWait = new Map();   // result → timer until it counts as settled
+// A nickname or a prize may come from chat: one line, one cell, and nothing a spreadsheet would run as a formula
+const winCell = v => (typeof v==='string' ? v : '').replace(/[\p{Cc}\u2028\u2029\u202a-\u202e\u2066-\u2069]+/gu, ' ').trim().slice(0, 100)
+  .replace(/(^|[;,])(\s*)(?=[=+\-@"])/g, "$1$2'");
+// Finished spins on a screen: [when spun, type, nickname, prize]. A test of a wheel or a case has no nickname
+function winnersOf(m){
+  const out = [], r = m.raffle;
+  // a winner who has to answer in chat counts only after the answer
+  if(r?.phase==='spin' && r.spinAt>0 && r.tst!==r.spinAt && (!(r.cUntil>0) || r.ok))
+    out.push([r.spinAt, 'Reel', r.winner, r.pz===r.spinAt ? r.segs?.[r.win]?.n : r.prize]);
+  for(const e of m.els.slice(0, 200)){
+    if(e?.type==='roulette' && e.spinAt>0) out.push([e.spinAt, e.view==='capsule' ? 'Capsules' : 'Wheel', e.viewer, e.segs?.[e.win]?.n]);
+    if(e?.type==='case' && e.openAt>0) out.push([e.openAt, 'Case', e.donor, e.items?.[e.reel2?.length ? e.win2 : e.win]?.n]);
+  }
+  return out.map(([at, type, nick, prize]) => [asNum(at)||0, type, winCell(nick), winCell(prize)]).filter(w => w[2] && Date.now()-w[0] < WIN_STALE);
+}
+function noteWinners(m){
+  const now = new Map(winnersOf(m).map(w => [JSON.stringify(w), w]));
+  for(const [k, t] of winWait) if(!now.has(k)){ clearTimeout(t); winWait.delete(k); }
+  for(const [k, w] of now) if(!winWait.has(k) && !winSeen.includes(k))
+    winWait.set(k, setTimeout(() => { winWait.delete(k); writeWinner(k, w); }, WIN_SETTLE));
+}
+function writeWinner(key, [, type, nick, prize]){
+  try{
+    let size = 0; try{ size = fs.statSync(WIN_FILE).size; }catch{}
+    if(size >= WIN_MAX){ fs.renameSync(WIN_FILE, WIN_OLD); size = 0; }
+    const head = size ? '' : '\ufeffDate and time\tGiveaway\tNickname\tPrize\n';
+    fs.appendFileSync(WIN_FILE, head + [new Date().toLocaleString('sv-SE'), type, nick, prize].join('\t') + '\n', { mode:0o600 });
+  }catch(e){ return log('⚠ Could not write winners.txt:', e?.code || e?.message || e); }   // not remembered: the next screen tries again
+  winSeen = [...winSeen, key].slice(-300);
+  try{ writeWhole(WIN_SEEN_FILE, JSON.stringify(winSeen)); }catch(e){ log('⚠ Could not save winners-seen.json:', e?.code || e?.message || e); }
+}
+
 // ---------- экран для дока в OBS ----------
 // Программа видит зашифрованный экран (тема state) и ключ комнаты у неё есть: расшифровывает сама, проверяет подпись
 // модератора и отдаёт доку только список {id, type, name, hidden}. Сам экран и файлы дальше не уходят.
@@ -1249,6 +1289,7 @@ async function parseScreen(){
     const list = [...m.els.slice(0, 200), ...(m.raffle && typeof m.raffle==='object' ? [m.raffle] : [])];
     screen = { t:asNum(m.t)||0, els:shownEls(list.filter(e => e && typeof e==='object' && typeof e.id==='string' && typeof e.type==='string'))
       .map(e => ({ id:e.id.slice(0, 40), type:e.type.slice(0, 12), name:elLabel(e), hidden:e.hidden===true, ...(e.type==='stream' ? { kind:line40(e.kind) } : {}) })) };
+    noteWinners(m);
   }
 }
 

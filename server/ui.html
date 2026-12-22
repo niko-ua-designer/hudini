@@ -556,6 +556,7 @@ dialog.k-dialog>p:empty{display:none}
                 <div class="st" id="sCs"><b data-i18n-skip>CS2</b><span class="dot"></span><span class="v">—</span></div>
                 <div class="st" id="sRoom"><b>Комната</b><span class="dot"></span><span class="v">—</span></div>
               </div>
+              <div class="k-row k-wrap"><span class="k-hint">Победители розыгрышей: файл winners.txt в папке с данными.</span><button type="button" class="k-btn k-sm" id="winFolder" hidden>📁 Папка с данными</button></div>
             </div>
           </section>
           <section class="k-card logcard">
@@ -651,6 +652,7 @@ window.hudiniCrash=(name, text)=>{
   $('crashHide').onclick=()=>{ $('crashBanner').hidden=true; TAURI?.core.invoke('crash_dismiss', { name }).catch(()=>{}); };
 };
 if(TAURI){ $('logFolder').hidden=false; $('logFolder').onclick=()=>TAURI.core.invoke('open_logs').catch(e=>toastErr(e)); }
+if(TAURI){ $('winFolder').hidden=false; $('winFolder').onclick=()=>TAURI.core.invoke('open_data').catch(e=>toastErr(e)); }
 function toast(t, err){ const e=$('toast'); e.textContent=t; e.style.display='block'; e.classList.toggle('k-bad', !!err); clearTimeout(toast.t); toast.t=setTimeout(()=>e.style.display='none', err?8000:2600); }
 const toastErr=e=>toast(String(e?.message||e), true);   // errors stay on screen longer: there is time to read and copy them
 // storage may be unavailable (private window, blocked site data): the window works without it
