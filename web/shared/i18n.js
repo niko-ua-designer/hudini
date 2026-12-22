@@ -121,7 +121,7 @@ const HUDINI_DICT = {
     "📌 Открепить": "📌 Unpin",
     "🗑 Удалить": "🗑 Delete",
     "Действия": "Actions",
-    "Войти": "Enter",
+    "Войти": "Join",
     "ещё не заходил": "not visited yet",
     "сегодня, {t}": "today, {t}",
     "вчера": "yesterday",
@@ -440,6 +440,9 @@ const HUDINI_DICT = {
     "Очистить ленту": "Clear feed",
     "Очищено. Ctrl+Z, чтобы вернуть": "Cleared. Ctrl+Z to bring it back",
     "Ошибка в виджете:": "Widget error:",
+    "Пропущены элементы со ссылками на этот компьютер или домашнюю сеть:": "Left out elements with links to this computer or the home network:",
+    "Стример отключил тебя или закрыл вход": "The streamer disconnected you or closed the entrance",
+    "Часы расходятся больше чем на 5 минут: виджет пропускает изменения и эффекты. Проверь время на ПК стримера и у себя": "The clocks differ by more than 5 minutes: the widget skips changes and effects. Check the time on the streamer's PC and on yours",
     "ошибка связи": "connection error",
     "Папка настроек:": "Settings folder:",
     "Парение": "Float",
@@ -2181,6 +2184,9 @@ const HUDINI_DICT = {
     "Очистить ленту": "Очистити стрічку",
     "Очищено. Ctrl+Z, чтобы вернуть": "Очищено. Ctrl+Z, щоб повернути",
     "Ошибка в виджете:": "Помилка у віджеті:",
+    "Пропущены элементы со ссылками на этот компьютер или домашнюю сеть:": "Пропущено елементи з посиланнями на цей комп’ютер або домашню мережу:",
+    "Стример отключил тебя или закрыл вход": "Стример відключив тебе або закрив вхід",
+    "Часы расходятся больше чем на 5 минут: виджет пропускает изменения и эффекты. Проверь время на ПК стримера и у себя": "Годинники розходяться більш ніж на 5 хвилин: віджет пропускає зміни та ефекти. Перевір час на ПК стримера й у себе",
     "ошибка связи": "помилка зв'язку",
     "Папка настроек:": "Папка налаштувань:",
     "Парение": "Ширяння",
@@ -3897,7 +3903,7 @@ const HUDINI_DICT = {
     "Выпала — лента крутится ещё раз": "Gezogen: Walze dreht noch einmal",
     "Перекрут": "Respin",
     "Карточка «Перекрут»: выпала — лента крутится ещё раз": "Karte „Respin“: wird sie gezogen, dreht die Walze noch einmal",
-    "Шанс перекрута": "Chance auf Nochmal",
+    "Шанс перекрута": "Respin-Chance",
     "при втором шансе, например: ПЕРЕКРУТ!": "bei der zweiten Chance, z. B. NOCHMAL!",
     "Окно источника": "Quellfenster",
     "онлайн · общий сервер": "online · gemeinsamer Server",
@@ -3922,6 +3928,9 @@ const HUDINI_DICT = {
     "Очистить ленту": "Feed leeren",
     "Очищено. Ctrl+Z, чтобы вернуть": "Geleert. Strg+Z zum Wiederherstellen",
     "Ошибка в виджете:": "Fehler im Widget:",
+    "Пропущены элементы со ссылками на этот компьютер или домашнюю сеть:": "Ausgelassene Elemente mit Links auf diesen Computer oder das Heimnetz:",
+    "Стример отключил тебя или закрыл вход": "Der Streamer hat dich getrennt oder den Zugang geschlossen",
+    "Часы расходятся больше чем на 5 минут: виджет пропускает изменения и эффекты. Проверь время на ПК стримера и у себя": "Die Uhren weichen um mehr als 5 Minuten ab: Das Widget überspringt Änderungen und Effekte. Prüfe die Uhrzeit am PC des Streamers und bei dir",
     "ошибка связи": "Verbindungsfehler",
     "Папка настроек:": "Einstellungsordner:",
     "Парение": "Schweben",
@@ -5446,9 +5455,9 @@ Object.assign(HUDINI_DICT.en, {
     "Рамка, имя, очистка": "Frame, name, clear",
     "Стример запускает Hudini Host у себя на ПК и ставит ссылку из него в OBS (http://localhost:7777/…).": "The streamer starts Hudini Host on their PC and puts its link into OBS (http://localhost:7777/…).",
     "Там же он жмёт «Скопировать код» в карточке «Код для модератора» и присылает код тебе.": "There they press “Copy code” on the “Moderator code” card and send you the code.",
-    "Ты вставляешь код на экране «Сессии», жмёшь «Добавить», потом «Войти». Пульт подключится сам.": "You paste the code on the “Sessions” screen, press “Add”, then “Enter”. The panel connects by itself.",
+    "Ты вставляешь код на экране «Сессии», жмёшь «Добавить», потом «Войти». Пульт подключится сам.": "You paste the code on the “Sessions” screen, press “Add”, then “Join”. The panel connects by itself.",
     "• Проверь, что в источнике OBS у стримера стоит свежая ссылка из Hudini Host.": "• Check that the OBS source on the streamer’s PC has the current link from Hudini Host.",
-    "Стример присылает тебе код из Hudini Host. Вставь его на экране «Сессии» и нажми «Войти»: пульт подключится сам.": "The streamer sends you a code from Hudini Host. Paste it on the “Sessions” screen and press “Enter”: the panel connects by itself.",
+    "Стример присылает тебе код из Hudini Host. Вставь его на экране «Сессии» и нажми «Войти»: пульт подключится сам.": "The streamer sends you a code from Hudini Host. Paste it on the “Sessions” screen and press “Join”: the panel connects by itself.",
     "HUD соло": "solo HUD",
     "HUD турнир": "tournament HUD",
     "таблица игроков": "player table",
@@ -6909,15 +6918,25 @@ Object.assign(HUDINI_DICT.de, {
     // 1–2 letter keys (units like «с») are too ambiguous inside sentences: whole-text match only
     const keys = Object.keys(dict).filter(k => CYR.test(k) && k.length > 2).sort((a, b) => b.length - a.length);
     // Longest first; word boundaries only where the key itself starts/ends with a letter
-    const re = new RegExp(keys.map(k =>
-      (isWord.test(k[0]) ? '(?<![\\p{L}\\p{N}])' : '') + esc(k) + (isWord.test(k[k.length-1]) ? '(?![\\p{L}\\p{N}])' : '')
-    ).join('|'), 'gu');
+    const re = new RegExp(keys.map(k => esc(k) + (isWord.test(k[k.length-1]) ? '(?![\\p{L}\\p{N}])' : '')).join('|'), 'gu');
+    // The boundary in front is checked here, not with a lookbehind: WebKit before 16.4 cannot even build such a regex.
+    // A match that starts inside a word is dropped and the search goes on from the next character.
+    const afterWord = /[\p{L}\p{N}]$/u;
+    const replace = s => {
+      let out = '', done = 0, m;
+      re.lastIndex = 0;
+      while((m = re.exec(s))){
+        if(isWord.test(m[0][0]) && afterWord.test(s.slice(Math.max(0, m.index - 2), m.index))){ re.lastIndex = m.index + 1; continue; }
+        out += s.slice(done, m.index) + (dict[m[0]] ?? m[0]); done = re.lastIndex;
+      }
+      return out + s.slice(done);
+    };
     const line = s => {
       if(!CYR.test(s)) return s;
       const core = s.trim().replace(/\s+/g, ' ');
       const hit = dict[core];
       if(hit !== undefined) return s.match(/^\s*/)[0] + hit + s.match(/\s*$/)[0];
-      return s.replace(re, m => dict[m] ?? m);
+      return replace(s);
     };
     const cache = new Map();
     translate = s => {

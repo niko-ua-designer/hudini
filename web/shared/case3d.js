@@ -897,14 +897,16 @@
   }
   function rKick(c, el){
     c._el = el;
-    if(c._loop) return; c._loop = true; c._last = 0;
+    if(c._loop || offAir(c)) return; c._loop = true; c._last = 0;
     const loop = ts => {
-      if(!c.isConnected){ c._loop = false; return; }
+      if(!c.isConnected || offAir(c)){ c._loop = false; return; }
       const e = c._el, dt = c._last ? Math.min(0.05, (ts - c._last) / 1000) : 0.016; c._last = ts;
       try{
         const S = rState(e);
         rAudio(c, e, S);
         if(e.view === 'wheel') wheelFrame(c, e, S); else capFrame(c, e, S, dt);
+        // покоящееся колесо само не меняется: кадр нарисован, цикл не нужен, пока не поменяют или не закрутят
+        if(e.view === 'wheel' && !S.live && !(e.spinAt > S.now)){ c._loop = false; return; }
       }catch(err){ console.warn('wheel', err); }
       requestAnimationFrame(loop);
     };

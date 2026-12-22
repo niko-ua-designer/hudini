@@ -6,18 +6,20 @@
 <title>Hudini</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Comfortaa:wght@700&family=Montserrat:wght@900&family=Press+Start+2P&family=Russo+One&family=Noto+Color+Emoji&display=swap">
 <link rel="stylesheet" href="../shared/core.css?v=20">
 <script src="https://unpkg.com/mqtt@5.16.1/dist/mqtt.min.js" integrity="sha384-ilRYg/zm2XqUafLvBoGVk40UfNRnvUkYMy+e/JPo4YgsFR6X9Q3jYEkqFQXquX4r" crossorigin="anonymous"></script>
-<script src="../shared/core.js?v=28"></script>
+<script src="../shared/core.js?v=29"></script>
 <script src="../shared/media.js?v=6"></script>
-<script src="../shared/case3d.js?v=3"></script>
+<script src="../shared/case3d.js?v=4"></script>
 <script src="../shared/cs2-maps.js?v=5"></script>
 <style>
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}
 body{display:flex;align-items:center;justify-content:center}
 #stage{position:relative;flex:none;overflow:hidden;transition:opacity .35s}
 #stage.all-hidden{opacity:0}
+/* спрятанное после затухания не рисуется вовсе (см. setOff) */
+#stage.faded,.el.faded{visibility:hidden}
+.faded,.faded *,.faded *::before,.faded *::after{animation-play-state:paused!important}
 body.host-hidden #stage{opacity:0!important}
 #stage.shake{animation:stage-shake .6s linear}
 @keyframes stage-shake{10%,50%,90%{transform:translate(-1.2%,.8%)}30%,70%{transform:translate(1.2%,-.8%)}20%,60%{transform:translate(.6%,1%)}40%,80%{transform:translate(-.6%,-1%)}}
@@ -71,7 +73,7 @@ const TOPIC_PREFIX = 'stream-overlay/v1';
 const SITE = 'https://niko-ua-designer.github.io/hudini/';
 // ===============================================
 
-const WIDGET_VER = 31;
+const WIDGET_VER = 32;
 // Подсказки на самом виджете: на языке системы (OBS не знает язык пульта)
 const MSG={
   ru:{ size:(w,h)=>`⚠ Источник «Браузер» ${w}×${h}, а нужно 16:9<small>OBS → свойства источника → Ширина <b>1920</b>, Высота <b>1080</b> → ОК, потом Ctrl+F</small>`,
@@ -84,9 +86,11 @@ const MSG={
     host:'Hudini needs the <b>Hudini Host</b> app', hostMore:s=>`This is an old link. The streamer runs Hudini Host (download: ${s}),<br>pastes the moderator's link into it and uses the link from the app in OBS (http://localhost:7777/…).` },
 };
 const L=MSG[(navigator.language||'').slice(0,2).toLowerCase()]||MSG.en;
-let lastError='';
-addEventListener('error', e=>{ lastError=String(e.message||e.error||'ошибка').slice(0,200); });
-addEventListener('unhandledrejection', e=>{ lastError=String(e.reason?.message||e.reason||'ошибка').slice(0,200); });
+let lastError='', errorAt=0;
+const noteError=m=>{ lastError=String(m||'ошибка').slice(0,200); errorAt=Date.now(); };
+let clockOff=false;   // часы этого ПК дальше 5 минут от часов пульта: пульт узнаёт об этом из сигнала «виджет жив»
+addEventListener('error', e=>noteError(e.message||e.error));
+addEventListener('unhandledrejection', e=>noteError(e.reason?.message||e.reason));
 const stage=document.getElementById('stage');
 const qs=new URLSearchParams(location.search);
 // Ключи стоят после # : эта часть ссылки не уходит ни на сайт, ни на сервер
@@ -164,22 +168,31 @@ function streamsWanted(){
 }
 function repaintStreams(){ for(const n of nodes.values()) if(n._el?.type==='stream') paintNode(n, n._el, n._z); }
 function pop(node){ const b=node.querySelector('.body'); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
+// Прозрачный элемент всё равно стоит процессора и видеокарты: после затухания он получает класс faded
+const FADE_MS=400;
+function setOff(node, off){
+  if(!off){ clearTimeout(node._offT); node._offT=0; node.classList.remove('faded'); }
+  else if(!node._offT && !node.classList.contains('faded')) node._offT=setTimeout(()=>{ node._offT=0; node.classList.add('faded'); }, FADE_MS);
+}
 function applyState(s){
   if(s.lang) STREAM_LANG=s.lang;
   lastState=s; setCs2Num(s.cs2auto); setVolumes(s); ThirdEmotes.setOn(s.emx); visible=s.visible; if(!visible) window.Case3D?.silence?.();
   stage.classList.toggle('all-hidden', !s.visible);
+  setOff(stage, !s.visible || hostHidden());
   const seen=new Set(), now=nowMs();
+  // «показать на N секунд»: время вышло, прячем и без пульта. Отметка ставится на сам элемент, и у запрещённого тоже: иначе таймер ниже перерисовывал бы экран без конца
+  for(const el of drawList(s)) if(el.ttl && now>=el.ttl) el.hidden=true;
   drawList(s).map(el=>blockedEl(el) ? { ...el, hidden:true } : el).forEach((el,i)=>{
     seen.add(el.id);
-    if(el.ttl && now>=el.ttl) el.hidden=true;   // «показать на N секунд»: время вышло, прячем и без пульта
     let node=nodes.get(el.id);
     if(node && node.dataset.type!==el.type){ chatUnbind(node); node.remove(); nodes.delete(el.id); node=null; }
     const isNew=!node;
     if(isNew){ node=buildNode(el); node.classList.add('instant'); node._shown=false; node._noPh=true; stage.appendChild(node); nodes.set(el.id,node); }
     node._el=el;
+    const show=!el.hidden;
+    if(isNew && !show) node.classList.add('faded'); else setOff(node, !show);   // до paintNode: по классу он решает, рисовать ли
     paintNode(node, el, i+1);
     tickNode(node, el, now);
-    const show=!el.hidden;
     node._vis = show ? 1 : 0; node._z=i+1;
     node.style.opacity = show ? el.op : 0;
     if(el.type==='video'){
@@ -187,10 +200,10 @@ function applyState(s){
       v.muted=!el.sound || hostHidden() || !soundOk(); v.volume=num(el.vol*masterVol(),1,0,1);
       const restart = el.restart && el.restart!==node._restart;
       node._restart=el.restart;
-      if(show){
-        if((!node._shown && !isNew) || restart) v.currentTime=0;
-        if(v.paused) v.play().catch(()=>{ v.muted=true; v.play().catch(()=>{}); });
-      } else if(!v.paused) v.pause();
+      if(show && ((!node._shown && !isNew) || restart)) v.currentTime=0;
+      if(show && !hostHidden()){ // отказ приходит и тогда, когда нас прервала пауза: спрятанное заново не запускаем
+        if(v.paused) v.play().catch(()=>{ if(!node._vis || hostHidden()) return; v.muted=true; v.play().catch(()=>{}); }); }
+      else v.pause();
     }
     if(el.type==='web'){
       // скрытый сайт/ролик выгружаем, чтобы не играл звук; при показе он начнётся заново
@@ -232,7 +245,7 @@ function runAssetGc(){
 function animLoop(){
   const now=nowMs();
   for(const node of nodes.values()){
-    const el=node._el; if(!el) continue;
+    const el=node._el; if(!el || node.classList.contains('faded')) continue;
     if(animApply(node, el, now)==='reset'){ paintNode(node, el, node._z); node.style.opacity = node._vis ? el.op : 0; }
   }
   requestAnimationFrame(animLoop);
@@ -483,7 +496,7 @@ async function start(){
   // Сообщаем пульту, что виджет жив (зашифровано ключом комнаты)
   const wid=Math.random().toString(36).slice(2,8);
   const beat=async()=>{ if(!client.connected) return;
-    client.publish(T.hb, await sealJSON(KEYS, { id:wid, ver:WIDGET_VER, w:innerWidth, h:innerHeight, bad:badRatio(), n:nodes.size, vis:visible, err:lastError, live:obsLive, t:Date.now() }, false), { qos:0 });
+    client.publish(T.hb, await sealJSON(KEYS, { id:wid, ver:WIDGET_VER, w:innerWidth, h:innerHeight, bad:badRatio(), n:nodes.size, vis:visible, err:clockOff ? 'clock' : Date.now()-errorAt<60000 ? lastError : '', live:obsLive, t:Date.now() }, false), { qos:0 });
   };
   setInterval(()=>{ obsAsk(); beat(); }, 3000);
   obsWatch(beat);   // о начале и конце трансляции программа узнаёт сразу
@@ -525,6 +538,11 @@ async function start(){
     if(!plain){ console.warn('[overlay] отброшено неподписанное сообщение', topic); return; }
     let msg; try{ msg=JSON.parse(TD.decode(plain)); }catch{ return; }
     if(!msg || typeof msg!=='object') return;
+    // такой экран и эффекты отбрасываются ниже: говорим пульту, почему
+    if((topic===T.state || topic===T.fx) && !packet.retain){
+      const off=Math.abs(Number(msg.t)-Date.now())>=CLOCK_MAX;
+      if(off!==clockOff){ clockOff=off; beat(); }
+    }
     // живой штрих рисунка: модератор ещё ведёт линию (только свежие, подписанные модератором)
     if(topic===T.ink){ if(!packet.retain && Math.abs(nowMs()-(Number(msg.t)||0))<20000) DrawFx.ink(msg); return; }
     // сообщение экрана нельзя выдать за эффект и наоборот
@@ -548,5 +566,7 @@ async function start(){
 }
 start();
 </script>
+<!-- шрифты в конце страницы: пока Google Fonts не отвечает, скрипты выше уже работают -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Comfortaa:wght@700&family=Montserrat:wght@900&family=Press+Start+2P&family=Russo+One&family=Noto+Color+Emoji&display=swap">
 </body>
 </html>

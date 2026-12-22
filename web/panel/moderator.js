@@ -14,7 +14,6 @@ if(window.top!==window.self){
 const TOPIC_PREFIX = 'stream-overlay/v1';
 const SEND_INTERVAL_MS = 50;           // как часто слать обновления при перетаскивании
 const PART_BYTES = 8*1048576;           // файлы уходят в программу кусками по 8 МБ
-const HOST_DL = 'https://github.com/niko-ua-designer/hudini/releases/latest';
 // ===============================================
 
 const $ = id => document.getElementById(id);
@@ -108,13 +107,14 @@ function cancelOfflineWait(){
   clearTimeout(offlineWait.timer); pendingOffline=offlineWait.room; offlineWait=null;
 }
 // Виджеты (OBS), которые сейчас подключены к комнате
-const WIDGET_VER = 31, widgets=new Map();
+const WIDGET_VER = 32, widgets=new Map();
 // Идёт ли стрим, по словам виджетов стримера ('on', 'unknown' или null). Нужен окну «перезапустить?» в роли модератора
 window.hudiniStreamLive=()=>{
   const list=[...widgets.values()].filter(h=>Date.now()-h.at<=9000);
   if(list.some(h=>h.live===true)) return 'on';
   return list.length && !list.some(h=>h.live===false) ? 'unknown' : null;
 };
+const CLOCK_WARN='Часы расходятся больше чем на 5 минут: виджет пропускает изменения и эффекты. Проверь время на ПК стримера и у себя';
 function renderObs(){
   const now=Date.now(), pill=$('obsStatus');
   for(const [id,h] of widgets) if(now-h.at>9000) widgets.delete(id);
@@ -126,11 +126,13 @@ function renderObs(){
     return;
   }
   if(hostCtl?.hidden){ setPill(pill, 'warn', 'OBS: 🙈 спрятано стримером'); pill.title='Стример нажал «Спрятать оверлей» в доке OBS. Изменения сохраняются, на стриме их видно не будет, пока он не вернёт.'; return; }
-  const h=list[0], old=list.some(x=>(x.ver||0)<WIDGET_VER), err=list.find(x=>x.err)?.err;
+  const h=list[0], old=list.some(x=>(x.ver||0)<WIDGET_VER), clock=list.some(x=>x.err==='clock'), err=list.find(x=>x.err && x.err!=='clock')?.err;
+  if(clock && !renderObs.clockWarned) toast('⚠ '+CLOCK_WARN, 7000);
+  renderObs.clockWarned=clock;
   const bad=list.find(x=>x.bad || (x.h>0 && Math.abs(x.w/x.h-16/9)>0.03));
-  setPill(pill, err||old||bad ? 'warn' : 'ok', `OBS: виден · ${list.length>1?list.length+' шт, ':''}${h.w}×${h.h}${bad?' ⚠ не 16:9':''}${err?' ⚠ ошибка':''}${old?' ⚠ старая версия':''}`);
+  setPill(pill, err||clock||old||bad ? 'warn' : 'ok', `OBS: виден · ${list.length>1?list.length+' шт, ':''}${h.w}×${h.h}${bad?' ⚠ не 16:9':''}${err||clock?' ⚠ ошибка':''}${old?' ⚠ старая версия':''}`);
   pill.title = (bad ? `⚠ Источник «Браузер» ${bad.w}×${bad.h}, а нужно 16:9. Всё на стриме будет сплюснуто.\nOBS → свойства источника → Ширина 1920, Высота 1080 → ОК, потом выдели источник и Ctrl+F.\n` : '') +
-    (err ? 'Ошибка в виджете: '+err+'\n' : '') + (old ? 'У стримера старая версия виджета: свойства источника → «Обновить кэш текущей страницы».\n' : '') +
+    (clock ? CLOCK_WARN+'.\n' : '') + (err ? 'Ошибка в виджете: '+err+'\n' : '') + (old ? 'У стримера старая версия виджета: свойства источника → «Обновить кэш текущей страницы».\n' : '') +
     `Окно источника ${h.w}×${h.h}, элементов на экране: ${h.n}.` + (!bad && h.w<1280 ? '\nОкно меньше 1280×720: текст на стриме может быть мыльным, лучше 1920×1080.' : '');
   // предупреждаем один раз за сеанс, чтобы модератор сразу сказал стримеру
   if(bad && !renderObs.warned){ renderObs.warned=true; toast(`⚠ У стримера источник ${bad.w}×${bad.h}, а нужно 1920×1080: оверлей будет сплюснут`, 7000); }
@@ -188,7 +190,7 @@ function statusModel(){
         +(tried.length ? '\n'+T('Что не сработало:')+'\n'+tried.join('\n') : '') } };
   }
   if(!homeClient && hostNote){
-    const bad=/пароль|Не удалось/.test(hostNote);
+    const bad=/пароль|Не удалось|отключил/.test(hostNote);
     return { cls:bad ? 'bad' : 'warn', bars:0, text:hostNote, title:'Экран стримера меняется только через программу Hudini Host.', strip:bad ? { head:hostNote, why:'' } : null };
   }
   if(R?.state==='connecting' || relayPort && !homeClient) return { cls:'warn', bars:1, text:'подключаюсь к адресам из кода…', title:'Пробую адреса из кода стримера: '+(session?.addrs?.length||1), strip:null };
@@ -330,7 +332,9 @@ function openHome(info){
     const first=client!==c; useMain(c);
     if(first) toast('🏠 Подключено к Hudini Host', 2500);
   });
-  c.on('error', e=>{ if(homeClient===c && /auth|password|Not authorized/i.test(String(e.message))){
+  c.on('error', e=>{ if(homeClient===c && (e.code===3 || /auth|password|Not authorized/i.test(String(e.message)))){
+    // код 3: стример отключил этого модератора или закрыл вход
+    if(e.code===3){ pausedRoom=null; hostNote='Стример отключил тебя или закрыл вход'; dropHome(); return retryHome(); }
     // код 5 («Not authorized») программа отвечает только на паузе, неверный пароль — код 4
     if(/Not authorized/i.test(String(e.message))) return pausedByStreamer();
     pausedRoom=null;
@@ -415,6 +419,7 @@ async function onMessage(topic, payload, packet){
   stateSeenT.set(room, t);
   if(msg.from===clientId && !packet.retain) return;   // своё эхо
   if(msg.from!==clientId && !packet.retain && (Number(msg.wv)||0)<GIVE_WV) noteOldPanel();
+  noteLocalLinks(msg.els);
   const s=sanitizeState(msg);
   if(giveKeep(s, Number(msg.wv)||0)) scheduleSend();     // старый пульт выбросил новые поля розыгрыша: возвращаем
   if(takeRemote(s, cleanSeen(msg.vv))) scheduleSend();   // наши правки, которых в чужом экране ещё нет: дошлём
@@ -463,20 +468,45 @@ function acceptState(s, t){
 }
 // Первый экран комнаты после подключения, когда у нас есть изменения без связи.
 // Экран не менялся с тех пор, как мы его видели: отправляем свой целиком. Менялся (или видим впервые):
-// оставляем его и добавляем только элементы, созданные без связи.
+// берём его и повторяем поверх свои правки и удаления; где то же самое поменяли и там, остаётся их вариант.
 function mergeOffline(msg, t){
   const w=offlineWait; clearTimeout(w.timer); offlineWait=null;
-  if(t<=w.seen){ publishNow(1); return; }
+  if(t<=w.seen && !sentSteps.some(x=>x.lost)){ publishNow(1); return; }
   stateSeenT.set(room, t);
-  const remote=sanitizeState(msg), have=new Set(drawList(remote).map(e=>e.id));
+  noteLocalLinks(msg.els);
+  const remote=sanitizeState(msg), vv=cleanSeen(msg.vv), have=new Set(drawList(remote).map(e=>e.id));
   const kept=giveKeep(remote, Number(msg.wv)||0);
-  noteRemote(remote, cleanSeen(msg.vv)); sentSteps=[];   // что из правок без связи остаётся, решается здесь
-  const mine=state.els.filter(e=>!have.has(e.id) && !syncedIds.has(e.id));
-  remote.els=[...remote.els, ...mine].slice(0, MAX_ELS);
-  const myRaf=!remote.raffle && state.raffle && !syncedIds.has(state.raffle.id);
-  if(myRaf) remote.raffle=state.raffle;
+  // свои правки, которых в этом экране нет: не ушедшие из-за обрыва связи, недавние и всё изменённое после
+  const now=performance.now(), mine=sentSteps.filter(x=>x.t>(vv?.[clientId]||0) && (x.lost || vv && now-x.at<SENT_KEEP_MS)).map(x=>x.d);
+  const unsent=syncDiff(netState, state); if(unsent) mine.push(unsent);
+  noteRemote(remote, vv); sentSteps=[];
+  let did=false;
+  if(mine.length){
+    const d=syncFold(mine), clash=syncClash(remote, d);
+    did=replayOwn(remote, d);
+    // новые элементы остаются поверх чужих
+    const added=id=>!have.has(id), pos=new Map(state.els.map((e, i)=>[e.id, i]));
+    remote.els=[...remote.els.filter(e=>!added(e.id)), ...remote.els.filter(e=>added(e.id)).sort((x, y)=>pos.get(x.id)-pos.get(y.id))];
+    if(clash) toast('Часть правок пропущена: их уже поменял другой модератор', 3500);
+  }
   acceptState(remote);
-  if(mine.length || myRaf || kept) publishNow(1);
+  if(did || kept) publishNow(1);
+}
+// правки d, которые нельзя повторить на экране s: то же самое там поменяли иначе или удалили
+function syncClash(s, d){
+  const lost=(b, a, cur, canon)=>canon(a)!==canon(b) && canon(cur)!==canon(b) && canon(cur)!==canon(a);
+  const plain=e=>elCanon(e?.type==='draw' ? { ...e, strokes:[], del:[] } : e);   // штрихи объединяет Draw.merge
+  for(const [id, { b, a }] of d.els) if(b && a && lost(b, a, s.els.find(e=>e.id===id)||null, plain)) return true;
+  for(const [k, { b, a }] of d.top) if(lost(b, a, SYNC_TOP[k](s), k==='raffle' ? plain : canonJSON)) return true;
+  return false;
+}
+// Ссылки на этот компьютер и домашнюю сеть на экран не берутся: говорим, сколько элементов пропущено
+const localSkipText=n=>'⚠ Пропущены элементы со ссылками на этот компьютер или домашнюю сеть: '+n;
+let localSaid='';   // о присланном экране говорим один раз, а не на каждую его повторную отправку
+function noteLocalLinks(els){
+  const l=localLinks(els), key=l.length ? room+':'+l.map(e=>e.id).join() : '';
+  if(key && key!==localSaid) toast(localSkipText(l.length), 5000);
+  localSaid=key;
 }
 // Всё, что уходит на экран, подписывается и шифруется. Очередь сохраняет порядок.
 let pubChain=Promise.resolve();
@@ -514,11 +544,15 @@ function publishNow(qos=0){
   window.Draw?.beforeSend();
   // время не меньше самого нового увиденного экрана: если часы у этого ПК отстают, правки всё равно примут
   const t=Math.max(Date.now(), Math.floor(stateSeenT.get(room)||0)+1)+T_FRAC;
-  noteSent(t);
+  const step=noteSent(t), code=room;
   const msg={ v:2, wv:WIDGET_VER, from:clientId, t, lang:STREAM_LANG, visible:true, hidAll:state.hidAll||[], vol:state.vol, fxVol:state.fxVol, raffle:state.raffle, els:state.els, claims:state.claims||[], fonts:state.fonts||[], emx:emxNow(), cs2auto:taCfg(), vv:seenBy };
   stateSeenT.set(room, Math.max(stateSeenT.get(room)||0, msg.t));
   syncedIds=new Set(drawList(state).map(e=>e.id));
-  sealedPublish(topics(room).state, msg, { qos, retain:true }).catch(()=>{});
+  sealedPublish(topics(room).state, msg, { qos, retain:true }).catch(()=>{
+    // связь оборвалась посреди отправки: после подключения эту правку надо отправить снова
+    if(client?.connected || room!==code) return;
+    pendingOffline=code; if(step) step.lost=true;
+  });
 }
 function scheduleSend(){
   if(sendTimer) return;
@@ -771,8 +805,10 @@ function takeRemote(s, vv){
 function noteSent(t){
   const now=performance.now(), snap=cloneJ(state), d=syncDiff(netState, snap);
   sentSteps=sentSteps.filter(x=>now-x.at<SENT_KEEP_MS);
-  if(d) sentSteps.push({ t, at:now, d });
+  const step=d && { t, at:now, d };
+  if(step) sentSteps.push(step);
   netState=snap; seenBy=cleanSeen({ ...seenBy, [clientId]:t });
+  return step;
 }
 
 // ================== СОЗДАНИЕ ==================
@@ -1482,7 +1518,6 @@ function showSnap(vx, vy, ids){
   snapShown=(vx!=null || vy!=null) ? [...new Set(ids||[])] : [];
   for(const id of snapShown) nodes.get(id)?.classList.add('snapT');
 }
-const noSnap = e => e.ctrlKey || e.metaKey;
 // ---- размер за любой край: общий расчёт для одного элемента (оси элемента) и группы (оси кадра) ----
 // Магнит двигаемого края: сетка, края и центры других элементов, границы и середина кадра. Работает без поворота (или на 180°).
 function rzSnap(d, axis, pos){
@@ -1920,7 +1955,9 @@ $('roomFile').onchange=async e=>{
   for(const [code, list] of Object.entries(inScn)){
     const have=new Set((scnStore[code]||[]).map(x=>x.id)); scnStore[code]=[...(scnStore[code]||[]), ...list.filter(x=>!have.has(x.id))].slice(0, 200); }
   saveRooms(); saveLib(); saveAnims(); saveScenes(); saveScn(); renderRooms(); renderLib(); renderKfPresets(); renderScenes(); renderScn();
-  toast(`Добавлено: комнат ${added}, элементов ${libAdded}, анимаций ${animAdded}`);
+  const scEls=v=>v && typeof v==='object' ? Object.values(v).flatMap(l=>arr(l).flatMap(x=>arr(x?.els))) : [];
+  const skipped=localLinks([...arr(data.library).map(x=>x?.el), ...scEls(data.scenes)]).length;
+  toast(`Добавлено: комнат ${added}, элементов ${libAdded}, анимаций ${animAdded}`+(skipped ? ' · '+localSkipText(skipped) : ''), skipped ? 6000 : undefined);
 };
 
 // --- пароль на пульт ---
@@ -2024,23 +2061,17 @@ function chatConnect(ch){
   ch=cleanChannel(ch);
   if(!ch) return;
   { const r=curRoom(); if(r && (r.chat!==ch || r.chatOff)){ const other=r.chat!==ch; r.chat=ch; delete r.chatOff; saveRooms(); if(other) window.__webChatRefresh?.(); } } $('chatChan').value=ch;
-  const ws=new WebSocket('wss://irc-ws.chat.twitch.tv:443'); chatWs=ws; chatChanNow=ch;
+  const ws=chatSocket(ch, line=>{
+    if(/ 366 /.test(line)) setPill($('chatStatus'), 'ok', '#'+ch);
+    const r=ircMessage(line);
+    if(r?.type==='room') ThirdEmotes.room(r.id);
+    if(r?.type!=='msg') return;
+    const msg=r.msg;
+    onChat(msg.login, msg.text, msg);
+    addChatRow(msg);
+  }, ws=>{ if(chatWs!==ws) return; setPill($('chatStatus'), 'bad', 'переподключение…'); setTimeout(()=>{ if(chatWs===ws) chatConnect(ch); }, 3000); });
+  chatWs=ws; chatChanNow=ch;
   setPill($('chatStatus'), 'warn', 'подключение…'); setText($('chatBtn'), 'Отключить');
-  ws.onopen=()=>{ ws.send('CAP REQ :twitch.tv/tags twitch.tv/commands'); ws.send('PASS SCHMOOPIIE'); ws.send('NICK justinfan'+(10000+Math.random()*80000|0)); ws.send('JOIN #'+ch); };
-  ws.onmessage=ev=>{
-    for(const line of String(ev.data).split('\r\n')){
-      if(!line) continue;
-      if(line.startsWith('PING')){ ws.send('PONG'+line.slice(4)); continue; }
-      if(/ 366 /.test(line)) setPill($('chatStatus'), 'ok', '#'+ch);
-      const r=ircMessage(line);
-      if(r?.type==='room') ThirdEmotes.room(r.id);
-      if(r?.type!=='msg') continue;
-      const msg=r.msg;
-      onChat(msg.login, msg.text, msg);
-      addChatRow(msg);
-    }
-  };
-  ws.onclose=()=>{ if(chatWs!==ws) return; setPill($('chatStatus'), 'bad', 'переподключение…'); setTimeout(()=>{ if(chatWs===ws) chatConnect(ch); }, 3000); };
 }
 // ---- лента чата в пульте ----
 function chatRowNode(m){
@@ -3532,7 +3563,12 @@ function cleanScenes(v){
   return out;
 }
 let scenes=Object.create(null);
-function loadScenes(){ scenes=cleanScenes(lsGet('overlay.scenes', null)); }
+function loadScenes(){
+  const v=lsGet('overlay.scenes', null); scenes=cleanScenes(v);
+  // сцены, сохранённые прежней версией, могли держать такие ссылки
+  const n=localLinks(Object.values(v||{}).flatMap(l=>Array.isArray(l) ? l.flatMap(x=>x?.els||[]) : [])).length;
+  if(n) toast(localSkipText(n), 5000);
+}
 loadScenes();
 function saveScenes(){ lsSet('overlay.scenes', scenes); }
 function renderScenes(){
@@ -3623,24 +3659,13 @@ async function checkPanelUpdate(){
 // В приложении это настоящий webview поверх колонки (вход в Twitch, кнопки модератора работают как в обычном браузере),
 // вне приложения (сайт, тесты) — iframe: там Twitch и многие сайты встраивание запрещают.
 const WEB_KEY='overlay.browser', WEB_NATIVE=!!TAURI?.core;
-// Адрес этого ПК или домашней сети (включая IPv4 внутри IPv6 и имя с точкой на конце)
-function localHost(host){
-  let h=String(host||'').toLowerCase().replace(/^\[|\]$/g,'').replace(/\.+$/,'');
-  let m=/^::(?:ffff:)?([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(h);
-  if(m){ const a=parseInt(m[1],16), b=parseInt(m[2],16); h=`${a>>8}.${a&255}.${b>>8}.${b&255}`; }
-  else if((m=/^::(?:ffff:)?(\d+\.\d+\.\d+\.\d+)$/.exec(h))) h=m[1];
-  if(h==='localhost' || h.endsWith('.localhost') || h==='::1' || h==='::') return true;
-  const v4=/^(\d+)\.(\d+)\.\d+\.\d+$/.exec(h);
-  if(v4){ const a=+v4[1], b=+v4[2];
-    return a===0 || a===127 || a===10 || (a===172 && b>=16 && b<=31) || (a===192 && b===168) || (a===169 && b===254) || (a===100 && b>=64 && b<=127); }
-  return h.includes(':') && (/^f[cd]/.test(h) || /^fe[89ab]/.test(h));   // fc00::/7, fe80::/10
-}
 function webUrl(raw){   // http(s) и только чужие сайты; без схемы считаем https
   raw=String(raw||'').trim(); if(!raw) return null;
   if(!/^https?:\/\//i.test(raw)){ if(/^(javascript|data|file|blob|vbscript|about|mailto|tauri|chrome|ftp):/i.test(raw)) return null; raw='https://'+raw; }
   let u; try{ u=new URL(raw); }catch{ return null; }
   if(!/^https?:$/.test(u.protocol)) return null;
-  if(localHost(u.hostname)) return null;
+  const h=u.hostname.toLowerCase().replace(/^\[|\]$/g,'').replace(/\.+$/,'');
+  if(h==='localhost' || h.endsWith('.localhost') || localHost(h)) return null;   // localHost — из core.js
   if(/^https?:$/.test(location.protocol) && u.origin===location.origin) return null;   // сам пульт и страницы рядом с ним
   return u.href;
 }
@@ -4053,7 +4078,8 @@ $('taShow').onclick=()=>{ const m=$('taMoment').value; if(sendFx({ type:'cs2tab'
 
 function serCmd(cmd){
   if(!client?.connected){ toast('Нет связи с Hudini Host'); return false; }
-  sealedPublish(topics(room).base+'/cs2cmd', { ...cmd, from:clientId, t:Date.now() }, { qos:1 }).catch(()=>toast('Не отправилось'));
+  // программа сверяет время команды со своими часами: поправка на разницу известна из данных CS2
+  sealedPublish(topics(room).base+'/cs2cmd', { ...cmd, from:clientId, t:Date.now()-(CS2?._skew||0) }, { qos:1 }).catch(()=>toast('Не отправилось'));
   return true;
 }
 function serMapsNow(){ return serDirty && serDraft ? serDraft : (CS2_SERIES?.maps || []).map(m=>({ map:m.map, a:m.a.score, b:m.b.score })); }

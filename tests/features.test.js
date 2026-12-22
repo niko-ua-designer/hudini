@@ -24,6 +24,28 @@ const { step, check, eq, until, sleep } = T;
     check(await mod.evaluate(() => !document.querySelector('#chatFeed img[src="x"]')), 'HTML in chat stays text');
   });
 
+  await step('a chat connection that went silent is opened again', async () => {
+    const p = await T.newPage('silent', { app: false });
+    await p.goto(`${S.web.url}/panel/moderator.html`); await p.waitForFunction(() => window.hudiniReady, null, { timeout: 15000 });
+    await p.evaluate(() => {
+      window.__socks = []; window.__alive = false; CHAT_PING.ms = 200;
+      window.WebSocket = function(){ const ws = { sent: [], closed: false, close(){ this.closed = true; },   // a dead socket never calls onclose
+        send(m){ this.sent.push(m); if(window.__alive && m.startsWith('PING')) setTimeout(() => this.onmessage({ data: ':tmi.twitch.tv PONG tmi.twitch.tv :tmi.twitch.tv' }), 5); } };
+        __socks.push(ws); setTimeout(() => ws.onopen(), 5); return ws; };
+      window.__unsub = TwitchChat.subscribe('other', () => {});
+      chatConnect('chan');
+    });
+    const socks = () => p.evaluate(() => __socks.map(w => [w.sent.find(m => m.startsWith('JOIN')), w.sent.filter(m => m.startsWith('PING')).length, w.closed]));
+    check(await until(async () => (await socks()).length >= 4, 8000), 'both the panel chat and the chat on screen connect again', await socks());
+    eq((await socks()).slice(0, 2), [['JOIN #other', 2, true], ['JOIN #chan', 2, true]], 'after two pings without a reply, and the old sockets are closed');
+    await p.evaluate(() => { window.__alive = true; });
+    await sleep(4000);
+    const n = (await socks()).length; await sleep(4200);
+    eq((await socks()).length, n, 'a connection that answers is kept');
+    await p.evaluate(() => { __unsub(); chatDisconnect(); });
+    await p.context().close();
+  });
+
   await step('every room has its own chat; the old single channel moves to the first room', async () => {
     const p = await T.newPage('rooms', { irc: true, app: false });
     await p.addInitScript(() => { try { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('store:overlay.chat', JSON.stringify('oldchan')); } } catch {} });
@@ -925,6 +947,40 @@ const { step, check, eq, until, sleep } = T;
     eq([r.merged, r.mergeSent], [['B SCREEN', 'OTHER MOD', 'OFFLINE NEW'], 1], 'the screen changed meanwhile: it stays, only the new element is added');
     eq([r.unchanged, r.unchangedSent], [['EDITED OFFLINE', 'OTHER MOD', 'OFFLINE NEW'], 1], 'the screen did not change meanwhile: our edit is sent');
     eq(r.timeoutSent, 1, 'no saved screen: the edits are sent after the wait');
+    await p.context().close();
+  });
+
+  await step('edits and deletions made without the link survive another moderator\'s change', async () => {
+    const p = await T.newPage('offline', { app: false });
+    await p.goto(`${S.web.url}/panel/moderator.html`); await p.waitForFunction(() => window.hudiniReady, null, { timeout: 15000 });
+    const r = await p.evaluate(async () => {
+      const sleep = ms => new Promise(r => setTimeout(r, ms));
+      const sent = [], toasts = [], say = window.toast; window.toast = (m, ...a) => { toasts.push(m); return say(m, ...a); };
+      const fake = () => ({ connected: true, subscribe(){}, unsubscribe(){}, publish(topic, box, opts, cb){ sent.push(topic); cb(); }, on(){}, end(){} });
+      const inject = async msg => { await onMessage(topics(room).state, await sealJSON(KEYS, msg, true), { retain: true }); await sleep(80); };
+      const el = (id, text) => ({ id, type: 'text', text });
+      const other = els => ({ v: 2, from: 'mod_x', t: Date.now() + 5, els });
+      const texts = () => state.els.map(e => e.text), clash = () => toasts.filter(t => /другой модератор/.test(t)).length;
+      const out = {};
+      useMain(fake()); await inject(other([el('a', 'A'), el('b', 'B'), el('c', 'C')]));
+      useMain(null); state.els[0].text = 'A MINE'; commit(); state.els = state.els.filter(e => e.id !== 'b'); commit();
+      useMain(fake()); let s = sent.length; await inject(other([el('a', 'A'), el('b', 'B'), el('c', 'C THEIRS')]));
+      out.merged = texts(); out.sent = sent.length - s; out.quiet = clash();
+      // the same element changed on both sides: theirs stays, the panel says so
+      useMain(null); state.els[0].text = 'A OFFLINE'; commit();
+      useMain(fake()); await inject(other([el('a', 'A THEIRS'), el('c', 'C THEIRS')]));
+      out.conflict = texts(); out.told = clash();
+      // the link drops while the screen is being sealed: the publish fails and the edit still waits for the link
+      const c = fake(); useMain(c); state.els[0].text = 'A LOST'; commit(); c.connected = false; await sleep(150);
+      out.pending = pendingOffline === room;
+      useMain(fake()); await inject(other([el('a', 'A THEIRS'), el('c', 'C AGAIN')]));
+      out.lost = texts();
+      return out;
+    });
+    eq([r.merged, r.sent, r.quiet], [['A MINE', 'C THEIRS'], 1, 0], 'my edit and deletion are applied over their change');
+    eq([r.conflict, r.told], [['A THEIRS', 'C THEIRS'], 1], 'a real conflict keeps theirs and is reported');
+    check(r.pending, 'a publish that failed with the link waits for the link');
+    eq(r.lost, ['A LOST', 'C AGAIN'], 'and the edit is sent after the reconnect');
     await p.context().close();
   });
 

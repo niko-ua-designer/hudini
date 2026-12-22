@@ -21,7 +21,6 @@
   const offNow = () => typeof hostCtl !== 'undefined' && hostCtl?.off && typeof hostCtl.off === 'object' ? hostCtl.off : {};
   let perms = null, permsRoom = null;
   // cam, screen, mic: выключены, пока стример явно не включил (в отличие от остальных, у которых «выключено» = false)
-  const MEDIA_KEYS = ['cam', 'screen', 'mic'];
   const isStreamer = () => document.body.classList.contains('streamer-panel');
   const cur = () => perms && permsRoom === room ? perms : { av:true, web:true, fx:true, games:true, cam:false, screen:false, mic:false };
   // слой камеры, экрана или микрофона модератору нельзя, пока стример не разрешил; своё стримеру можно всегда

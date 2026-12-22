@@ -25,6 +25,13 @@ const T = sandbox.__t;
       check(!T.blockedEmbed(u), 'allowed: ' + u);
     check(T.blockedEmbed('https://panel.test/x') && T.blockedEmbed('https://niko-ua-designer.github.io/hudini/'), 'own origin and Hudini site stay blocked');
   });
+  await step('the panel does not replace the local address rules of core.js', async () => {
+    const src = f => fs.readFileSync(path.join(__dirname, '../web', f), 'utf8');
+    const names = f => new Set([...src(f).matchAll(/^function (\w+)\(/gm)].map(x => x[1]));
+    const core = names('shared/core.js');
+    eq([...names('panel/moderator.js')].filter(n => core.has(n)), [], 'no function of the panel shadows one of core.js');
+    for(const u of ['http://[::7f00:1]/', 'http://[::192.168.0.1]/']) check(T.blockedEmbed(u), 'blocked: ' + u);
+  });
   await step('poll defaults follow the stream language', async () => {
     const want = { ru: ['Да', 'Нет'], en: ['Yes', 'No'], uk: ['Так', 'Ні'], de: ['Ja', 'Nein'] };
     for(const [l, o] of Object.entries(want)){

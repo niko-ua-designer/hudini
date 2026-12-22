@@ -125,7 +125,7 @@ function localHost(h){
     if(h==='::' || h==='::1') return true;
     const w = h.split(':')[0];
     if(/^f[cd][0-9a-f]{2}$/.test(w) || /^fe[89ab][0-9a-f]$/.test(w)) return true;   // fc00::/7, fe80::/10
-    const m = /^(?:0:){0,5}:?(?:0:)*ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(h) || /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(h);
+    const m = /^(?:0:){0,5}:?(?:0:)*ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(h) || /^::(?:ffff:)?([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(h);
     if(m){ const x = parseInt(m[1],16); return localV4(x>>8, x&255); }
     const d = /^::(?:ffff:)?(\d+\.\d+\.\d+\.\d+)$/.exec(h);
     return !!d && localHost(d[1]);
@@ -156,6 +156,15 @@ function localMedia(url){
 }
 function safeMediaUrl(u){ const href = safeUrl(u); return href && !localMedia(href) ? href : null; }
 function safeSrc(u){ return assetId(u) ? u : safeMediaUrl(u); }
+// Элементы списка (ещё не очищенные), которые sanitizeEl выбросит из-за ссылки на этот компьютер или домашнюю сеть
+function localLinks(list){
+  return (Array.isArray(list) ? list : []).filter(e=>{
+    const web=e?.type==='web';
+    if(!web && e?.type!=='image' && e?.type!=='video') return false;
+    const u=safeUrl(web ? e.url : e.src);
+    return !!u && (web ? blockedEmbed(u) : localMedia(u));
+  });
+}
 function isVideoUrl(u){ try{ return /\.(mp4|webm|mov|m4v)$/i.test(new URL(u).pathname); }catch{ return false; } }
 function rgba(h, a){ const n = parseInt(h.slice(1),16); return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`; }
 const tzOk = new Map();
@@ -204,7 +213,6 @@ const ROU_T = { capsule:7600, wheel:7000 };
 const rouDur = el => ROU_T[el.view] || ROU_T.capsule;
 // Крутится (плюс короткая пауза, пока показывается итог): пока так, новую прокрутку не начинаем
 const rouBusy = (el, now) => !!el.spinAt && now < el.spinAt + rouDur(el) + 800;
-const rouShown = (el, now) => !!el.spinAt && now < el.spinAt + rouDur(el) + el.hideAfter*1000;
 function rouPrizes(list){
   return (Array.isArray(list)?list:[]).slice(0,ROU_MAX).map((x,i)=>{
     const o={ n:str(x?.n,40), w:num(x?.w,1,0,1000), c:hex(x?.c, ROU_COLORS[i%ROU_COLORS.length]), note:str(x?.note,80) };
@@ -780,6 +788,8 @@ function caseReelX2(el, t){
 }
 // Момент напряжения байтовой ленты: тряска, вспышка и «УХХ!»
 const CASE_BAIT = [0.74, 0.93];
+// Спрятанное после затухания (класс faded ставит виджет) не рисуем
+const offAir = n => !!n.closest?.('.faded');
 function caseKick(c, el){
   c._el=el;   // цикл кадров всегда берёт последнее состояние элемента
   if(!el.openAt && c.dataset.ph){ delete c.dataset.ph; window.Case3D?.stop(c); }   // итог убрали: кейса на экране нет
@@ -789,10 +799,12 @@ function caseKick(c, el){
     const el=c._el, end=el.openAt+caseT(el).reveal+el.hideAfter*1000+1500;
     const now = window.__caseFreeze!=null ? el.openAt+window.__caseFreeze : nowMs();   // __caseFreeze: стоп-кадр для тестов и скриншотов
     if(!c.isConnected || now>end || c._t0!==el.openAt){ c._loop=false; if(now>end) c.dataset.ph='gone'; window.Case3D?.stop(c); return; }
+    if(offAir(c)){ c._loop=false; return; }
     caseFrame(c, el, now-el.openAt);
     requestAnimationFrame(step);
   };
   if(nowMs()>el.openAt+caseT(el).reveal+el.hideAfter*1000+1500){ c.dataset.ph='gone'; c._loop=false; return; }
+  if(offAir(c)){ c._loop=false; return; }   // показали: tickNode или paint запустят снова
   requestAnimationFrame(step);
 }
 function caseFrame(c, el, t){
@@ -1091,7 +1103,7 @@ function tickNode(node, el, now){
   if(el.type==='roulette'){ const c=node.querySelector('.rou'); if(c) window.Rou?.kick(c, el); giveWin(node, el, el.spinAt && el.win>=0 ? el.spinAt+rouDur(el) : 0, now); return null; }
   if(el.type==='poll'){ const f=node.querySelector('.poll')?.children[2]; if(f) pollFoot(f, el, now); return null; }
   if(el.type==='cs2'){
-    const c=node.querySelector('.cs2'); if(!c) return null;
+    const c=node.querySelector('.cs2'); if(!c || offAir(c)) return null;
     if(el.view==='streak') c.classList.toggle('on', Date.now() < (c._until||0));
     if(el.view==='scorebar'){ const t=c.querySelector('.sb-time'); if(t) timerSet(t, false); }
     if(CS2_FULL.has(el.view)){
@@ -1794,6 +1806,7 @@ function cs2View(el, d){
   return out;
 }
 function paintCs2(c, el){
+  if(offAir(c)){ c._seen=null; return; }   // мульти-киллы, прошедшие пока было спрятано, потом не всплывают
   let d = cs2Fresh() ? cs2View(el, CS2) : null;
   if(c._view!==el.view){ c.replaceChildren(); c._view=el.view; c._seen=null; c.classList.remove('nodata','on','pop'); }
   if(el.view==='streak'){
@@ -2597,6 +2610,31 @@ function ircMessage(line){
   if(m) return { type:'clear', login:(m[2]||'').toLowerCase() };
   return null;
 }
+// Соединение с чатом Twitch (анонимное чтение). line(строка) на всё, кроме PING; down(ws): связь потеряна, откройте заново.
+// Молча оборвавшееся соединение само onclose не даёт: раз в минуту PING, после двух без ответа считаем его потерянным
+const CHAT_PING={ ms:60000 };
+function chatSocket(ch, line, down){
+  const ws=new WebSocket('wss://irc-ws.chat.twitch.tv:443');
+  let timer=0, waiting=0, lost=false;
+  const drop=()=>{ if(lost) return; lost=true; clearInterval(timer); down(ws); };
+  ws.onopen=()=>{
+    ws.send('CAP REQ :twitch.tv/tags twitch.tv/commands'); ws.send('PASS SCHMOOPIIE'); ws.send('NICK justinfan'+(10000+Math.random()*80000|0)); ws.send('JOIN #'+ch);
+    timer=setInterval(()=>{
+      if(waiting>=2){ drop(); ws.close(); return; }   // закрытие мёртвого сокета может тянуться долго: сообщаем, не дожидаясь
+      waiting++; ws.send('PING :tmi.twitch.tv');
+    }, CHAT_PING.ms);
+  };
+  ws.onmessage=ev=>{
+    waiting=0;
+    for(const l of String(ev.data).split('\r\n')){
+      if(!l) continue;
+      if(l.startsWith('PING')){ ws.send('PONG'+l.slice(4)); continue; }
+      line(l);
+    }
+  };
+  ws.onclose=drop;
+  return ws;
+}
 const TwitchChat={
   _c:new Map(),
   subscribe(ch, cb){      // → функция отписки; когда подписчиков не осталось, соединение закрывается
@@ -2612,18 +2650,11 @@ const TwitchChat={
     };
   },
   _open(c){
-    const ws=new WebSocket('wss://irc-ws.chat.twitch.tv:443'); c.ws=ws;
-    ws.onopen=()=>{ ws.send('CAP REQ :twitch.tv/tags twitch.tv/commands'); ws.send('PASS SCHMOOPIIE'); ws.send('NICK justinfan'+(10000+Math.random()*80000|0)); ws.send('JOIN #'+c.ch); };
-    ws.onmessage=ev=>{
-      for(const line of String(ev.data).split('\r\n')){
-        if(!line) continue;
-        if(line.startsWith('PING')){ ws.send('PONG'+line.slice(4)); continue; }
-        const r=ircMessage(line); if(!r) continue;
-        if(r.type==='room') ThirdEmotes.room(r.id);
-        for(const cb of [...c.subs]){ try{ cb(r); }catch(e){ console.error(e); } }
-      }
-    };
-    ws.onclose=()=>{ if(c.closed || c.ws!==ws) return; c.timer=setTimeout(()=>{ if(!c.closed) this._open(c); }, 3000); };
+    c.ws=chatSocket(c.ch, line=>{
+      const r=ircMessage(line); if(!r) return;
+      if(r.type==='room') ThirdEmotes.room(r.id);
+      for(const cb of [...c.subs]){ try{ cb(r); }catch(e){ console.error(e); } }
+    }, ws=>{ if(c.closed || c.ws!==ws) return; c.timer=setTimeout(()=>{ if(!c.closed) this._open(c); }, 3000); });
   }
 };
 // лента элемента «Чат»: подписка на канал, строки, исчезание, удалённое модератором

@@ -2,7 +2,7 @@
 // A phrase that is only built in JavaScript is not seen here: add its translation by hand and keep the key identical to the shown text.
 'use strict';
 const fs = require('fs'), path = require('path');
-const { check, step, finish, ROOT } = require('./lib.js');
+const { check, eq, step, finish, ROOT } = require('./lib.js');
 const CYR = /[А-Яа-яЁёІіЇїЄєҐґ]/;
 // not translated on purpose: chat commands, language names, user-content examples inside data-i18n-skip areas
 const ALLOW = new Set(['!опрос', '!опрос 60', '!опрос стоп', '!таймер 5м', '!таймер стоп', '!участвую', '!крутить', 'Русский', 'Українська', 'старт', 'сброс', 'Вид',
@@ -58,6 +58,22 @@ const pages = ['server/ui.html', 'server/dock.html', 'web/panel/moderator.html',
       check(multi.length > 0 && multi.every(k => win.HudiniI18n.t(k) === dicts[lang][k]), `${lang}: every key with line breaks (${multi.length})`);
       const hint = 'Экран стримера меняется только через программу Hudini Host.';
       check(!!dicts[lang][hint] && win.HudiniI18n.t(hint) === dicts[lang][hint], `${lang}: the connection hint`);
+    }
+  });
+  await step('runtime: translation loads on WebKit before 16.4, which has no regex lookbehind', async () => {
+    const code = fs.readFileSync(path.join(ROOT, 'web/shared/i18n.js'), 'utf8');
+    const Old = function(src, flags){ if(/\(\?<[=!]/.test(src)) throw new SyntaxError('Invalid regular expression: invalid group specifier name'); return new RegExp(src, flags); };
+    for(const lang of ['en', 'uk', 'de']){
+      const win = { alert(){}, confirm(){}, prompt(){} };
+      const doc = { documentElement:{ hasAttribute:() => false }, addEventListener(){} };
+      let t = null;
+      try{
+        new Function('window', 'document', 'localStorage', 'location', 'MutationObserver', 'RegExp', code)(win, doc,
+          { getItem:k => k === 'hudini.lang' ? lang : null, setItem(){} }, { search:'' }, class { observe(){} }, Old);
+        t = win.HudiniI18n.t;
+      }catch(e){ check(false, `${lang}: ${e.message}`); continue; }
+      const key = 'Нечего отменять', d = dicts[lang][key];
+      eq([t(`1) ${key}.`), t(`ы${key}`), t(`${key} ${key}`)], [`1) ${d}.`, `ы${key}`, `${d} ${d}`], `${lang}: phrases are replaced inside a text, only as whole words`);
     }
   });
   process.exit(finish());

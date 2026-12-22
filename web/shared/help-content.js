@@ -201,7 +201,7 @@ en: {
 <ol>
 <li>Download Hudini, run it and choose the <b>Moderator</b> tab.</li>
 <li>The streamer sends you a code. Paste it into the line at the top and press <b>➕ Add</b>. If you press <kbd>Ctrl+V</kbd> outside that line or drag the code into the window, it is added by itself. Then press the <b>Enter</b> button next to that streamer.</li>
-<li>The streamer is added to the list. In the ⋯ menu you can pin 📌, rename or delete them, and next time just press the “Enter” button.</li>
+<li>The streamer is added to the list. In the ⋯ menu you can pin 📌, rename or delete them, and next time just press the “Join” button.</li>
 <li>When the capsule at the top shows the network and the ping, you are connected (green is fast, yellow and red are slower). “OBS: visible” means the widget works on the streamer's side.</li>
 </ol>
 <p>The streamer sends a second moderator the same code. It gives full control, so share it only with people you trust.</p>`],

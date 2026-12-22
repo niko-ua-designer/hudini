@@ -265,6 +265,53 @@ const IMG = path.join(__dirname, 'fixtures/img.png'), GIF = path.join(__dirname,
     eq(web, [false, false, false, false, false, true], 'web elements cannot embed the panel, Hudini pages or this PC');
   });
 
+  await step('a PC clock more than 5 minutes off is reported, not silently ignored', async () => {
+    await widget.evaluate(() => { window.__now = Date.now.bind(Date); Date.now = () => window.__now() - 6 * 60000; });
+    await panel.evaluate(() => { beginChange(); state.els.push(sanitizeEl({ id: 'late1', type: 'text', text: 'LATE' })); commit(); });
+    const told = () => panel.evaluate(() => [...document.querySelectorAll('.k-toast, #toast')].map(n => n.textContent).join(' '));
+    check(await until(async () => /Часы расходятся/.test(await told())), 'the panel says the clocks differ', await told());
+    check(await until(async () => /Часы расходятся/.test(await panel.getAttribute('#obsStatus', 'title'))), 'and the OBS indicator explains it');
+    await widget.evaluate(() => { Date.now = window.__now; });
+    await panel.evaluate(() => publishNow(1));
+    check(await until(async () => !/Часы расходятся/.test(await panel.getAttribute('#obsStatus', 'title')), 12000), 'the clocks agree again: the warning goes away');
+    await panel.evaluate(() => { beginChange(); state.els = state.els.filter(e => e.id !== 'late1'); commit(); });
+    // CS2 series commands carry the Host's time, which is what it checks them against
+    const off = await panel.evaluate(() => { const real = sealedPublish, was = CS2; let t = 0; window.sealedPublish = (topic, data) => { t = data.t; return Promise.resolve(); };
+      CS2 = { _skew: 600000 }; serCmd({ op: 'bo', bo: 3 }); window.sealedPublish = real; CS2 = was; return Math.round((Date.now() - t) / 1000); });
+    eq(off, 600, 'corrected by the difference measured from the CS2 data');
+  });
+
+  await step('refused by the Host: code 3 is a disconnect by the streamer, code 5 a pause', async () => {
+    const p = await T.newPage('refused', { app: false });
+    await p.goto(`${S.web.url}/panel/moderator.html`); await p.waitForFunction(() => window.hudiniReady, null, { timeout: 15000 });
+    const refuse = (code, text) => p.evaluate(([code, text]) => { dropHome(); openHome({ url: 'ws://127.0.0.1:1/mqtt', pass: 'x' });
+      homeClient.emit('error', Object.assign(new Error('Connection refused: ' + text), { code })); return document.getElementById('status').textContent; }, [code, text]);
+    check(/Стример отключил тебя или закрыл вход/.test(await refuse(3, 'Server unavailable')), 'code 3 says the streamer disconnected you or closed the entrance');
+    check(/паузу/.test(await refuse(5, 'Not authorized')), 'code 5 is still the pause');
+    await p.context().close();
+  });
+
+  await step('elements with local links that are left out are counted and said', async () => {
+    const p = await T.newPage('local', { app: false });
+    await p.addInitScript(() => { window.__toasts = []; document.addEventListener('DOMContentLoaded', () => { const t = document.getElementById('toast'); if(t) new MutationObserver(() => __toasts.push(t.textContent)).observe(t, { childList: true }); }); });
+    await p.goto(`${S.web.url}/panel/moderator.html`); await p.waitForFunction(() => window.hudiniReady, null, { timeout: 15000 });
+    const local = n => p.evaluate(n => __toasts.filter(t => t.includes('домашнюю сеть: ' + n)).length, n);
+    const els = [{ id: 'l1', type: 'image', src: 'http://192.168.0.5/a.png' }, { id: 'l2', type: 'web', url: 'http://10.0.0.1/' }, { id: 'ok', type: 'text', text: 'kept' }];
+    await p.evaluate(async els => {
+      const msg = { v: 2, from: 'mod_x', t: Date.now(), els };
+      for(let i = 0; i < 2; i++) await onMessage(topics(room).state, await sealJSON(KEYS, msg, true), { retain: true });
+    }, els);
+    eq([await local(2), await p.evaluate(() => state.els.map(e => e.id))], [1, ['ok']], 'a received screen: said once, the rule stays');
+    await T.autoKit(p);
+    await p.setInputFiles('#roomFile', { name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ overlayBackup: 1,
+      library: [{ name: 'x', room: await p.evaluate(() => room), el: els[0] }], scenes: { [await p.evaluate(() => room)]: [{ name: 's', els }] } })) });
+    check(await until(async () => (await local(3)) === 1), 'a backup: three left out', await p.evaluate(() => __toasts));
+    await p.evaluate(els => HudiniStore.set('overlay.scenes', { [room]: [{ name: 'old', els }] }), els);
+    await p.reload(); await p.waitForFunction(() => window.hudiniReady, null, { timeout: 15000 });
+    check(await until(async () => (await local(2)) >= 1), 'a scene stored by an older version: said when the panel loads it', await p.evaluate(() => __toasts));
+    await p.context().close();
+  });
+
   await step('widget size check', async () => {
     const small = await T.newPage('widget-800', { w: 800, h: 600 });
     await small.goto(S.obsLink);
