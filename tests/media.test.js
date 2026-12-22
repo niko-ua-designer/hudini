@@ -140,6 +140,9 @@ async function stubHost(port){
         priv: M.candOk('candidate:1 1 udp 2113937151 192.168.1.5 5000 typ host generation 0'),
         vpn: M.candOk('candidate:1 1 udp 2113937151 100.101.102.103 5000 typ host generation 0'),
         mdns: M.candOk('candidate:1 1 udp 2113937151 d7ebbf0d-390f-410b-8d93-c31450d61dd5.local 5000 typ host generation 0'),
+        radmin: M.candOk('candidate:1 1 udp 2113937151 26.11.22.33 5000 typ host generation 0'),
+        hamachi: M.candOk('candidate:1 1 udp 2113937151 25.11.22.33 5000 typ host generation 0'),
+        beside: ['24.11.22.33', '27.11.22.33'].map(ip => M.candOk(`candidate:1 1 udp 2113937151 ${ip} 5000 typ host generation 0`)),
         loop: M.candOk('candidate:1 1 udp 2113937151 127.0.0.1 5000 typ host generation 0'),
         srflx: M.candOk('candidate:1 1 udp 1 192.168.1.5 5000 typ srflx raddr 0.0.0.0 rport 0'),
         relay: M.candOk('candidate:1 1 udp 1 10.0.0.5 5000 typ relay'),
@@ -154,6 +157,7 @@ async function stubHost(port){
     check(r.noAddr === null && r.withAddr && r.badAddr === null, 'a want/offer needs a valid Host address to answer to');
     check(!r.sdpStrip && r.sdpBig === null && r.sdpNo === null && r.sdpMany === null, 'SDP: candidates stripped, oversized/odd SDP refused');
     check(r.priv && r.vpn && r.mdns && r.loop && r.v6ula, 'candidates: LAN, VPN, loopback, mDNS, ULA allowed');
+    check(r.radmin && r.hamachi && !r.beside.some(Boolean), 'candidates: Radmin 26.x and Hamachi 25.x allowed, their neighbours not');
     check(!r.pub && !r.srflx && !r.relay && !r.junk && !r.v6pub && r.cand === null, 'candidates: public addresses, srflx/relay and junk dropped');
   });
 
@@ -517,7 +521,7 @@ async function stubHost(port){
     await mod.evaluate(() => { $('bcBgView').checked = false; $('bcBgView').dispatchEvent(new Event('change')); });
     check(await until(() => mod.evaluate(() => $('streamBg').hidden), 5000), 'the moderator can switch the backdrop off for himself');
     check(await mod.evaluate(() => ![...hudiniBroadcast.hub.recvs.values()].some(e => e.purpose === 'bg')), 'and no separate backdrop stream is kept (the layer\'s own stream serves it when there is one)');
-    check(await until(() => panel.evaluate(() => /мой экран/.test($('bcBgCamState').textContent))), 'the streamer reads what the moderators see');
+    check(await until(() => panel.evaluate(() => /^Смотрят: 1 · /.test($('bcBgCamState').textContent))), 'the streamer reads what the moderators see');
     await panel.evaluate(() => $('bcBgCamGo').click());
     check(await panel.evaluate(() => !!hudiniBroadcast.hub.local('screen') && !hudiniBroadcast.hub.local('screen').bg && /ничего не видят/.test($('bcBgCamState').textContent)), '«stop showing» keeps the screen on stream and takes the backdrop back');
   });

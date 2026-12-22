@@ -76,11 +76,23 @@
     const live = !!r && v.videoWidth > 0, stage = $('stage');
     v.style.visibility = r && !live ? 'hidden' : '';   // без кадра элемент чёрный: до первой картинки он не виден
     bgState(live);
+    bgStrip(live);
     if(stage.classList.contains('live-bg') === live) return;
     stage.classList.toggle('live-bg', live);
     const f = !live && $('bgLayer').querySelector('iframe'); if(f) f.src = f.src;
   }
   $('streamBg').addEventListener('resize', paintBg);
+  // строка над холстом модератора: стример показывает, а картинки нет (выключена у него или ещё не пришла)
+  let noPicSince = 0;
+  function bgStrip(live){
+    const view = pref('bgView', true), layer = state.els.some(e => e.type === 'stream' && e.owner === 'streamer' && e.kind === 'screen');
+    const on = !isStreamer() && !!hub?.streamerShows() && !live && (view || !layer);
+    noPicSince = on && view ? noPicSince || Date.now() : 0;
+    $('bgStrip').hidden = !on;
+    if(!on) return;
+    $('bgStripShow').hidden = view;
+    setText($('bgStripText'), tr(!view ? 'Стример показывает экран' : Date.now() - noPicSince < 12000 ? 'Экран стримера: подключаюсь…' : 'Экран стримера: картинка не идёт'));
+  }
   // у модератора под галочкой: каким путём идёт фон и идёт ли он вообще
   function bgState(live){
     const row = $('bcBgViewRow'); if(!row) return;
@@ -157,6 +169,16 @@
     ui();
   }
   const setText = (n, text) => { if(n.textContent !== text) n.textContent = text; };
+  // пока показ идёт: кто на самом деле получает картинку → [текст, это беда]
+  function liveText(what){
+    const i = hub.showInfo();
+    if(what === 'cam' && i.blank) return [tr('Камера не даёт картинку: запусти виртуальную камеру в OBS'), true];
+    if(i.watching) return [tr('Смотрят:') + ' ' + i.watching + ' · ' + tr(i.host ? 'через Host' : 'прямое') + (i.full ? '. ' + tr('Больше не подключить: мест') + ' ' + M.MAX_PEERS : ''), i.full];
+    if(i.linking) return [tr('Подключаюсь к модератору'), false];
+    const mods = window.HostInfo?.mods?.();
+    if(!mods) return [tr('Модераторы ничего не видят'), false];   // Host ещё не сказал, кто на связи
+    return [tr(mods.length ? 'Модератор на связи, но картинку не смотрит' : 'Модераторов на связи нет'), false];
+  }
   function bgUi(){
     const str = isStreamer(), what = bgSource(), cam = what === 'cam', live = shown();
     $('bcBack').hidden = !str;
@@ -171,10 +193,8 @@
     const can = M.supported(what);
     go.disabled = !live && (bgBusy || !can);
     const noObs = cam && !!cams && !cams.hidden && !cams.list.some(d => M.isObsCam(d.label));
-    const seen = live === 'cam' ? 'Модераторы видят: камера OBS' : 'Модераторы видят: мой экран';
-    const path = () => infoText(hub.backdrop() ? hub.backdropInfo() : hub.info(hub.id, 'screen'), true);
     let text, warn = false;
-    if(live){ text = tr(seen) + (path() ? ' · ' + path() : ''); }
+    if(live){ [text, warn] = liveText(live); }
     else if(!can){ text = tr('В этой системе это не поддерживается'); warn = true; }
     else if(bgBusy) text = tr('Открываю захват…');
     else if(bgErr){ text = tr('Модераторы ничего не видят') + '. ' + tr(bgErr); warn = true; }
@@ -260,6 +280,7 @@
     if(b) b.onclick = () => { if(hub?.local(kind)) stop(kind); else start(kind, devPick[kind]); };
   }
   $('bcBgView').onchange = () => { lsSet('overlay.bgView', $('bcBgView').checked); hub?.refresh(); paintBg(); };
+  $('bgStripShow').onclick = () => { $('bcBgView').checked = true; $('bcBgView').onchange(); };
   $('bcSrcScreen').onclick = () => setSource('screen');
   $('bcSrcCam').onclick = () => setSource('cam');
   $('bcBgCam').onchange = () => {
