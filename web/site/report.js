@@ -54,7 +54,7 @@
     const q = new URLSearchParams(location.search);
     const OSMAP = { windows:'Windows', linux:'Linux', 'macos-arm':'macOS (Apple Silicon)', 'macos-intel':'macOS (Intel)', macos:'macOS (Apple Silicon)' };
     const ROLES = { streamer:'Streamer', moderator:'Moderator', both:'Both' };
-    const CONNS = { radmin:'Radmin VPN', porthole:'Porthole (Steam)', tailscale:'Tailscale', zerotier:'ZeroTier', hamachi:'Hamachi', ext:'Port forwarding', lan:'Same PC or local network' };
+    const CONNS = { radmin:'Radmin VPN', porthole:'Porthole', tailscale:'Tailscale', zerotier:'ZeroTier', hamachi:'Hamachi', ext:'Port forwarding', lan:'Same PC or local network' };
     const v = (q.get('v') || '').slice(0, 20); if(/^[\w.\-]+$/.test(v)) S.ver = v;
     if(OSMAP[q.get('os')]) S.os = OSMAP[q.get('os')];
     if(ROLES[q.get('role')]) S.role = ROLES[q.get('role')];

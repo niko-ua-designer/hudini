@@ -26,7 +26,8 @@ const TYPES = { '.html':'text/html; charset=utf-8', '.js':'application/javascrip
     await p.click('a[data-dl]:visible'); await p.waitForSelector('.dl-box .chips');
     check(await p.$('.dl-box [data-pick="easy"].on'), 'the easiest way is selected');
     const t = await tools(p);
-    eq(t.map(x => x[0]), ['https://www.radmin-vpn.com/', 'https://store.steampowered.com/app/4963920/Porthole_Local_Port_Sharing/'], 'Radmin VPN and Porthole buttons');
+    eq(t.map(x => x[0]), ['https://www.radmin-vpn.com/', 'https://tailscale.com/'], 'Radmin VPN and Tailscale buttons');
+    eq(await p.$$eval('.dl-box a[href*="porthole"]', a => a.map(x => x.href)), ['https://porthole.sestudio.org/#download'], 'one Porthole download link');
     check(t.every(x => /noopener/.test(x[1]) && /noreferrer/.test(x[1]) && x[2] === '_blank'), 'external links: new tab, noopener noreferrer');
     for(const [k, url] of [['tailscale', 'https://tailscale.com/'], ['zerotier', 'https://www.zerotier.com/'], ['radmin', 'https://www.radmin-vpn.com/']]){
       await p.click(`[data-pick="${k}"]`); eq((await tools(p)).map(x => x[0]), [url], k + ' download link');

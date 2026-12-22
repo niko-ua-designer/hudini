@@ -99,11 +99,11 @@
   // ---------- "How do we connect?": pick what you already have, get the steps ----------
   let picked = 'easy';
   // Where to get each tool (opens in a new tab); the router/port way needs no download
-  const TOOLS = { radmin:'https://www.radmin-vpn.com/', tailscale:'https://tailscale.com/', zerotier:'https://www.zerotier.com/', porthole:'https://store.steampowered.com/app/4963920/Porthole_Local_Port_Sharing/' };
+  const TOOLS = { radmin:'https://www.radmin-vpn.com/', tailscale:'https://tailscale.com/', zerotier:'https://www.zerotier.com/' };
   function chooser(el){
     const g = window.HUDINI_CONNECT?.[lang] || window.HUDINI_CONNECT?.en; if(!g) return;
     const get = id => TOOLS[id] ? `<div class="dl-tools"><a class="btn primary dl-tool" href="${TOOLS[id]}" target="_blank" rel="noopener noreferrer"><span>${(g.get || window.HUDINI_CONNECT.en.get)[id]}</span><span aria-hidden="true">\u2197\uFE0E</span></a></div>` : '';
-    const ids = picked === 'easy' ? ['radmin', 'porthole'] : [picked];
+    const ids = picked === 'easy' ? ['radmin', 'tailscale'] : [picked];
     const list = a => `<ol>${a.map(x => `<li>${x}</li>`).join('')}</ol>`;
     const answer = id => { const m = g.methods[id]; return `<div class="answer">
         <div class="ahead"><h3>${m.name}</h3><span class="atag">${m.tag}</span>${picked === 'easy' ? `<span class="rec">${g.recommend}</span>` : ''}</div>
@@ -116,6 +116,7 @@
     el.innerHTML = `<p class="q">${g.q}</p>
       <div class="chips" role="radiogroup" aria-label="${g.q}">${Object.keys(g.pick).map(k => `<button type="button" role="radio" aria-checked="${k === picked}" data-pick="${k}" class="${k === picked ? 'on' : ''}">${g.pick[k]}</button>`).join('')}</div>
       <div class="answers">${ids.map(answer).join('')}</div>
+      <p class="fw">${g.other}</p>
       <p class="fw">${g.firewall}</p>`;
     el.onclick = e => { const b = e.target.closest('[data-pick]'); if(!b) return; picked = b.dataset.pick; chooser(el); el.querySelector(`[data-pick="${picked}"]`)?.focus(); };
   }

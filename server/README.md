@@ -22,7 +22,7 @@ The server part of the Hudini app (`hudini-server` next to the app). On the stre
 
 ### Connecting a moderator
 
-There is no relay server: the moderator connects straight to TCP port 7778 on your PC over a network you share: Radmin VPN, Tailscale, ZeroTier, Porthole (Steam) or port forwarding (enter your public `address:port` on the control page). The connection is TLS; the certificate is checked by the fingerprint inside the code. Guides for each way are on the [site](https://niko-ua-designer.github.io/hudini/).
+There is no relay server: the moderator connects straight to TCP port 7778 on your PC over a network you share: Radmin VPN, Tailscale, ZeroTier or port forwarding (enter your public `address:port` on the control page). The connection is TLS; the certificate is checked by the fingerprint inside the code. Guides for each way are on the [site](https://niko-ua-designer.github.io/hudini/). Porthole [can be downloaded there](https://porthole.sestudio.org/#download).
 
 ### Files
 
@@ -72,7 +72,7 @@ Releases: [docs/RELEASING.md](../docs/RELEASING.md). Environment variables: `OVE
 
 ### Как подключается модератор
 
-Чужого сервера посередине нет: модератор подключается прямо к порту TCP 7778 на твоём ПК через общую сеть: Radmin VPN, Tailscale, ZeroTier, Porthole (Steam) или проброс порта (впиши свой внешний `адрес:порт` на странице управления). Связь идёт по TLS, сертификат сверяется по отпечатку из кода. Инструкции для каждого способа есть на [сайте](https://niko-ua-designer.github.io/hudini/).
+Чужого сервера посередине нет: модератор подключается прямо к порту TCP 7778 на твоём ПК через общую сеть: Radmin VPN, Tailscale, ZeroTier или проброс порта (впиши свой внешний `адрес:порт` на странице управления). Связь идёт по TLS, сертификат сверяется по отпечатку из кода. Инструкции для каждого способа есть на [сайте](https://niko-ua-designer.github.io/hudini/). Porthole [скачать можно там](https://porthole.sestudio.org/#download).
 
 ### Файлы
 

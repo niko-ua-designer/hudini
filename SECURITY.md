@@ -10,12 +10,12 @@ Do not open a public issue for them. Non-sensitive problems can go to
 ## Model
 
 Hudini has no server of its own and does not use Cloudflare or any other relay. The streamer's PC is the only server;
-the moderator connects to it directly over a network both share (VPN, Porthole, port forwarding).
+the moderator connects to it directly over a network both share (VPN, port forwarding).
 
 | What could go wrong | Protection |
 |---|---|
 | Someone on the network reads or alters moderator traffic | The moderator port (TCP 7778) speaks TLS (1.2 or newer). The certificate is self-signed and created on the streamer's PC; the moderator's relay accepts only a certificate whose SHA-256 fingerprint equals the one in the room code. Name, expiry and chain are not trusted, so a foreign certificate is rejected. |
-| A stranger joins as a moderator | The room code `hudini1:` is base64url JSON: room, password, certificate fingerprint, addresses and the room keys. The password is random (18 bytes) and is checked in constant time. After 5 wrong tries from one address the server pauses that address (1 min, doubling up to 30 min). Through Porthole all guests come from 127.0.0.1, so there the limit is 5 wrong tries per minute. The streamer can pause or switch off moderators. |
+| A stranger joins as a moderator | The room code `hudini1:` is base64url JSON: room, password, certificate fingerprint, addresses and the room keys. The password is random (18 bytes) and is checked in constant time. After 5 wrong tries from one address the server pauses that address (1 min, doubling up to 30 min). Through a local tunnel all guests come from 127.0.0.1, so there the limit is 5 wrong tries per minute. The streamer can pause or switch off moderators. |
 | A moderator changes what they should not | Moderators may publish only the screen state and effects. Game data (CS2), the host announcement and settings come only from the streamer's app. Room messages are AES-256-GCM encrypted and signed (ECDSA P-256); the widget ignores unsigned or foreign messages. |
 | A web page or another program controls the streamer's app | The management page and `/api/*` are served on `127.0.0.1` only and need the `hudini_admin` cookie (HttpOnly, SameSite=Strict, set by a one-time `/auth?t=` token) or the `X-Hudini-Token` header, with a Host check. The OBS widget is served from `localhost`, a different origin, and cannot read settings. The moderator port serves only `/ping`, `/files` and the room WebSocket, never `/api`. |
 | A forged update | Releases carry `SHA256SUMS.txt.sig`, an Ed25519 signature over the version and the checksums. The app installs nothing without a valid signature from the key built into it. |
@@ -44,6 +44,6 @@ deployment branch holds the secret `HUDINI_SITE_SIGNING_KEY`; its public half is
 ## Known limits
 
 - Anyone with a room code is a moderator, and the code holds the room keys: send it only to people you trust, and do not share logs with it.
-- Port 7778 is reachable by everyone on the shared network. In a Porthole lobby, invite only your moderator.
+- Port 7778 is reachable by everyone on the shared network.
 - If the streamer's certificate is regenerated (the old one is replaced about 30 days before it expires, or `data/tls/` is deleted), old codes stop working and the moderator needs a new code.
 - Release binaries are not code-signed with Authenticode or Apple notarization yet: download them only from the GitHub release page.

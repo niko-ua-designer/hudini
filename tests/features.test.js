@@ -1173,7 +1173,7 @@ const { step, check, eq, until, sleep } = T;
     await mod.evaluate(() => window.HudiniUI.openHelp('connect'));
     check(await until(async () => /Radmin VPN/.test(await mod.evaluate(() => document.getElementById('helpDrawer')?.textContent || '')), 8000), 'drawer lists Radmin VPN');
     const txt = await mod.evaluate(() => document.getElementById('helpDrawer').textContent);
-    check(/Porthole/.test(txt) && /Tailscale/.test(txt) && /ZeroTier/.test(txt), 'all connection methods are in the drawer');
+    check(/Radmin VPN/.test(txt) && /Tailscale/.test(txt) && /ZeroTier/.test(txt), 'all connection methods are in the drawer');
   });
 
   await S.close(); await T.closeBrowser();

@@ -438,7 +438,6 @@ dialog.k-dialog>p:empty{display:none}
             <div class="k-ch"><span class="k-hic" aria-hidden="true">🌐</span><div class="k-chw"><h2 class="k-h">Адреса, по которым тебя можно найти</h2></div></div>
             <div class="k-cb">
               <table class="tbl addr"><thead><tr><th>Сеть</th><th>Адрес</th><th>Что нужно</th><th></th></tr></thead><tbody id="addrBody"></tbody></table>
-              <div class="k-banner k-warn"><span aria-hidden="true">⚠</span><p class="k-txt">Через Porthole делись <b>только портом <span id="mpTxt" data-i18n-skip>7778</span></b>. Порт <span id="lpTxt" data-i18n-skip>7777</span> — это управление твоим Hudini, его не показывай никому.</p></div>
             </div>
           </section>
           <section class="k-card" id="permCard">
@@ -1211,11 +1210,11 @@ addEventListener('keydown', e=>{
 
 // ---------- подключение модераторов ----------
 const NET={ tailscale:'Tailscale', radmin:'Radmin VPN', hamachi:'Hamachi', zerotier:'ZeroTier', lan:'Локальная сеть', inet:'Интернет', porthole:'Porthole', ext:'Свой адрес' };
-const NEED={ tailscale:'Tailscale у обоих', radmin:'Radmin VPN у обоих', hamachi:'Hamachi у обоих', zerotier:'ZeroTier у обоих', lan:'одна сеть с модератором', inet:'порт 7778 открыт из интернета', porthole:'Porthole, порт модераторов', ext:'проброс порта на роутере' };
+const NEED={ tailscale:'Tailscale у обоих', radmin:'Radmin VPN у обоих', hamachi:'Hamachi у обоих', zerotier:'ZeroTier у обоих', lan:'одна сеть с модератором', inet:'порт 7778 открыт из интернета', ext:'проброс порта на роутере' };
 let lastCode='', hist=new Map();
 const rttCls=ms=>ms==null?'':ms<80?'good':ms<200?'mid':'slow';
 function renderConnect(s){
-  lastCode=s.code||''; setRaw($('mpTxt'), String(s.mport)); setRaw($('lpTxt'), location.port||'7777');
+  lastCode=s.code||'';
   if($('codeBox').textContent!==(lastCode||'—')) $('codeBox').textContent=lastCode||'—';
   setRaw($('fpTxt'), s.fp ? s.fp.slice(0,8)+'…'+s.fp.slice(-6) : '—');
   // тумблер показывает, пускает ли программа модераторов сейчас: пауза из дока тоже закрывает вход
@@ -1258,7 +1257,7 @@ function renderConnect(s){
         }
         who.append(raw('small', m.me ? since : since+' · '+m.ip));
         const act=el('td',null,'act');
-        if(!m.me && m.id){ const b=el('button','Отключить','k-btn k-sm k-danger'); b.type='button'; b.dataset.kick=m.id; b.title='Не сможет зайти 10 минут. Чтобы убрать насовсем, выдай новый код. Через Porthole запрет держится, пока модератор не перезапустит пульт.'; b.onclick=()=>kickOne(m.id); act.append(b); }
+        if(!m.me && m.id){ const b=el('button','Отключить','k-btn k-sm k-danger'); b.type='button'; b.dataset.kick=m.id; b.title=m.net==='porthole' ? 'Не сможет зайти 10 минут (или до перезапуска пульта). Чтобы убрать насовсем, выдай новый код.' : 'Не сможет зайти 10 минут. Чтобы убрать насовсем, выдай новый код.'; b.onclick=()=>kickOne(m.id, m.net); act.append(b); }
         row.append(who, el('td', m.me?'—':NET[m.net]||m.net), el('td', null, 'lat'), act); t.append(row);
       }
       box.append(t);
@@ -1285,13 +1284,14 @@ function renderConnect(s){
 function renderAddrs(s){
   const body=$('addrBody'), old=$('extAddr'), typing=old && document.activeElement===old;
   if(!changed(body, [s.addrs, s.extAddr])) return;
+  const addrs=(s.addrs||[]).filter(a=>a.net!=='porthole');   // 127.0.0.1 is in the code for local tunnels; nothing to set up here
   const typed=typing ? [old.value, old.selectionStart, old.selectionEnd] : null;
   body.replaceChildren();
-  for(const a of (s.addrs||[])){
+  for(const a of addrs){
     const row=el('tr'), n=el('td'); n.append(el('span',null,'dot on'), document.createTextNode(NET[a.net]||a.net));
     const c=el('td'); c.append(raw('code', a.h+':'+a.port));
     const b=el('button','Копировать','k-btn k-sm'); b.type='button'; b.onclick=()=>copy(b, a.h+':'+a.port);
-    const bt=el('td'); bt.append(b); row.append(n, c, el('td', a.net==='porthole' ? tr_('открой в Porthole порт')+' '+a.port : NEED[a.net]||'', 'need'), bt); body.append(row);
+    const bt=el('td'); bt.append(b); row.append(n, c, el('td', NEED[a.net]||'', 'need'), bt); body.append(row);
   }
   const own=(s.addrs||[]).some(a=>a.net==='ext');
   const row=el('tr'), n=el('td'); n.append(el('span',null,'dot '+(own?'on':'off')), document.createTextNode(NET.ext));
@@ -1302,8 +1302,8 @@ function renderAddrs(s){
   if(typed){ inp.focus({ preventScroll:true }); inp.setSelectionRange(typed[1], typed[2]); }
 }
 for(const c of document.querySelectorAll('[data-perm]')) c.onchange=()=>send('/api/perms', { perms:{ [c.dataset.perm]:c.checked } });
-async function kickOne(id){
-  try{ await api('/api/control', { action:'kick', key:id }); toast('Отключён на 10 минут. Чтобы убрать насовсем, выдай новый код. Через Porthole запрет держится, пока модератор не перезапустит пульт.'); }catch(e){ toastErr(e); }
+async function kickOne(id, net){
+  try{ await api('/api/control', { action:'kick', key:id }); toast(net==='porthole' ? 'Отключён на 10 минут (или до перезапуска пульта). Чтобы убрать насовсем, выдай новый код.' : 'Отключён на 10 минут. Чтобы убрать насовсем, выдай новый код.'); }catch(e){ toastErr(e); }
   await refresh();
 }
 $('kickAll').onclick=async()=>{ if(!await kitConfirm('Они смогут зайти снова с тем же кодом.', { title:'Отключить всех модераторов?', ok:'Отключить всех', danger:true })) return; try{ await api('/api/mods/kick', {}); toast('Отключены'); refresh(); }catch(e){ toastErr(e); } };

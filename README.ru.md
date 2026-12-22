@@ -69,12 +69,13 @@ Windows и Linux обновляются сами. Если на Mac у вас в
 | Способ | Одной строкой |
 |---|---|
 | Radmin VPN | Проще всего. Windows, оба входят в одну сеть. |
-| Porthole (Steam) | Без VPN и без настроек роутера. |
 | Tailscale | Надёжнее всего, работает через любой роутер. |
 | ZeroTier | Подходит, если у вас уже есть сеть. |
 | Проброс портов | Пробросьте TCP 7778 на ПК стримера. |
 
 Пошаговые инструкции по каждому способу есть в [Справке](https://niko-ua-designer.github.io/hudini/help.html?lang=ru).
+
+Porthole [скачать можно там](https://porthole.sestudio.org/#download).
 
 <details>
 <summary><b>Для разработчиков</b></summary>

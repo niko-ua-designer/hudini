@@ -69,12 +69,13 @@ Streamer und Moderator verbinden sich direkt über TLS, sie brauchen also nur ei
 | Weg | In einer Zeile |
 |---|---|
 | Radmin VPN | Am einfachsten. Windows, beide treten einem Netzwerk bei. |
-| Porthole (Steam) | Kein VPN und keine Router-Einstellungen. |
 | Tailscale | Am zuverlässigsten, funktioniert hinter jedem Router. |
 | ZeroTier | Gut, wenn du schon ein Netzwerk hast. |
 | Portweiterleitung | Leite TCP 7778 an den PC des Streamers weiter. |
 
 Schritt-für-Schritt-Anleitungen für jeden Weg findest du in der [Hilfe](https://niko-ua-designer.github.io/hudini/help.html?lang=de).
+
+Porthole [kann man dort herunterladen](https://porthole.sestudio.org/#download).
 
 <details>
 <summary><b>Für Entwickler</b></summary>
