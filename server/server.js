@@ -150,6 +150,10 @@ const saveCfg = () => {
   writeWhole(CFG_FILE, data);
   try{ writeWhole(CFG_BAK, data); }catch{}
 };
+// For what must take effect at once (hiding, pause, taking rights away): a full or read-only disk must not stop it
+function keepCfg(){
+  try{ saveCfg(); }catch(e){ log('⚠ Could not save the settings (' + (e?.code || e?.message || e) + '): the change works until the Host is closed'); }
+}
 if(!cfgStop) try{ saveCfg(); }
 catch(e){ if(!cfgUnread) throw e; cfgDamage += `. It cannot be written either (${e?.code || e?.message || e})`; }
 const okPort = v => { const n = Number(v); return Number.isInteger(n) && n>=1024 && n<=65534 ? n : 0; };
@@ -1101,7 +1105,7 @@ function mediaInfo(){
 function mediaAction(action, key){
   if(action==='mediaoff' || action==='mediaon'){
     const off = action==='mediaoff';
-    if(ctl.mediaOff!==off){ ctl.mediaOff = cfg.mediaOff = off; saveCfg(); log(off ? '🎥 Streamer turned off all moderator streams' : '🎥 Moderator streams allowed again (if the toggles are on)'); }
+    if(ctl.mediaOff!==off){ ctl.mediaOff = cfg.mediaOff = off; keepCfg(); log(off ? '🎥 Streamer turned off all moderator streams' : '🎥 Moderator streams allowed again (if the toggles are on)'); }
     if(off) mediaRevoke(x => x.ownerType==='mod', 'streamer turned off moderator streams');
     publishPerms().catch(()=>{});
     return;
@@ -2737,7 +2741,7 @@ const local = http.createServer(async (req, res) => {
       if(req.method==='POST' && p==='/api/mods'){   // «Пускать модераторов»
         const { on } = JSON.parse(await readBody(req, 1024));
         const was = cfg.modsOn;
-        cfg.modsOn = !!on; saveCfg();
+        cfg.modsOn = !!on; keepCfg();
         if(cfg.modsOn!==was) logc(cfg.modsOn ? '▶ Letting moderators in' : '⏸ Not letting moderators in');   // повторный запрос с тем же значением ничего не меняет
         if(!cfg.modsOn) kickMods('streamer closed the entrance');
         return send(res, 200, JSON.stringify({ ok:true, modsOn:cfg.modsOn }), 'application/json');
@@ -2746,7 +2750,7 @@ const local = http.createServer(async (req, res) => {
         const { perms } = JSON.parse(await readBody(req, 1024));
         const next = cleanPerms({ ...cfg.perms, ...(perms && typeof perms==='object' ? perms : {}) });
         const ch = PERM_KEYS.filter(k => next[k]!==cfg.perms[k]);
-        cfg.perms = next; saveCfg();
+        cfg.perms = next; keepCfg();
         for(const k of ch) if(DEFAULT_OFF.includes(k) && !next[k]) mediaRevoke(x => x.kind===k && x.ownerType==='mod', 'streamer turned off: '+PERM_NAMES[k]);
         if(ch.length) log('🔒 Moderator permissions:', ch.map(k => PERM_NAMES[k]+(next[k] ? ' — allowed' : ' — denied')).join('; '));
         await publishPerms();
@@ -2774,13 +2778,13 @@ const local = http.createServer(async (req, res) => {
         else if(action==='off'){   // быстрый выключатель: on=true — выключить на стриме
           if(!OFF_KEYS.includes(key)) throw new HttpErr(400, 'неизвестный выключатель');
           if(ctl.off[key]!==!!on){ log(on ? '🚫 Streamer turned off on stream: '+OFF_NAMES[key] : '✅ Streamer turned back on on stream: '+OFF_NAMES[key]); }
-          ctl.off = { ...ctl.off, [key]:!!on }; cfg.ctlOff = ctl.off; saveCfg();
+          ctl.off = { ...ctl.off, [key]:!!on }; cfg.ctlOff = ctl.off; keepCfg();
         }
         else if(action==='hideel'){   // глазик в доке: спрятать элемент на стриме (только у стримера)
           const id = typeof key==='string' && key.length<=40 ? key : '';
           if(!id) throw new HttpErr(400, 'нет элемента');
           ctl.hideIds = cleanIds(on ? [...ctl.hideIds, id] : ctl.hideIds.filter(x => x!==id));
-          cfg.hideIds = ctl.hideIds; saveCfg();
+          cfg.hideIds = ctl.hideIds; keepCfg();
         }
         else if(action==='kick'){   // «Отключить» одного модератора в доке
           const c = typeof key==='string' && Object.hasOwn(aedes.clients, key) ? aedes.clients[key] : null;
@@ -2791,9 +2795,9 @@ const local = http.createServer(async (req, res) => {
           logc('👤 Streamer disconnected a moderator:', who(ip), '— not let in for', fmtDur(Math.round(KICK_MS/1000)));
           return send(res, 200, JSON.stringify({ ok:true, until }), 'application/json');
         }
-        else if(action==='hide' || action==='show'){ ctl.hidden = action==='hide'; cfg.ctlHidden = ctl.hidden; saveCfg(); log(ctl.hidden ? '🙈 Streamer hid the overlay' : '👁 Streamer showed the overlay'); }
+        else if(action==='hide' || action==='show'){ ctl.hidden = action==='hide'; cfg.ctlHidden = ctl.hidden; keepCfg(); log(ctl.hidden ? '🙈 Streamer hid the overlay' : '👁 Streamer showed the overlay'); }
         else if(action==='stopsounds'){ ctl.stop++; log('⏹ Streamer stopped the sounds'); }
-        else if(action==='pause' || action==='resume'){ ctl.paused = action==='pause'; cfg.ctlPaused = ctl.paused; saveCfg(); log(ctl.paused ? '⏸ Moderators paused' : '▶ Moderators can change the screen again'); await announce(); if(ctl.paused) pauseMods().catch(e => log('⚠ Pause:', e?.message || e)); }
+        else if(action==='pause' || action==='resume'){ ctl.paused = action==='pause'; cfg.ctlPaused = ctl.paused; keepCfg(); log(ctl.paused ? '⏸ Moderators paused' : '▶ Moderators can change the screen again'); await announce(); if(ctl.paused) pauseMods().catch(e => log('⚠ Pause:', e?.message || e)); }
         else if(action==='taboff' || action==='tabon'){ ctl.tabOff = action==='taboff'; log(ctl.tabOff ? '🎯 CS2 auto-tab turned off on stream' : '🎯 CS2 auto-tab turned back on'); }   // быстрый выключатель авто-таба (док)
         else throw new HttpErr(400, 'неизвестное действие');
         await publishCtl();
@@ -2801,7 +2805,7 @@ const local = http.createServer(async (req, res) => {
       }
       if(p==='/api/changelog') return send(res, 200, JSON.stringify(changelog(url.searchParams.get('lang'))), 'application/json');
       if(p==='/api/code') return send(res, 200, JSON.stringify({ ok:true, code:modCode(), fp:TLS.fp, addrs:addresses(), pass:cfg.modPass, name:cfg.name }), 'application/json');
-      if(req.method==='POST' && p==='/api/code/new'){ cfg.modPass = rnd(18); saveCfg(); kicked.clear(); kickMods('new moderator code'); publishInfo(); log('🔑 New moderator code issued'); return send(res, 200, JSON.stringify({ ok:true, code:modCode() }), 'application/json'); }
+      if(req.method==='POST' && p==='/api/code/new'){ cfg.modPass = rnd(18); keepCfg(); kicked.clear(); kickMods('new moderator code'); publishInfo(); log('🔑 New moderator code issued'); return send(res, 200, JSON.stringify({ ok:true, code:modCode() }), 'application/json'); }
       if(req.method==='POST' && p==='/api/room/new'){   // новая комната: новые ключи, пароль и код
         const { name } = JSON.parse(await readBody(req, 1024));
         await createRoom(name); log('🆕 Room recreated'); notifyApp('roomNew', {}, '', 10000);

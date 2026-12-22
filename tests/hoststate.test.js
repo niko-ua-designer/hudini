@@ -259,5 +259,26 @@ async function start(dir, env = {}){
     await h.stop();
   });
 
+  await step('the streamer\'s switches work even when the settings cannot be saved', async () => {
+    if(process.platform === 'win32' || process.getuid() === 0) return;   // no way to make the folder read-only
+    const dir = tmp(); const h = await start(dir);
+    await until(async () => (await h.api('/api/status')).room);
+    const code = (await h.code()).code;
+    fs.chmodSync(dir, 0o500);
+    try{
+      for(const [what, body, got, want] of [['hide', { action: 'hide' }, c => c.hidden, true], ['pause', { action: 'pause' }, c => c.paused, true],
+        ['quick switch', { action: 'off', key: 'chat', on: true }, c => c.off.chat, true], ['eye', { action: 'hideel', key: 'a', on: true }, c => c.hideIds, ['a']],
+        ['streams off', { action: 'mediaoff' }, c => c.mediaOff, true]]){
+        const r = await h.api('/api/control', body);
+        eq(r.ctl ? got(r.ctl) : r, want, what + ': takes effect and is published');
+      }
+      eq((await h.api('/api/perms', { perms: { web: false } })).perms?.web, false, 'permissions');
+      const fresh = (await h.api('/api/code/new', {})).code;
+      check(!!fresh && fresh !== code, 'a new moderator code');
+      check(/Could not save the settings \(EACCES\)/.test(h.log()), 'the log says the settings are not saved', h.log());
+    }finally{ fs.chmodSync(dir, 0o700); }
+    await h.stop();
+  });
+
   process.exit(T.finish());
 })().catch(e => { console.error(e); process.exit(1); });
