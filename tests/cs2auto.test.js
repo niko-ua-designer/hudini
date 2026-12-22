@@ -11,7 +11,8 @@ const ROOT = path.join(__dirname, '..');
 // ---- pure functions ----
 const srv = fs.readFileSync(path.join(ROOT, 'server', 'server.js'), 'utf8');
 const sctx = {}; vm.createContext(sctx);
-vm.runInContext(srv.slice(srv.indexOf('const SER_BO'), srv.indexOf('\nconst SERIES_FILE')) + '\nthis.S = { seriesStep, seriesView, seriesCmd, cleanSeries };', sctx);
+vm.runInContext(srv.slice(srv.indexOf('const asText'), srv.indexOf('// A broker listener'))   // the type checks the series code uses
+  + srv.slice(srv.indexOf('const SER_BO'), srv.indexOf('\nconst SERIES_FILE')) + '\nthis.S = { seriesStep, seriesView, seriesCmd, cleanSeries };', sctx);
 const S = sctx.S;
 const noop = () => {};
 const box = { console, URL, Blob, TextEncoder, TextDecoder, crypto: require('crypto').webcrypto, atob, btoa, Intl, setTimeout, clearTimeout, setInterval: noop, addEventListener: noop, document: { addEventListener: noop, currentScript: null, baseURI: 'http://x/' }, location: { protocol: 'https:', origin: 'https://panel.test' } };

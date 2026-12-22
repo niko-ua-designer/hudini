@@ -43,6 +43,27 @@ const dial = (url, password) => new Promise(res => {
     check(fs.existsSync(path.join(host.dir, 'tls', 'cert.pem')), 'certificate stored in data/tls');
   });
 
+  await step('a request path that is not a URL is refused and the Host keeps running', async () => {
+    const raw = (port, secure, pth, upgrade) => new Promise(res => {
+      let got = '';
+      const head = `GET ${pth} HTTP/1.1\r\nHost: localhost:${port}\r\n` +
+        (upgrade ? 'Upgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n' : 'Connection: close\r\n') + '\r\n';
+      const send = () => s.write(head);
+      const s = secure ? tls.connect({ host: '127.0.0.1', port, rejectUnauthorized: false }, send) : require('net').connect({ host: '127.0.0.1', port }, send);
+      const done = () => { s.destroy(); res(got.split('\r\n')[0]); };
+      s.on('data', d => { got += d; }); s.on('end', done); s.on('close', done); s.on('error', done); s.setTimeout(3000, done);
+    });
+    for(const [port, secure] of [[PORT, false], [MPORT, true]]) for(const pth of ['//', '//[', 'http://[']){
+      const answer = await raw(port, secure, pth, false);
+      check(/ 400 /.test(answer), `request ${pth} on ${port}: ${answer}`);
+      const up = await raw(port, secure, pth, true);
+      check(!/ 101 /.test(up), `upgrade ${pth} on ${port} is not accepted: ${up}`);
+    }
+    await sleep(300);
+    check(host.proc.exitCode === null, 'the Host is still running: ' + host.proc.exitCode);
+    eq((await fetch(`https://127.0.0.1:${MPORT}/ping`)).status, 200, 'and answers');
+  });
+
   await step('127.0.0.1:7777 is closed without the admin cookie', async () => {
     eq((await fetch(A + '/api/status')).status, 200, 'status without cookie is only "alive"');
     const bare = await (await fetch(A + '/api/status')).json();
@@ -74,6 +95,34 @@ const dial = (url, password) => new Promise(res => {
     good.c.end(true);
     const bad = await dial(`wss://127.0.0.1:${MPORT}/mqtt`, 'wrong');
     check(!bad.ok, 'wrong password refused: ' + bad.err);
+  });
+
+  await step('one address may keep only three connections that have not logged in', async () => {
+    if(!lan){ console.log('  (no non-loopback IPv4 address here: skipped)'); return; }
+    const WebSocket = require('ws');
+    const open = addr => new Promise(res => { const ws = new WebSocket(`wss://${addr}:${MPORT}/mqtt`, 'mqtt', { rejectUnauthorized: false }); ws.on('open', () => res(ws)); ws.on('error', () => res(null)); });
+    const silent = [];
+    for(let i = 0; i < 6; i++) silent.push(await open(lan.address));
+    eq(silent.map(Boolean), [true, true, true, false, false, false], 'from the network');
+    const { pass } = await host.api('/api/code');
+    const local = [];
+    for(let i = 0; i < 6; i++) local.push(await open('127.0.0.1'));
+    check(local.every(Boolean), 'the address of this computer is not limited: every guest of a tunnel comes from it');
+    for(const ws of local) ws?.terminate();
+    silent[0].terminate(); await sleep(300);
+    const again = await dial(`wss://${lan.address}:${MPORT}/mqtt`, pass);
+    check(again.ok, 'a free place lets the next one in: ' + again.err);
+    // logged in connections do not count
+    const more = await dial(`wss://${lan.address}:${MPORT}/mqtt`, pass);
+    check(more.ok, 'and after it has logged in, one more: ' + more.err);
+    again.c.end(true); more.c.end(true);
+    for(const ws of silent) ws?.terminate();
+    await sleep(300);
+    const logged = [];
+    for(let i = 0; i < 10; i++) logged.push(await dial(`wss://${lan.address}:${MPORT}/mqtt`, pass));
+    eq(logged.filter(x => x.ok).length, 8, 'at most 8 connections from one address in all');
+    for(const x of logged) x.c.end(true);
+    await sleep(300);
   });
 
   await step('password limits: loopback (Porthole) is rate-limited but the real password still works', async () => {
@@ -184,7 +233,7 @@ const dial = (url, password) => new Promise(res => {
         const ws = new WebSocket(`wss://${lan.address}:${MPORT}/mqtt`, 'mqtt', { rejectUnauthorized: false });
         ws.on('open', () => r(ws)); ws.on('error', () => r(null));
       }));
-      eq(opened.map(Boolean).filter(Boolean).length, 8, 'at most 8 connections from one non-loopback address');
+      eq(opened.map(Boolean).filter(Boolean).length, 3, 'at most 3 of them wait for login from one non-loopback address');
       opened.forEach(ws => ws && ws.terminate());
     }
     await sleep(300);
@@ -266,6 +315,23 @@ const dial = (url, password) => new Promise(res => {
     const lines = file().slice(from).split('\n').map(l => l.replace(/^\S+\s+/, '')).filter(Boolean);
     const twin = lines.find((l, i) => i > 0 && l === lines[i - 1]);
     check(!twin, 'no identical neighbouring lines: ' + twin);
+  });
+
+  await step('no session is kept for a client that asks for one', async () => {
+    const { pass } = await host.api('/api/code'), { data } = await host.code();
+    const topic = `stream-overlay/v1/${data.room}/host`;
+    const open = () => new Promise((res, rej) => { const c = mqtt.connect(`wss://127.0.0.1:${MPORT}/mqtt`, { clientId: 'mod_keeps', clean: false, username: 'mod', password: pass, reconnectPeriod: 0, rejectUnauthorized: false });
+      const got = []; c.on('message', t => got.push(t)); c.on('connect', ack => res({ c, ack, got })); c.on('error', rej); });
+    const end = c => new Promise(r => c.end(false, {}, r));
+    const a = await open();
+    await new Promise(r => a.c.subscribe(topic, { qos: 1 }, r));
+    await end(a.c); await sleep(200);
+    await host.api('/api/control', { action: 'hide' }); await host.api('/api/control', { action: 'show' });
+    const b = await open();
+    await sleep(500);
+    check(!b.ack.sessionPresent, 'the next connection starts with no session');
+    eq(b.got, [], 'nothing was queued while it was away');
+    await end(b.c);
   });
 
   await step('logs on disk and no crash log after a normal exit', async () => {

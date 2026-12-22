@@ -297,9 +297,7 @@ dialog.k-dialog>p:empty{display:none}
       <h6>Стрим</h6>
       <button type="button" class="k-item" data-go="obs" title="OBS и CS2"><span class="ico" aria-hidden="true">📺</span><span class="lbl k-grow">OBS и CS2</span></button>
       <button type="button" class="k-item" id="navRaffle" title="Открыть пульт на вкладке «Розыгрыш»" hidden><span class="ico" aria-hidden="true">🎁</span><span class="lbl k-grow">Розыгрыш</span></button>
-      <h6>Модераторы</h6>
-      <button type="button" class="k-item" data-go="code" title="Код и адреса"><span class="ico" aria-hidden="true">🔑</span><span class="lbl k-grow">Код и адреса</span><em class="k-badge" id="navMods" data-i18n-skip hidden></em></button>
-      <button type="button" class="k-item" data-go="rights" title="Права и файлы"><span class="ico" aria-hidden="true">🔒</span><span class="lbl k-grow">Права и файлы</span></button>
+      <button type="button" class="k-item" data-go="mods" title="Модераторы"><span class="ico" aria-hidden="true">👥</span><span class="lbl k-grow">Модераторы</span><em class="k-badge" id="navMods" data-i18n-skip hidden></em></button>
       <h6>Программа</h6>
       <button type="button" class="k-item" data-go="notify" id="navNotify" hidden title="Уведомления"><span class="ico" aria-hidden="true">🔔</span><span class="lbl k-grow">Уведомления</span></button>
       <button type="button" class="k-item" data-go="app" title="Запуск и обновления"><span class="ico" aria-hidden="true">⚙</span><span class="lbl k-grow">Запуск и обновления</span><i class="sdot warn" id="navUpd" title="Обновление готово" hidden></i></button>
@@ -307,9 +305,9 @@ dialog.k-dialog>p:empty{display:none}
     </nav>
     <div class="panelbtn" id="panelCard" hidden><button type="button" id="openPanel" class="k-btn k-primary k-grow" title="Пульт на этом компьютере: без кода и пароля"><span class="ico" aria-hidden="true">🎛</span><span class="lbl">Открыть пульт</span></button></div>
     <div class="status" id="lights">
-      <button type="button" class="k-item k-sm stat" id="lRoom" data-go="code"><i></i><span class="nm">Комната</span><span class="sh">Комната</span><small></small></button>
+      <button type="button" class="k-item k-sm stat" id="lRoom" data-go="mods"><i></i><span class="nm">Комната</span><span class="sh">Комната</span><small></small></button>
       <button type="button" class="k-item k-sm stat" id="lObs" data-go="obs"><i></i><span class="nm" data-i18n-skip>OBS</span><span class="sh" data-i18n-skip>OBS</span><small></small></button>
-      <button type="button" class="k-item k-sm stat" id="lTun" data-go="code"><i></i><span class="nm">Порт модераторов</span><span class="sh">Порт</span><small></small></button>
+      <button type="button" class="k-item k-sm stat" id="lTun" data-go="mods"><i></i><span class="nm">Порт модераторов</span><span class="sh">Порт</span><small></small></button>
       <button type="button" class="k-item k-sm stat" id="lCs" data-go="obs"><i></i><span class="nm" data-i18n-skip>CS2</span><span class="sh" data-i18n-skip>CS2</span><small></small></button>
     </div>
     <div class="foot">
@@ -348,8 +346,8 @@ dialog.k-dialog>p:empty{display:none}
         <!-- Overview -->
         <section class="sec" data-page="home" aria-label="Обзор">
           <div class="k-banner k-warn" id="tipPanel" hidden><span aria-hidden="true">⚠</span><p class="k-txt"><b>Пульт на этом компьютере недоступен.</b> <span id="panelHint"></span></p></div>
-          <div class="k-banner k-info" id="tipLimits" hidden><span aria-hidden="true">📁</span><p class="k-txt">Сколько места дать файлам модераторов? Настрой один раз.</p><button type="button" class="k-btn k-primary" data-go="rights">Настроить</button></div>
-          <div class="k-banner k-info" id="tipUpd" hidden><span aria-hidden="true">🛈</span><p class="k-txt" id="tipUpdTxt"></p><div class="btns"><button type="button" class="k-btn k-primary" id="tipApply">🔄 Обновить сейчас</button><button type="button" class="k-btn" data-go="app">Подробнее</button></div></div>
+          <div class="k-banner k-info" id="tipLimits" hidden><span aria-hidden="true">📁</span><p class="k-txt">Сколько места дать файлам модераторов? Настрой один раз.</p><button type="button" class="k-btn" data-go="mods" data-to="limCard">Настроить</button></div>
+          <div class="k-banner k-info" id="tipUpd" hidden><span aria-hidden="true">🛈</span><p class="k-txt" id="tipUpdTxt"></p><div class="btns"><button type="button" class="k-btn" id="tipApply">🔄 Обновить сейчас</button><button type="button" class="k-btn" data-go="app">Подробнее</button></div></div>
           <div class="hero" id="hero"><i class="big"></i><div class="txt"><b id="heroTitle">—</b><span id="heroSub"></span></div></div>
           <div class="slot" data-slot="codeCard" data-in="home">
             <section class="k-card k-accent short" id="codeCard">
@@ -372,7 +370,7 @@ dialog.k-dialog>p:empty{display:none}
             <section class="k-card short" id="obsCard">
               <div class="k-ch"><span class="k-hic" aria-hidden="true">🔗</span><div class="k-chw"><h2 class="k-h">Ссылка для OBS</h2><span class="k-tag" id="obsTag">—</span></div></div>
               <div class="k-cb">
-                <div class="k-row"><input class="k-inp k-grow" id="obs" readonly placeholder="Появится, когда запустится комната" aria-label="Ссылка для OBS"><button type="button" id="copyObs" class="k-btn k-primary">📋 Копировать</button></div>
+                <div class="k-row"><input class="k-inp k-grow" id="obs" readonly placeholder="Появится, когда запустится комната" aria-label="Ссылка для OBS"><button type="button" id="copyObs" class="k-btn">📋 Копировать</button></div>
                 <details class="k-more full" id="obsSteps"><summary><span><b>Как вставить в OBS</b></span></summary><div class="k-more-body"><ol>
                   <li>OBS → Источники → <b>+</b> → <b>Браузер</b> (или открой уже созданный)</li>
                   <li>В поле <b>URL</b> вставь эту ссылку, ширина и высота = разрешению холста (обычно 1920×1080)</li>
@@ -384,7 +382,7 @@ dialog.k-dialog>p:empty{display:none}
           <section class="k-card" id="twCard" hidden>
             <div class="k-ch"><span class="k-hic" aria-hidden="true">💬</span><div class="k-chw"><h2 class="k-h">Канал Twitch</h2><span class="k-tag" id="twTag"></span><span data-tip class="k-help"><b>Канал Twitch</b><span>Канал сам попадает в чат пультов и в «Чат на стриме» у всех модераторов.</span><span>Эмоуты 7TV, BTTV и FFZ скачивает этот компьютер.</span></span></div></div>
             <div class="k-cb">
-              <div class="k-fld"><div class="k-fl"><span>Имя или ссылка</span></div><div class="k-fc"><input class="k-inp" id="twChan" maxlength="200" autocomplete="off" spellcheck="false" placeholder="twitch.tv/…" aria-label="Канал Twitch (имя или ссылка)"><button type="button" id="twSave" class="k-btn k-primary">Сохранить</button></div></div>
+              <div class="k-fld"><div class="k-fl"><span>Имя или ссылка</span></div><div class="k-fc"><input class="k-inp" id="twChan" maxlength="200" autocomplete="off" spellcheck="false" placeholder="twitch.tv/…" aria-label="Канал Twitch (имя или ссылка)"><button type="button" id="twSave" class="k-btn">Сохранить</button></div></div>
               <div class="split"><p class="k-hint">Эмоуты 7TV, BTTV и FFZ не загружаются? Добавь их вручную.</p><button type="button" class="k-btn k-multi" id="emyOpen"><span class="ico" aria-hidden="true">📥</span><span>Загрузить эмоуты вручную</span><span class="k-tag" id="emyCnt" data-i18n-skip hidden></span></button></div>
             </div>
           </section>
@@ -432,10 +430,10 @@ dialog.k-dialog>p:empty{display:none}
           </div>
         </section>
 
-        <!-- Code & addresses -->
-        <section class="sec" data-page="code" hidden>
-          <h1 class="k-title">Код и адреса</h1>
-          <div class="slot" data-slot="codeCard" data-in="code"></div>
+        <!-- Moderators: how to invite, then what they may do and their files -->
+        <section class="sec" data-page="mods" hidden>
+          <h1 class="k-title">Модераторы</h1>
+          <div class="slot" data-slot="codeCard" data-in="mods"></div>
           <section class="k-card" id="addrCard">
             <div class="k-ch"><span class="k-hic" aria-hidden="true">🌐</span><div class="k-chw"><h2 class="k-h">Адреса, по которым тебя можно найти</h2></div></div>
             <div class="k-cb">
@@ -443,11 +441,6 @@ dialog.k-dialog>p:empty{display:none}
               <div class="k-banner k-warn"><span aria-hidden="true">⚠</span><p class="k-txt">Через Porthole делись <b>только портом <span id="mpTxt" data-i18n-skip>7778</span></b>. Порт <span id="lpTxt" data-i18n-skip>7777</span> — это управление твоим Hudini, его не показывай никому.</p></div>
             </div>
           </section>
-        </section>
-
-        <!-- Permissions & files -->
-        <section class="sec" data-page="rights" hidden>
-          <h1 class="k-title">Права и файлы</h1>
           <section class="k-card" id="permCard">
             <div class="k-ch"><span class="k-hic" aria-hidden="true">🔒</span><div class="k-chw"><h2 class="k-h">Что можно модераторам</h2><span data-tip class="k-help"><b>Что можно модераторам</b><span>Выключенное пропадает из пульта модераторов и не попадает на стрим, даже если его уже добавили.</span></span></div></div>
             <div class="k-cb">
@@ -705,19 +698,22 @@ async function copy(btn, src, msg){
 }
 
 // ---------- sections ----------
-const VIEWS=['home','obs','code','rights','notify','app','log'];
-let view=[location.hash.slice(1), keep('localStorage','hudini.host.view')].find(v=>VIEWS.includes(v))||'home';
+const VIEWS=['home','obs','mods','notify','app','log'];
+// #code and #rights were two pages, now one; #rights still lands on its card
+const OLD_VIEWS={ code:'', rights:'permCard' };
+let view=[location.hash.slice(1), keep('localStorage','hudini.host.view')].map(v=>v in OLD_VIEWS ? 'mods' : v).find(v=>VIEWS.includes(v))||'home';
 let lastS=null, logFollow=true;
 const navButton=v=>document.querySelector(`#nav [data-go="${v}"]`);
 const tour={ on:false, done:false, hold:false, steps:[], i:0, back:'home', placed:-1 };
-function show(v){
+function show(v, to=OLD_VIEWS[v]){
+  if(v in OLD_VIEWS) v='mods';
   if(!VIEWS.includes(v) || (v==='notify' && lastS && !lastS.notify)) v='home';
   const moved=document.querySelector('[data-page]:not([hidden])')?.dataset.page!==v, focused=document.activeElement;
   view=v; keep('localStorage','hudini.host.view', v);
   if(location.hash.slice(1)!==v) history.replaceState(null, '', '#'+v);
   // the code and the OBS link are one card each: short on the overview, complete in their own section
   for(const id of ['codeCard','obsCard']){
-    const full=id==='codeCard' ? 'code' : 'obs', at=v==='home' ? 'home' : full, card=$(id), slot=document.querySelector(`[data-slot="${id}"][data-in="${at}"]`);
+    const full=id==='codeCard' ? 'mods' : 'obs', at=v==='home' ? 'home' : full, card=$(id), slot=document.querySelector(`[data-slot="${id}"][data-in="${at}"]`);
     if(card.parentElement!==slot) slot.append(card);
     card.classList.toggle('short', at==='home');
   }
@@ -729,8 +725,9 @@ function show(v){
     if(v==='log' && logFollow) $('logs').scrollTop=1e9;
     if(v==='app') loadChangelog(); else tour.hold=false;
   }
+  if(to) $(to).scrollIntoView({ block:'start' });
 }
-document.addEventListener('click', e=>{ const b=e.target.closest?.('[data-go]'); if(b) show(b.dataset.go); });
+document.addEventListener('click', e=>{ const b=e.target.closest?.('[data-go]'); if(b) show(b.dataset.go, b.dataset.to); });
 addEventListener('hashchange', ()=>show(location.hash.slice(1)));
 
 // ---------- requests from moderators ----------
@@ -1117,7 +1114,7 @@ const TOUR=[
   { at:['#obsCard'], view:'home', title:'Ссылка для OBS', text:'Вставь эту ссылку в OBS как источник «Браузер»: так оверлей попадёт на стрим.' },
   { at:['#openPanel'], title:'Пульт на этом компьютере', text:'Полный пульт в отдельном окне, без кода и пароля.' },
   { at:['#nav [data-go="obs"]'], title:'OBS и CS2', text:'Пошаговая настройка OBS, маленькая панель прямо в OBS и подключение CS2.' },
-  { at:['#nav [data-go="code"]','#nav [data-go="rights"]'], title:'Всё про модераторов', text:'Код, адреса, права и место для файлов.' },
+  { at:['#nav [data-go="mods"]'], title:'Всё про модераторов', text:'Код, адреса, права и место для файлов.' },
   { at:['#nav [data-go="notify"]','#nav [data-go="app"]'], title:'Настройки программы', text:'Уведомления, обновления, список изменений, автозапуск и звуки.' },
   { at:['#lights'], title:'Состояние одним взглядом', text:'Комната, OBS, порт модераторов и CS2. Нажми на строку, чтобы открыть нужный раздел.' },
   { at:[], sound:true, title:'Звуки программы', text:'Включить короткие звуки? Это всегда можно поменять в разделе «Запуск и обновления».' },
@@ -1436,7 +1433,7 @@ if(TAURI){
   });
 }
 helpTips();
-show(view);
+show(view, OLD_VIEWS[location.hash.slice(1)]);
 refresh(); setInterval(refresh, 2000);
 </script>
 </body>

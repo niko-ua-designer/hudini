@@ -52,7 +52,7 @@ const WINDOWS = ['server/ui.html', 'server/dock.html', 'web/app/start.html', 'we
     for(const [w, h] of [[720, 520], [980, 760]]){
       await ui.setViewportSize({ width: w, height: h });
       const bad = [];
-      for(const v of ['home', 'obs', 'code', 'rights', 'notify', 'app', 'log']){
+      for(const v of ['home', 'obs', 'mods', 'notify', 'app', 'log']){
         await ui.evaluate(v => { document.getElementById('navNotify').hidden = false; document.querySelector(`#nav [data-go="${v}"]`).click(); }, v);
         bad.push(...await ui.evaluate(v => [...document.querySelectorAll('.k-btn, .k-tag, .k-inp, .k-sw')].filter(e => e.getClientRects().length && (e.getBoundingClientRect().right > innerWidth + 1 || (e.matches('.k-btn') && e.scrollWidth > e.clientWidth + 2))).map(e => v + ': ' + (e.id || e.textContent.trim().slice(0, 30))), v));
       }
@@ -94,7 +94,7 @@ const WINDOWS = ['server/ui.html', 'server/dock.html', 'web/app/start.html', 'we
 
   await step('«New code» asks first: «Cancel» keeps the code, agreeing changes it', async () => {
     const before = (await host.api('/api/code')).pass;
-    await go('code'); await ui.click('#codeLeak summary'); await ui.click('#newPass');
+    await go('mods'); await ui.click('#codeLeak summary'); await ui.click('#newPass');
     check((await question()).includes('старый код перестанет работать'), 'the question says what happens', await question());
     await answer(false); await sleep(500);
     eq([(await host.api('/api/code')).pass === before, await question()], [true, ''], 'kept');
@@ -121,7 +121,7 @@ const WINDOWS = ['server/ui.html', 'server/dock.html', 'web/app/start.html', 'we
   });
 
   await step('the main broadcast switch is the one of the dock', async () => {
-    await go('rights');
+    await go('mods');
     check(await until(() => ui.isChecked('#mediaOn')), 'on at first');
     await ui.click('#mediaOn');
     check(await until(async () => (await host.api('/api/status')).ctl.mediaOff === true), 'off in the program');
@@ -160,7 +160,7 @@ const WINDOWS = ['server/ui.html', 'server/dock.html', 'web/app/start.html', 'we
     await h.goto(`${host.admin}/auth?t=${host.token}`); await h.waitForURL(u => new URL(u).pathname === '/');
     await h.waitForFunction(() => document.getElementById('ver').textContent !== '—'); await sleep(2500);
     eq(await left(h), [], 'Host window');
-    await h.evaluate(() => document.querySelector('#nav [data-go="code"]').click());
+    await h.evaluate(() => document.querySelector('#nav [data-go="mods"]').click());
     await h.evaluate(() => document.getElementById('newRoom').click());
     eq(await left(h), [], 'the question');
     await h.context().close();

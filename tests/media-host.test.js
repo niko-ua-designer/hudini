@@ -176,6 +176,7 @@ const subtle = globalThis.crypto.subtle;
     const tkA = A.t.tk[sidA], tkW = W.tk[sidA];
     check(typeof tkA === 'string' && tkA.length >= 16 && typeof tkW === 'string' && !B.t.tk[sidA], 'the owner and the widget got tickets; a bystander did not');
     const wrongPass = await open(MPORT, sidA, { u: 'mod', p: 'nope', t: tkA }, true); check(await dead(wrongPass), 'wrong password');
+    const oddPass = await open(MPORT, sidA, { u: 'mod', p: { toString: 1, valueOf: 1 }, t: tkA }, true); check(await dead(oddPass), 'a password that is not a string');
     const noMqtt = await open(MPORT, sidA, { u: 'mod', p: pass, t: 'x'.repeat(32) }, true); check(await dead(noMqtt), 'a made-up ticket');
     const noTicket = await open(MPORT, sidA, { u: 'mod', p: pass, c: A.id }, true); check(await dead(noTicket), 'the right password and client id, but no ticket: no way into someone else\'s session');
     const stranger = await open(MPORT, sidA, { u: 'mod', p: pass, c: B.id, t: tkA.slice(0, -1) + (tkA.endsWith('a') ? 'b' : 'a') }, true); check(await dead(stranger), 'a moderator who is not an addressee of the session cannot receive it');

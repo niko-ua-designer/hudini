@@ -256,6 +256,8 @@ struct Server {
     port: AtomicU16,
     quitting: AtomicBool,
     crashes: AtomicU32,
+    // когда запущенный сервер сказал READY
+    ready_at: Mutex<Option<Instant>>,
     // что показать на странице загрузки, когда она откроется: (текст, ошибка)
     pending: Mutex<(String, bool)>,
     // поколение сервера: меняется при смене роли, чтобы читатель остановленного сервера ничего не трогал
@@ -527,6 +529,7 @@ fn spawn_server(app: &AppHandle, role: &str) -> Result<(), String> {
     if !bin.exists() {
         return Err(format!("{} {}", texts().no_server, bin.display()));
     }
+    *app.state::<Server>().ready_at.lock().unwrap() = None;
     let mut cmd = Command::new(&bin);
     cmd.current_dir(&paths.data)
         .env("OVERLAY_APP", "1")
@@ -664,7 +667,9 @@ fn read_server(app: AppHandle, out: ChildStdout, gen: u32, role: String) {
     }
     let t = texts();
     let busy = fail.starts_with("port ");
-    let n = server.crashes.fetch_add(1, Ordering::SeqCst) + 1;
+    let ready_for = server.ready_at.lock().unwrap().take().map(|at| at.elapsed());
+    let n = crash_number(server.crashes.load(Ordering::SeqCst), ready_for);
+    server.crashes.store(n, Ordering::SeqCst);
     if role == ROLE_MOD {
         // у модератора сервер только проверяет обновления: перезапускаем тихо, экран сессий не трогаем
         if n > 5 {
@@ -736,10 +741,22 @@ fn notify_text(t: &Texts, line: &str) -> Option<String> {
     Some(text.replace("{who}", &who).replace("{ver}", &notify_value(&data, "ver")).replace("{port}", &notify_value(&data, "port")))
 }
 
+// Столько проработал после READY — значит, запустился нормально, и счёт падений начинается заново
+const STABLE_AFTER: Duration = Duration::from_secs(60);
+
+// Номер этого падения подряд. prev — прежний счёт, ready_for — сколько сервер проработал после READY (None: не дошёл до него)
+fn crash_number(prev: u32, ready_for: Option<Duration>) -> u32 {
+    if ready_for.is_some_and(|d| d >= STABLE_AFTER) {
+        1
+    } else {
+        prev + 1
+    }
+}
+
 fn on_ready(app: &AppHandle, port: u16, role: &str) {
     let server = app.state::<Server>();
     server.port.store(port, Ordering::SeqCst);
-    server.crashes.store(0, Ordering::SeqCst);
+    *server.ready_at.lock().unwrap() = Some(Instant::now());
     if role != ROLE_STREAMER {
         return; // роль модератора: порта нет, окно остаётся на экране сессий
     }
@@ -1774,7 +1791,20 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
-    use super::browser_url;
+    use super::{browser_url, crash_number};
+    use std::time::Duration;
+
+    #[test]
+    fn a_server_that_dies_soon_after_ready_keeps_counting() {
+        let mut n = 0;
+        for _ in 0..6 {
+            n = crash_number(n, Some(Duration::from_secs(5)));
+        }
+        assert_eq!(n, 6, "the limit of five in a row must be reached");
+        assert_eq!(crash_number(3, None), 4, "died before READY");
+        assert_eq!(crash_number(5, Some(Duration::from_secs(60))), 1, "a minute of work starts the count again");
+        assert_eq!(crash_number(5, Some(Duration::from_secs(59))), 6);
+    }
 
     #[test]
     fn browser_url_refuses_local_addresses() {
