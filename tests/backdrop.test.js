@@ -109,6 +109,32 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
     await sp.click('#bcScreen');
     await sp.evaluate(() => { state.els = state.els.filter(x => x.type !== 'stream'); commit(); });
   });
+  await step('sound shared with the screen: the moderator hears it only after turning the switch on', async () => {
+    if(await sp.evaluate(() => !!hudiniBroadcast.hub.showInfo())) await sp.click('#bcBgCamGo');   // start from a stopped show
+    await sp.evaluate(() => {
+      const md = navigator.mediaDevices, was = md.getDisplayMedia;
+      md.getDisplayMedia = async () => {
+        md.getDisplayMedia = was;
+        const cv = document.createElement('canvas'); cv.width = 320; cv.height = 180; const g = cv.getContext('2d'); let i = 0;
+        setInterval(() => { g.fillStyle = 'hsl(' + (i++ * 9 % 360) + ',80%,50%)'; g.fillRect(0, 0, 320, 180); }, 60);
+        const ac = new AudioContext(), osc = ac.createOscillator(), dst = ac.createMediaStreamDestination(); osc.connect(dst); osc.start();
+        const st = cv.captureStream(15); st.addTrack(dst.stream.getAudioTracks()[0]); return st;
+      };
+    });
+    await sp.click('#bcBgCamGo');
+    check(await until(async () => (await bg(mod)).on, 30000), 'the picture arrives: ' + JSON.stringify(await bg(mod)));
+    const look = () => mod.evaluate(() => { const v = $('streamBg'); return { muted: v.muted, paused: v.paused, row: !$('bcBgSoundRow').hidden, sw: $('bcBgSound').checked, tracks: v.srcObject ? v.srcObject.getAudioTracks().length : /opus/.test([...hudiniBroadcast.hub.recvs.values()][0]?.mime || '') ? 1 : 0 }; });
+    let r = await look();
+    check(r.muted && r.row && !r.sw && r.tracks === 1, 'the sound has arrived, the switch is off, nothing is heard: ' + JSON.stringify(r));
+    await mod.evaluate(() => $('bcBgSound').click());
+    await mod.mouse.click(5, 5);
+    check(await until(async () => { r = await look(); return !r.muted && !r.paused; }), 'the switch turns the sound on: ' + JSON.stringify(r));
+    await mod.evaluate(() => $('bcBgSoundRow').scrollIntoView({ block: 'center' }));
+    await mod.screenshot({ path: shot('moderator-sound') });
+    await mod.evaluate(() => $('bcBgSound').click());
+    check(await until(async () => (await look()).muted), 'and off again');
+    await sp.click('#bcBgCamGo');
+  });
   await mod.context().close(); await sp.context().close(); await widget.context().close();
 
   // ---------- the streamer's page has no WebRTC (the Linux app) ----------

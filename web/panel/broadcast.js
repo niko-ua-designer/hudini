@@ -70,7 +70,9 @@
   function paintBg(){
     const v = $('streamBg'); if(!v) return;
     const r = hub && pref('bgView', true) ? hub.bgFor() : null;
-    if(hub) hub.bind(v, r, { muted:true });
+    // the sound of the streamer's screen: this moderator's own switch; a browser lets it sound only after a click on the page
+    const sound = pref('bgSound', false) && navigator.userActivation?.hasBeenActive !== false;
+    if(hub) hub.bind(v, r, { muted:!sound, kind:'screen' });
     v.hidden = !r;
     // пока живая картинка есть, превью Twitch (или скриншот) под ней убрано; пропала — возвращается, плеер загружается заново
     const live = !!r && v.videoWidth > 0, stage = $('stage');
@@ -184,6 +186,8 @@
     $('bcBack').hidden = !str;
     $('bcBgViewRow').hidden = str;
     $('bcBgView').checked = pref('bgView', true);
+    $('bcBgSoundRow').hidden = str || !pref('bgView', true);
+    $('bcBgSound').checked = pref('bgSound', false);
     $('bcBgCamBox').hidden = !cam;
     for(const b of [$('bcSrcScreen'), $('bcSrcCam')]) b.setAttribute('aria-checked', String(b.dataset.src === what));
     if(!str) return;
@@ -281,6 +285,8 @@
     if(b) b.onclick = () => { if(hub?.local(kind)) stop(kind); else start(kind, devPick[kind]); };
   }
   $('bcBgView').onchange = () => { lsSet('overlay.bgView', $('bcBgView').checked); hub?.refresh(); paintBg(); };
+  $('bcBgSound').onchange = () => { lsSet('overlay.bgSound', $('bcBgSound').checked); paintBg(); };
+  addEventListener('pointerdown', () => { if(pref('bgSound', false) && $('streamBg').muted) setTimeout(paintBg); });
   $('bgStripShow').onclick = () => { $('bcBgView').checked = true; $('bcBgView').onchange(); };
   $('bcSrcScreen').onclick = () => setSource('screen');
   $('bcSrcCam').onclick = () => setSource('cam');
