@@ -106,6 +106,25 @@ const { step, check, eq, until, sleep } = T;
     await slow.context().close();
   });
 
+  await step('a case that leaves while hidden gives its WebGL context back; shown again it is drawn again', async () => {
+    await wid.evaluate(() => { window.__gl = []; const get = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function(t, ...a){ const c = get.call(this, t, ...a); if(/webgl/.test(t) && c && this.parentNode === null && !__gl.includes(c)) __gl.push(c); return c; }; });
+    const live = () => wid.evaluate(() => __gl.filter(c => !c.isContextLost()).length);
+    const drawn = () => wid.evaluate(() => !!document.querySelector('.case canvas'));
+    const open = (id, hideAfter) => edit(`state.els = [sanitizeEl({ id: '${id}', type: 'case', items: [{ n: 'a', r: 2, p: 100 }], reel: Array(60).fill(0), win: 0, openAt: Date.now(), hideAfter: ${hideAfter} })];`);
+    await edit('state.els = [];');
+    await open('gl1', 60);
+    check(await until(async () => await drawn() && await live() === 1, 15000), 'one context while the case is on screen', await live());
+    await show('gl1', false);
+    check(await until(async () => await live() === 0), 'released once the case has faded out', await live());
+    await show('gl1', true);
+    check(await until(async () => await drawn() && await live() === 1), 'shown again: drawn again', await live());
+    await show('gl1', false);
+    check(await until(async () => !(await caseRuns())), 'hidden once more');
+    await edit('state.els = [];');
+    check(await until(async () => await live() === 0), 'deleted while hidden: nothing is left', await live());
+  });
+
   eq(T.pageErrors, [], 'no page errors');
   await S.close(); await T.closeBrowser();
   process.exit(T.finish());
