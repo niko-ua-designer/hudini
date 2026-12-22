@@ -1,8 +1,9 @@
 // "Show to moderators" in the streamer panel: the status line says that moderators see the picture only when somebody really gets it.
 // Real Hudini Host, a streamer panel with a fake camera, a moderator who comes later, switches the view off, and a camera without frames.
+// The moderator gets a line with a button while the view is off; the streamer reads when the places are taken.
 'use strict';
 const T = require('./lib');
-const { step, check, until, sleep } = T;
+const { step, check, eq, until, sleep } = T;
 
 T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fake-ui-for-media-stream');
 
@@ -27,7 +28,7 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
   await sp.goto(`${k.url}?streamer=1#hk=${k.key}&port=${k.port}`);
   check(await online(sp), 'the streamer panel is online');
   const status = () => sp.evaluate(() => $('bcBgCamState').textContent);
-  const claims = async () => (await status()).startsWith('Модераторы видят');
+  const claims = async () => /^Смотрят: [1-9]/.test(await status());
   const setView = (p, on) => p.evaluate(on => { $('bcBgView').checked = on; $('bcBgView').dispatchEvent(new Event('change')); }, on);
   const seen = p => p.evaluate(() => !$('streamBg').hidden && $('streamBg').videoWidth > 0);
 
@@ -38,6 +39,7 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
     check(await until(() => sp.evaluate(() => !!hudiniBroadcast.hub?.backdrop())), 'the camera is open');
     await sleep(2500);
     check(!(await claims()), 'the panel does not say that moderators see it', await status());
+    eq(await status(), 'Модераторов на связи нет', 'it says that nobody is there');
   });
 
   const mod = await T.newPage('mod');
@@ -48,13 +50,15 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
     check(await online(mod), 'the moderator panel is online');
     check(await until(() => seen(mod), 20000), 'the picture is under his canvas');
     check(await until(claims, 8000), 'the streamer reads that it is seen', await status());
+    check(await mod.evaluate(() => $('bgStrip').hidden && getComputedStyle($('emptyHint')).display === 'none'), 'no line over the live picture, no empty-screen hint on it');
   });
 
   await step('the only moderator switched the view off', async () => {
     await setView(mod, false);
     check(await until(async () => !(await seen(mod)), 5000), 'he has no picture');
-    check(await until(async () => !(await claims()), 20000), 'the panel does not say that moderators see it', await status());
-    await setView(mod, true);
+    check(await until(async () => await status() === 'Модератор на связи, но картинку не смотрит', 8000), 'the panel says he is not watching', await status());
+    check(await until(() => mod.evaluate(() => !$('bgStrip').hidden && !$('bgStripShow').hidden && $('bgStripText').textContent === 'Стример показывает экран'), 12000), 'he reads that the streamer is showing, with a button');
+    await mod.click('#bgStripShow');
     check(await until(() => seen(mod), 20000), 'on again: the picture is back');
   });
 
@@ -66,6 +70,22 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
     await sleep(8000);
     check(!(await seen(mod)), 'the moderator has no picture');
     check(!(await claims()), 'the panel does not say that moderators see it', await status());
+    eq(await status(), 'Камера не даёт картинку: запусти виртуальную камеру в OBS', 'the streamer reads why');
+    check(await until(() => mod.evaluate(() => !$('bgStrip').hidden && /картинка не идёт/.test($('bgStripText').textContent)), 20000), 'the moderator reads that no picture comes', await mod.evaluate(() => $('bgStripText').textContent));
+  });
+
+  await step('a direct link without frames: the Host road is taken', async () => {
+    check(await mod.evaluate(() => [...hudiniBroadcast.hub.recvs.values()].every(e => e.path !== 'direct')), 'the frameless link was never taken for a working one');
+  });
+
+  await step('the eight places are taken', async () => {
+    await sp.click('#bcBgCamGo');
+    await sp.evaluate(() => { window.__still = false; });
+    await sp.click('#bcBgCamGo');
+    check(await until(claims, 20000), 'seen again', await status());
+    await sp.evaluate(() => { const s = hudiniBroadcast.hub.backdrop(); for(let i = 0; i < 7; i++) s.peers.set('x' + i, { addr:'m:x' + i, state:'connected', sent:true }); });
+    check(await until(async () => /^Смотрят: 8 · .*Больше не подключить: мест 8$/.test(await status()), 3000), 'the streamer reads that the places are taken', await status());
+    await sp.evaluate(() => { const s = hudiniBroadcast.hub.backdrop(); for(let i = 0; i < 7; i++) s.peers.delete('x' + i); });
   });
 
   await host.stop(); await web.close(); await T.closeBrowser();

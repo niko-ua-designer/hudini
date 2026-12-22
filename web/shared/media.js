@@ -34,7 +34,7 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
   const MIMES = ['video/webm;codecs=vp8,opus', 'video/webm;codecs=vp8', 'audio/webm;codecs=opus'];
   // What a recording of a kind may carry: a camera and a screen show a picture only, a microphone has sound only. Anything else is not played.
   const KIND_MIMES = { cam:['video/webm;codecs=vp8'], screen:['video/webm;codecs=vp8'], mic:['audio/webm;codecs=opus'] };
-  const ICE_MS = 5000, HAVE_MS = 4000, WANT_MS = 3000, P2_KEEP_MS = 12000, MAX_PEERS = 8, MAX_SDP = 60000, MAX_CHUNK = 900 * 1024, SEG_MS = 3000, QUEUE_BYTES = 600 * 1024;
+  const ICE_MS = 5000, STATS_MS = 1000, HAVE_MS = 4000, WANT_MS = 3000, P2_KEEP_MS = 12000, MAX_PEERS = 8, MAX_SDP = 60000, MAX_CHUNK = 900 * 1024, SEG_MS = 3000, QUEUE_BYTES = 600 * 1024;
   // Quality presets: camera 720p30, screen 1080p30, the panel background 720p15 on a smaller bitrate,
   // the backdrop from a video device 720p30 (a live picture to place layers by; every moderator costs the streamer one more encoder)
   const QUALITY = {
@@ -210,9 +210,15 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
     }
 
     // ---------- sender ----------
+    // A device may open and never give a frame (a virtual camera that is not running): a player that is not in the page tells
+    function watchFrames(src){
+      if(!root.document || !src.stream.getVideoTracks().length) return;
+      const v = document.createElement('video'); v.muted = true; v.srcObject = src.stream; v.play?.()?.catch(() => {}); src.probe = v;
+    }
     function addSource(kind, stream, more){
-      const src = { sid:newSid(), kind, stream, bg:false, bgOnly:false, peers:new Map(), wanters:new Map(), mime:pickMime(kind, stream), rec:null, ws:null, p2Until:0, p2peers:new Map(), hb:null, pending:false, q:[], ...more };
+      const src = { sid:newSid(), kind, stream, bg:false, bgOnly:false, peers:new Map(), wanters:new Map(), mime:pickMime(kind, stream), rec:null, ws:null, p2Until:0, p2peers:new Map(), hb:null, pending:false, q:[], since:now(), sentAt:0, refusedAt:0, probe:null, ...more };
       sources.set(src.sid, src);
+      watchFrames(src);
       for(const t of stream.getTracks()) t.addEventListener('ended', () => hub.stop(src.sid));
       return src;
     }
@@ -244,6 +250,7 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
     hub.stop = sid => {
       const s = sources.get(sid); if(!s) return;
       sources.delete(sid); clearInterval(s.hb);
+      if(s.probe) s.probe.srcObject = null;
       for(const k of [...s.peers.keys()]) closePeer(s, k);
       stopRecorder(s); try{ s.ws?.close(); }catch{}
       for(const t of s.stream.getTracks()){ try{ t.stop(); }catch{} }
@@ -268,9 +275,9 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
       closePeer(src, m.from);
       // no WebRTC here: the offer only opens the session on the Host and sends the receiver to the Host road
       if(!hasRtc()) return send({ t:'offer', to:m.from, sid:src.sid, kind:src.kind, sdp:NO_RTC_SDP, bg:!!m.bg, mime:src.mime, p2:true }, m.a);
-      if(src.peers.size >= MAX_PEERS) return;
+      if(src.peers.size >= MAX_PEERS){ if(m.a.startsWith('m:')) src.refusedAt = now(); return; }
       const pc = new RTCPeerConnection({ iceServers:[], bundlePolicy:'max-bundle' });
-      const peer = { pc, addr:m.a, bg:!!m.bg, state:'new', rtt:null, dead:null, stats:null, at:now(), early:[] };
+      const peer = { pc, addr:m.a, bg:!!m.bg, state:'new', sent:false, rtt:null, dead:null, stats:null, at:now(), early:[] };
       src.peers.set(m.from, peer);
       for(const t of src.stream.getTracks()) pc.addTrack(t, src.stream);
       // candidates go out after the offer: the Host passes them only to a receiver it already knows from an offer
@@ -280,7 +287,13 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
         peer.state = pc.connectionState;
         if(peer.state === 'connected'){
           clearTimeout(peer.dead);
-          peer.stats = setInterval(async() => { try{ const r = await pc.getStats(); r.forEach(x => { if(x.type === 'candidate-pair' && x.nominated && x.currentRoundTripTime != null) peer.rtt = Math.round(x.currentRoundTripTime * 1000 / 2); }); change(); }catch{} }, 2000);
+          clearInterval(peer.stats);
+          // "connected" alone is not a picture: something of it has to have left
+          const look = async() => { try{ const r = await pc.getStats(); r.forEach(x => {
+            if(x.type === 'candidate-pair' && x.nominated && x.currentRoundTripTime != null) peer.rtt = Math.round(x.currentRoundTripTime * 1000 / 2);
+            if(x.type === 'outbound-rtp' && (src.kind === 'mic' ? x.packetsSent : x.framesSent ?? x.framesEncoded) > 0) peer.sent = true;
+          }); change(); }catch{} };
+          peer.stats = setInterval(look, STATS_MS); look();
         } else if(peer.state === 'failed' || peer.state === 'closed') closePeer(src, m.from);
         change();
       };
@@ -316,10 +329,10 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
       else src = [...sources.values()].find(s => s.kind === m.kind && (s.bgOnly ? modBackdrop && !m.owner : m.owner === me || (m.bg && s.bg && !m.owner)));
       if(!src || src.kind !== m.kind || (m.bg && !src.bg) || (src.bgOnly && !modBackdrop)) return;
       if(m.p2){
-        const t = now(), seen = src.p2peers.get(m.from);
-        src.p2peers.set(m.from, t); src.p2Until = t + P2_KEEP_MS;
-        for(const [k, at] of src.p2peers) if(t - at > P2_KEEP_MS) src.p2peers.delete(k);
-        if(!src.rec || !seen || t - seen > P2_KEEP_MS) ensureRecorder(src);   // a new receiver needs a fresh stream header
+        const t = now(), seen = src.p2peers.get(m.from), fresh = !seen || t - seen.at > P2_KEEP_MS;
+        src.p2peers.set(m.from, { at:t, since:fresh ? t : seen.since, a:m.a }); src.p2Until = t + P2_KEEP_MS;
+        for(const [k, v] of src.p2peers) if(t - v.at > P2_KEEP_MS) src.p2peers.delete(k);
+        if(!src.rec || fresh) ensureRecorder(src);   // a new receiver needs a fresh stream header
         return;
       }
       src.wanters.set(m.from, { a:m.a, bg:!!m.bg, at:now() });
@@ -369,7 +382,7 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
           if(src.rec !== rec && !rec._last) return;
           ensureWs(src);
           const fr = new Uint8Array(1 + sealed.length); fr[0] = type; fr.set(sealed, 1);
-          if(src.ws?.readyState === 1) src.ws.send(fr);
+          if(src.ws?.readyState === 1){ src.ws.send(fr); src.sentAt = now(); }
           else if(!src.ws || src.ws.readyState === 0) enqueue(src, type, fr);   // the socket is still opening (or waits for the ticket)
         }).catch(() => {});
       };
@@ -395,6 +408,8 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
     const rsids = new Map();     // desire key → the sid we put into our `want`s
     let bgHave = { sid:'', at:0 };   // the last announcement of a streamer's screen offered as a backdrop
     let layerSince = 0;
+    let showSid = '', showAt = 0;   // the streamer's "a backdrop is on"
+    hub.streamerShows = () => now() - Math.max(showAt, bgHave.at) < HAVE_MS * 2 + 1000;
     // Is a separate backdrop to be asked for? Always when no layer shows the streamer's screen. With such a layer only when that
     // screen is not the backdrop itself (one connection per source serves both): a separate backdrop is already held, or the layer
     // has been there long enough for its owner to announce a backdrop and nobody did.
@@ -404,6 +419,11 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
       if(t - bgHave.at < HAVE_MS * 2 + 1000) return false;
       return [...recvs.values()].some(e => e.purpose === 'bg') || t - layerSince > HAVE_MS + 1500;
     };
+    // A moderator who switches the backdrop off says so: his place is freed and the streamer stops counting him at once
+    function leave(e, want){
+      if(e.purpose === 'bg' && o.addr().startsWith('m:') && !want.some(x => x.owner === e.owner && x.kind === e.kind)) send({ t:'bye', to:e.owner, sid:e.sid, kind:e.kind }, e.addr);
+      closeRecv(e);
+    }
     function closeRecv(e){
       recvs.delete(e.key);
       clearTimeout(e.tkWait); clearTimeout(e.timer); clearInterval(e.stats); clearInterval(e.keep);
@@ -425,7 +445,7 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
       for(const k of [...rsids.keys()]) if(!keys.has(k)) rsids.delete(k);
       for(const e of [...recvs.values()]){
         const d = want.find(x => x.purpose === e.purpose && x.kind === e.kind && (e.purpose === 'bg' || x.owner === e.owner));
-        if(!d) closeRecv(e);
+        if(!d) leave(e, want);
       }
     }
     hub.refresh = sendWants;
@@ -468,9 +488,21 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
         if(e.pc !== pc) return;
         const s = pc.connectionState;
         if(s === 'connected'){
-          clearTimeout(e.timer); e.path = 'direct'; closeP2(e);
-          clearInterval(e.stats);
-          e.stats = setInterval(async() => { try{ const r = await pc.getStats(); r.forEach(x => { if(x.type === 'candidate-pair' && x.nominated && x.currentRoundTripTime != null) e.ms = Math.round(x.currentRoundTripTime * 1000 / 2); }); change(); }catch{} }, 2000);
+          // the link works once the first frame is here; without one in ICE_MS the Host road is taken
+          clearTimeout(e.timer); clearInterval(e.stats);
+          if(e.path !== 'direct') e.timer = setTimeout(() => goP2(e), ICE_MS);
+          const look = async() => { try{
+            const r = await pc.getStats(); if(e.pc !== pc || pc.connectionState !== 'connected') return;
+            let got = false;
+            r.forEach(x => {
+              if(x.type === 'candidate-pair' && x.nominated && x.currentRoundTripTime != null) e.ms = Math.round(x.currentRoundTripTime * 1000 / 2);
+              if(x.type === 'inbound-rtp' && (e.kind === 'mic' ? x.packetsReceived : x.framesDecoded) > 0) got = true;
+            });
+            if(got && e.path !== 'direct'){ clearTimeout(e.timer); e.path = 'direct'; closeP2(e); }
+            change();
+          }catch{} };
+          let n = 0;
+          e.stats = setInterval(() => { if(e.path !== 'direct' || ++n % 8 === 0) look(); }, 250); look();
         } else if(s === 'failed' || s === 'closed' || s === 'disconnected'){
           clearInterval(e.stats);
           // the stream stays: the same tracks come back if the link recovers (it is shown only while the path is 'direct')
@@ -615,6 +647,7 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
         return;
       }
       if(m.t === 'bye' && bgHave.sid === m.sid && (m.a === 'streamer' || hf === 'host')) bgHave = { sid:'', at:0 };
+      if(m.t === 'bye' && showSid === m.sid && (m.a === 'streamer' || hf === 'host')){ showSid = ''; showAt = 0; }
       if(m.t === 'bye' && m.from === 'host' && w.head.from === 'host'){   // the Host cut the stream off (permission taken back, the streamer pressed stop)
         if(sources.has(m.sid)) hub.stop(m.sid);
         for(const x of [...recvs.values()]) if(x.sid === m.sid) closeRecv(x);
@@ -623,6 +656,7 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
       const src = sources.get(m.sid);
       if(src){   // we are the sender of this sid: answers, candidates and wishes come from receivers
         if(m.t === 'want') return onWant(m);
+        if(m.t === 'bye' && src.p2peers.get(m.from)?.a === m.a) src.p2peers.delete(m.from);
         const p = src.peers.get(m.from);
         if(!p || p.addr !== m.a) return;
         if(m.t === 'answer' && p.pc.signalingState === 'have-local-offer') p.pc.setRemoteDescription({ type:'answer', sdp:m.sdp }).catch(() => {});
@@ -632,7 +666,7 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
       }
       if(m.t === 'want'){
         // the streamer's "a backdrop is on": ask for it now, not at the next round
-        if(signed && m.a === 'streamer' && !m.owner && !m.bg){ if(![...recvs.values()].some(e => e.purpose === 'bg')) sendWants(); return; }
+        if(signed && m.a === 'streamer' && !m.owner && !m.bg){ showSid = m.sid; showAt = now(); if(![...recvs.values()].some(e => e.purpose === 'bg')) sendWants(); return; }
         onWant(m); return;   // a discovery `want` carries a sid of the receiver's own making
       }
       if(m.t === 'have'){
@@ -672,6 +706,23 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
       return { path:ok.length ? (p2 ? 'both' : 'direct') : p2 ? 'host' : 'wait', ms:ok.length ? Math.max(...ok.map(p => p.rtt ?? 0)) : null, peers:peers.length + (p2 ? 1 : 0) };
     }
     hub.backdropInfo = () => sourceInfo(hub.backdrop());
+    // Who really gets what the streamer shows to moderators (the backdrop, or the screen layer offered as one); null when nothing is shown.
+    // → { watching, host:some of them through the Host, linking, full, blank:the device gives no frame }
+    hub.showInfo = () => {
+      const s = hub.backdrop() || ofKind('screen').find(x => x.bg); if(!s) return null;
+      const t = now(), got = new Map(); let linking = false;
+      for(const [id, p] of s.peers){
+        if(!p.addr.startsWith('m:')) continue;
+        if(p.state === 'connected' && p.sent) got.set(id, false);
+        else if(p.state === 'new' || p.state === 'connecting' || p.state === 'connected') linking = true;
+      }
+      for(const [id, v] of s.p2peers){
+        if(!v.a.startsWith('m:') || t - v.at > P2_KEEP_MS) continue;
+        if(t - s.sentAt < 8000 && t - v.since > 1500) got.set(id, true); else { got.delete(id); linking = true; }
+      }
+      return { watching:got.size, host:[...got.values()].includes(true), linking, full:got.size >= MAX_PEERS || t - s.refusedAt < 16000,
+        blank:!!s.probe && !s.probe.videoWidth && t - s.since > 3000 };
+    };
     // how the connection looks: 'direct' | 'host' | 'both' | 'wait' | 'pending' | 'none'
     hub.info = (owner, kind) => {
       if(owner === me) return sourceInfo(hub.local(kind));
@@ -714,6 +765,6 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
     return hub;
   }
 
-  root.HudiniMedia = { KINDS, QUALITY, supported, devices, cameras, isObsCam, pickCamera, capture, createHub, wrapRtc, unwrapRtc, cleanRtc, cleanSdp, parseCand, ipOk, candOk, stripCands, pickMime,
+  root.HudiniMedia = { KINDS, QUALITY, MAX_PEERS, supported, devices, cameras, isObsCam, pickCamera, capture, createHub, wrapRtc, unwrapRtc, cleanRtc, cleanSdp, parseCand, ipOk, candOk, stripCands, pickMime,
     setAllowIp(f){ allowIp = typeof f === 'function' ? f : ipOk; }, newSid };
 })(typeof window !== 'undefined' ? window : globalThis);

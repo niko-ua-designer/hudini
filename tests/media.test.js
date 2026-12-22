@@ -517,7 +517,7 @@ async function stubHost(port){
     await mod.evaluate(() => { $('bcBgView').checked = false; $('bcBgView').dispatchEvent(new Event('change')); });
     check(await until(() => mod.evaluate(() => $('streamBg').hidden), 5000), 'the moderator can switch the backdrop off for himself');
     check(await mod.evaluate(() => ![...hudiniBroadcast.hub.recvs.values()].some(e => e.purpose === 'bg')), 'and no separate backdrop stream is kept (the layer\'s own stream serves it when there is one)');
-    check(await until(() => panel.evaluate(() => /мой экран/.test($('bcBgCamState').textContent))), 'the streamer reads what the moderators see');
+    check(await until(() => panel.evaluate(() => /^Смотрят: 1 · /.test($('bcBgCamState').textContent))), 'the streamer reads what the moderators see');
     await panel.evaluate(() => $('bcBgCamGo').click());
     check(await panel.evaluate(() => !!hudiniBroadcast.hub.local('screen') && !hudiniBroadcast.hub.local('screen').bg && /ничего не видят/.test($('bcBgCamState').textContent)), '«stop showing» keeps the screen on stream and takes the backdrop back');
   });

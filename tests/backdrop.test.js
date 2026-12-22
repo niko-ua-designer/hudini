@@ -142,7 +142,7 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
     check(await until(async () => (await bg(mod)).on, 20000), 'streamBg has a picture: ' + JSON.stringify(await bg(mod)));
     check(await moving(async () => [await bg(mod)]), 'and it moves');
     eq((await bg(mod)).path, 'host', 'through the Host');
-    check(await until(() => sp.evaluate(() => /Модераторы видят: мой экран/.test($('bcBgCamState').textContent)), 8000), 'the streamer reads what the moderators see: ' + await sp.evaluate(() => $('bcBgCamState').textContent));
+    check(await until(() => sp.evaluate(() => /^Смотрят: 1 · через Host/.test($('bcBgCamState').textContent)), 8000), 'the streamer reads what the moderators see: ' + await sp.evaluate(() => $('bcBgCamState').textContent));
     eq(await sp.evaluate(() => [state.els.filter(e => e.type === 'stream').length, !!hudiniBroadcast.hub.local('screen'), hudiniBroadcast.hub.backdrop()?.what]), [0, false, 'screen'], 'no layer: the picture is only a backdrop');
     eq(await widget.evaluate(() => media.recvs.size), 0, 'the widget receives nothing');
     await sp.screenshot({ path: shot('streamer-screen-only') }); await mod.screenshot({ path: shot('moderator-screen-only') });
