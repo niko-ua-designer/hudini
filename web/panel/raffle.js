@@ -106,6 +106,7 @@ function rafResume(r){
 function makeRaffle(){
   const id=rafStash==='raffle' ? 'raffle2' : 'raffle';
   const el=sanitizeEl({ ...raffleDefaults(), id });
+  el.jit=(Math.random()-0.5)*0.8;   // id у нового тот же: по jit его заявка на прокрутку не совпадёт с заявкой прежнего
   // новый розыгрыш пуст: под этим id мог остаться список прежнего. Без связи не трогаем: розыгрыш комнаты мог ещё не прийти
   if(client?.connected && !offlineWait){ rafFlush(); rafReset(el); }
   return el;
@@ -523,12 +524,13 @@ function claimOnce(key, fn){ if(rafClaimed.has(key)) return; rafClaimed.add(key)
 // а jit каждая прокрутка берёт заново
 const spinKey=G=>claimKey('b', G.id, String(spunAt(G)||0), String(Math.round((G.jit||0)*1e9)));
 const spinLost=new Map();   // заявка другого пульта → когда здесь впервые нажали поверх неё
-// пульт с заявкой мог закрыться и не крутить: через 3 секунды кнопка берёт следующую
+// пульт с заявкой мог закрыться и не крутить: через SPIN_WAIT кнопка берёт следующую
+const SPIN_WAIT=3000;
 function freeKey(base){
   let k=base;
   for(let i=1;i<10;i++){
     const c=(state.claims||[]).find(x=>x.m===k); if(!c || c.o===clientId) break;
-    const t=spinLost.get(k); if(!t) spinLost.set(k, Date.now()); if(!t || Date.now()-t<3000) break;
+    const t=spinLost.get(k); if(!t) spinLost.set(k, Date.now()); if(!t || Date.now()-t<SPIN_WAIT) break;
     k=base+'-'+i;
   }
   return k;
@@ -968,10 +970,18 @@ function uiSpin(test){
   // проверка, и когда крутить не из чего (останется только сказать почему): заявка не нужна
   if(test || giveBusy(G) || !(who.trim() ? hasPrizes(G) : giveCanSpin(G))) return run(G);
   const id=G.id, base=spinKey(G);
-  claimChat(freeKey(base), ()=>{
+  const key=freeKey(base), at=Date.now(), asked=room;
+  claimChat(key, ()=>{
     const g=byId(id); if(!g || spinKey(g)!==base) return;   // уже прокрутили
     run(g); renderAll(); publishNow(1);
   });
+  // заявка у другого пульта, а прокрутки всё нет: сказать, и со следующего нажатия взять новую
+  setTimeout(()=>{
+    const g=byId(id), c=(state.claims||[]).find(x=>x.m===key);
+    if(room!==asked || !g || spinKey(g)!==base || !c || c.o===clientId) return;
+    if(!spinLost.has(key)) spinLost.set(key, at);
+    toast('Не прокрутилось: нажми «Крутить» ещё раз', 4000);
+  }, SPIN_WAIT+100);
 }
 async function uiReset(){
   const G=giveCurrent(); if(!G) return;

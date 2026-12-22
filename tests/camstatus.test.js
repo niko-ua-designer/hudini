@@ -78,6 +78,21 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
     check(await mod.evaluate(() => [...hudiniBroadcast.hub.recvs.values()].every(e => e.path !== 'direct')), 'the frameless link was never taken for a working one');
   });
 
+  await step('a camera started for the stream is shown, unless «New elements hidden» was chosen', async () => {
+    for (const [saved, hidden, what] of [[null, false, 'never chosen'], [true, true, 'chosen'], [false, false, 'switched off']]) {
+      await sp.evaluate(v => { state.els = state.els.filter(e => e.type !== 'stream'); if(hudiniBroadcast.hub.local('cam')) hudiniBroadcast.hub.stopKind('cam'); window.__still = false; if(v === null) HudiniStore.remove('overlay.addHidden'); else lsSet('overlay.addHidden', v); }, saved);
+      await sp.click('[data-tab=add]'); await sp.click('#bcCam');
+      check(await until(() => sp.evaluate(() => state.els.some(e => e.type === 'stream' && e.kind === 'cam'))), what + ': the layer is added');
+      eq(await sp.evaluate(() => state.els.find(e => e.type === 'stream' && e.kind === 'cam')?.hidden), hidden, what + ': hidden ' + hidden);
+    }
+    await sp.evaluate(() => { state.els = state.els.filter(e => e.type !== 'stream'); hudiniBroadcast.hub.stopKind('cam'); changed(); });
+  });
+
+  await step('the fight hint and the line about the streamer\'s screen do not cover each other', async () => {
+    const r = await mod.evaluate(() => { const f = $('fightBar'), b = $('bgStrip'), was = [f.hidden, b.hidden]; f.hidden = b.hidden = false; const x = f.getBoundingClientRect(), y = b.getBoundingClientRect(); [f.hidden, b.hidden] = was; return [x.height > 0 && y.height > 0, y.top >= x.bottom || x.top >= y.bottom]; });
+    eq(r, [true, true], 'stacked');
+  });
+
   await step('the eight places are taken', async () => {
     await sp.click('#bcBgCamGo');
     await sp.evaluate(() => { window.__still = false; });
@@ -85,7 +100,9 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
     check(await until(claims, 20000), 'seen again', await status());
     await sp.evaluate(() => { const s = hudiniBroadcast.hub.backdrop(); for(let i = 0; i < 7; i++) s.peers.set('x' + i, { addr:'m:x' + i, state:'connected', sent:true }); });
     check(await until(async () => /^Смотрят: 8 · .*Больше не подключить: мест 8$/.test(await status()), 3000), 'the streamer reads that the places are taken', await status());
-    await sp.evaluate(() => { const s = hudiniBroadcast.hub.backdrop(); for(let i = 0; i < 7; i++) s.peers.delete('x' + i); });
+    await sp.evaluate(() => { const s = hudiniBroadcast.hub.backdrop(); s.peers.delete('x6'); s.peers.set('obs', { addr:'widget', state:'connected', sent:true }); });
+    check(await until(async () => /^Смотрят: 7 · .*Больше не подключить: мест 7$/.test(await status()), 3000), 'with the OBS widget on one place the moderators have seven', await status());
+    await sp.evaluate(() => { const s = hudiniBroadcast.hub.backdrop(); s.peers.delete('obs'); for(let i = 0; i < 6; i++) s.peers.delete('x' + i); });
   });
 
   await host.stop(); await web.close(); await T.closeBrowser();

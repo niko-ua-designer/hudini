@@ -173,7 +173,7 @@
   function liveText(what){
     const i = hub.showInfo();
     if(what === 'cam' && i.blank) return [tr('Камера не даёт картинку: запусти виртуальную камеру в OBS'), true];
-    if(i.watching) return [tr('Смотрят:') + ' ' + i.watching + ' · ' + tr(i.host ? 'через Host' : 'прямое') + (i.full ? '. ' + tr('Больше не подключить: мест') + ' ' + M.MAX_PEERS : ''), i.full];
+    if(i.watching) return [tr('Смотрят:') + ' ' + i.watching + ' · ' + tr(i.host ? 'через Host' : 'прямое') + (i.full ? '. ' + tr('Больше не подключить: мест') + ' ' + i.places : ''), i.full];
     if(i.linking) return [tr('Подключаюсь к модератору'), false];
     const mods = window.HostInfo?.mods?.();
     if(!mods) return [tr('Модераторы ничего не видят'), false];   // Host ещё не сказал, кто на связи
@@ -224,7 +224,8 @@
     catch(e){ if(e?.name !== 'AbortError') toast(errText(e), 4500); return; }
     await h.share(kind, stream);
     if(!state.els.some(e => e.type === 'stream' && e.owner === h.id && e.kind === kind)){
-      addEl({ type:'stream', owner:h.id, kind, ...place(), w:kind === 'cam' ? 25 : kind === 'screen' ? 60 : 20, sound:kind === 'mic', vol:1 });
+      // камера, экран и микрофон появляются на стриме сразу; скрытыми, только если человек сам включил «Новые элементы скрытыми»
+      addEl({ type:'stream', owner:h.id, kind, hidden:lsGet('overlay.addHidden', false) === true, ...place(), w:kind === 'cam' ? 25 : kind === 'screen' ? 60 : 20, sound:kind === 'mic', vol:1 });
     }
     ui(); refreshDevices(kind);
   }

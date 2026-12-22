@@ -707,12 +707,13 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
     }
     hub.backdropInfo = () => sourceInfo(hub.backdrop());
     // Who really gets what the streamer shows to moderators (the backdrop, or the screen layer offered as one); null when nothing is shown.
-    // → { watching, host:some of them through the Host, linking, full, blank:the device gives no frame }
+    // → { watching, host:some of them through the Host, linking, places, full, blank:the device gives no frame }
     hub.showInfo = () => {
       const s = hub.backdrop() || ofKind('screen').find(x => x.bg); if(!s) return null;
       const t = now(), got = new Map(); let linking = false;
+      let others = 0;   // the OBS widget takes a place too when this source is also a layer on stream
       for(const [id, p] of s.peers){
-        if(!p.addr.startsWith('m:')) continue;
+        if(!p.addr.startsWith('m:')){ others++; continue; }
         if(p.state === 'connected' && p.sent) got.set(id, false);
         else if(p.state === 'new' || p.state === 'connecting' || p.state === 'connected') linking = true;
       }
@@ -720,7 +721,8 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
         if(!v.a.startsWith('m:') || t - v.at > P2_KEEP_MS) continue;
         if(t - s.sentAt < 8000 && t - v.since > 1500) got.set(id, true); else { got.delete(id); linking = true; }
       }
-      return { watching:got.size, host:[...got.values()].includes(true), linking, full:got.size >= MAX_PEERS || t - s.refusedAt < 16000,
+      const places = MAX_PEERS - others;   // for moderators
+      return { watching:got.size, host:[...got.values()].includes(true), linking, places, full:got.size >= places || t - s.refusedAt < 16000,
         blank:!!s.probe && !s.probe.videoWidth && t - s.since > 3000 };
     };
     // how the connection looks: 'direct' | 'host' | 'both' | 'wait' | 'pending' | 'none'
