@@ -91,6 +91,11 @@ if(cfg===null){
   cfg = readCfg(CFG_BAK);
   cfgDamage = `⚠ Settings file is damaged, kept as ${path.basename(aside)}: ` + (cfg ? 'restored from the copy' : 'no usable copy, starting with new settings and a new room');
 }
+// no main file, but the copy holds the settings: a new room would change the keys and overwrite the copy
+if(cfg===undefined){
+  cfg = readCfg(CFG_BAK);
+  if(cfg) cfgDamage = '⚠ Settings file is missing: restored from the copy';
+}
 const cfgLost = !!cfgDamage && !cfg;
 cfg ||= {};
 const hadCfg = Object.keys(cfg).length > 0;   // настройки уже были: это не первый запуск на этом компьютере

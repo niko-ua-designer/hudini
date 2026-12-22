@@ -215,5 +215,20 @@ async function start(dir, env = {}){
     await h.stop();
   });
 
+  await step('the main settings file is gone but the copy is good: the same room comes back', async () => {
+    const dir = tmp(), main = path.join(dir, 'overlay-host.json'), bak = main + '.bak';
+    let h = await start(dir);
+    await until(async () => (await h.api('/api/status')).room);
+    await h.stop();
+    const room = cfgOf(dir).room;
+    fs.rmSync(main);
+    h = await start(dir);
+    await until(async () => (await h.api('/api/status')).room);
+    eq(cfgOf(dir).room, room, 'the same room and keys');
+    eq(JSON.parse(fs.readFileSync(bak, 'utf8')).room, room, 'the copy still holds them');
+    check(/Settings file is missing.*restored from the copy/.test(h.log()), 'the log says so', h.log());
+    await h.stop();
+  });
+
   process.exit(T.finish());
 })().catch(e => { console.error(e); process.exit(1); });
