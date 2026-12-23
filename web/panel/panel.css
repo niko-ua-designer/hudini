@@ -135,6 +135,8 @@ body.streamer-panel .mod-only,body.streamer-panel #hostTipNoHost{display:none}
 .bcrow .bcp:empty{display:none}
 .bcrow .bcstop{grid-area:stop}
 #bcBgCamState{margin:0}
+/* the choice of sound for the shared screen: a long list of programs scrolls, the buttons stay */
+.appsnd-list{max-height:40vh;overflow:auto}
 #bcBgCamState.warn{color:#f3c26b}
 #bcBgViewState{margin:0}
 

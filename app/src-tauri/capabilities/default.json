@@ -27,6 +27,10 @@
     "allow-browser-nav",
     "allow-panel-key",
     "allow-media-support",
+    "allow-appsound-list",
+    "allow-appsound-start",
+    "allow-appsound-beat",
+    "allow-appsound-stop",
     "notification:allow-is-permission-granted"
   ]
 }

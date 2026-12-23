@@ -1,0 +1,19 @@
+[package]
+name = "hudini-appsound"
+version = "1.0.0"
+description = "Sound of chosen applications for the screen share: WASAPI process loopback on Windows 11, pactl and parec on Linux"
+authors = ["niko-ua-designer"]
+license = "MIT"
+edition = "2021"
+rust-version = "1.85"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+wasapi = "0.28"
+windows-version = "0.1"
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Diagnostics_ToolHelp"] }

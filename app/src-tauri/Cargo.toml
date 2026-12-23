@@ -5,7 +5,7 @@ description = "Hudini: stream overlay for OBS and moderator panel, one app with 
 authors = ["niko-ua-designer"]
 license = "MIT"
 edition = "2021"
-rust-version = "1.77.2"
+rust-version = "1.85"
 
 [build-dependencies]
 tauri-build = { version = "2.7", features = [] }
@@ -20,6 +20,7 @@ tauri-plugin-opener = "2.7"
 serde_json = "1"
 sys-locale = "0.3"
 hudini-relay = { path = "../relay" }
+hudini-appsound = { path = "../appsound" }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 # той же версии и с теми же возможностями, что у wry: нужен для включения media-stream и WebRTC в WebKitGTK

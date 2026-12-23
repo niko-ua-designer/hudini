@@ -6896,6 +6896,56 @@ Object.assign(HUDINI_DICT.de, {
   "⏳ загрузка файла…": "⏳ Datei wird geladen…",
 });
 // ---------- /rc2-unity ----------
+
+// ---------- rc.3: whose sound goes with the shared screen ----------
+for(const [lang, more] of Object.entries({
+  en:{
+    "Звук вместе с экраном": "Sound with the screen",
+    "Весь": "All",
+    "Только эти": "Only these",
+    "Все, кроме этих": "All except these",
+    "Без звука": "No sound",
+    "не запущено": "not running",
+    "Нет нужной программы? Включи в ней звук.": "App missing? Play a sound in it.",
+    "Звук Hudini не передаётся.": "Hudini's own sound is not sent.",
+    "Выбрать экран": "Choose screen",
+    "Звук программ не удалось взять: экран идёт без звука": "Could not capture app sound: the screen is shared without sound",
+    "Звук программ прервался: экран идёт без звука": "App sound stopped: the screen is shared without sound",
+    "Не удалось отделить звук:": "Could not separate the sound of:",
+    "Не удалось получить список программ": "Could not get the list of apps",
+  },
+  uk:{
+    "Звук вместе с экраном": "Звук разом з екраном",
+    "Весь": "Увесь",
+    "Только эти": "Лише ці",
+    "Все, кроме этих": "Усі, крім цих",
+    "Без звука": "Без звуку",
+    "не запущено": "не запущено",
+    "Нет нужной программы? Включи в ней звук.": "Немає потрібної програми? Увімкни в ній звук.",
+    "Звук Hudini не передаётся.": "Звук Hudini не передається.",
+    "Выбрать экран": "Вибрати екран",
+    "Звук программ не удалось взять: экран идёт без звука": "Не вдалося взяти звук програм: екран іде без звуку",
+    "Звук программ прервался: экран идёт без звука": "Звук програм перервався: екран іде без звуку",
+    "Не удалось отделить звук:": "Не вдалося відокремити звук:",
+    "Не удалось получить список программ": "Не вдалося отримати список програм",
+  },
+  de:{
+    "Звук вместе с экраном": "Ton zum Bildschirm",
+    "Весь": "Alles",
+    "Только эти": "Nur diese",
+    "Все, кроме этих": "Alle außer diesen",
+    "Без звука": "Ohne Ton",
+    "не запущено": "läuft nicht",
+    "Нет нужной программы? Включи в ней звук.": "App fehlt? Spiel darin einen Ton ab.",
+    "Звук Hudini не передаётся.": "Der Ton von Hudini wird nicht übertragen.",
+    "Выбрать экран": "Bildschirm wählen",
+    "Звук программ не удалось взять: экран идёт без звука": "App-Ton nicht verfügbar: Bildschirm läuft ohne Ton",
+    "Звук программ прервался: экран идёт без звука": "App-Ton abgebrochen: Bildschirm läuft ohne Ton",
+    "Не удалось отделить звук:": "Ton nicht trennbar:",
+    "Не удалось получить список программ": "App-Liste nicht verfügbar",
+  },
+})) Object.assign(HUDINI_DICT[lang], more);
+
 // ---------- runtime ----------
 // The UI is written in Russian. This script translates it in place, using the dictionaries above:
 // whole phrases first, then known fragments inside dynamic text (numbers, names, file names stay as they are).

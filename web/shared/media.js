@@ -172,8 +172,10 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
     if(kind === 'screen'){
       const q = QUALITY.screen;
       // sound as it is, without voice processing; a system that cannot give it returns the picture alone
+      // sound:false: the program takes the sound itself (appsound.js)
+      const sound = opts.sound !== false;
       return navigator.mediaDevices.getDisplayMedia({ video:{ width:{ ideal:q.w }, height:{ ideal:q.h }, frameRate:{ ideal:q.fps } },
-        audio:{ echoCancellation:false, noiseSuppression:false, autoGainControl:false, restrictOwnAudio:true }, systemAudio:'include' });
+        audio:sound && { echoCancellation:false, noiseSuppression:false, autoGainControl:false, restrictOwnAudio:true }, systemAudio:sound ? 'include' : 'exclude' });
     }
     if(kind === 'mic') return navigator.mediaDevices.getUserMedia({ audio:{ ...dev, echoCancellation:true, noiseSuppression:true, autoGainControl:true }, video:false });
     const q = opts.quality || QUALITY.cam;

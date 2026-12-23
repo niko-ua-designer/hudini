@@ -122,7 +122,7 @@ One app, Hudini (Tauri 2, `app/`), for both roles; the Bun server runs next to i
 The version is already `1.0.0` in `server/server.js`, `server/package.json`, `app/src-tauri/Cargo.toml` and
 `tauri.conf.json`; download links point to `releases/latest`.
 
-1. All suites green: `cd tests && node run.js`; relay: `cargo test --manifest-path app/relay/Cargo.toml`.
+1. All suites green: `cd tests && node run.js`; Rust: `cargo test --manifest-path app/relay/Cargo.toml` and the same for `app/appsound/Cargo.toml`.
 2. Optional dry run: Actions → "Hudini Host release" → Run workflow on `v1` with "dry_run" checked.
    Download one zip and check its layout (see step 4).
 3. Merge `v1` into `main` (fast-forward). GitHub Pages publishes the new site in 1–2 minutes.

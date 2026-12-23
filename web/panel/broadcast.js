@@ -141,7 +141,7 @@
     try{
       let stream, cam = null;
       // экран спрашиваем сразу в ответ на щелчок: без этого система отказывает
-      if(what === 'screen') stream = await M.capture('screen');
+      if(what === 'screen'){ stream = await shareScreen(); if(!stream) return; }
       else{
         await loadCams(true);
         cam = cams.list.find(x => x.id === $('bcBgCam').value);
@@ -220,12 +220,17 @@
     if(n === 'NotReadableError') return 'Устройство занято другой программой';
     return 'Не удалось начать трансляцию';
   }
+  // In the program the person first chooses whose sound goes with the screen (appsound.js); null: cancelled
+  const shareScreen = () => window.HudiniAppSound?.available() ? window.HudiniAppSound.share(() => M.capture('screen', { sound:false })) : M.capture('screen');
   async function start(kind, deviceId){
     if(!canShare(kind)){ toast('Стример не разрешил'); return; }
     const h = ensureHub(); if(!h){ toast('Нет связи с Hudini Host'); return; }
     let stream;
-    try{ stream = await M.capture(kind, { deviceId }); }
+    try{ stream = kind === 'screen' ? await shareScreen() : await M.capture(kind, { deviceId }); }
     catch(e){ if(e?.name !== 'AbortError') toast(errText(e), 4500); return; }
+    if(!stream) return;
+    // while the choice was open, the room or the permission could change
+    if(h !== hub || !canShare(kind)){ stream.getTracks().forEach(t => t.stop()); return; }
     await h.share(kind, stream);
     if(!state.els.some(e => e.type === 'stream' && e.owner === h.id && e.kind === kind)){
       // камера, экран и микрофон появляются на стриме сразу; скрытыми, только если человек сам включил «Новые элементы скрытыми»

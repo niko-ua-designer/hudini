@@ -7,6 +7,8 @@
 // Программа закрылась или упала → stdin сервера закрывается → сервер выключается сам.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod appsound;
+
 use std::fs;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{SocketAddr, TcpStream};
@@ -885,9 +887,11 @@ fn enable_media_capture(_w: &tauri::WebviewWindow) {}
 // Страница спрашивает, можно ли в этой системе показывать камеру и экран. Сама по себе проверка API (RTCPeerConnection,
 // getUserMedia, getDisplayMedia) остаётся за страницей; тут только причина, которую знает программа.
 #[tauri::command]
-fn media_support() -> serde_json::Value {
+async fn media_support() -> serde_json::Value {
     let ready = MEDIA_LINUX_READY.load(Ordering::SeqCst);
-    serde_json::json!({ "os": std::env::consts::OS, "ready": ready, "reason": if ready { "" } else { "webkit-media-disabled" } })
+    // можно ли брать звук отдельных программ; на Linux проверка запускает pactl, поэтому не в потоке окна
+    let appsound = tauri::async_runtime::spawn_blocking(hudini_appsound::supported).await.unwrap_or(false);
+    serde_json::json!({ "os": std::env::consts::OS, "ready": ready, "reason": if ready { "" } else { "webkit-media-disabled" }, "appsound": appsound })
 }
 
 // Без меню веб-просмотрщика (Back, Forward, Stop, Reload) по правой кнопке в окнах программы: скрипт идёт в каждую их страницу
@@ -1586,7 +1590,8 @@ fn main() {
         .manage(RelayState::default())
         .manage(Browser::default())
         .manage(PanelKey::default())
-        .invoke_handler(tauri::generate_handler![app_state, start_role, set_remember, set_lang, apply_update, app_ui, store_load, store_save, relay_open, relay_close, relay_status, app_log, open_logs, open_data, crash_dismiss, browser_open, browser_place, browser_visible, browser_close, browser_nav, panel_key, media_support])
+        .manage(appsound::Sessions::default())
+        .invoke_handler(tauri::generate_handler![app_state, start_role, set_remember, set_lang, apply_update, app_ui, store_load, store_save, relay_open, relay_close, relay_status, app_log, open_logs, open_data, crash_dismiss, browser_open, browser_place, browser_visible, browser_close, browser_nav, panel_key, media_support, appsound::appsound_list, appsound::appsound_start, appsound::appsound_beat, appsound::appsound_stop])
         .setup(move |app| {
             let handle = app.handle().clone();
             let exe = std::env::current_exe()?;
@@ -1781,6 +1786,7 @@ fn main() {
             RunEvent::ExitRequested { code: Some(_), .. } => app.state::<Server>().quitting.store(true, Ordering::SeqCst),
             RunEvent::Exit => {
                 applog("exit");
+                app.state::<appsound::Sessions>().clear();
                 stop_server(app)
             }
             #[cfg(target_os = "macos")]
