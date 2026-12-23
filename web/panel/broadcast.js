@@ -174,7 +174,7 @@
   // пока показ идёт: кто на самом деле получает картинку → [текст, это беда]
   function liveText(what){
     const i = hub.showInfo();
-    if(what === 'cam' && i.blank) return [tr('Камера не даёт картинку: запусти виртуальную камеру в OBS'), true];
+    if(i.blank) return [tr(what === 'cam' ? 'Камера не даёт картинку: запусти виртуальную камеру в OBS' : 'Экран не даёт картинку'), true];
     if(i.watching) return [tr('Смотрят:') + ' ' + i.watching + ' · ' + tr(i.host ? 'через Host' : 'прямое') + (i.full ? '. ' + tr('Больше не подключить: мест') + ' ' + i.places : ''), i.full];
     if(i.linking) return [tr('Подключаюсь к модератору'), false];
     const mods = window.HostInfo?.mods?.();

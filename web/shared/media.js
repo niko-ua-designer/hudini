@@ -136,10 +136,11 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
   // The recorder of WebKitGTK writes sound and picture as they come out of their encoders, so the time jumps back all the
   // time, and Chromium (OBS, the moderators) refuses such a recording with its first jump. This puts the blocks in order.
   // One per recording: takes the recorder's pieces, gives back pieces of the same recording (a piece may come out empty).
+  // Always whole elements; where the recording turns out to be damaged it ends, and the next one (SEG_MS) starts anew.
   const WEBM = { SEGMENT:0x18538067, CLUSTER:0x1f43b675, TIME:0xe7, BLOCK:0xa3, GROUP:0xa0, GROUP_BLOCK:0xa1 };
   const ORDER_HOLD_MS = 500;   // how long the sound waits for a picture that has no new frame (nothing moves on the screen)
   function webmOrder(){
-    let rest = new Uint8Array(0), waiting = [], clusterTime = 0, last = 0, started = false;
+    let rest = new Uint8Array(0), waiting = [], clusterTime = 0, last = 0, started = false, broken = false;
     const newest = new Map();   // track → the time of its newest block
     // The element at `at` → { id, body, end } (end: Infinity when its size is not known), or null when its head is not whole yet
     function element(d, at){
@@ -162,6 +163,7 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
     }
     function hold(d, at, e){
       const data = d.slice(at, e.end), pos = blockAt(d, e) - at;   // our recordings have two tracks: the number takes one byte
+      if(!(data[pos] & 0x80) || pos + 4 > data.length) throw new Error('a block without a head');
       const track = data[pos], time = clusterTime + new DataView(data.buffer).getInt16(pos + 1);
       newest.set(track, Math.max(time, newest.get(track) ?? 0));
       waiting.push({ data, pos, time });
@@ -186,24 +188,34 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
       for(const b of blocks) new DataView(b.data.buffer).setInt16(b.pos + 1, b.time - start);
       return [head, ...blocks.map(b => b.data)];
     }
-    // end:true with the last piece: nothing waits any more
-    return (piece, end) => {
-      const d = new Uint8Array(rest.length + piece.length); d.set(rest); d.set(piece, rest.length);
-      const parts = [];
+    // Takes the whole elements of `d` in; the finished header goes to `parts` → where the unfinished rest begins
+    function read(d, parts){
       let at = 0;
       while(at < d.length){
         const e = element(d, at); if(!e) break;
-        if(e.id === WEBM.SEGMENT){ parts.push(new Uint8Array([0x18, 0x53, 0x80, 0x67, 1, 255, 255, 255, 255, 255, 255, 255])); at = e.body; continue; }   // its size is not known
+        if(e.id === WEBM.SEGMENT && !started){ parts.push(new Uint8Array([0x18, 0x53, 0x80, 0x67, 1, 255, 255, 255, 255, 255, 255, 255])); at = e.body; continue; }   // its size is not known
         if(e.id === WEBM.CLUSTER){ started = true; at = e.body; continue; }
+        if(e.end === Infinity) throw new Error('an element without an end');
         if(e.end > d.length) break;
-        if(e.id === WEBM.TIME){ clusterTime = 0; for(let i = e.body; i < e.end; i++) clusterTime = clusterTime * 256 + d[i]; }
+        if(e.id === WEBM.TIME){
+          clusterTime = 0; for(let i = e.body; i < e.end; i++) clusterTime = clusterTime * 256 + d[i];
+          if(clusterTime > Number.MAX_SAFE_INTEGER) throw new Error('a wrong time');
+        }
         else if(e.id === WEBM.BLOCK || e.id === WEBM.GROUP) hold(d, at, e);
         else if(!started) parts.push(d.slice(at, e.end));   // the header; an index at the end has wrong places now
         at = e.end;
       }
-      rest = d.slice(at);
+      return at;
+    }
+    // end:true with the last piece: nothing waits any more
+    return (piece, end) => {
+      if(broken) return new Uint8Array(0);
+      const d = new Uint8Array(rest.length + piece.length); d.set(rest); d.set(piece, rest.length);
+      const parts = [];
+      try{ rest = d.slice(read(d, parts)); }
+      catch(err){ broken = true; rest = new Uint8Array(0); console.warn('[media] recording:', err.message); }
       const times = [...newest.values()];
-      parts.push(...release(end ? Infinity : Math.max(times.length > 1 ? Math.min(...times) : 0, Math.max(0, ...times) - ORDER_HOLD_MS)));
+      parts.push(...release(end || broken ? Infinity : Math.max(times.length > 1 ? Math.min(...times) : 0, Math.max(0, ...times) - ORDER_HOLD_MS)));
       const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
       let n = 0; for(const p of parts){ out.set(p, n); n += p.length; }
       return out;
@@ -296,7 +308,8 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
     // Linux) a player that is muted before it gets a stream never starts, and the frames it holds stop the whole capture.
     function playView(v, view){
       v.muted = false; v.srcObject = view;
-      v.play?.()?.catch(() => { v.muted = true; v.play().catch(() => {}); });
+      // refused before a click on the page: a muted one may start. A play() cut short by the next stream must not mute that one
+      v.play?.()?.catch(() => { if(v.srcObject !== view) return; v.muted = true; v.play().catch(() => {}); });
     }
     // A device may open and never give a frame (a virtual camera that is not running): a player that is not in the page tells
     function watchFrames(src){
@@ -473,13 +486,13 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
       src.rec = rec;
       const order = !hasRtc() && src.mime.includes(',') ? webmOrder() : null;   // without WebRTC it is WebKitGTK; one track is always in order
       rec.ondataavailable = e => {
-        if(!e.data || (!e.data.size && !order) || e.data.size > MAX_CHUNK || src.rec !== rec) return;
+        if(!e.data || (!e.data.size && !order) || src.rec !== rec) return;
         const end = rec.state === 'inactive';
         // pieces go out strictly in order (sealing is asynchronous)
         src.chain = (src.chain || Promise.resolve()).then(async () => {
           let raw = new Uint8Array(await e.data.arrayBuffer());
           if(order) raw = order(raw, end);
-          if(!raw.length) return;
+          if(!raw.length || raw.length > MAX_CHUNK) return;   // after the ordering: it needs every piece
           const type = first ? 0 : 1; first = false;
           const plain = new Uint8Array(8 + raw.length);
           new DataView(plain.buffer).setFloat64(0, now()); plain.set(raw, 8);

@@ -5,7 +5,7 @@
 const T = require('./lib');
 const { step, check, eq, until, sleep } = T;
 
-T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fake-ui-for-media-stream');
+T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fake-ui-for-media-stream', '--auto-select-desktop-capture-source=Entire screen');
 
 (async () => {
   const web = await T.webServer();
@@ -23,6 +23,8 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
     md.enumerateDevices = async () => (await list()).map(d => d.kind === 'videoinput' && d.label === 'fake_device_2' ? { kind: d.kind, deviceId: d.deviceId, groupId: d.groupId, label: 'OBS Virtual Camera' } : d);
     // window.__still: a device that opens but never gives a frame
     md.getUserMedia = async c => { if(!window.__still) return open(c); const k = document.createElement('canvas'); k.width = 1280; k.height = 720; k.getContext('2d'); return k.captureStream(0); };
+    const share = md.getDisplayMedia.bind(md);
+    md.getDisplayMedia = async c => { if(!window.__still) return share(c); const k = document.createElement('canvas'); k.width = 1280; k.height = 720; window.__canvas = k; return k.captureStream(0); };
   });
   const k = await host.api('/api/streamer/open', {});
   await sp.goto(`${k.url}?streamer=1#hk=${k.key}&port=${k.port}`);
@@ -76,6 +78,22 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
 
   await step('a direct link without frames: the Host road is taken', async () => {
     check(await mod.evaluate(() => [...hudiniBroadcast.hub.recvs.values()].every(e => e.path !== 'direct')), 'the frameless link was never taken for a working one');
+  });
+
+  await step('the screen gives no frames, then it does', async () => {
+    await sp.click('#bcSrcScreen');
+    await sp.click('#bcBgCamGo');
+    check(await until(async () => await status() === 'Экран не даёт картинку', 10000), 'the streamer reads it', await status());
+    check(await sp.evaluate(() => $('bcBgCamState').classList.contains('warn')), 'as a warning');
+    eq(await sp.evaluate(() => ['en', 'uk', 'de'].map(l => HUDINI_DICT[l]['Экран не даёт картинку'])), ['The screen gives no picture', 'Екран не дає картинку', 'Der Bildschirm liefert kein Bild'], 'in every language');
+    await sp.evaluate(() => { const g = __canvas.getContext('2d'); let n = 0; window.__draw = setInterval(() => { g.fillStyle = n++ % 2 ? '#fff' : '#08f'; g.fillRect(0, 0, 1280, 720); hudiniBroadcast.hub.backdrop()?.stream.getVideoTracks()[0].requestFrame(); }, 100); });
+    check(await until(claims, 25000), 'with the first frames the warning goes and the moderator sees the screen', await status());
+    await sp.evaluate(() => { clearInterval(__draw); window.__still = false; });
+    await sp.click('#bcBgCamGo');
+    await sp.click('#bcSrcCam');
+    await sp.evaluate(() => { window.__still = true; });
+    check(await until(() => sp.evaluate(() => !$('bcBgCamGo').disabled)), 'back to the camera');
+    await sp.click('#bcBgCamGo');
   });
 
   await step('a camera started for the stream is shown, unless «New elements hidden» was chosen', async () => {
