@@ -389,7 +389,7 @@ const { step, check, eq, until, sleep } = T;
     await tab();
     await mod.click('#gHideResult');
     check(await until(() => wid.evaluate(() => lastState.els.find(e => e.type === 'roulette').spinAt === 0)), 'reset reaches the stream');
-    check(await until(() => wid.evaluate(() => document.querySelector('.rou').querySelector('.rm-paper').hidden)), 'the result plate is gone');
+    check(await until(() => wid.evaluate(() => document.querySelector('.rou').dataset.ph === 'idle')), 'the result plate is gone');
     await T.deleteGiveaway(mod); await yes();
     check(await until(() => mod.evaluate(() => !state.els.some(e => e.type === 'roulette'))), 'the wheel is removed after one question');
     check(await until(() => wid.evaluate(() => !document.querySelector('.rou'))), 'and gone from the stream');
