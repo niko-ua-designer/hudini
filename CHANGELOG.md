@@ -11,6 +11,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 
 #### New
 
+- "Add new elements hidden" is on by default.
 - Hudini Host: code, addresses, permissions and files are on one "Moderators" page.
 - Giveaway: winners are written to winners.txt in the data folder.
 - Giveaway: "Prize for a viewer" or "Who wins" in all four views.
@@ -28,6 +29,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 
 #### Fixes and security
 
+- OBS and the panel no longer go deaf for a minute or more when many messages arrive at once.
 - Hudini Host no longer exits on a broken request or message, and recovers a damaged settings file from its copy.
 - Pause and the hidden overlay stay after a restart.
 - Updates: the old program stops only after the new one has started; a stalled or oversized download is given up.
@@ -41,6 +43,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 
 #### Новое
 
+- «Новые элементы скрытыми» включено по умолчанию.
 - Hudini Host: код, адреса, права и файлы теперь на одной странице «Модераторы».
 - Розыгрыш: победители записываются в файл winners.txt в папке с данными.
 - Розыгрыш: «Приз зрителю» или «Кто выиграет» во всех четырёх видах.
@@ -58,6 +61,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 
 #### Исправления и безопасность
 
+- OBS и пульт больше не «глохнут» на минуту и дольше, когда приходит много сообщений разом.
 - Hudini Host больше не завершается от неверного запроса или сообщения и восстанавливает испорченный файл настроек из копии.
 - Пауза и спрятанный оверлей сохраняются после перезапуска.
 - Обновление: старая программа останавливается, только когда новая запустилась; зависшее или слишком большое скачивание прерывается.
@@ -71,6 +75,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 
 #### Нове
 
+- «Нові елементи прихованими» увімкнено за замовчуванням.
 - Hudini Host: код, адреси, права та файли тепер на одній сторінці «Модератори».
 - Розіграш: переможці записуються у файл winners.txt у папці з даними.
 - Розіграш: «Приз глядачеві» або «Хто виграє» в усіх чотирьох видах.
@@ -88,6 +93,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 
 #### Виправлення та безпека
 
+- OBS і пульт більше не «глухнуть» на хвилину й довше, коли приходить багато повідомлень разом.
 - Hudini Host більше не завершується від хибного запиту чи повідомлення та відновлює пошкоджений файл налаштувань із копії.
 - Пауза та схований оверлей зберігаються після перезапуску.
 - Оновлення: стара програма зупиняється, лише коли нова запустилася; зависле чи завелике завантаження переривається.
@@ -101,6 +107,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 
 #### Neu
 
+- „Neue Elemente versteckt“ ist standardmäßig an.
 - Hudini Host: Code, Adressen, Rechte und Dateien stehen auf einer Seite „Mods“.
 - Verlosung: Gewinner werden in die Datei winners.txt im Datenordner geschrieben.
 - Verlosung: „Preis für Zuschauer“ oder „Wer gewinnt“ in allen vier Ansichten.
@@ -118,6 +125,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 
 #### Fehlerbehebungen und Sicherheit
 
+- OBS und Panel werden nicht mehr für eine Minute oder länger taub, wenn viele Nachrichten auf einmal ankommen.
 - Hudini Host beendet sich nicht mehr bei einer fehlerhaften Anfrage oder Nachricht und stellt eine beschädigte Einstellungsdatei aus der Kopie wieder her.
 - Pause und verstecktes Overlay bleiben nach einem Neustart erhalten.
 - Updates: Das alte Programm stoppt erst, wenn das neue gestartet ist; ein hängender oder zu großer Download wird abgebrochen.
