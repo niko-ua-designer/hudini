@@ -133,6 +133,82 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
     }
     return data;
   }
+  // The recorder of WebKitGTK writes sound and picture as they come out of their encoders, so the time jumps back all the
+  // time, and Chromium (OBS, the moderators) refuses such a recording with its first jump. This puts the blocks in order.
+  // One per recording: takes the recorder's pieces, gives back pieces of the same recording (a piece may come out empty).
+  const WEBM = { SEGMENT:0x18538067, CLUSTER:0x1f43b675, TIME:0xe7, BLOCK:0xa3, GROUP:0xa0, GROUP_BLOCK:0xa1 };
+  const ORDER_HOLD_MS = 500;   // how long the sound waits for a picture that has no new frame (nothing moves on the screen)
+  function webmOrder(){
+    let rest = new Uint8Array(0), waiting = [], clusterTime = 0, last = 0, started = false;
+    const newest = new Map();   // track → the time of its newest block
+    // The element at `at` → { id, body, end } (end: Infinity when its size is not known), or null when its head is not whole yet
+    function element(d, at){
+      const idLen = Math.clz32(d[at]) - 23, sizeAt = at + idLen, sizeLen = Math.clz32(d[sizeAt]) - 23;
+      if(!(idLen > 0 && idLen < 5) || !(sizeLen > 0 && sizeLen < 9) || sizeAt + sizeLen > d.length){
+        if(d.length - at >= 12) throw new Error('not a WebM');
+        return null;
+      }
+      let id = 0, size = d[sizeAt] & (0xff >> sizeLen), unknown = size === (0xff >> sizeLen);
+      for(let i = at; i < sizeAt; i++) id = id * 256 + d[i];
+      for(let i = 1; i < sizeLen; i++){ size = size * 256 + d[sizeAt + i]; unknown &&= d[sizeAt + i] === 0xff; }
+      const body = sizeAt + sizeLen;
+      return { id, body, end:unknown ? Infinity : body + size };
+    }
+    // Where the track number of the block begins (a group keeps its block among other elements)
+    function blockAt(d, e){
+      if(e.id === WEBM.BLOCK) return e.body;
+      for(let at = e.body; at < e.end;){ const x = element(d, at); if(x.id === WEBM.GROUP_BLOCK) return x.body; at = x.end; }
+      throw new Error('a group without a block');
+    }
+    function hold(d, at, e){
+      const data = d.slice(at, e.end), pos = blockAt(d, e) - at;   // our recordings have two tracks: the number takes one byte
+      const track = data[pos], time = clusterTime + new DataView(data.buffer).getInt16(pos + 1);
+      newest.set(track, Math.max(time, newest.get(track) ?? 0));
+      waiting.push({ data, pos, time });
+    }
+    // The blocks up to this time as clusters of their own
+    function release(upTo){
+      const out = waiting.filter(b => b.time <= upTo).sort((a, b) => a.time - b.time);
+      if(!out.length) return [];
+      waiting = waiting.filter(b => b.time > upTo);
+      const parts = [];
+      let from = 0;
+      for(let i = 0; i < out.length; i++){
+        out[i].time = last = Math.max(last, out[i].time);   // one that came too late even so
+        if(i + 1 === out.length || out[i + 1].time - out[from].time > 30000){ parts.push(...cluster(out.slice(from, i + 1))); from = i + 1; }
+      }
+      return parts;
+    }
+    function cluster(blocks){
+      const start = blocks[0].time, head = new Uint8Array(22), v = new DataView(head.buffer);
+      v.setUint32(0, WEBM.CLUSTER); v.setBigUint64(4, BigInt(10 + blocks.reduce((n, b) => n + b.data.length, 0))); head[4] = 1;   // the size in 8 bytes
+      head[12] = WEBM.TIME; head[13] = 0x88; v.setBigUint64(14, BigInt(start));
+      for(const b of blocks) new DataView(b.data.buffer).setInt16(b.pos + 1, b.time - start);
+      return [head, ...blocks.map(b => b.data)];
+    }
+    // end:true with the last piece: nothing waits any more
+    return (piece, end) => {
+      const d = new Uint8Array(rest.length + piece.length); d.set(rest); d.set(piece, rest.length);
+      const parts = [];
+      let at = 0;
+      while(at < d.length){
+        const e = element(d, at); if(!e) break;
+        if(e.id === WEBM.SEGMENT){ parts.push(new Uint8Array([0x18, 0x53, 0x80, 0x67, 1, 255, 255, 255, 255, 255, 255, 255])); at = e.body; continue; }   // its size is not known
+        if(e.id === WEBM.CLUSTER){ started = true; at = e.body; continue; }
+        if(e.end > d.length) break;
+        if(e.id === WEBM.TIME){ clusterTime = 0; for(let i = e.body; i < e.end; i++) clusterTime = clusterTime * 256 + d[i]; }
+        else if(e.id === WEBM.BLOCK || e.id === WEBM.GROUP) hold(d, at, e);
+        else if(!started) parts.push(d.slice(at, e.end));   // the header; an index at the end has wrong places now
+        at = e.end;
+      }
+      rest = d.slice(at);
+      const times = [...newest.values()];
+      parts.push(...release(end ? Infinity : Math.max(times.length > 1 ? Math.min(...times) : 0, Math.max(0, ...times) - ORDER_HOLD_MS)));
+      const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+      let n = 0; for(const p of parts){ out.set(p, n); n += p.length; }
+      return out;
+    };
+  }
   // A picture goes out by WebRTC or, without it, as a recording through the Host
   const supported = kind => !!((hasRtc() || canRecord(kind)) && navigator.mediaDevices && (kind === 'screen' ? navigator.mediaDevices.getDisplayMedia : navigator.mediaDevices.getUserMedia));
   async function devices(kind){
@@ -216,10 +292,17 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
     }
 
     // ---------- sender ----------
+    // This page plays its own capture as a picture without sound (src.view), so the player needs no mute. In WebKitGTK (the app on
+    // Linux) a player that is muted before it gets a stream never starts, and the frames it holds stop the whole capture.
+    function playView(v, view){
+      v.muted = false; v.srcObject = view;
+      v.play?.()?.catch(() => { v.muted = true; v.play().catch(() => {}); });
+    }
     // A device may open and never give a frame (a virtual camera that is not running): a player that is not in the page tells
     function watchFrames(src){
       if(!root.document || !src.stream.getVideoTracks().length) return;
-      const v = document.createElement('video'); v.muted = true; v.srcObject = src.stream; v.play?.()?.catch(() => {}); src.probe = v;
+      src.view = new MediaStream(src.stream.getVideoTracks());
+      src.probe = document.createElement('video'); playView(src.probe, src.view);
     }
     // The sound of a screen ended by itself (its device was unplugged or switched): the picture goes on. Silence takes the place
     // of the track, because the receivers of the Host road were promised a recording with sound
@@ -233,7 +316,7 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
       return true;
     }
     function addSource(kind, stream, more){
-      const src = { sid:newSid(), kind, stream, bg:false, bgOnly:false, peers:new Map(), wanters:new Map(), mime:pickMime(kind, stream), rec:null, ws:null, p2Until:0, p2peers:new Map(), hb:null, pending:false, q:[], since:now(), sentAt:0, refusedAt:0, probe:null, ...more };
+      const src = { sid:newSid(), kind, stream, bg:false, bgOnly:false, peers:new Map(), wanters:new Map(), mime:pickMime(kind, stream), rec:null, ws:null, p2Until:0, p2peers:new Map(), hb:null, pending:false, q:[], since:now(), sentAt:0, refusedAt:0, probe:null, view:null, ...more };
       sources.set(src.sid, src);
       watchFrames(src);
       for(const t of stream.getTracks()) t.addEventListener('ended', () => { if(!loseSound(src, t)) hub.stop(src.sid); });
@@ -388,12 +471,17 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
       let first = true, rec;
       try{ rec = new MediaRecorder(src.stream, { mimeType:src.mime, videoBitsPerSecond:src.bgOnly ? QUALITY.obs.bps : REC_BPS[src.kind], audioBitsPerSecond:src.kind === 'mic' ? REC_BPS.mic : 96000 }); }catch{ return; }
       src.rec = rec;
+      const order = !hasRtc() && src.mime.includes(',') ? webmOrder() : null;   // without WebRTC it is WebKitGTK; one track is always in order
       rec.ondataavailable = e => {
-        if(!e.data?.size || e.data.size > MAX_CHUNK || src.rec !== rec) return;
-        const type = first ? 0 : 1; first = false;
+        if(!e.data || (!e.data.size && !order) || e.data.size > MAX_CHUNK || src.rec !== rec) return;
+        const end = rec.state === 'inactive';
         // pieces go out strictly in order (sealing is asynchronous)
         src.chain = (src.chain || Promise.resolve()).then(async () => {
-          const raw = new Uint8Array(await e.data.arrayBuffer()), plain = new Uint8Array(8 + raw.length);
+          let raw = new Uint8Array(await e.data.arrayBuffer());
+          if(order) raw = order(raw, end);
+          if(!raw.length) return;
+          const type = first ? 0 : 1; first = false;
+          const plain = new Uint8Array(8 + raw.length);
           new DataView(plain.buffer).setFloat64(0, now()); plain.set(raw, 8);
           const sealed = await seal(o.keys(), plain, !!o.sign);
           if(src.rec !== rec && !rec._last) return;
@@ -712,7 +800,7 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
     const playable = e => e.path === 'host' ? (e.sinks.length || e.seg.length ? { mse:true, entry:e } : null) : e.path === 'direct' && e.stream ? { stream:e.stream, entry:e } : null;
     // → { stream } | { mse, entry } | null for a layer of this owner and kind. Own capture is shown without the network.
     hub.streamFor = (owner, kind) => {
-      if(owner === me){ const s = hub.local(kind); return s ? { stream:s.stream, local:true } : null; }
+      if(owner === me){ const s = hub.local(kind); return s ? { stream:s.view || s.stream, view:!!s.view, local:true } : null; }
       const e = recvs.get('main|' + owner + '|' + kind); return e ? playable(e) : null;
     };
     function sourceInfo(s){
@@ -763,12 +851,13 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
       const key = r ? (r.stream || url) : null;
       if(v._src !== key){
         v._src = key;
-        if(r?.stream){ v.removeAttribute('src'); v.srcObject = r.stream; }
+        if(r?.view){ v.removeAttribute('src'); playView(v, r.stream); }
+        else if(r?.stream){ v.removeAttribute('src'); v.srcObject = r.stream; }
         else if(url){ v.srcObject = null; v.src = url; }
         else { v.srcObject = null; v.removeAttribute('src'); v.load?.(); }
-        if(key) v.play?.().catch(() => { v.muted = true; v.play().catch(() => {}); });
+        if(key && !r.view) v.play?.().catch(() => { v.muted = true; v.play().catch(() => {}); });
       }
-      v.muted = !!(opts.muted || r?.local || opts.kind === 'cam');   // a camera is never played aloud
+      if(!r?.view) v.muted = !!(opts.muted || r?.local || opts.kind === 'cam');   // a camera is never played aloud
       if(opts.volume != null) v.volume = Math.min(1, Math.max(0, opts.volume));
       return !!key;
     };
@@ -785,5 +874,5 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
   }
 
   root.HudiniMedia = { KINDS, QUALITY, MAX_PEERS, supported, devices, cameras, isObsCam, pickCamera, capture, createHub, wrapRtc, unwrapRtc, cleanRtc, cleanSdp, parseCand, ipOk, candOk, stripCands, pickMime,
-    setAllowIp(f){ allowIp = typeof f === 'function' ? f : ipOk; }, newSid };
+    webmOrder, setAllowIp(f){ allowIp = typeof f === 'function' ? f : ipOk; }, newSid };
 })(typeof window !== 'undefined' ? window : globalThis);

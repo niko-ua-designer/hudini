@@ -183,7 +183,7 @@ async function stubHost(port){
     check(stub.stats.media === 0, 'nothing went through /media on the direct path');
     const txt = await panel.evaluate(() => document.querySelector('#bcList .bcp')?.textContent);
     check(/прямое|direct/.test(txt || ''), 'the path and latency are shown: ' + txt);
-    check(await panel.evaluate(() => { const v = document.querySelector('.el[data-type="stream"] video'); return !!v && !!v.srcObject && v.muted; }), 'the panel preview shows the local picture, muted');
+    check(await panel.evaluate(() => { const v = document.querySelector('.el[data-type="stream"] video'); return !!v && v.videoWidth > 0 && !v.srcObject.getAudioTracks().length; }), 'the panel preview shows the local picture, without a sound track');
     // an SDP in the clear, as text or inside JSON; the bare "v=0" turns up by chance in sealed bytes
     check(!stub.stats.rtc.some(b => ['v=0\r\n', 'v=0\\r\\n', '"sdp"', 'a=fingerprint'].some(s => b.includes(Buffer.from(s)))), 'signaling on the wire is sealed (no SDP in the clear)');
     check(stub.stats.rtc.every(b => { const n = b[0] * 256 + b[1]; const h = JSON.parse(b.subarray(2, 2 + n).toString()); return h.v === 1 && /^[A-Za-z0-9_-]{8,32}$/.test(h.sid) && ['cam', 'screen', 'mic'].includes(h.kind) && n <= 300; }), 'every message carries the open header the Host reads');
