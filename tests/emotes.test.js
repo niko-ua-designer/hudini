@@ -70,7 +70,7 @@ const upstream = http.createServer((req, res) => {
     const t = await token();
     check(/^[A-Za-z0-9_-]{32}$/.test(t), 'a token arrived in the info topic', t);
     eq((await get(`${mod}/emotes/set/stv/g`)).code, 401, 'no token on the moderators\' port: refused');
-    eq((await get(`${mod}/emotes/set/stv/g?t=${t.slice(0, -1)}x`)).code, 401, 'a wrong token: refused');
+    eq((await get(`${mod}/emotes/set/stv/g?t=${t.slice(0, -1)}${t.endsWith('x') ? 'y' : 'x'}`)).code, 401, 'a wrong token: refused');
     eq((await get(`${mod}/emotes/img/stv/${ID.g}`)).code, 401, 'pictures too');
     const ok = await get(`${mod}/emotes/set/stv/g?t=${t}`);
     eq([ok.code, ok.json().emotes], [200, [['catJAM', ID.g]]], 'with the token: the set, junk names and ids left out');
