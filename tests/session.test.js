@@ -75,11 +75,11 @@ const cls = p => p.getAttribute('#status', 'class');
     check(/сервер не отвечает/.test(await status(p)) && (await cls(p)).includes('bad'), 'offline: ' + await status(p));
     check(!(await p.isHidden('#connStrip')) && /VPN/.test(await p.textContent('#connStrip')), 'the strip under the header names the VPN');
     check(!(await p.isHidden('#csSess')) && !(await p.isHidden('#csRetry')), 'the strip has Retry and ← Sessions');
-    await p.click('#csRetry');
-    check(await until(async () => (await p.evaluate(() => window.__calls.filter(c => c[0] === 'relay_open').length)) >= 2), 'Retry opens the relay again');
     await p.evaluate(() => __emit('relay_status', { state: 'badcert', addr: '127.0.0.1:1', net: 'lan', rtt_ms: null, since: Date.now(), reconnects: 1, last_error: '' }));
     check(/отпечаток не совпал/.test(await status(p)) && /сертификат/i.test(await p.textContent('#connStrip')), 'badcert: ' + await status(p));
-    await p.evaluate(() => __emit('relay_status', { state: 'online', addr: '127.0.0.1:1', net: 'lan', rtt_ms: 5, since: Date.now(), reconnects: 1, last_error: '' }));
+    // last: Retry really connects again, and a connected panel shows no relay error
+    await p.click('#csRetry');
+    check(await until(async () => (await p.evaluate(() => window.__calls.filter(c => c[0] === 'relay_open').length)) >= 2), 'Retry opens the relay again');
     check(await until(() => p.isHidden('#connStrip')), 'the strip goes away when the link is back');
     await p.context().close();
 

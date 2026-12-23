@@ -846,6 +846,10 @@ function wsUpgrade(mod){
       const stream = createWebSocketStream(ws); stream._mod = mod; stream._panel = panel; stream._ip = ip; stream._ws = ws; ws._stream = stream;
       stream._resume = resume && RESUME_RE.test(resume) ? sha256(resume) : null;
       stream.on('error', ()=>{});
+      // Bun (1.4.4): read() без длины отдаёт только первый накопившийся кусок, а Node — весь буфер. aedes читает именно так,
+      // поэтому остаток лежал непрочитанным: клиент не получал SUBACK и PINGRESP или отставал на несколько сообщений.
+      const read = stream.read.bind(stream);
+      stream.read = n => read(n ?? (stream.readableLength || undefined));
       if(mod){
         perIp.set(ip, (perIp.get(ip)||0) + 1);
         ws.on('close', () => { const n = (perIp.get(ip)||1) - 1; if(n>0) perIp.set(ip, n); else perIp.delete(ip); });
