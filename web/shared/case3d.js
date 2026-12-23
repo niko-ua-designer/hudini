@@ -70,7 +70,12 @@
   const whoSpins = (n, tag) => ({ label:st('крутит'), text:n, tag });
   function describeRaffle(el, live){
     const prize = live ? rafPrizeSpin(el) : el.mode === 'prize', d = { names:!prize, title:el.title };
-    if(!live) return { ...d, view:'entry', list:prize ? el.prizes : [], paper:entryPaper(el, prize) };
+    if(!live) return { ...d, view:'entry', list:prize ? el.prizes.filter(x => !x.out) : [], paper:entryPaper(el, prize) };
+    // Первый этап: выбрали только зрителя, приз разыгрывается следом
+    if(el.st > 0 && el.st === el.spinAt){
+      const win = nick(el.winner);
+      return { ...d, view:'strip', names:true, win, reels:[reel(el.reel.map(([n]) => nick(n)), RAFFLE_WIN, win)], paper:() => [headline(win.n), p(st('сейчас узнаем приз'), 'low')] };
+    }
     if(prize){
       const byName = new Map(el.segs.map(x => [x.n, x])), win = el.segs[el.win], who = el.who ? el.winner : '';
       return { ...d, view:'strip', line:who && whoSpins(who), win, reels:[reel(el.reel.map(([n]) => byName.get(n) || nick(n)), RAFFLE_WIN, win)],
@@ -92,7 +97,7 @@
     const names = el.mode === 'names', d = { view:el.view === 'wheel' ? 'wheel' : 'caps', names, title:el.title, odds:el.odds && !names };
     if(!live){
       // «Кто выиграет» до первой прокрутки: участники из списка
-      const list = !names ? el.prizes : el.source === 'list' ? el.people.map((p, i) => ({ ...p, c:ROU_COLORS[i % ROU_COLORS.length] })) : [];
+      const list = !names ? el.prizes.filter(x => !x.out) : el.source === 'list' ? el.people.map((p, i) => ({ ...p, c:ROU_COLORS[i % ROU_COLORS.length] })) : [];
       return { ...d, list, line:!names && !list.some(x => x.w > 0) && { text:st('Добавь призы') } };
     }
     const win = el.segs[el.win], who = el.who ? el.viewer : '';
@@ -424,7 +429,7 @@
     tick(el){
       this.el = el;
       const spin = spinOf(el);
-      if(spin.live && this.wonAt !== spin.at && spin.t >= spin.fx){ this.wonAt = spin.at; if(spin.t < spin.fx + 4000) GiveFx.win(el); }
+      if(spin.live && this.wonAt !== spin.at && spin.t >= spin.fx){ this.wonAt = spin.at; const half = el.type === 'raffle' && el.st > 0 && el.st === el.spinAt; if(spin.t < spin.fx + 4000 && !half) GiveFx.win(el); }
       if(!this.c._loop && this.rest !== this.restKey(spin)) this.wake();
     }
     // Всё, от чего зависит кадр покоя: пока это то же самое, рисовать незачем

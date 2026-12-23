@@ -214,7 +214,7 @@ const IMG = path.join(__dirname, 'fixtures/img.png'), GIF = path.join(__dirname,
     await panel.fill('#newText', 'НОВЫЙ'); await panel.click('#addText'); await sleep(600);
     atk.publish(P + '/state', old); await sleep(600);
     check((await texts(widget)).includes('НОВЫЙ'), 'replayed old state is ignored');
-    await widget.evaluate(() => { window.__conf = 0; const o = confetti; confetti = () => { window.__conf++; o(); }; });
+    await widget.evaluate(() => { window.__conf = 0; const o = StageFx.confetti; StageFx.confetti = cv => { window.__conf++; o(cv); }; });
     await panel.click('#confetti'); await sleep(600);
     const fx = cap[P + '/fx']; atk.publish(P + '/fx', fx); await sleep(500);
     eq(await widget.evaluate(() => window.__conf), 1, 'replayed effect fires only once');

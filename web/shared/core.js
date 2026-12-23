@@ -72,9 +72,9 @@ const STREAM_TXT = {
 };
 // Машина розыгрыша: тексты на стриме
 const GIVE_TXT = {
-  en:{ 'РОЗЫГРЫШ':'GIVEAWAY', 'КЕЙС':'CASE', 'крутит':'spin for', 'получает':'gets', 'шанс':'chance', 'Без названия':'Untitled', 'Добавь призы':'Add prizes', 'Приз выберет случай':'Chance picks the prize', 'Кто выиграет?':'Who will win?' },
-  uk:{ 'РОЗЫГРЫШ':'РОЗІГРАШ', 'КЕЙС':'КЕЙС', 'крутит':'крутить', 'получает':'отримує', 'шанс':'шанс', 'Без названия':'Без назви', 'Добавь призы':'Додай призи', 'Приз выберет случай':'Приз обере випадок', 'Кто выиграет?':'Хто виграє?' },
-  de:{ 'РОЗЫГРЫШ':'GEWINNSPIEL', 'КЕЙС':'KISTE', 'крутит':'Dreh für', 'получает':'bekommt', 'шанс':'Chance', 'Без названия':'Ohne Namen', 'Добавь призы':'Preise hinzufügen', 'Приз выберет случай':'Der Zufall wählt den Preis', 'Кто выиграет?':'Wer gewinnt?' },
+  en:{ 'РОЗЫГРЫШ':'GIVEAWAY', 'КЕЙС':'CASE', 'крутит':'spin for', 'получает':'gets', 'шанс':'chance', 'Без названия':'Untitled', 'Добавь призы':'Add prizes', 'сейчас узнаем приз':'now let’s see the prize', 'Приз выберет случай':'Chance picks the prize', 'Кто выиграет?':'Who will win?' },
+  uk:{ 'РОЗЫГРЫШ':'РОЗІГРАШ', 'КЕЙС':'КЕЙС', 'крутит':'крутить', 'получает':'отримує', 'шанс':'шанс', 'Без названия':'Без назви', 'Добавь призы':'Додай призи', 'сейчас узнаем приз':'зараз дізнаємося приз', 'Приз выберет случай':'Приз обере випадок', 'Кто выиграет?':'Хто виграє?' },
+  de:{ 'РОЗЫГРЫШ':'GEWINNSPIEL', 'КЕЙС':'KISTE', 'крутит':'Dreh für', 'получает':'bekommt', 'шанс':'Chance', 'Без названия':'Ohne Namen', 'Добавь призы':'Preise hinzufügen', 'сейчас узнаем приз':'gleich sehen wir den Preis', 'Приз выберет случай':'Der Zufall wählt den Preis', 'Кто выиграет?':'Wer gewinnt?' },
 };
 for(const l of Object.keys(GIVE_TXT)) Object.assign(STREAM_TXT[l], GIVE_TXT[l]);
 // «участник» в нужной форме после числа
@@ -224,6 +224,7 @@ function rouPrizes(list){
     const img=safeSrc(x?.img); if(img) o.img=img;
     if(x && prim(x.r)) o.r=Math.round(num(x.r,2,0,6));
     if(x?.sp) o.sp=1;
+    if(x?.out) o.out=1;   // приз уже разыгран и выбыл
     return o;
   });
 }
@@ -272,6 +273,8 @@ function giveSan(o, e){
   o.cMode=oneOf(e.cMode, ['add','spin'], 'add'); o.cCd=intIn(e.cCd, 10, 0, 3600); o.cLim=intIn(e.cLim, 1, 0, 99);
   o.rOn=e.rOn===true; o.rId=typeof e.rId==='string' && REWARD_RE.test(e.rId) ? e.rId : ''; o.rOne=e.rOne!==false; o.rWord=str(e.rWord,24).replace(/\s+/g,'');
   o.rMode=oneOf(e.rMode, ['add','spin'], 'add'); o.rCd=intIn(e.rCd, 5, 0, 3600); o.rLim=intIn(e.rLim, 0, 0, 99);
+  // несколько призов: что после зрителя ('hand' по кнопке, 'prize' приз сразу, 'all' до последнего приза), выбывают ли призы, идёт ли серия
+  o.flow=oneOf(e.flow, ['hand','prize','all'], 'hand'); o.pOnce=e.pOnce===true; o.run=e.run===true;
   o.vcnt=Object.create(null);   // сколько раз каждый зритель уже запускал (логин → число), для лимита на зрителя
   if(e.vcnt && typeof e.vcnt==='object') for(const k of Object.keys(e.vcnt).slice(0,ROU_PEOPLE*2)){ if(VOTER_RE.test(k)) o.vcnt[k]=intIn(e.vcnt[k], 0, 0, 999); }
   // старые экраны не называют источник участников: берём тот, которым этот вид пользовался раньше
@@ -347,7 +350,7 @@ function sanitizeEl(e){
   } else if(type==='case'){
     o.x=50; o.y=50; o.rot=0; o.fs=num(e.fs,4,1,12); o.font=fontOf(e.font); o.color=hex(e.color,'#ffffff');
     o.name=str(e.name,40)||'HUDINI CASE'; o.logo=safeSrc(e.logo)||''; o.cc=hex(e.cc,'#7c5cff');
-    o.items=(Array.isArray(e.items)?e.items:[]).slice(0,40).map(x=>({ n:str(x?.n,40), img:safeSrc(x?.img)||'', r:Math.round(num(x?.r,2,0,6)), p:num(x?.p,0,0,100), sp:x?.sp?1:0 }));
+    o.items=(Array.isArray(e.items)?e.items:[]).slice(0,40).map(x=>({ n:str(x?.n,40), img:safeSrc(x?.img)||'', r:Math.round(num(x?.r,2,0,6)), p:num(x?.p,0,0,100), sp:x?.sp?1:0, ...(x?.out ? { out:1 } : {}) }));
     o.openAt=num(e.openAt,0,0,1e15); o.donor=str(e.donor,40); o.amount=str(e.amount,24);
     o.win=Math.round(num(e.win,-1,-1,39)); o.jit=num(e.jit,0,-0.4,0.4);
     o.reel=(Array.isArray(e.reel)?e.reel:[]).slice(0,CASE_REEL).map(v=>Math.round(num(v,0,0,39)));
@@ -391,7 +394,7 @@ function sanitizeEl(e){
     // «Приз зрителю»: приз выпадает по шансам выбранному нику. pz и tst равны spinAt своей прокрутки: прокрутка старого пульта их не повторит
     o.mode=e.mode==='prize'?'prize':'names'; o.prizes=rouPrizes(e.prizes); o.segs=rouPrizes(e.segs); o.odds=e.odds!==false; o.who=e.who!==false;
     o.win=Math.round(num(e.win,-1,-1,ROU_MAX-1)); if(o.win>=o.segs.length) o.win=-1;
-    o.pz=num(e.pz,0,0,1e15); o.tst=num(e.tst,0,0,1e15); o.ro=num(e.ro,0,0,1e15);
+    o.pz=num(e.pz,0,0,1e15); o.st=num(e.st,0,0,1e15); o.tst=num(e.tst,0,0,1e15); o.ro=num(e.ro,0,0,1e15);
     o.keep=e.keep && typeof e.keep==='object' ? { prize:str(e.keep.prize,120), pimg:safeSrc(e.keep.pimg)||'' } : null;   // свой приз, пока в prize лежит выпавший
     giveSan(o, e);
   } else if(type==='draw'){
@@ -2432,3 +2435,64 @@ function chatAdd(c, el, m){
   for(const old of (el.dir==='up' ? live.reverse() : live).slice(0, Math.max(0, live.length-el.max))){ clearTimeout(old._t); old.remove(); }
   if(el.fade>0) row._t=setTimeout(()=>chatDrop(row), el.fade*1000);
 }
+
+// ---------- эффекты поверх сцены: одни и те же в OBS и на холсте пульта ----------
+const StageFx = (() => {
+  let parts=[], running=false, lastT=0, cv=null;
+  function confetti(canvas){
+    cv=canvas; if(cv.width!==cv.clientWidth || cv.height!==cv.clientHeight){ cv.width=cv.clientWidth; cv.height=cv.clientHeight; }
+    const W=cv.width, H=cv.height, colors=['#ff4d5e','#ffd23f','#3ddc97','#4cc9f0','#7c5cff','#ff8fab','#ffffff'];
+    for(const side of [0,1]) for(let i=0;i<110;i++){
+      const dir=side?-1:1;
+      parts.push({ x:side?W:0, y:H*0.95, vx:dir*(W*0.006+Math.random()*W*0.012), vy:-(H*0.018+Math.random()*H*0.022),
+        s:H*(0.008+Math.random()*0.008), r:Math.random()*6, vr:(Math.random()-0.5)*0.35,
+        c:colors[Math.random()*colors.length|0], g:H*0.00055, life:0 });
+    }
+    if(!running){ running=true; lastT=performance.now(); requestAnimationFrame(fly); }
+  }
+  function fly(t){
+    const ctx=cv.getContext('2d'), dt=Math.min(3,(t-lastT)/16.67); lastT=t;
+    ctx.clearRect(0,0,cv.width,cv.height);
+    parts=parts.filter(p=>p.y<cv.height+50 && p.life<400);
+    for(const p of parts){
+      p.vy+=p.g*dt; p.vx*=Math.pow(0.985,dt); p.x+=p.vx*dt; p.y+=p.vy*dt; p.r+=p.vr*dt; p.life+=dt;
+      ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.r); ctx.fillStyle=p.c;
+      ctx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2*Math.abs(Math.cos(p.r*2))+1); ctx.restore();
+    }
+    if(parts.length) requestAnimationFrame(fly); else { running=false; ctx.clearRect(0,0,cv.width,cv.height); }
+  }
+  function shake(node){ node.classList.remove('fx-shake'); void node.offsetWidth; node.classList.add('fx-shake'); }
+  // Свой эффект-видео. Гринскрин вырезается шейдером: зелёный (или свой цвет ключа) становится прозрачным.
+  const KEY_FS=`precision mediump float;varying vec2 v;uniform sampler2D t;uniform vec3 k;uniform float s;
+  vec2 cb(vec3 c){return vec2(dot(c,vec3(-.169,-.331,.5)),dot(c,vec3(.5,-.419,-.081)));}
+  void main(){vec4 c=texture2D(t,v);float d=distance(cb(c.rgb),cb(k));float a=smoothstep(s*.5,s*.5+.08,d);
+  float sp=max(0.,c.g-max(c.r,c.b));c.g-=sp*(1.-a*.5);gl_FragColor=vec4(c.rgb*a,a);}`;
+  function vfx(el, parent, opts){
+    const src = assetId(el.vfx) ? Assets.resolve(el.vfx) : el.vfx; if(!src) return;
+    const v=document.createElement('video'); v.playsInline=true; v.muted=!!opts.muted; v.volume=opts.volume ?? 1; v.src=src;
+    if(!assetId(el.vfx)) v.crossOrigin='anonymous';
+    const layer=document.createElement(el.key?'canvas':'div'); layer.className='vfx';
+    let gl=null, over=false;
+    const done=()=>{ if(over) return; over=true; v.pause(); v.removeAttribute('src'); v.load(); layer.remove(); gl?.getExtension('WEBGL_lose_context')?.loseContext(); };   // контекст WebGL отдаём сразу, не ждём сборщика
+    layer._done=done; setTimeout(done, 30000); v.onended=done; v.onerror=done;
+    if(!el.key){ layer.appendChild(v); parent.appendChild(layer); v.play().catch(()=>{ v.muted=true; v.play().catch(done); }); return; }
+    layer.width=1920; layer.height=1080; parent.appendChild(layer);
+    gl=layer.getContext('webgl', { premultipliedAlpha:true, alpha:true });
+    if(!gl){ layer.remove(); return vfx({ ...el, key:false }, parent, opts); }
+    const sh=(type, code)=>{ const x=gl.createShader(type); gl.shaderSource(x, code); gl.compileShader(x); return x; };
+    const pr=gl.createProgram();
+    gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0,1);}'));
+    gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, KEY_FS)); gl.linkProgram(pr); gl.useProgram(pr);
+    const b=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
+    const lp=gl.getAttribLocation(pr,'p'); gl.enableVertexAttribArray(lp); gl.vertexAttribPointer(lp,2,gl.FLOAT,false,0,0);
+    const tx=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tx);
+    for(const [k,val] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D,k,val);
+    const n=parseInt(el.kc.slice(1),16); gl.uniform3f(gl.getUniformLocation(pr,'k'), (n>>16&255)/255, (n>>8&255)/255, (n&255)/255);
+    gl.uniform1f(gl.getUniformLocation(pr,'s'), el.ksim);
+    const frame=()=>{ if(!layer.isConnected) return;
+      if(v.readyState>=2){ try{ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,v); }catch{ done(); return; } gl.viewport(0,0,layer.width,layer.height); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLE_STRIP,0,4); }
+      requestAnimationFrame(frame); };
+    v.play().then(frame).catch(()=>{ v.muted=true; v.play().then(frame).catch(done); });
+  }
+  return { confetti, shake, vfx, flying:() => parts.length };
+})();

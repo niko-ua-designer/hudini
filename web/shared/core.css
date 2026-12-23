@@ -707,3 +707,7 @@
 @keyframes rd-blink{50%{opacity:.35}}
 .cs2[data-theme="classic"] .rd{border-radius:.25em;background:#15171cf0}
 .cs2[data-theme="ko"] .rd{background:#0b0b24c0}
+
+/* тряска всей сцены (эффект «Тряска»): в OBS и на холсте пульта */
+.fx-shake{animation:fx-shake .6s linear}
+@keyframes fx-shake{10%,50%,90%{transform:translate(-1.2%,.8%)}30%,70%{transform:translate(1.2%,-.8%)}20%,60%{transform:translate(.6%,1%)}40%,80%{transform:translate(-.6%,-1%)}}

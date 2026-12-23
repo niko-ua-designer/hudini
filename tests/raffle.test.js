@@ -73,7 +73,7 @@ const { step, check, eq, until, sleep } = T;
       await q.evaluate(() => { beginChange(); const g = giveCurrent(); g.source = 'list'; g.people = [{ n: 'amy', w: 1 }, { n: 'bob', w: 1 }]; commit(); });
       eq(await q.evaluate(() => giveCurrent().hidden), true, view + ': a new one is hidden');
       await q.click('#gSpin');
-      check(await until(() => q.evaluate(() => hasResult(giveCurrent()) && !stageOf(giveCurrent()).hidden)), view + ': «Spin» shows it on stream');
+      check(await until(() => q.evaluate(() => { const s = stageOf(giveCurrent()); return hasResult(s) && !s.hidden; })), view + ': «Spin» shows it on stream');
     }
     // switching the view of a giveaway that is on screen does not take it off
     await q.evaluate(() => { beginChange(); state.raffle = null; state.els = []; selectedId = null; givePick = null; commit(); createGive('wheel'); beginChange(); giveCurrent().hidden = false; commit(); switchView('reel'); });
@@ -181,15 +181,21 @@ const { step, check, eq, until, sleep } = T;
   await step('reel by prizes: a chat participant gets a prize by its chance', async () => {
     await tab(); await p.click('#gNew [data-v=reel]');
     await p.click('#gMode [data-v=prize]');
-    await p.evaluate(() => { beginChange(); const e = state.raffle; e.prizes = [{ n: 'Gold', w: 100, c: '#ffd166', note: '' }, { n: 'Never', w: 0, c: '#ff0000', note: '' }]; e.prize = 'my prize'; commit(); });
+    await p.evaluate(() => { beginChange(); const e = state.raffle; e.prizes = [{ n: 'Gold', w: 50, c: '#ffd166', note: '' }, { n: 'Gold', w: 50, c: '#ffd166', note: '' }, { n: 'Never', w: 0, c: '#ff0000', note: '' }]; e.prize = 'my prize'; commit(); });
     await p.click('#gCollect'); await chat('Alice', '!участвую'); await T.spin(p);
     let r = await p.evaluate(() => state.raffle);
+    eq([r.phase, r.winner, r.st === r.spinAt, r.prize, r.winners], ['spin', 'Alice', true, '', []], 'stage one: only the viewer is decided');
+    await p.evaluate(() => { window.__rafFreeze = 8600; }); await wid.evaluate(() => { window.__rafFreeze = 8600; });
+    check(await until(async () => (await wid.textContent('.gm-paper').catch(() => '')).includes('сейчас узнаем приз')), 'the stream names the viewer first');
+    await p.evaluate(() => { window.__rafFreeze = null; }); await wid.evaluate(() => { window.__rafFreeze = null; });
+    check(await until(() => p.evaluate(() => prizePending(giveCurrent()) && !giveBusy(giveCurrent(), nowMs())), 15000), 'the second spin waits for the button');
+    await T.spin(p); r = await p.evaluate(() => state.raffle);
     eq([r.phase, r.winner, r.segs[r.win].n, r.prize, r.keep.prize, r.winners, r.pz === r.spinAt], ['spin', 'Alice', 'Gold', 'Gold', 'my prize', ['Alice'], true], 'the participant and the prize are decided in the panel');
     check(r.reel.length === 72 && r.reel[62][0] === 'Gold' && r.reel.every(x => x[0] !== 'Never'), 'the reel runs over the prizes that can drop');
     await p.evaluate(() => { window.__rafFreeze = 8600; }); await wid.evaluate(() => { window.__rafFreeze = 8600; });
     check(await until(() => wid.evaluate(() => document.querySelector('.raf').dataset.ph === 'result')), 'the stream shows the prize');
     const seen = await wid.evaluate(() => [...document.querySelectorAll('.gm-paper p, .gm-paper h2, .gm-it.win b')].map(n => n.textContent).sort());
-    eq(seen, ['Alice получает', 'Gold', 'Gold', 'шанс 100%'], 'nickname, prize and chance');
+    eq(seen, ['Alice получает', 'Gold', 'Gold', 'шанс 50%'], 'nickname, prize and chance');
     const pos = await wid.evaluate(() => { const m = document.querySelector('.gm-peg').getBoundingClientRect(), c = document.querySelector('.gm-it.win').getBoundingClientRect(); return [m.left, c.left, c.right]; });
     check(pos[0] > pos[1] && pos[0] < pos[2], 'the marker stops on the winning card');
     await p.evaluate(() => { window.__rafFreeze = null; }); await wid.evaluate(() => { window.__rafFreeze = null; });
@@ -552,6 +558,24 @@ const { step, check, eq, until, sleep } = T;
       else eq([...bad], [], lang + ': no Russian text in the tab');
       await q.context().close();
     }
+  });
+
+  await step('several prizes: one spin names the viewer, the next their prize; a won prize drops out', async () => {
+    await tab(); await p.click('#gNew [data-v=wheel]');
+    await p.evaluate(() => { beginChange(); const g = giveCurrent(); g.mode = 'prize'; g.source = 'list'; g.people = [{ n: 'amy', w: 1 }, { n: 'bob', w: 1 }, { n: 'carl', w: 1 }];
+      g.prizes = [{ n: 'Gold', w: 50, c: '#ffd166', note: '' }, { n: 'Silver', w: 50, c: '#cccccc', note: '' }]; g.pOnce = true; g.flow = 'hand'; commit(); });
+    await T.spin(p);
+    eq(await p.evaluate(() => [viewOf(stageOf(giveCurrent())), prizePending(giveCurrent()), giveCurrent().prizes.filter(x => x.out).length]), ['reel', true, 0], 'the reel shows the viewer, nothing is given yet');
+    const nick = await p.evaluate(() => stageOf(giveCurrent()).winner);
+    check(await until(() => p.evaluate(() => !giveBusy(giveCurrent(), nowMs())), 15000), 'the first spin ends');
+    await T.spin(p);
+    const r = await p.evaluate(() => { const g = giveCurrent(); return [viewOf(stageOf(g)), g.nick || g.winner || '', wonName(g), g.prizes.filter(x => x.out).map(x => x.n), g.people.map(x => x.n)]; });
+    eq([r[0], r[3], r[4].includes(nick)], ['wheel', [r[2]], false], 'the wheel gives the prize: it and the viewer drop out');
+    check(await until(() => p.evaluate(() => !giveBusy(giveCurrent(), nowMs())), 20000), 'the prize spin ends');
+    await T.spin(p);
+    const last = await p.evaluate(() => { const g = giveCurrent(), c = stageOf(g); return [viewOf(c), c.st, c.prize, g.prizes.filter(x => x.out).length]; });
+    eq([last[0], last[1], last[2] !== r[2] && !!last[2], last[3]], ['reel', 0, true, 2], 'the last prize is named with the viewer, no second spin');
+    await clean();
   });
 
   await S.close(); await T.closeBrowser();

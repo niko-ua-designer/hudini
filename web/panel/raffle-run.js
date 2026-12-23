@@ -8,7 +8,8 @@ const collecting=G=>{ const c=raf(); return G.source==='chat' && !!c && stageOf(
 function giveStep(G){
   if(giveBusy(G)) return 'spin';
   if(collecting(G)) return 'collect';
-  if(hasResult(G)) return 'done';
+  if(prizePending(G)) return 'prize';
+  if(hasResult(G) || pickOf(G)) return 'done';
   return G.source==='chat' && chatEntries() ? 'people' : 'idle';
 }
 // состояние розыгрыша одним словом: [метка, цвет]
@@ -18,10 +19,15 @@ function giveStatus(G){
   if(collecting(G)) return ['идёт сбор', 'k-ok'];
   if(S===c && c.phase==='closed') return ['сбор закрыт', 'k-warn'];
   if(S.hidden && G.type!=='case') return ['скрыт', 'k-dot'];
-  if(hasResult(G)) return ['есть итог', 'k-ok'];
+  if(prizePending(G)) return ['ждёт приз', 'k-warn'];
+  if(hasResult(G) || pickOf(G)) return ['есть итог', 'k-ok'];
   return ['готов', 'k-dot'];
 }
 function giveInfo(G){
+  const pick=pickOf(G);
+  if(pick && giveBusy(G)) return 'Крутится на стриме…';
+  if(prizePending(G)) return `Выбран: ${pick.winner}`;
+  if(pick && pick!==G) return `Победитель: ${pick.winner}`;
   if(G.type==='case') return G.openAt ? (giveBusy(G) ? 'Кейс открывается на стриме…' : namesMode(G) ? `Победитель: ${caseItems(G)[caseWinIdx(G)]?.n || '—'}` : `Выпало: ${G.items[caseWinIdx(G)]?.n || '—'}${G.donor ? ' · '+G.donor : ''}`) : '';
   if(G.type==='roulette') return giveBusy(G) ? 'Крутится на стриме…' : !hasResult(G) ? '' : namesMode(G) ? `Победитель: ${G.segs[G.win]?.n || '—'}` : `Выпало: ${G.segs[G.win]?.n || '—'}${G.viewer ? ' · '+G.viewer : ''}`;
   if(G.phase!=='spin') return '';
@@ -33,7 +39,8 @@ function giveInfo(G){
 // почему «Крутить» сейчас не сработает; пусто: можно
 function giveWhy(G){
   if(!namesMode(G)){
-    if(!hasPrizes(G)) return 'Добавь призы с шансом больше 0';
+    if(!hasPrizes(G)) return prizesOf(G).some(p=>p.out) ? 'Все призы разыграны' : 'Добавь призы с шансом больше 0';
+    if(prizePending(G)) return '';
     // колесо и капсулы без ника берут его из списка
     if(G.source==='one') return $('gNick').value.trim() || G.type==='roulette' && G.people.length ? '' : 'Впиши ник зрителя';
   }
@@ -45,9 +52,10 @@ function giveWhy(G){
 // ---------- кнопки ----------
 let testRun='';   // id и время последней проверки кейса или колеса из этого пульта
 const testKey=G=>G.id+':'+spunAt(G);
-const isTestResult=G=>G.type==='raffle' ? !!G.tst && G.tst===G.spinAt : testRun===testKey(G);
+const isTestResult=G=>pickOf(G) ? G.type==='raffle' && G.tst===G.spinAt && !!G.tst : G.type==='raffle' ? !!G.tst && G.tst===G.spinAt : testRun===testKey(G);
 // есть что обнулить кнопкой «Новый розыгрыш»: участники из чата или прошлые победители
 function hasRound(G){
+  if(!namesMode(G) && prizesOf(G).some(p=>p.out)) return true;
   const c=raf();
   return !!c && (G===c || G.source==='chat') && (chatEntries()>0 || c.winners.length>0 || c.phase!=='idle');
 }
@@ -55,7 +63,9 @@ function hasRound(G){
 function giveButtons(G, step){
   const chat=G.source==='chat';
   const start=chat && !chatEntries() ? 'gCollect' : 'gSpin';
-  if(step==='spin') return ['gSpin'];
+  if(step==='spin') return G.run ? ['gSpin', 'gStop'] : ['gSpin'];
+  if(G.run) return ['gSpin', 'gStop', 'gHideResult'];
+  if(step==='prize') return ['gSpin', 'gHideResult'];
   if(step==='collect') return ['gSpin', 'gCollect'];
   if(step==='done') return [isTestResult(G) ? start : 'gSpin', 'gHideResult'];
   // пока на экране стоит карточка сбора для другого вида, проверка открыла бы его поверх неё
@@ -67,7 +77,7 @@ function renderRun(G){
   const step=giveStep(G), shown=giveButtons(G, step);
   const [label, cls]=giveStatus(G), status=$('gStatus'), want='k-tag '+cls;
   rafText(status, label); if(status.className!==want) status.className=want;
-  rafText($('gSpin'), step==='spin' ? '🎰 Крутится' : step==='done' && namesMode(G) && !isTestResult(G) ? '🎰 Ещё победитель' : '🎰 Крутить');
+  rafText($('gSpin'), step==='spin' ? '🎰 Крутится' : step==='prize' ? '🎰 Крутить приз' : step==='done' && namesMode(G) && !isTestResult(G) ? '🎰 Ещё победитель' : '🎰 Крутить');
   rafText($('gCollect'), step==='collect' ? '⏹ Закрыть сбор' : '▶ Начать сбор');
   for(const b of $('gActs').children){
     b.hidden=!shown.includes(b.id);
@@ -141,6 +151,7 @@ function initRun(){
   $('gCollect').onclick=uiCloseOrCollect;
   $('gResume').onclick=uiCollect;
   $('gHideResult').onclick=uiHideResult;
+  $('gStop').onclick=()=>actG(G=>{ G.run=false; });
   $('gNewRound').onclick=uiNewRound;
   $('gNick').addEventListener('input', ()=>renderGive());
 }

@@ -72,7 +72,7 @@
     const r = hub && pref('bgView', true) ? hub.bgFor() : null;
     // the sound of the streamer's screen: this moderator's own switch; a browser lets it sound only after a click on the page
     const sound = pref('bgSound', false) && navigator.userActivation?.hasBeenActive !== false;
-    if(hub) hub.bind(v, r, { muted:!sound, kind:'screen' });
+    if(hub) hub.bind(v, r, { muted:!sound, volume:num(lsGet('overlay.bgVol', 1), 1, 0, 1), kind:'screen' });
     v.hidden = !r;
     // пока живая картинка есть, превью Twitch (или скриншот) под ней убрано; пропала — возвращается, плеер загружается заново
     const live = !!r && v.videoWidth > 0, stage = $('stage');
@@ -308,6 +308,13 @@
     ui(); if(hub){ for(const n of nodes.values()) if(n._el?.type === 'stream') window.streamPaint(n, n._el); paintBg(); }
   }, 1000);
 
+  // тот же звук строкой во вкладке «Звук»: есть, пока модератору идёт картинка стримера
+  window.shareSound = {
+    live:() => !isStreamer() && !!$('streamBg').srcObject || !isStreamer() && !!$('streamBg').getAttribute('src'),
+    get:() => num(lsGet('overlay.bgVol', 1), 1, 0, 1),
+    muted:() => !pref('bgSound', false),
+    set(volume, on){ if(volume != null) lsSet('overlay.bgVol', volume); if(on != null) lsSet('overlay.bgSound', on); paintBg(); bgUi(); },
+  };
   window.hudiniBroadcast = {
     // payload of the `rtc` topic (moderator.js onMessage)
     onPacket(buf){ ensureHub()?.onPacket(buf); },

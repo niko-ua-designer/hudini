@@ -64,7 +64,7 @@ function giveNormalize(s){
     const [front, ...rest]=list;
     if(front.parked){ front.parked=false; did=true; }
     for(const e of rest){
-      if(e.type==='raffle'){ stopCollect(e); e.to=''; }   // карточка уходит с экрана вместе со своим сбором
+      if(e.type==='raffle'){ stopCollect(e); e.to=''; e.run=false; }   // карточка уходит с экрана вместе со своим сбором
       park(e); did=true;
     }
   }
@@ -133,7 +133,7 @@ function ensureCollector(G){
 // ---------- призы: один список для всех видов ----------
 function prizesOf(el){
   if(el.type!=='case') return el.prizes||[];
-  return el.items.map(it=>({ n:it.n, w:it.p, c:RARITY7[it.r], img:it.img, r:it.r, sp:it.sp }));
+  return el.items.map(it=>({ n:it.n, w:it.p, c:RARITY7[it.r], img:it.img, r:it.r, sp:it.sp, ...(it.out ? { out:1 } : {}) }));
 }
 const rankOf=ch=>ch>=0.3 ? 2 : ch>=0.15 ? 3 : ch>=0.06 ? 4 : ch>=0.02 ? 5 : 6;
 // записать общий список в элемент другого вида; то, чего у источника нет, берётся у приза с тем же названием
@@ -143,7 +143,7 @@ function setPrizes(el, list){
     const plain=list.filter(p=>!p.sp), total=plain.reduce((a,p)=>a+p.w,0), as100=Math.abs(total-100)<0.5 || !total;
     const items=list.map(p=>{
       const was=old.get(p.n)||{}, pct=as100 || p.sp ? p.w : Math.round(p.w/total*10000)/100;
-      return { n:p.n, r:p.r ?? was.r ?? rankOf(total ? p.w/total : 0), p:Math.min(100, pct), img:p.img || was.img || '', sp:p.sp ? 1 : 0 };
+      return { n:p.n, r:p.r ?? was.r ?? rankOf(total ? p.w/total : 0), p:Math.min(100, pct), img:p.img || was.img || '', sp:p.sp ? 1 : 0, ...(p.out ? { out:1 } : {}) };
     });
     if(!list.some(p=>p.sp)) for(const it of el.items) if(it.sp) items.push(it);   // карточка «Перекрут» есть только у кейса
     el.items=items.slice(0,40);
@@ -159,7 +159,7 @@ const accentKey=el=>el.type==='case' ? 'cc' : 'accent';
 const winSound=el=>el.type==='raffle' ? el.snd : el.type==='roulette' ? el.wsnd : el.snd.win||'';
 function setWinSound(el, src){ if(el.type==='raffle') el.snd=src; else if(el.type==='roulette') el.wsnd=src; else { el.snd={ ...el.snd }; if(src) el.snd.win=src; else delete el.snd.win; } }
 const ownTitle=el=>{ const t=el[titleKey(el)]||''; return el.type==='case' ? (t==='HUDINI CASE' ? '' : t) : t===sT('Розыгрыш') || t==='Розыгрыш' ? '' : t; };
-const SHARED_KEYS=['source','people','used','once','vcnt','cOn','cWord','cWho','cMode','cCd','cLim','rOn','rId','rOne','rWord','rMode','rCd','rLim','font','color','vol','vfx','key','kc','ksim','fxc','who','odds','mode'];
+const SHARED_KEYS=['source','people','used','once','vcnt','cOn','cWord','cWho','cMode','cCd','cLim','rOn','rId','rOne','rWord','rMode','rCd','rLim','font','color','vol','vfx','key','kc','ksim','fxc','who','odds','mode','flow','pOnce'];
 // общие настройки вида G переезжают в вид T
 function copyCommon(G, T){
   const o={ ...T };
@@ -187,7 +187,7 @@ function putGive(el){
 // кто из видов одного розыгрыша на экране: T, а пока для него идёт сбор из чата — карточка сбора
 function arrange(T, visible){
   const c=raf(), mine=c && c.gw===T.gw;
-  const pending=mine && T.source==='chat' && (c.phase==='collect' || c.phase==='closed' && !!c.to);
+  const pending=mine && (T.source==='chat' && (c.phase==='collect' || c.phase==='closed' && !!c.to) || c.phase==='spin' && !!c.to);
   const S=pending && T!==c ? c : T;
   if(c && mine) c.to=S===c && T!==c ? T.id : '';
   for(const e of [T, ...giveSibs(T)]){ if(e.id===S.id) unpark(e, visible); else park(e); }
@@ -379,9 +379,8 @@ function spinNamesWheel(el, { pool, win, weight }, test){
   return rouSpin(el, win[1].user, test, { list, win:shown.indexOf(win) });
 }
 // лента «Кто выиграет»
-function rafSpin(el, test){
-  const got=pickName(el, test); if(!got) return false;
-  const { pool, win } = got;
+// лента ников, которая останавливается на выбранном
+function nameReel(el, { pool, win }, test){
   const rar=()=>{ const x=Math.random(); return x<.6?0:x<.82?1:x<.92?2:x<.98?3:4; };
   el.reel=Array.from({ length:RAFFLE_REEL }, (_, i)=>{
     if(i===RAFFLE_WIN) return [win[1].user, Math.random()<.5?4:3];
@@ -389,22 +388,27 @@ function rafSpin(el, test){
   });
   unPrize(el);
   el.phase='spin'; el.closeAt=0; el.spinAt=Date.now()+400; el.ro=rafShort(el.spinAt); el.jit=(Math.random()-0.5)*0.8; el.pz=0; el.tst=test ? el.spinAt : 0;
-  el.winner=win[1].user; el.wlogin=test ? '' : win[0]; el.ok=false;
+  el.winner=win[1].user; el.wlogin=test ? '' : win[0]; el.ok=false; el.st=0;
+  el.hidden=false; el.parked=false;
+}
+function rafSpin(el, test){
+  const got=pickName(el, test); if(!got) return false;
+  const { win } = got;
+  nameReel(el, got, test);
   el.cUntil = el.confirm && el.source==='chat' && !test ? el.spinAt+rafOpen(el)+RAFFLE_SPIN+700+el.confirm*1000 : 0;
   if(!test){
     if(!el.cUntil && !el.winners.includes(el.winner)) el.winners=[...el.winners, el.winner].slice(-50);
     if(el.source==='list') takeFromList(el, el.winner);
     if(!el.cUntil) giveHist('hudini.rafHist', { v:el.winner, n:el.prize });   // с ожиданием ответа: когда ответит
   }
-  el.hidden=false; el.parked=false;
   rafHold(el);
   return true;
 }
 // лента «Приз зрителю»: приз по шансам для выбранного ника
 function reelPrize(el, nick, test){
-  const win=rouPickIdx(el.prizes, cryptoUnit(), x=>x.w>0 ? x.w : 0);
+  const list=el.prizes.filter(x=>!x.out), win=rouPickIdx(list, cryptoUnit(), x=>x.w>0 ? x.w : 0);
   if(win<0){ toast('Добавь призы с шансом больше 0'); return false; }
-  el.segs=el.prizes.map(x=>({ ...x })); el.win=win;
+  el.segs=list.map(x=>({ ...x })); el.win=win;
   const rnd=()=>el.segs[rouPickIdx(el.segs, Math.random(), x=>x.w>0 ? x.w : 0)].n;
   const any=()=>{ const pool=el.segs.filter(x=>x.w>0); return pool[Math.random()*pool.length|0].n; };
   el.reel=Array.from({ length:RAFFLE_REEL }, (_, i)=>[i===RAFFLE_WIN ? el.segs[win].n : Math.random()<0.2 ? any() : rnd(), Math.random()*5|0]);
@@ -420,21 +424,21 @@ function reelPrize(el, nick, test){
 // кейс
 const CASE_SND=[['in','Подлёт и посадка'],['tense','Нарастание'],['lock','Защёлки'],['open','Открытие'],['tick','Щелчок ленты'],['win','Выпадение']];
 function casePick(el, spOk){
-  const pool=el.items.map((it,i)=>[i,it.p]).filter(([i,p])=>p>0 && (spOk || !el.items[i].sp)); if(!pool.length) return -1;
+  const pool=el.items.map((it,i)=>[i,it.p]).filter(([i,p])=>p>0 && !el.items[i].out && (spOk || !el.items[i].sp)); if(!pool.length) return -1;
   const total=pool.reduce((a,[,p])=>a+p,0);
   let x=cryptoUnit()*total; for(const [i,p] of pool){ x-=p; if(x<0) return i; } return pool[pool.length-1][0];
 }
 // forced: победитель «Кто выиграет», уже выбранный из участников
 function caseOpen(el, donor, amount, test, forced){
   const names=forced!=null, items=names ? el.names : el.items;
-  if(!items.some(it=>it.p>0 && !it.sp)) return toast('Добавь призы с шансом больше 0'), false;
+  if(!items.some(it=>it.p>0 && !it.sp && !it.out)) return toast('Добавь призы с шансом больше 0'), false;
   if(!names) el.names=[];
   // вид этого открытия: у случайного решается здесь, сильной случайностью, и зрители про него не знают
   const kind = el.kind==='random' ? (cryptoUnit()<0.5 ? 'bait' : 'normal') : el.kind;
   el.kindNow = el.kind==='random' ? kind : '';
   const spOk = kind==='second';   // карточка «Перекрут» выпадает только во втором шансе
   const win=names ? forced : casePick(el, spOk);
-  const all=items.map((_, i)=>i).filter(i=>spOk || !items[i].sp);
+  const all=items.map((_, i)=>i).filter(i=>!items[i].out && (spOk || !items[i].sp));
   const rndFrom=idxs=>{ const pool=idxs.map(i=>[i,items[i].p]).filter(([,p])=>p>0); const tot=pool.reduce((a,[,p])=>a+p,0); let x=Math.random()*tot; for(const [i,p] of pool){ x-=p; if(x<0) return i; } return pool[0][0]; };
   const rnd=()=>rndFrom(all);
   const reel=Array.from({ length:CASE_REEL }, ()=> Math.random()<0.18 ? all[Math.random()*all.length|0] : rnd());
@@ -469,7 +473,8 @@ function caseOpen(el, donor, amount, test, forced){
 // drawn: ники и победитель «Кто выиграет» вместо призов
 function rouSpin(el, who, test, drawn){
   if(rouBusy(el, nowMs())) return toast('Розыгрыш ещё крутится'), false;
-  const pi=drawn ? drawn.win : roulettePrize(el, cryptoUnit());
+  const list=drawn ? drawn.list : el.prizes.filter(x=>!x.out);
+  const pi=drawn ? drawn.win : rouPickIdx(list, cryptoUnit(), x=>x.w>0 ? x.w : 0);
   if(pi<0) return toast('Добавь призы с шансом больше 0'), false;
   let viewer=String(who||'').trim().slice(0,40);
   if(!test && !drawn){
@@ -478,7 +483,7 @@ function rouSpin(el, who, test, drawn){
     takeFromList(el, viewer);
   }
   const was = el.spinAt && el.win>=0 ? rouTarget(el).rest : 0;
-  el.from=was; el.segs=(drawn ? drawn.list : el.prizes).map(x=>({ ...x })); el.win=pi; el.jit=(cryptoUnit()-0.5)*0.8; el.viewer=drawn && test ? '' : viewer;
+  el.from=was; el.segs=list.map(x=>({ ...x })); el.win=pi; el.jit=(cryptoUnit()-0.5)*0.8; el.viewer=drawn && test ? '' : viewer;
   el.spinAt=Date.now()+400; el.hidden=false; el.parked=false; delete el.ttl;
   if(!test) giveHist('hudini.rouHist', { v:viewer, n:drawn ? el.prize : el.segs[pi].n });
   return true;
@@ -487,49 +492,46 @@ function rouReset(el){ if(el.spinAt && el.win>=0) el.from=rouTarget(el).rest; el
 
 const namesMode=G=>G.mode==='names';   // «Кто выиграет»; иначе «Приз зрителю»
 function giveBusy(G, now=nowMs()){
+  const card=pickOf(G);
+  if(card && card!==G && now<reelEnd(card)) return true;
   if(G.type==='case') return !!G.openAt && now<G.openAt+caseT(G).reveal;
   if(G.type==='roulette') return rouBusy(G, now);
-  return G.phase==='spin' && now<G.spinAt+rafOpen(G)+RAFFLE_SPIN+700;
+  return G.phase==='spin' && now<reelEnd(G);
 }
 const hasResult=G=>G.type==='raffle' ? G.phase==='spin' : G.type==='case' ? !!G.openAt : !!G.spinAt && G.win>=0;
-const hasPrizes=G=>prizesOf(G).some(p=>p.w>0 && !p.sp);
+const hasPrizes=G=>prizesOf(G).some(p=>p.w>0 && !p.sp && !p.out);
 // есть ли из чего крутить (без сообщений на экране)
 function giveCanSpin(G){
   if(namesMode(G)) return !!rafPick(G);
   if(!hasPrizes(G)) return false;
+  if(prizePending(G)) return true;
   return G.source==='chat' ? !!rafPick(G) : !!G.people.length;
 }
 // Крутить розыгрыш G. who: ник из поля «Один ник»; test: проверка, участники и победители не меняются
 function giveSpin(G, { who='', amount='', test=false }={}){
   if(giveBusy(G)) return toast('Розыгрыш ещё крутится'), false;
-  let ok, nick=String(who||'').trim().slice(0,40), fromChat=false;
+  let ok, nick=String(who||'').trim().slice(0,40);
   // проверка закрыла бы сбор (или встала бы поверх его карточки), а участники и победители от неё меняться не должны
   const card=raf();
   if(test && card && (card===G && card.phase==='collect' || card.to===G.id)) return toast('«Тест» недоступен, пока на экране сбор участников'), false;
   if(namesMode(G)){
-    if(G.source==='one') return toast('Для одного ника выбери «Приз зрителю»'), false;
+    if(G.source==='one') return toast('Для одного ника выбери «Несколько призов»'), false;
     if(G.type==='raffle') ok=rafSpin(G, test);
     else {
       const won=namesSpin(G, test); ok=!!won;
       const c=raf(); if(won && !test && G.source==='chat' && c && !c.winners.includes(won)) c.winners=[...c.winners, won].slice(-50);
     }
   } else {
-    if(!hasPrizes(G)) return toast('Добавь призы с шансом больше 0'), false;
+    if(!hasPrizes(G)) return toast(prizesOf(G).some(p=>p.out) ? 'Все призы разыграны' : 'Добавь призы с шансом больше 0'), false;
+    // из чата и списка сначала выбирается зритель, потом ему приз
     if(!test && !nick){
-      if(G.source==='chat'){
-        const got=rafPick(G);
-        if(!got) return toast(giveList(G).length ? 'Все участники уже выиграли или не ответили' : 'Участников пока нет'), false;
-        nick=got.win[1].user; fromChat=true;
-      } else if(G.source==='list' || G.type==='roulette'){   // колесо и капсулы без ника берут из списка
-        const i=rouPickIdx(G.people, cryptoUnit(), x=>x.w); if(i>=0) nick=G.people[i].n;
-      }
-      if(!nick) return toast(G.source==='list' ? 'Добавь участников в список' : 'Впиши ник зрителя'), false;
+      if(prizePending(G)) return spinPickedPrize(G, amount);
+      if(G.source!=='one') return spinViewer(G);
+      if(G.type==='roulette'){ const i=rouPickIdx(G.people, cryptoUnit(), x=>x.w); if(i>=0) nick=G.people[i].n; }   // колесо и капсулы без ника берут из списка
+      if(!nick) return toast('Впиши ник зрителя'), false;
     }
-    ok=G.type==='case' ? caseOpen(G, nick, amount) : G.type==='roulette' ? rouSpin(G, nick, test) : reelPrize(G, nick, test);
-    if(ok && !test){
-      if(G.type!=='roulette') takeFromList(G, nick);
-      const c=raf(); if(fromChat && c && !c.winners.includes(nick)) c.winners=[...c.winners, nick].slice(-50);
-    }
+    dropPick(G);
+    ok=spinPrize(G, nick, amount, test);
   }
   if(!ok) return false;
   // сбор закончился: карточка уходит, на экране тот вид, что крутится
@@ -541,18 +543,20 @@ function giveSpin(G, { who='', amount='', test=false }={}){
   return true;
 }
 function removeResult(G){
+  dropPick(G);
+  G.run=false;
   delete G.ttl;
   if(G.type==='roulette') rouReset(G);
   else if(G.type==='case') Object.assign(G, { names:[], openAt:0, reel:[], reel2:[], win:-1, win2:-1, donor:'', amount:'', kindNow:'', hidden:true });   // между открытиями кейс скрыт
   else {
     unPrize(G);
     if(G.phase==='spin') G.phase=rafEntries(G.id).size ? 'closed' : 'idle';
-    Object.assign(G, { reel:[], winner:'', wlogin:'', ok:false, cUntil:0, spinAt:0, ro:0, pz:0, tst:0, segs:[], win:-1 });
+    Object.assign(G, { reel:[], winner:'', wlogin:'', ok:false, cUntil:0, spinAt:0, ro:0, pz:0, st:0, tst:0, segs:[], win:-1 });
   }
 }
 function rafReset(el){
   unPrize(el);
-  Object.assign(el, { phase:'idle', closeAt:0, n:0, reel:[], winner:'', wlogin:'', winners:[], ok:false, cUntil:0, spinAt:0, ro:0, pz:0, tst:0, segs:[], win:-1, to:'' });
+  Object.assign(el, { phase:'idle', closeAt:0, n:0, reel:[], winner:'', wlogin:'', winners:[], ok:false, cUntil:0, spinAt:0, ro:0, pz:0, st:0, tst:0, segs:[], win:-1, to:'', run:false });
   delete el.ttl;
   clearTimeout(rafSaveT); rafSaveT=rafSaveFn=null;
   rafPool.set(el.id, new Map()); rafSkip.delete(el.id); HudiniStore.remove(rafKey(el.id));
@@ -560,6 +564,7 @@ function rafReset(el){
 // новый розыгрыш: результат убран, участники из чата и победители обнулены
 function newGive(G){
   removeResult(G);
+  if(!namesMode(G)) returnPrizes(G);
   const c=raf(); if(!c || G.source!=='chat' && c!==G) return;
   const back=c!==G && c.to===G.id;
   rafReset(c);
@@ -569,12 +574,13 @@ function newGive(G){
 // ---------- несколько пультов: по часам и по команде крутит один ----------
 const claimKey=(kind, ...parts)=>parts.some(p=>!p) ? null : [kind, ...parts].join('-').replace(/[^A-Za-z0-9-]/g,'').slice(0,64);
 const spunAt=G=>G.type==='case' ? G.openAt : G.spinAt;
-const spunSince=(G, t)=>spunAt(G)>=t;
+const spunSince=(G, t)=>spunAt(G)>=t || (pickOf(G)?.spinAt||0)>=t;
 const rafClaimed=new Set();
 function claimOnce(key, fn){ if(rafClaimed.has(key)) return; rafClaimed.add(key); if(rafClaimed.size>200) rafClaimed.delete(rafClaimed.values().next().value); claimChat(key, fn); }
 // У кнопки нет общего номера сообщения: заявку называет сам розыгрыш, каким он был до прокрутки. spinAt после сброса снова 0,
 // а jit каждая прокрутка берёт заново
-const spinKey=G=>claimKey('b', G.id, String(spunAt(G)||0), String(Math.round((G.jit||0)*1e9)));
+const jitKey=el=>String(Math.round((el?.jit||0)*1e9));
+const spinKey=G=>claimKey('b', G.id, String(spunAt(G)||0), jitKey(G), ...(G.type==='raffle' || !raf() ? [] : [jitKey(raf())]));
 const spinLost=new Map();   // заявка другого пульта → когда здесь впервые нажали поверх неё
 // пульт с заявкой мог закрыться и не крутить: через SPIN_WAIT кнопка берёт следующую
 const SPIN_WAIT=3000;
@@ -724,6 +730,8 @@ function giveKeep(s, wv){
       if(l.hideAfter===0 && r.hideAfter===3){ r.hideAfter=0; did=true; }
       for(const k of ['mode','prize','pimg',...(r.type==='case' ? ['names'] : [])]) if(l[k]!==undefined && canonJSON(l[k])!==canonJSON(r[k])){ r[k]=cloneJ(l[k]); did=true; }
     }
+    for(const k of ['flow','pOnce','run', ...(r.type==='raffle' ? ['st'] : [])]) if(l[k]!==undefined && canonJSON(l[k])!==canonJSON(r[k])){ r[k]=cloneJ(l[k]); did=true; }
+    for(const key of ['prizes','items']) r[key]?.forEach((p, i)=>{ const was=l[key]?.[i]; if(was?.out && was.n===p.n && !p.out){ p.out=1; did=true; } });
     if(wv>=GIVE_WV) continue;
     for(const k of [...GIVE_NEW, ...GIVE_NEW_OF[r.type]]){
       if(r.type==='roulette' && GIVE_OLD_ROULETTE.has(k) || k==='to' && r.phase==='spin') continue;   // старый пульт уже прокрутил ленту сам

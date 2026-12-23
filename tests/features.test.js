@@ -447,7 +447,7 @@ const { step, check, eq, until, sleep } = T;
     const id = await mod.evaluate(() => state.els.find(e => e.text === 'КРИНЖ').id);
     await mod.evaluate(id => { const x = byId(id); x.hidden = true; changed(); scnList().push({ id: 'c1', name: 'Кринж', on: true, trig: { type: 'chat', cmd: '!кринж', cd: 30 }, acts: [{ t: 'flash', el: id, secs: 5 }, { t: 'confetti' }] }); saveScn(); renderScn(); }, id);
     await mod.click('[data-tab=auto]'); await mod.check('#scnRun');
-    await wid.evaluate(() => { window.__c = 0; const o = confetti; confetti = () => { window.__c++; o(); }; });
+    await wid.evaluate(() => { window.__c = 0; const o = StageFx.confetti; StageFx.confetti = cv => { window.__c++; o(cv); }; });
     await irc('Petya', '!кринж ахах');
     check(await until(async () => (await wid.evaluate(() => window.__c)) === 1), 'confetti fired');
     check(await mod.evaluate(id => !byId(id).hidden && !!byId(id).ttl, id), 'element flashed for N seconds');

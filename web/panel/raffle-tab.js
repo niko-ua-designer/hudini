@@ -34,6 +34,11 @@ function renderWhat(G){
   press($('gMode'), G.mode);
   const own=G.keep || G; setField($('gPrize'), own.prize); $('gPimgDel').hidden=!own.pimg;
   if(!namesMode(G)) renderPrizes(G);
+  if(!namesMode(G)){
+    $('gPOnce').checked=G.pOnce; setField($('gFlow'), G.flow==='all' && !G.pOnce ? 'prize' : G.flow);
+    $('gFlow').querySelector('[value=all]').disabled=!G.pOnce;
+  }
+  $('gPBack').hidden=namesMode(G) || !prizesOf(G).some(p=>p.out);
   $('gSp').hidden=namesMode(G) || G.type!=='case' || G.kind!=='second' || G.items.some(it=>it.sp);
 }
 function renderWho(G, C){
@@ -206,7 +211,7 @@ function giveInit(){
   clickV('gSrc', v=>actG(G=>{
     if(giveBusy(G)) return toast('Сначала дождись конца прокрутки');
     G.source=v;
-    if(v==='one' && namesMode(G)){ setMode(G, 'prize'); toast('Одному нику выбирать не из кого: включён «Приз зрителю»', 4000); }
+    if(v==='one' && namesMode(G)){ setMode(G, 'prize'); toast('Одному нику выбирать не из кого: включено «Несколько призов»', 4000); }
     const c=raf();
     if(v==='chat' || !c) return;
     if(c===G){ if(G.phase!=='spin'){ G.phase='idle'; G.closeAt=0; } }
@@ -250,6 +255,9 @@ function giveInit(){
   click('gRDetect', ()=>{ const b=$('gRSeen'); b.hidden=!b.hidden; if(!b.hidden) renderSeen(); });
   $('gRSeen').addEventListener('click', e=>{ const id=e.target.closest('button')?.dataset.rw; if(!id || !REWARD_RE.test(id)) return; actG(el=>{ el.rId=id; el.rOn=true; }); $('gRSeen').hidden=true; });
   click('gRClear', ()=>actG(el=>{ el.rId=''; el.rOn=false; }));
+  bindG('gPOnce', (el,f)=>{ el.pOnce=f.checked; if(!f.checked){ el.run=false; returnPrizes(el); } }, 'change');
+  bindG('gFlow', (el,f)=>{ el.flow=f.value; el.run=false; }, 'change');
+  click('gPBack', ()=>actG(returnPrizes));
   click('gChatGo', ()=>{ const ch=curRoom()?.chat; if(ch) chatConnect(ch); else { showTab('chat'); $('chatChan').focus(); } renderGive(); });
   // вид и звук
   bindG('gFont', (el,f)=>el.font=f.value, 'change');

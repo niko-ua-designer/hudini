@@ -21,8 +21,6 @@ body{display:flex;align-items:center;justify-content:center}
 #stage.faded,.el.faded{visibility:hidden}
 .faded,.faded *,.faded *::before,.faded *::after{animation-play-state:paused!important}
 body.host-hidden #stage{opacity:0!important}
-#stage.shake{animation:stage-shake .6s linear}
-@keyframes stage-shake{10%,50%,90%{transform:translate(-1.2%,.8%)}30%,70%{transform:translate(1.2%,-.8%)}20%,60%{transform:translate(.6%,1%)}40%,80%{transform:translate(-.6%,-1%)}}
 #confetti{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:100000}
 
 /* Плавность: смягчает задержку сети между обновлениями */
@@ -261,7 +259,7 @@ setInterval(()=>{
     if(el.type==='timer' && s){
       if(node._ended===false && s.ended && !el.hidden && visible){
         if(el.endSound) playSound(el.endSound, el.vol);
-        if(el.endConfetti && fxOk()) confetti();
+        if(el.endConfetti && fxOk()) StageFx.confetti(document.getElementById('confetti'));
       }
       node._ended=s.ended;
     }
@@ -282,30 +280,6 @@ function playSound(src, vol){
 }
 function stopSounds(){ for(const a of sounds) a.pause(); sounds.clear(); window.Giveaway?.silence(); }
 
-let parts=[], confettiRunning=false, lastT=0;
-function confetti(){
-  const cv=document.getElementById('confetti'), W=cv.width, H=cv.height;
-  const colors=['#ff4d5e','#ffd23f','#3ddc97','#4cc9f0','#7c5cff','#ff8fab','#ffffff'];
-  for(const side of [0,1]) for(let i=0;i<110;i++){
-    const dir=side?-1:1;
-    parts.push({ x:side?W:0, y:H*0.95, vx:dir*(W*0.006+Math.random()*W*0.012), vy:-(H*0.018+Math.random()*H*0.022),
-      s:H*(0.008+Math.random()*0.008), r:Math.random()*6, vr:(Math.random()-0.5)*0.35,
-      c:colors[Math.random()*colors.length|0], g:H*0.00055, life:0 });
-  }
-  if(!confettiRunning){ confettiRunning=true; lastT=performance.now(); requestAnimationFrame(tick); }
-}
-function tick(t){
-  const cv=document.getElementById('confetti'), ctx=cv.getContext('2d');
-  const dt=Math.min(3,(t-lastT)/16.67); lastT=t;
-  ctx.clearRect(0,0,cv.width,cv.height);
-  parts=parts.filter(p=>p.y<cv.height+50 && p.life<400);
-  for(const p of parts){
-    p.vy+=p.g*dt; p.vx*=Math.pow(0.985,dt); p.x+=p.vx*dt; p.y+=p.vy*dt; p.r+=p.vr*dt; p.life+=dt;
-    ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.r); ctx.fillStyle=p.c;
-    ctx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2*Math.abs(Math.cos(p.r*2))+1); ctx.restore();
-  }
-  if(parts.length) requestAnimationFrame(tick); else { confettiRunning=false; ctx.clearRect(0,0,cv.width,cv.height); }
-}
 // ---------- звуки и эффекты розыгрыша ----------
 let actx=null;
 function ac(){ try{ actx ||= new AudioContext(); if(actx.state==='suspended') actx.resume(); return actx; }catch{ return null; } }
@@ -324,43 +298,9 @@ GiveFx.win=el=>{
   if(el.type!=='raffle'){ if(el.wsnd) playSound(el.wsnd, 0.85*el.vol); }
   else if(el.snd) playSound(el.snd, 0.85*el.vol);
   else [523,659,784,1047].forEach((f,i)=>setTimeout(()=>blip(f, 0.45, 0.14*el.vol, 'triangle'), i*120));
-  if(el.fxc && fxOk()) confetti();
+  if(el.fxc && fxOk()) StageFx.confetti(document.getElementById('confetti'));
   if(el.vfx && fxOk()) playVfx(el);
 };
-// Свой эффект поверх экрана. Гринскрин вырезается шейдером: зелёный (или свой цвет ключа) становится прозрачным.
-const KEY_FS=`precision mediump float;varying vec2 v;uniform sampler2D t;uniform vec3 k;uniform float s;
-vec2 cb(vec3 c){return vec2(dot(c,vec3(-.169,-.331,.5)),dot(c,vec3(.5,-.419,-.081)));}
-void main(){vec4 c=texture2D(t,v);float d=distance(cb(c.rgb),cb(k));float a=smoothstep(s*.5,s*.5+.08,d);
-float sp=max(0.,c.g-max(c.r,c.b));c.g-=sp*(1.-a*.5);gl_FragColor=vec4(c.rgb*a,a);}`;
-function playVfx(el){
-  if(hostHidden() || !fxOk()) return;
-  const src = assetId(el.vfx) ? Assets.resolve(el.vfx) : el.vfx; if(!src) return;
-  const v=document.createElement('video'); v.playsInline=true; v.muted=false; v.volume=num(el.vol*masterVol(),1,0,1); v.src=src;
-  if(!assetId(el.vfx)) v.crossOrigin='anonymous';
-  const layer=document.createElement(el.key?'canvas':'div'); layer.className='vfx';
-  let gl=null, over=false;
-  const done=()=>{ if(over) return; over=true; v.pause(); v.removeAttribute('src'); v.load(); layer.remove(); gl?.getExtension('WEBGL_lose_context')?.loseContext(); };   // контекст WebGL отдаём сразу, не ждём сборщика
-  layer._done=done; setTimeout(done, 30000); v.onended=done; v.onerror=done;
-  if(!el.key){ layer.appendChild(v); document.body.appendChild(layer); v.play().catch(()=>{ v.muted=true; v.play().catch(done); }); return; }
-  layer.width=1920; layer.height=1080; document.body.appendChild(layer);
-  gl=layer.getContext('webgl', { premultipliedAlpha:true, alpha:true });
-  if(!gl){ layer.remove(); el={ ...el, key:false }; return playVfx(el); }
-  const sh=(type, code)=>{ const x=gl.createShader(type); gl.shaderSource(x, code); gl.compileShader(x); return x; };
-  const pr=gl.createProgram();
-  gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0,1);}'));
-  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, KEY_FS)); gl.linkProgram(pr); gl.useProgram(pr);
-  const b=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
-  const lp=gl.getAttribLocation(pr,'p'); gl.enableVertexAttribArray(lp); gl.vertexAttribPointer(lp,2,gl.FLOAT,false,0,0);
-  const tx=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tx);
-  for(const [k,val] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D,k,val);
-  const n=parseInt(el.kc.slice(1),16); gl.uniform3f(gl.getUniformLocation(pr,'k'), (n>>16&255)/255, (n>>8&255)/255, (n&255)/255);
-  gl.uniform1f(gl.getUniformLocation(pr,'s'), el.ksim);
-  const frame=()=>{ if(!layer.isConnected) return;
-    if(v.readyState>=2){ try{ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,v); }catch{ done(); return; } gl.viewport(0,0,layer.width,layer.height); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLE_STRIP,0,4); }
-    requestAnimationFrame(frame); };
-  v.play().then(frame).catch(()=>{ v.muted=true; v.play().then(frame).catch(done); });
-}
-function shake(){ stage.classList.remove('shake'); void stage.offsetWidth; stage.classList.add('shake'); }
 let calibT=null;
 function restartUrl(src, n){   // _r ставим в query, до #фрагмента: иначе страница не перезагрузится
   try{ const u=new URL(src); u.searchParams.set('_r', n); return u.href; }catch{ return src+(src.includes('?')?'&':'?')+'_r='+n; }
@@ -387,6 +327,9 @@ function widgetUpdater({ ver, tried, href, go, load, later }){
 }
 const newerPanel=widgetUpdater({ ver:WIDGET_VER, tried:Number(qs.get('upd'))||0, href:()=>location.href, go:u=>location.replace(u),
   load:async u=>{ const r=await fetch(u, { cache:'no-store' }); return r.ok ? r.text() : ''; }, later:(f,ms)=>setTimeout(f,ms) });
+function playVfx(el){
+  if(!hostHidden() && fxOk()) StageFx.vfx(el, document.body, { volume:num(el.vol*masterVol(),1,0,1) });
+}
 function calib(){
   const c=document.getElementById('calib'); checkSize();
   document.getElementById('calibText').innerHTML=
@@ -400,8 +343,8 @@ function onFx(f){
   if(!f || typeof f!=='object') return;
   if(f.type==='sound'){ const src=safeSrc(f.src); if(src) playSound(src, num(f.vol,0.7,0,1)*fxVol()); }
   else if(f.type==='stopsounds') stopSounds();
-  else if(f.type==='confetti'){ if(fxOk()) confetti(); }
-  else if(f.type==='shake'){ if(fxOk()) shake(); }
+  else if(f.type==='confetti'){ if(fxOk()) StageFx.confetti(document.getElementById('confetti')); }
+  else if(f.type==='shake'){ if(fxOk()) StageFx.shake(stage); }
   else if(f.type==='calib') calib();
   else if(f.type==='seek'){ const node=nodes.get(str(f.id,40)); if(node?._el) playerSeek(node, node._el, num(f.d,0,-3600,3600)); }
   else if(f.type==='cs2test'){ const ev={ n:Math.round(num(f.n,3,2,5)), name:str(f.name,40), weapon:str(f.weapon,40), hs:Math.round(num(f.hs,0,0,5)) };

@@ -64,9 +64,9 @@ const { step, check, eq, until, sleep } = T;
     await perms({ fx: false });
     await panel.evaluate(() => sendFx({ type: 'confetti' }));
     await sleep(800);
-    eq(await widget.evaluate(() => parts.length), 0, 'no confetti on stream');
+    eq(await widget.evaluate(() => StageFx.flying()), 0, 'no confetti on stream');
     await perms({ fx: true });
-    check(await until(async () => { await panel.evaluate(() => sendFx({ type: 'confetti' })); return widget.evaluate(() => parts.length > 0); }, 8000, 600), 'confetti runs when allowed');
+    check(await until(async () => { await panel.evaluate(() => sendFx({ type: 'confetti' })); return widget.evaluate(() => StageFx.flying() > 0); }, 8000, 600), 'confetti runs when allowed');
   });
 
   await step('all back on: everything returns', async () => {
@@ -97,11 +97,11 @@ const { step, check, eq, until, sleep } = T;
   await step('quick switches: sounds and effects off', async () => {
     await control({ action: 'off', key: 'sound', on: true }); await control({ action: 'off', key: 'fx', on: true });
     await until(() => widget.evaluate(() => OFF.sound && OFF.fx));
-    await until(() => widget.evaluate(() => parts.length === 0), 12000);   // confetti of the step above has fallen
+    await until(() => widget.evaluate(() => StageFx.flying() === 0), 12000);   // confetti of the step above has fallen
     const before = await widget.evaluate(() => window.__snd);
     await panel.evaluate(() => { sendFx({ type: 'sound', src: 'https://example.com/b.mp3', vol: 0.5 }); sendFx({ type: 'confetti' }); });
     await sleep(1000);
-    eq(await widget.evaluate(() => [window.__snd, parts.length]), [before, 0], 'no sound and no confetti');
+    eq(await widget.evaluate(() => [window.__snd, StageFx.flying()]), [before, 0], 'no sound and no confetti');
     for(const key of ['chat', 'cs2', 'sound', 'fx']) await control({ action: 'off', key, on: false });
     check(await until(async () => { const s = await shown(); return s.ms1 && s.cs1; }), 'message and CS2 are back');
     check(await until(async () => { await panel.evaluate(() => sendFx({ type: 'sound', src: 'https://example.com/b.mp3', vol: 0.5 })); return widget.evaluate(b => window.__snd > b, before); }, 8000, 600), 'sounds play again');

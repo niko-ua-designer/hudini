@@ -1,7 +1,10 @@
 // Вкладка «Розыгрыш», строка «Что разыгрываем»: список призов и шансов (у кейса ещё редкость и «Перекрут»).
 
+// приз выбыл. Пока он крутится, список об этом молчит: иначе итог виден раньше, чем на стриме
+function prizeGone(G, p){ return !!p.out && !(giveBusy(G) && p.n===(pickOf(G)?.prize || wonName(G))); }
+function returnPrizes(G){ for(const p of G.type==='case' ? G.items : G.prizes) delete p.out; }
 // сумма шансов тех призов, что участвуют
-function prizeTotal(G){ return prizesOf(G).reduce((a,p)=>a+(p.sp && G.kind!=='second' ? 0 : p.w), 0); }
+function prizeTotal(G){ return prizesOf(G).reduce((a,p)=>a+(p.sp && G.kind!=='second' || prizeGone(G, p) ? 0 : p.w), 0); }
 const gEl=(tag, cls, attrs)=>{ const n=document.createElement(tag); if(cls) n.className=cls; if(attrs) for(const [k,v] of Object.entries(attrs)) n.setAttribute(k, v); return n; };
 function prizeRow(G, i){
   const p=prizesOf(G)[i], isCase=G.type==='case';
@@ -30,7 +33,7 @@ function renderPrizes(G){
   }
   [...box.children].forEach((row, i)=>{
     const p=list[i]; if(!p) return;
-    const unused=!!p.sp && G.kind!=='second';
+    const unused=!!p.sp && G.kind!=='second' || prizeGone(G, p);
     row.classList.toggle('unused', unused);
     const c=row.querySelector('.k-swatch'); if(c) setField(c, p.c);
     const gem=row.querySelector('.g-gem'); if(gem) gem.style.background=p.sp ? '#35d0ff' : RARITY7[p.r];

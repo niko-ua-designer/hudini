@@ -895,9 +895,25 @@ function liveState(){
   return unknown && !off ? 'unknown' : 'off';
 }
 
+// Экран переживает выход из программы: последний присланный пульт лежит на диске запечатанным, как пришёл
+const SCREEN_FILE = path.join(BASE, 'screen.bin');
+let screenKeep = null, screenKeepT = null;
+function saveScreen(){
+  clearTimeout(screenKeepT); screenKeepT = null;
+  if(!screenKeep) return;
+  try{ writeWhole(SCREEN_FILE, screenKeep); screenKeep = null; }catch(e){ log('⚠ Could not save the screen:', e.message); }
+}
+function keepScreen(payload){ screenKeep = Buffer.from(payload); screenKeepT ||= setTimeout(saveScreen, 1000); }
+async function restoreScreen(){
+  let box; try{ box = fs.readFileSync(SCREEN_FILE); }catch{ return; }
+  if(!await openSigned(box)) return;   // экран другой комнаты
+  aedes.publish({ cmd:'publish', topic:T('state'), payload:box, qos:1, retain:true, dup:false }, ()=>{});
+  noteScreen(box);
+}
+
 aedes.on('publish', (packet, client) => {
   if(client && inRoom(packet.topic) && packet.topic.endsWith('/hb') && !client.conn?._mod){ status.obsSeen = Date.now(); widgetBeat(client.id, packet.payload); }
-  if(client && ROOM && packet.topic===T('state') && packet.payload?.length) noteScreen(packet.payload);
+  if(client && ROOM && packet.topic===T('state') && packet.payload?.length){ noteScreen(packet.payload); keepScreen(packet.payload); }
 });
 
 // ---------- Медиа: камера, экран и микрофон (сигналинг rtc и запасной путь /media) ----------
@@ -1224,7 +1240,7 @@ const winCell = v => (typeof v==='string' ? v : '').replace(/[\p{Cc}\u2028\u2029
 function winnersOf(m){
   const out = [], r = m.raffle;
   // a winner who has to answer in chat counts only after the answer
-  if(r?.phase==='spin' && r.spinAt>0 && r.tst!==r.spinAt && (!(r.cUntil>0) || r.ok))
+  if(r?.phase==='spin' && r.spinAt>0 && r.tst!==r.spinAt && !(r.st>0 && r.st===r.spinAt) && (!(r.cUntil>0) || r.ok))
     out.push([r.spinAt, 'Reel', r.winner, r.pz===r.spinAt ? r.segs?.[r.win]?.n : r.prize]);
   for(const e of m.els.slice(0, 200)){
     if(e?.type==='roulette' && e.spinAt>0) out.push([e.spinAt, e.view==='capsule' ? 'Capsules' : 'Wheel', e.viewer, e.mode==='names' ? e.prize : e.segs?.[e.win]?.n]);
@@ -2933,6 +2949,7 @@ function openBrowser(u){
 async function shutdown(){
   if(shuttingDown) return; shuttingDown = true;
   log('Shutting down…');
+  saveScreen();
   setTimeout(() => process.exit(0), 600);
 }
 process.on('SIGINT', shutdown); process.on('SIGTERM', shutdown);
@@ -3016,6 +3033,7 @@ if(ROLE_MOD){
     }
     else if(cfg.link){ try{ await setRoom(cfg.link, cfg.room); }catch(e){ log('⚠', e.message); } }
     else { try{ await createRoom(); log('🆕 Room created'); if(cfgLost) notifyApp('roomNew'); }catch(e){ log('⚠ Could not create the room:', e.message); } }
+    await restoreScreen();
     // если файл для CS2 уже ставили — обновляем его (новые поля), CS2 подхватит при следующем запуске
     if(cfg.gsiFile && path.basename(cfg.gsiFile)==='gamestate_integration_streamoverlay.cfg' && fs.existsSync(cfg.gsiFile)){ try{ if(fs.readFileSync(cfg.gsiFile,'utf8')!==gsiCfgText()){ fs.writeFileSync(cfg.gsiFile, gsiCfgText()); log('✓ CS2 config file updated — restart CS2'); } status.gsiPath=cfg.gsiFile; }catch{} }
     appSay('READY '+PORT);

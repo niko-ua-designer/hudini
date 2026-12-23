@@ -293,7 +293,7 @@
         <details class="k-card g-line" data-step="what">
           <summary class="g-row"><span class="g-ico">🎁</span><span class="g-txt"><small>Что разыгрываем</small><b id="gSumWhat" data-i18n-skip></b></span><i class="g-chev"></i></summary>
           <div class="k-cb">
-            <div class="k-seg" id="gMode" role="group" aria-label="Что разыгрываем"><button type="button" data-v="prize">Приз зрителю</button><button type="button" data-v="names">Кто выиграет</button></div>
+            <div class="k-seg" id="gMode" role="group" aria-label="Что разыгрываем"><button type="button" data-v="names">Один приз</button><button type="button" data-v="prize">Несколько призов</button></div>
             <div class="k-row" data-gshow="names">
               <input type="text" class="k-inp k-grow" id="gPrize" maxlength="120" placeholder="Приз, например: AK-47 | Redline" aria-label="Приз">
               <button type="button" class="k-btn k-icon" id="gPimg" title="Картинка приза">🖼</button><button type="button" class="k-btn k-icon k-danger" id="gPimgDel" title="Убрать картинку" hidden>🗑</button>
@@ -304,6 +304,9 @@
               <p class="k-hint g-warn" id="gSumNote" hidden>Вместе не 100%: шансы считаются пропорционально.</p>
               <div id="gPrizes" class="g-prizes"></div>
               <div class="k-row k-wrap g-addrow"><button type="button" class="k-btn k-grow" id="gAdd">➕ Приз</button><button type="button" class="k-btn k-grow" id="gEven" title="Одинаковый шанс у всех призов">⚖ Поровну</button><button type="button" class="k-btn" id="gFix" title="Пропорционально подогнать шансы, чтобы вместе было 100%" hidden>До 100%</button></div>
+              <label class="k-tg"><span class="k-tl">Приз выбывает после выигрыша</span><input type="checkbox" class="k-sw" id="gPOnce"></label>
+              <button type="button" class="k-btn k-multi" id="gPBack" hidden>↩ Вернуть призы</button>
+              <div class="k-fld" data-gshow="src-chat,src-list"><div class="k-fl"><span>Дальше крутить</span><span data-tip class="k-help"><b>Дальше крутить</b><span>Сначала лента выбирает зрителя, потом крутится его приз.</span><span>«Само до последнего приза» доступно, когда приз выбывает после выигрыша.</span></span></div><div class="k-fc"><select class="k-inp" id="gFlow" aria-label="Дальше крутить"><option value="hand">по кнопке</option><option value="prize">приз сразу после зрителя</option><option value="all">само до последнего приза</option></select></div></div>
             </div>
           </div>
         </details>
@@ -448,6 +451,7 @@
         <button type="button" class="k-btn k-lg" id="gSpin">🎰 Крутить</button>
         <button type="button" class="k-btn k-lg" id="gCollect">▶ Начать сбор</button>
         <button type="button" class="k-btn k-lg" id="gTest" title="Прокрутка для проверки: участники и победители не меняются">▶ Тест</button>
+        <button type="button" class="k-btn k-lg" id="gStop">⏹ Остановить</button>
         <button type="button" class="k-btn k-lg" id="gHideResult">Скрыть итог</button>
         <button type="button" class="k-btn k-lg" id="gNewRound">Новый розыгрыш</button>
       </div>
@@ -602,6 +606,7 @@
       <div id="bgLayer"></div>
       <div id="gridLayer"></div>
       <div id="elLayer"></div>
+      <div id="taStage" class="ctab" hidden></div>
       <div class="guide" id="gv"></div><div class="guide" id="gh"></div><div class="guide" id="gv2"></div><div class="guide" id="gh2"></div>
       <div id="selRect"></div><div class="grp" id="grpBox"></div>
       <div id="dropHint">Отпусти, чтобы добавить</div>

@@ -158,7 +158,7 @@ function mqttClient(url, suffix, opts={}){
     connectTimeout:8000, resubscribe:false, queueQoSZero:false, ...opts });
 }
 let keepSent=null, keepOld=false;   // какой список файлов уже у программы; keepOld: до следующего подключения она списков не принимает (reportKeep)
-const mainTopics = () => [topics(room).state, topics(room).base+'/hb', topics(room).base+'/cs2', topics(room).base+'/cs2fight', topics(room).base+'/host', topics(room).base+'/ink', topics(room).base+'/perms', topics(room).base+'/cs2series', topics(room).base+'/cur', topics(room).base+'/rtc', topics(room).base+'/media'];
+const mainTopics = () => [topics(room).state, topics(room).base+'/hb', topics(room).base+'/cs2', topics(room).base+'/cs2fight', topics(room).base+'/host', topics(room).base+'/ink', topics(room).base+'/perms', topics(room).base+'/cs2series', topics(room).base+'/cur', topics(room).base+'/rtc', topics(room).base+'/media', topics(room).fx];
 let hostCtl=null;   // кнопки стримера в доке OBS: { hidden, paused }
 // Адрес для файлов: тот же сервер, только http(s) и с паролем в заголовке
 function homeHttp(){
@@ -395,6 +395,7 @@ const stateSeenT=new Map();   // комната → время самого но
 async function onMessage(topic, payload, packet){
   if(!payload.length) return;                     // пустые «удаления» не принимаем
   const T=topics(room), keys=KEYS;
+  if(topic===T.fx) return onStageFx(payload, packet);
   if(topic===T.base+'/hb'){
     const h=await unsealJSON(keys, payload, false); if(!h) return;
     h.at=Date.now(); widgets.set(String(h.id).slice(0,10), h); renderObs(); return;
@@ -1210,11 +1211,12 @@ function elName(el){
 const muteMem=new Map();   // что было на ползунке до 🔇
 const hasSound = el => el.kind!=='cam' && ['video','web','stream','case','raffle','roulette'].includes(el.type) || (el.type==='timer' && !!el.endSound);
 const mxRows = () => [{ key:'master', name:'Общая громкость', hint:'Та же, что в шапке пульта.' }, { key:'fx', name:'Звуковые эффекты', hint:'Кнопка «Проиграть звук» и сценарии.' },
+  ...(window.shareSound?.live() ? [{ key:'share', name:'Звук от стримера', hint:'Слышно только тебе, на стрим не влияет.' }] : []),
   ...shownList().filter(hasSound).map(el=>({ key:el.id, el, name:elIcon(el)+' '+elName(el) }))];
-function mxGet(r){ return r.key==='master' ? num(state.vol,1,0,1) : r.key==='fx' ? num(state.fxVol,1,0,1) : num(r.el.vol,1,0,1); }
+function mxGet(r){ return r.key==='share' ? shareSound.get() : r.key==='master' ? num(state.vol,1,0,1) : r.key==='fx' ? num(state.fxVol,1,0,1) : num(r.el.vol,1,0,1); }
 function mxSet(r, v){ if(r.key==='master') state.vol=v; else if(r.key==='fx') state.fxVol=v; else r.el.vol=v; }
 // у видео и сайта звук включается галочкой, у остальных 🔇 — это нулевая громкость
-const mxMuted = r => r.el && (r.el.type==='video' || r.el.type==='web' || r.el.type==='stream') ? !r.el.sound : mxGet(r)<0.005;
+const mxMuted = r => r.key==='share' ? shareSound.muted() : r.el && (r.el.type==='video' || r.el.type==='web' || r.el.type==='stream') ? !r.el.sound : mxGet(r)<0.005;
 let mixSig='';
 // общая громкость в шапке: тот же state.vol, что и первый ползунок вкладки «Звук»
 function syncHdrVol(){
@@ -1247,6 +1249,7 @@ function renderMixer(){
   box.className='list k-card';
   const rows=mxRows(), sig=rows.map(r=>r.key).join('|');   // имена тикают (таймер), поэтому строки пересобираем только при смене состава
   $('mixerEmpty').hidden = rows.length>2;
+  if(!box._share) box._share=setInterval(()=>{ if(box.offsetParent && !!box.querySelector('[data-key=share]')!==!!window.shareSound?.live()) renderMixer(); }, 1000);   // картинка стримера приходит и уходит сама
   if(sig!==mixSig){
     mixSig=sig; box.replaceChildren();
     for(const r of rows){
@@ -1260,9 +1263,9 @@ function renderMixer(){
       const v=document.createElement('em'); v.className='mxv k-val';
       s.append(sl, v);
       const cur=()=>mxRows().find(x=>x.key===r.key);
-      sl.oninput=()=>{ const x=cur(); if(!x) return; beginChange(); mxSet(x, Number(sl.value)/100); if(x.el && Number(sl.value)>0 && x.el.type!=='video' && x.el.type!=='web' && x.el.type!=='stream') muteMem.delete(x.key); changed(); };
-      sl.onchange=()=>commit();
-      m.onclick=()=>{ const x=cur(); if(!x) return; beginChange();
+      sl.oninput=()=>{ const x=cur(); if(!x) return; if(x.key==='share'){ shareSound.set(Number(sl.value)/100, Number(sl.value)>0); return renderMixer(); } beginChange(); mxSet(x, Number(sl.value)/100); if(x.el && Number(sl.value)>0 && x.el.type!=='video' && x.el.type!=='web' && x.el.type!=='stream') muteMem.delete(x.key); changed(); };
+      sl.onchange=()=>{ if(r.key!=='share') commit(); };
+      m.onclick=()=>{ const x=cur(); if(!x) return; if(x.key==='share'){ shareSound.set(null, shareSound.muted()); return renderMixer(); } beginChange();
         if(x.el && (x.el.type==='video' || x.el.type==='web' || x.el.type==='stream')) x.el.sound=!x.el.sound;
         else if(mxGet(x)<0.005) mxSet(x, muteMem.get(x.key) || 0.8);
         else { muteMem.set(x.key, mxGet(x)); mxSet(x, 0); }
@@ -1820,8 +1823,8 @@ $('soundFile').onchange=async e=>{
 };
 $('playSound').onclick=()=>{ const u=$('soundUrl').value.trim(), src=safeSrc(u); if(!src && safeUrl(u)) return toast(LOCAL_MEDIA_NOTE, 5000); if(!src) return toast('Вставь ссылку на звук или выбери файл'); if(sendFx({ type:'sound', src, vol:0.8 })) toast('🔊 Звук отправлен'); };   // громкость одна: «Громкость» эффектов (state.fxVol)
 $('stopSounds').onclick=()=>{ if(sendFx({ type:'stopsounds' })) toast('⏹ Звуки остановлены'); };
-$('confetti').onclick=()=>{ if(sendFx({ type:'confetti' })) toast('🎉'); };
-$('shake').onclick=()=>{ if(sendFx({ type:'shake' })) toast('💥'); };
+$('confetti').onclick=()=>sendFx({ type:'confetti' });
+$('shake').onclick=()=>sendFx({ type:'shake' });
 $('calibBtn').onclick=()=>{ if(sendFx({ type:'calib' })) toast('У стримера на 10 секунд появилась рамка по краям оверлея', 4000); };
 
 $('clearAll').onclick=async()=>{
@@ -3023,12 +3026,12 @@ document.addEventListener('paste', e=>{
 // ================== ТИКИ ==================
 setInterval(()=>{
   const now=nowMs();
-  for(const el of drawList(state)){ if(el.type==='timer'||el.type==='counter'||el.type==='cs2'||el.type==='poll'||isGive(el)){ const n=nodes.get(el.id); if(n) tickNode(n, el, now); } }   // лента: итог и отсчёт на холсте
+  for(const el of drawList(state)){ if(el.type==='timer'||el.type==='counter'||el.type==='cs2'||el.type==='poll'||isGive(el)){ const n=nodes.get(el.id); if(n) stageTimerEnd(n, el, tickNode(n, el, now)); } }   // лента: итог и отсчёт на холсте
   // голосование с автозакрытием: закрывает любой открытый пульт, результат одинаковый
   const due=state.els.filter(e=>e.type==='poll' && e.running && e.closeAt && Date.now()>=e.closeAt);
   if(due.length){ due.forEach(e=>{ e.running=false; e.closeAt=0; }); renderAll(); publishNow(1); }
   checkTwTriggers(now);
-  rafTick();
+  rafTick(); flowTick();
 }, 100);
 setInterval(()=>{ // подписи в слоях и инспекторе (цифры таймеров)
   if(!state.els.some(e=>e.type==='timer'||e.type==='counter')) return;
@@ -4076,7 +4079,7 @@ function markLevels(){
 // Настройки авто-таба едут в экране (state.cs2auto), виджет решает сам, когда таб выезжает.
 // Серию ведёт программа стримера (тема cs2series), пульт шлёт ей подписанные команды в cs2cmd: формат, сброс, правка.
 const taMem={};
-let taPrevUntil=0, taPrevM=null, serDirty=false, serDraft=null;
+let taPrevUntil=0, taPrevM=null, taStreamUntil=0, serDirty=false, serDraft=null;
 function taCfg(){ const a=cleanCs2Auto(state.cs2auto); setCs2Num(a); return a; }
 // стример выключил авто-таб в доке: кнопкой (ctl.tabOff) или быстрым выключателем (ctl.off.tab), как в widget.html
 const taOffNow=()=>!!hostCtl?.tabOff || hostCtl?.off?.tab===true;
@@ -4101,12 +4104,15 @@ function taTick(){
   let m=null, data=d;
   if(now<taPrevUntil){ m=taPrevM; if(!d?.players?.length) data=cs2DemoFor(m); }
   else if(!taOffNow()) m=cs2TabMoment(d, a, taMem, now);
+  const show=m ? { d:data, a:{ ...a, on:true }, m, look:cs2TabLook(state.els) } : null;
+  // на холсте то, что сейчас на стриме: «Показать сейчас» и сам авто-таб; «Превью» остаётся только во вкладке
+  cs2TabRender($('taStage'), now<taStreamUntil || now>=taPrevUntil ? show : null);
   if($('taPrev').offsetParent===null && m && !box._on) return;   // вкладка закрыта: не рисуем зря
-  cs2TabRender(box, m ? { d:data, a:{ ...a, on:true }, m, look:cs2TabLook(state.els) } : null);
+  cs2TabRender(box, show);
 }
 setInterval(()=>{ taTick(); if(!$('taOn').matches(':focus')) renderTa(); }, 250);
 $('taPreview').onclick=()=>taPlay($('taMoment').value);
-$('taShow').onclick=()=>{ const m=$('taMoment').value; if(sendFx({ type:'cs2tab', m, ms:8000 })){ taPlay(m); toast('📺 Таб на стриме на 8 секунд'); } };
+$('taShow').onclick=()=>{ const m=$('taMoment').value; if(sendFx({ type:'cs2tab', m, ms:8000 })){ taPlay(m); taPrevUntil=taStreamUntil=Date.now()+8000; taTick(); toast('📺 Таб на стриме на 8 секунд'); } };
 
 function serCmd(cmd){
   if(!client?.connected){ toast('Нет связи с Hudini Host'); return false; }
