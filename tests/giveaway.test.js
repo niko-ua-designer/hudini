@@ -88,6 +88,25 @@ const { step, check, eq, until, sleep } = T;
     eq(await p.evaluate(() => { const segs = [{ n: 'a', w: 1 }, { n: 'b', w: 3 }]; const at = jit => +rouTarget({ segs, win: 1, jit, from: 0 }).rest.toFixed(6); return [at(0.4) === at(0), at(-0.4) === at(0)]; }), [true, true], 'wheel: the pointer is in the middle of the sector');
   });
 
+  await run('the result is a ticket over the greyed machine', async () => {
+    const look = () => wid.evaluate(() => {
+      const c = document.querySelector('.raf, .case, .rou'), g = c.querySelector('.gm'), a = c.querySelector('.gm-paper').getBoundingClientRect(), b = g.getBoundingClientRect();
+      const mid = a.top + a.height / 2;
+      return { over: mid > b.top && mid < b.bottom, grey: getComputedStyle(c.querySelector('.gm-box')).filter.startsWith('grayscale(1)'), onScreen: a.top >= -1 && a.bottom <= innerHeight + 1 };
+    });
+    for (const [view, y] of [['reel'], ['case'], ['wheel'], ['capsule'], ['capsule', 96]]) {
+      await fresh(view, { source: 'one', mode: 'prize' }); await onWid(view);
+      await edit(`if (g.type === "raffle") g.prizes = defaultPrizes(); ${y ? 'g.y = ' + y : ''}`);
+      check(await spin({ who: 'amy' }), view + ': spins'); await age();
+      check(await until(() => resultShown(view), 20000), view + ': the result is up');
+      await sleep(800);
+      const r = await look();
+      check(r.grey && r.onScreen && (y || r.over), view + (y ? ' at the edge' : '') + ': over the grey machine, on screen', r);
+    }
+    await edit('removeResult(g)');
+    check(await until(async () => /^(none|grayscale\(0\) brightness\(1\))$/.test(await wid.evaluate(() => getComputedStyle(document.querySelector('.rou .gm-box')).filter))), 'hidden result: the colours are back', await wid.evaluate(() => [getComputedStyle(document.querySelector('.rou .gm-box')).filter, document.querySelector('.rou').dataset.ph]));
+  });
+
   await run('the lamps are lit', async () => {
     await fresh('capsule'); await onWid('capsule');
     const colours = () => wid.evaluate(() => new Set([...document.querySelectorAll('.gm-lamp')].map(b => getComputedStyle(b).backgroundColor)).size);

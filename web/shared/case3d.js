@@ -468,23 +468,29 @@
       const lit = moment ? () => step % 2 === 0 : spin.done ? () => true : spin.live ? i => mod(i - step, 4) < 2 : left != null ? i => i < Math.ceil(left * LAMPS) : i => i % 2 === 0;
       this.lamps.forEach((n, i) => { const on = lit(i); if(n._on !== on){ n._on = on; n.classList.toggle('on', on); } });
     }
-    // Бумага выезжает из щели под машиной. true, пока едет
+    // Бумага: на сборе выезжает из щели под машиной, итог ложится билетом поверх машины, а машина под ним сереет.
+    // true, пока движется
     drawPaper(el, spin, now, q){
       const entry = this.view === 'entry', show = entry || spin.done;
+      const p = !show ? 0 : entry ? span(performance.now(), this.slidAt, SLIDE_MS) : span(spin.t, spin.paper, SLIDE_MS);
+      this.g.classList.toggle('over', show && !entry);
+      css(this.g, '--dim', entry ? '0' : smooth(p).toFixed(3));
       css(this.paper, 'visibility', show ? 'inherit' : 'hidden');
       if(!show){ css(this.c, '--lift', '0px'); this.liftFor = null; return false; }
       const ask = this.paper.querySelector('.ask');
       if(ask){ const text = askText(el, now); ask.hidden = !text; say(ask, text); ask.classList.toggle('ok', !!el.ok); }
-      const size = this.paper.offsetHeight + '|' + q;
-      if(this.liftFor !== size){ this.liftFor = size; css(this.c, '--lift', `${-this.liftNeeded(el, q).toFixed(1)}px`); }
-      const p = entry ? span(performance.now(), this.slidAt, SLIDE_MS) : span(spin.t, spin.paper, SLIDE_MS);
-      css(this.paper, 'transform', `translateY(${(-102 * (1 - easeOut(p))).toFixed(1)}%)`);
+      const size = this.paper.offsetHeight + '|' + q + '|' + entry;
+      if(this.liftFor !== size){ this.liftFor = size; css(this.c, '--lift', `${-this.liftNeeded(el, q, entry).toFixed(1)}px`); }
+      css(this.paper, 'opacity', entry ? '1' : clamp(p * 3).toFixed(2));
+      css(this.paper, 'transform', entry ? `translateY(${(-102 * (1 - easeOut(p))).toFixed(1)}%)` : `scale(${(0.7 + 0.3 * back(p)).toFixed(3)})`);
       return entry && p < 1;
     }
-    // На сколько приподнять машину, чтобы бумага не ушла за нижний край стрима
-    liftNeeded(el, q){
-      const H = q * 1080 * FS_1PX[el.type] / el.fs, half = this.g.offsetHeight / 2, middle = (el.type === 'case' ? 50 : el.y) / 100 * H;
-      return clamp(middle + half + this.paper.offsetHeight - H, 0, Math.max(0, middle - half));
+    // На сколько приподнять машину, чтобы бумага не ушла за край стрима (отрицательное: опустить)
+    liftNeeded(el, q, below){
+      const H = q * 1080 * FS_1PX[el.type] / el.fs, half = this.g.offsetHeight / 2, paper = this.paper.offsetHeight;
+      const middle = (el.type === 'case' ? 50 : el.y) / 100 * H;
+      if(below) return clamp(middle + half + paper - H, 0, Math.max(0, middle - half));
+      return middle - clamp(middle, paper / 2, Math.max(paper / 2, H - paper / 2));
     }
   }
 

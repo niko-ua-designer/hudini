@@ -493,6 +493,9 @@
 .gm-slot{position:absolute;z-index:1;left:50%;top:calc(100% - var(--q) * 16);width:calc(var(--q) * 560);margin-left:calc(var(--q) * -280);padding-top:calc(var(--q) * 16);overflow:hidden}
 .gm-paper{position:relative;padding:calc(var(--q) * 32) calc(var(--q) * 26) calc(var(--q) * 34);background:var(--paper);color:var(--ink);overflow-wrap:anywhere;--z:calc(100% - var(--q) * 13);
   clip-path:polygon(0 0,100% 0,100% var(--z),95% 100%,90% var(--z),85% 100%,80% var(--z),75% 100%,70% var(--z),65% 100%,60% var(--z),55% 100%,50% var(--z),45% 100%,40% var(--z),35% 100%,30% var(--z),25% 100%,20% var(--z),15% 100%,10% var(--z),5% 100%,0 var(--z))}
+/* итог: билет по центру поверх машины, машина под ним серая (--dim от 0 до 1) */
+.gm.over>:not(.gm-slot){filter:grayscale(var(--dim)) brightness(calc(1 - var(--dim) * .45))}
+.gm.over .gm-slot{z-index:6;top:50%;translate:0 -50%;padding-top:0;overflow:visible;filter:drop-shadow(0 calc(var(--q) * 14) calc(var(--q) * 22) #000a)}
 .gm-paper::before{content:"";position:absolute;left:0;right:0;top:0;height:calc(var(--q) * 18);background:var(--re)}
 .gm-paper p{margin:calc(var(--q) * 8) 0 0;font-size:calc(var(--q) * 30);line-height:1.2}
 .gm-paper h2{min-width:0;max-height:calc(var(--q) * 110);margin:calc(var(--q) * 4) 0 0;font:900 calc(var(--q) * 56)/1.1 var(--face);overflow:hidden}
