@@ -18,7 +18,7 @@
 <script src="../app/store.js?v=1"></script>
 <script src="../app/sessions.js?v=1"></script>
 <script src="../app/updates.js?v=2"></script>
-<script src="../shared/i18n.js?v=26"></script>
+<script src="../shared/i18n.js?v=27"></script>
 <script src="../shared/icons.js?v=4"></script>
 <script src="../shared/kit.js?v=4"></script>
 <script src="../shared/sounds.js?v=1"></script>
@@ -29,7 +29,7 @@
 <script src="../shared/presets/animations.js?v=1"></script>
 <link rel="stylesheet" href="panel.css?v=13">
 <link rel="stylesheet" href="ui.css?v=11">
-<link rel="stylesheet" href="raffle.css?v=5">
+<link rel="stylesheet" href="raffle.css?v=6">
 </head>
 <body>
 
@@ -273,151 +273,147 @@
   </section>
 
   <section data-pane="raffle" id="gRoot" class="k-root" hidden>
-    <div id="gHead">
-      <div class="k-row">
-        <span class="k-title">Розыгрыш</span><span class="k-tag k-dot" id="gStatus" hidden></span><span class="k-sp"></span>
-        <span data-tip class="k-help"><b>Розыгрыш</b><span>Вид, участники, эффект победы и экран: сверху вниз. «Крутить» выбирает победителя или приз здесь, в пульте, а стрим и другие модераторы показывают то же самое.</span><span>Из чата (стример и модераторы): !розыгрыш старт, стоп, крути, сброс или время сбора, например 90 или 2м.</span><span>Эти команды действуют на ленту и на вид, где участники берутся из чата.</span></span>
-      </div>
-      <div class="k-row" id="gActs">
-        <button type="button" class="k-btn k-primary k-lg k-grow" id="gSpin">🎰 Крутить</button>
-        <button type="button" class="k-btn k-lg" id="gTest" title="Прокрутка для проверки: участники и победители не меняются">▶ Тест</button>
-        <button type="button" class="k-btn k-lg k-icon" id="gReset" title="Убрать результат" aria-label="Убрать результат">↺</button>
-      </div>
-      <p class="k-hint" id="gInfo" hidden></p>
-      <div class="k-banner k-warn" id="gOld" role="status" hidden><span class="k-txt">У кого-то в комнате пульт старой версии: в этом режиме команда из чата или автокрутка у него выберет не то. Пусть модераторы обновятся.</span></div>
+    <div class="k-row" id="gHead">
+      <span class="k-title">Розыгрыш</span><span class="k-tag k-dot" id="gStatus" hidden></span><span class="k-sp"></span>
+      <span data-tip class="k-help"><b>Розыгрыш</b><span>Четыре строки: что разыгрываем, участники, вид и итог. Нажми строку, чтобы изменить. Внизу кнопка: что делать сейчас. Победителя выбирает пульт, а стрим и другие модераторы показывают то же самое.</span><span>Из чата (стример и модераторы): !розыгрыш старт, стоп, крути, сброс или время сбора, например 90 или 2м.</span><span>Эти команды действуют на ленту и на вид, где участники берутся из чата.</span></span>
     </div>
+    <div class="k-banner k-warn" id="gOld" role="status" hidden><span class="k-txt">У кого-то в комнате пульт старой версии: в этом режиме команда из чата или автокрутка у него выберет не то. Пусть модераторы обновятся.</span></div>
     <div class="k-col" id="gEmpty" hidden>
       <p class="k-hint">Выбери, как будет проходить розыгрыш. Вид можно сменить, пока розыгрыш не крутится: участники и призы останутся.</p>
       <div class="k-tiles g-new" id="gNew">
         <button type="button" class="k-tile" data-v="reel"><span class="k-ti">📼</span><span>Лента</span><small>ники или призы бегут лентой</small></button>
-        <button type="button" class="k-tile" data-v="case"><span class="k-ti">📦</span><span>Кейс</span><small>3D-кейс с редкостями</small></button>
+        <button type="button" class="k-tile" data-v="case"><span class="k-ti">📦</span><span>Кейс</span><small>предметы разной редкости</small></button>
         <button type="button" class="k-tile" data-v="wheel"><span class="k-ti">🎡</span><span>Колесо</span><small>колесо с секторами</small></button>
         <button type="button" class="k-tile" data-v="capsule"><span class="k-ti">🔮</span><span>Капсулы</span><small>автомат выдаёт капсулу</small></button>
       </div>
     </div>
     <div class="k-col" id="gBody">
       <div class="k-fld" id="gWhich" hidden><div class="k-fl"><span>Настраивается</span></div><div class="k-fc"><select class="k-inp" id="gWhichSel"></select></div></div>
-
-      <div class="k-tiles" id="gViews" role="group" aria-label="Вид розыгрыша">
-        <button type="button" class="k-tile" data-v="reel"><span class="k-ti">📼</span><span>Лента</span></button>
-        <button type="button" class="k-tile" data-v="case"><span class="k-ti">📦</span><span>Кейс</span></button>
-        <button type="button" class="k-tile" data-v="wheel"><span class="k-ti">🎡</span><span>Колесо</span></button>
-        <button type="button" class="k-tile" data-v="capsule"><span class="k-ti">🔮</span><span>Капсулы</span></button>
-      </div>
-
-      <div class="k-seg" id="gMode" role="group" aria-label="Что разыгрываем"><button type="button" data-v="prize">Приз зрителю</button><button type="button" data-v="names">Кто выиграет</button></div>
-
-      <details class="k-card" data-step="1">
-        <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Участники</h3><span class="k-sum" id="gSum1"></span></span></summary>
-        <div class="k-cb">
-          <div class="k-seg" id="gSrc" role="group" aria-label="Участники">
-            <button type="button" data-v="chat">Из чата</button><button type="button" data-v="list">Список</button><button type="button" data-v="one">Один ник</button>
+      <div class="g-lines">
+        <details class="k-card g-line" data-step="what">
+          <summary class="g-row"><span class="g-ico">🎁</span><span class="g-txt"><small>Что разыгрываем</small><b id="gSumWhat" data-i18n-skip></b></span><i class="g-chev"></i></summary>
+          <div class="k-cb">
+            <div class="k-seg" id="gMode" role="group" aria-label="Что разыгрываем"><button type="button" data-v="prize">Приз зрителю</button><button type="button" data-v="names">Кто выиграет</button></div>
+            <div class="k-row" data-gshow="names">
+              <input type="text" class="k-inp k-grow" id="gPrize" maxlength="120" placeholder="Приз, например: AK-47 | Redline" aria-label="Приз">
+              <button type="button" class="k-btn k-icon" id="gPimg" title="Картинка приза">🖼</button><button type="button" class="k-btn k-icon k-danger" id="gPimgDel" title="Убрать картинку" hidden>🗑</button>
+            </div>
+            <button type="button" class="k-btn" id="gSp" data-gshow="v-case prize" title="Выпала — лента крутится ещё раз" hidden>＋ Карточка «Перекрут»</button>
+            <div class="k-col" data-gshow="prize">
+              <div class="k-row"><b>Призы и шансы</b><span data-tip class="k-help"><b>Призы и шансы</b><span>Шанс в процентах. Если вместе не 100, проценты считаются пропорционально. Шанс 0 значит, что приз не выпадет.</span><span data-gshow="v-case">Редкость задаёт цвет, как в CS2. Картинку можно перетащить на строку приза.</span></span><span class="k-sp"></span><span class="k-hint" id="gSum"></span></div>
+              <p class="k-hint g-warn" id="gSumNote" hidden>Вместе не 100%: шансы считаются пропорционально.</p>
+              <div id="gPrizes" class="g-prizes"></div>
+              <div class="k-row k-wrap g-addrow"><button type="button" class="k-btn k-grow" id="gAdd">➕ Приз</button><button type="button" class="k-btn k-grow" id="gEven" title="Одинаковый шанс у всех призов">⚖ Поровну</button><button type="button" class="k-btn" id="gFix" title="Пропорционально подогнать шансы, чтобы вместе было 100%" hidden>До 100%</button></div>
+            </div>
           </div>
-
-          <div class="k-col" data-gshow="src-chat">
-            <div class="k-fld" id="gKwRow"><div class="k-fl"><span>Слово в чате</span><span data-tip class="k-help"><b>Слово в чате</b><span>Зритель пишет это слово и попадает в список. Один зритель считается один раз. «Любое сообщение» включается в «Ещё».</span></span></div><div class="k-fc"><input type="text" class="k-inp" id="gKw" maxlength="30"></div></div>
-            <div class="k-fld k-num"><div class="k-fl"><span>Время сбора</span></div><div class="k-fc"><label class="k-inp"><input type="number" id="gSecs" min="10" max="7200" aria-label="Время сбора"><em class="k-suf">сек</em></label></div></div>
-            <button type="button" class="k-btn" id="gCollect">▶ Начать сбор</button>
-            <p class="k-hint g-warn" id="gChatOff">Чат Twitch не подключён: участники не придут.</p>
-            <p class="g-count"><b id="gN">0</b> <span>участников</span><span id="gLeftRow" hidden> · <span>осталось</span> <span id="gLeft"></span></span></p>
-            <div id="gPool" class="g-pool"></div>
-            <button type="button" class="k-btn k-sm" id="gPoolAll" hidden></button>
-          </div>
-
-          <div class="k-col" data-gshow="src-list">
-            <textarea class="k-inp" id="gPeople" rows="5" aria-label="Список участников" placeholder="Один ник в строке. Чтобы шанс был больше: ник x3"></textarea>
-            <p class="k-hint" id="gPeopleN"></p>
-            <p class="k-hint g-warn" id="gFull" hidden>Список полон: в нём не больше 200 ников. Сбор из чата вмещает до 20000.</p>
-            <label class="k-tg"><span class="k-tl">Выбывает из списка после прокрутки</span><input type="checkbox" class="k-sw" id="gOnce"></label>
-            <button type="button" class="k-btn k-multi" id="gBack" hidden>↩ Вернуть выбывших</button>
-          </div>
-
-          <div class="k-col" data-gshow="src-one">
-            <input type="text" class="k-inp" id="gNick" maxlength="40" placeholder="Ник зрителя" aria-label="Ник зрителя">
-            <input type="text" class="k-inp" id="gAmount" maxlength="24" placeholder="Подпись к нику, например сумма (по желанию)" aria-label="Подпись к нику" data-gshow="v-case">
-          </div>
-
-          <details class="k-more" id="gMore1"><summary><span><b>Ещё</b> <span id="gMore1Sum"></span></span></summary><div class="k-more-body">
+        </details>
+        <details class="k-card g-line" data-step="who">
+          <summary class="g-row"><span class="g-ico">👥</span><span class="g-txt"><small>Участники</small><b id="gSumWho" data-i18n-skip></b></span><i class="g-chev"></i></summary>
+          <div class="k-cb">
+            <div class="k-seg" id="gSrc" role="group" aria-label="Участники">
+              <button type="button" data-v="chat">Из чата</button><button type="button" data-v="list">Список</button><button type="button" data-v="one">Один ник</button>
+            </div>
             <div class="k-col" data-gshow="src-chat">
-              <div class="k-fld"><div class="k-fl"><span>Участвует</span></div><div class="k-fc g-wide"><div class="k-seg" id="gEntry" role="group" aria-label="Участвует"><button type="button" data-v="word">Кто напишет слово</button><button type="button" data-v="any">Любой, кто пишет</button></div></div></div>
-              <div class="k-togs">
-                <label class="k-tg"><span class="k-tl">Только для подписчиков</span><input type="checkbox" class="k-sw" id="gSubs"></label>
-                <label class="k-tg"><span class="k-tl">Подписчикам шанс x2</span><input type="checkbox" class="k-sw" id="gSubx2"></label>
-                <label class="k-tg"><span class="k-tl">Крутить сразу по концу сбора</span><input type="checkbox" class="k-sw" id="gAuto"></label>
-              </div>
+              <div class="k-fld" id="gKwRow"><div class="k-fl"><span>Слово в чате</span><span data-tip class="k-help"><b>Слово в чате</b><span>Зритель пишет это слово и попадает в список. Один зритель считается один раз. «Любое сообщение» включается в «Ещё».</span></span></div><div class="k-fc"><input type="text" class="k-inp" id="gKw" maxlength="30"></div></div>
+              <div class="k-fld k-num"><div class="k-fl"><span>Время сбора</span></div><div class="k-fc"><label class="k-inp"><input type="number" id="gSecs" min="10" max="7200" aria-label="Время сбора"><em class="k-suf">сек</em></label></div></div>
+              <button type="button" class="k-btn" id="gResume" hidden>▶ Продолжить сбор</button>
             </div>
-            <div class="k-col" data-gshow="src-list,src-one">
-              <div class="k-row"><b>Запуск зрителями</b><span data-tip class="k-help"><b>Запуск зрителями</b><span>Без входа в Twitch: розыгрыш запускает команда в чате или награда за баллы. Чат читает пульт.</span><span>Лимит 0 значит без ограничения. Как создать награду с вводом текста: справка, раздел «Розыгрыш».</span></span></div>
-              <div class="k-seg" id="gVwTab" role="group" aria-label="Запуск зрителями"><button type="button" data-v="c" aria-pressed="true">Команда в чате</button><button type="button" data-v="r">Награда за баллы</button></div>
-              <div class="k-col" data-gvw="c">
-                <label class="k-tg"><span class="k-tl">Принимать команду</span><input type="checkbox" class="k-sw" id="gCOn"></label>
-                <div class="k-fld"><div class="k-fl"><span>Слово</span></div><div class="k-fc"><input type="text" class="k-inp" id="gCWord" maxlength="24"></div></div>
-                <div class="k-fld"><div class="k-fl"><span>Кто может</span></div><div class="k-fc"><select class="k-inp" id="gCWho"><option value="mods">стример и модераторы</option><option value="subs">сабы и модераторы</option><option value="all">все зрители</option></select></div></div>
-                <div class="k-fld" data-gshow="prize"><div class="k-fl"><span>Что делать</span></div><div class="k-fc"><select class="k-inp" id="gCMode"><option value="add">добавить в участники</option><option value="spin">крутить сразу</option></select></div></div>
-                <div class="k-fld k-num"><div class="k-fl"><span>Пауза</span></div><div class="k-fc"><label class="k-inp"><input type="number" id="gCCd" min="0" max="3600" aria-label="Пауза"><em class="k-suf">сек</em></label></div></div>
-                <div class="k-fld k-num"><div class="k-fl"><span>Лимит на зрителя</span></div><div class="k-fc"><input type="number" class="k-inp" id="gCLim" min="0" max="99" aria-label="Лимит на зрителя"></div></div>
-              </div>
-              <div class="k-col" data-gvw="r" hidden>
-                <label class="k-tg"><span class="k-tl">Награда за баллы с вводом текста</span><input type="checkbox" class="k-sw" id="gROn"></label>
-                <div class="k-row"><input type="text" class="k-inp k-grow" id="gRId" readonly placeholder="Награда не выбрана" aria-label="Награда"><button type="button" class="k-x k-del" id="gRClear" title="Отвязать награду" hidden>✕</button></div>
-                <button type="button" class="k-btn k-multi" id="gRDetect" title="Покажет награды, которые только что получили зрители">🔍 Определить награду</button>
-                <div id="gRSeen" class="k-col" hidden></div>
-                <label class="k-tg"><span class="k-tl">Только одно слово в тексте</span><input type="checkbox" class="k-sw" id="gROne"></label>
-                <div class="k-fld"><div class="k-fl"><span>Слово</span></div><div class="k-fc"><input type="text" class="k-inp" id="gRWord" maxlength="24" placeholder="Необязательно" title="Необязательно: только это слово"></div></div>
-                <div class="k-fld" data-gshow="prize"><div class="k-fl"><span>Что делать</span></div><div class="k-fc"><select class="k-inp" id="gRMode"><option value="add">добавить в участники</option><option value="spin">крутить сразу</option></select></div></div>
-                <div class="k-fld k-num"><div class="k-fl"><span>Пауза</span></div><div class="k-fc"><label class="k-inp"><input type="number" id="gRCd" min="0" max="3600" aria-label="Пауза"><em class="k-suf">сек</em></label></div></div>
-                <div class="k-fld k-num"><div class="k-fl"><span>Лимит на зрителя</span></div><div class="k-fc"><input type="number" class="k-inp" id="gRLim" min="0" max="99" aria-label="Лимит на зрителя"></div></div>
-              </div>
-              <b>Пропущено</b>
-              <div id="gSkip" class="k-hint g-log"></div>
+            <div class="k-col" data-gshow="src-list">
+              <textarea class="k-inp" id="gPeople" rows="5" aria-label="Список участников" placeholder="Один ник в строке. Чтобы шанс был больше: ник x3"></textarea>
+              <p class="k-hint" id="gPeopleN"></p>
+              <p class="k-hint g-warn" id="gFull" hidden>Список полон: в нём не больше 200 ников. Сбор из чата вмещает до 20000.</p>
+              <label class="k-tg"><span class="k-tl">Выбывает из списка после прокрутки</span><input type="checkbox" class="k-sw" id="gOnce"></label>
+              <button type="button" class="k-btn k-multi" id="gBack" hidden>↩ Вернуть выбывших</button>
             </div>
-          </div></details>
-        </div>
-      </details>
-
-      <details class="k-card" data-step="2">
-        <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Как выбрать</h3><span class="k-sum" id="gSum2"></span></span></summary>
-        <div class="k-cb">
-          <div class="k-row" data-gshow="names">
-            <input type="text" class="k-inp k-grow" id="gPrize" maxlength="120" placeholder="Приз, например: AK-47 | Redline" aria-label="Приз">
-            <button type="button" class="k-btn k-icon" id="gPimg" title="Картинка приза">🖼</button><button type="button" class="k-btn k-icon k-danger" id="gPimgDel" title="Убрать картинку" hidden>🗑</button>
+            <div class="k-col" data-gshow="src-one">
+              <input type="text" class="k-inp" id="gNick" maxlength="40" placeholder="Ник зрителя" aria-label="Ник зрителя">
+              <input type="text" class="k-inp" id="gAmount" maxlength="24" placeholder="Подпись к нику, например сумма (по желанию)" aria-label="Подпись к нику" data-gshow="v-case">
+            </div>
+            <details class="k-more" id="gMore1"><summary><span><b>Ещё</b> <span id="gMore1Sum"></span></span></summary><div class="k-more-body">
+                <div class="k-col" data-gshow="src-chat">
+                  <div class="k-fld"><div class="k-fl"><span>Участвует</span></div><div class="k-fc g-wide"><div class="k-seg" id="gEntry" role="group" aria-label="Участвует"><button type="button" data-v="word">Кто напишет слово</button><button type="button" data-v="any">Любой, кто пишет</button></div></div></div>
+                  <div class="k-togs">
+                    <label class="k-tg"><span class="k-tl">Только для подписчиков</span><input type="checkbox" class="k-sw" id="gSubs"></label>
+                    <label class="k-tg"><span class="k-tl">Подписчикам шанс x2</span><input type="checkbox" class="k-sw" id="gSubx2"></label>
+                    <label class="k-tg"><span class="k-tl">Крутить сразу по концу сбора</span><input type="checkbox" class="k-sw" id="gAuto"></label>
+                  </div>
+                </div>
+                <div class="k-col" data-gshow="src-list,src-one">
+                  <div class="k-row"><b>Запуск зрителями</b><span data-tip class="k-help"><b>Запуск зрителями</b><span>Без входа в Twitch: розыгрыш запускает команда в чате или награда за баллы. Чат читает пульт.</span><span>Лимит 0 значит без ограничения. Как создать награду с вводом текста: справка, раздел «Розыгрыш».</span></span></div>
+                  <div class="k-seg" id="gVwTab" role="group" aria-label="Запуск зрителями"><button type="button" data-v="c" aria-pressed="true">Команда в чате</button><button type="button" data-v="r">Награда за баллы</button></div>
+                  <div class="k-col" data-gvw="c">
+                    <label class="k-tg"><span class="k-tl">Принимать команду</span><input type="checkbox" class="k-sw" id="gCOn"></label>
+                    <div class="k-fld"><div class="k-fl"><span>Слово</span></div><div class="k-fc"><input type="text" class="k-inp" id="gCWord" maxlength="24"></div></div>
+                    <div class="k-fld"><div class="k-fl"><span>Кто может</span></div><div class="k-fc"><select class="k-inp" id="gCWho"><option value="mods">стример и модераторы</option><option value="subs">сабы и модераторы</option><option value="all">все зрители</option></select></div></div>
+                    <div class="k-fld" data-gshow="prize"><div class="k-fl"><span>Что делать</span></div><div class="k-fc"><select class="k-inp" id="gCMode"><option value="add">добавить в участники</option><option value="spin">крутить сразу</option></select></div></div>
+                    <div class="k-fld k-num"><div class="k-fl"><span>Пауза</span></div><div class="k-fc"><label class="k-inp"><input type="number" id="gCCd" min="0" max="3600" aria-label="Пауза"><em class="k-suf">сек</em></label></div></div>
+                    <div class="k-fld k-num"><div class="k-fl"><span>Лимит на зрителя</span></div><div class="k-fc"><input type="number" class="k-inp" id="gCLim" min="0" max="99" aria-label="Лимит на зрителя"></div></div>
+                  </div>
+                  <div class="k-col" data-gvw="r" hidden>
+                    <label class="k-tg"><span class="k-tl">Награда за баллы с вводом текста</span><input type="checkbox" class="k-sw" id="gROn"></label>
+                    <div class="k-row"><input type="text" class="k-inp k-grow" id="gRId" readonly placeholder="Награда не выбрана" aria-label="Награда"><button type="button" class="k-x k-del" id="gRClear" title="Отвязать награду" hidden>✕</button></div>
+                    <button type="button" class="k-btn k-multi" id="gRDetect" title="Покажет награды, которые только что получили зрители">🔍 Определить награду</button>
+                    <div id="gRSeen" class="k-col" hidden></div>
+                    <label class="k-tg"><span class="k-tl">Только одно слово в тексте</span><input type="checkbox" class="k-sw" id="gROne"></label>
+                    <div class="k-fld"><div class="k-fl"><span>Слово</span></div><div class="k-fc"><input type="text" class="k-inp" id="gRWord" maxlength="24" placeholder="Необязательно" title="Необязательно: только это слово"></div></div>
+                    <div class="k-fld" data-gshow="prize"><div class="k-fl"><span>Что делать</span></div><div class="k-fc"><select class="k-inp" id="gRMode"><option value="add">добавить в участники</option><option value="spin">крутить сразу</option></select></div></div>
+                    <div class="k-fld k-num"><div class="k-fl"><span>Пауза</span></div><div class="k-fc"><label class="k-inp"><input type="number" id="gRCd" min="0" max="3600" aria-label="Пауза"><em class="k-suf">сек</em></label></div></div>
+                    <div class="k-fld k-num"><div class="k-fl"><span>Лимит на зрителя</span></div><div class="k-fc"><input type="number" class="k-inp" id="gRLim" min="0" max="99" aria-label="Лимит на зрителя"></div></div>
+                  </div>
+                  <b>Пропущено</b>
+                  <div id="gSkip" class="k-hint g-log"></div>
+                </div>
+            </div></details>
           </div>
-          <div class="k-fld" data-gshow="v-case"><div class="k-fl"><span>Как открывается</span><span data-tip class="k-help"><b>Как открывается</b><span>Обычный: честная лента. «Почти выпало»: лента замирает рядом с самым редким. Случайный: пульт выбирает из этих двух сам, зрители не знают. Второй шанс: выпала карточка «Перекрут», и лента крутится ещё раз.</span></span></div><div class="k-fc"><select class="k-inp" id="gKind"><option value="normal">Обычный</option><option value="bait">«Почти выпало»</option><option value="random">Случайный</option><option value="second">Второй шанс</option></select></div></div>
-          <button type="button" class="k-btn" id="gSp" data-gshow="v-case prize" title="Выпала — лента крутится ещё раз" hidden>＋ Карточка «Перекрут»</button>
-          <div class="k-col" data-gshow="prize">
-            <div class="k-row"><b>Призы и шансы</b><span data-tip class="k-help"><b>Призы и шансы</b><span>Шанс в процентах. Если вместе не 100, проценты считаются пропорционально. Шанс 0 значит, что приз не выпадет.</span><span data-gshow="v-case">Редкость задаёт цвет, как в CS2. Картинку можно перетащить на строку приза.</span></span><span class="k-sp"></span><span class="k-hint" id="gSum"></span></div>
-            <p class="k-hint g-warn" id="gSumNote" hidden>Вместе не 100%: шансы считаются пропорционально.</p>
-            <div id="gPrizes" class="g-prizes"></div>
-            <div class="k-row k-wrap g-addrow"><button type="button" class="k-btn k-grow" id="gAdd">➕ Приз</button><button type="button" class="k-btn k-grow" id="gEven" title="Одинаковый шанс у всех призов">⚖ Поровну</button><button type="button" class="k-btn" id="gFix" title="Пропорционально подогнать шансы, чтобы вместе было 100%" hidden>До 100%</button></div>
+        </details>
+        <div class="g-offline" id="gChatOff" hidden><span class="k-hint">Чат Twitch не подключён: участники не придут.</span><button type="button" class="k-btn k-sm" id="gChatGo">🔌 Подключить чат</button></div>
+        <details class="k-card g-line" data-step="view">
+          <summary class="g-row"><span class="g-ico">📺</span><span class="g-txt"><small>Вид</small><b id="gSumView" data-i18n-skip></b></span><i class="g-chev"></i></summary>
+          <div class="k-cb">
+            <label class="k-tg"><span class="k-tl">Показывать на стриме</span><input type="checkbox" class="k-sw" id="gShown"></label>
+            <div class="k-tiles" id="gViews" role="group" aria-label="Вид розыгрыша">
+              <button type="button" class="k-tile" data-v="reel"><span class="k-ti">📼</span><span>Лента</span></button>
+              <button type="button" class="k-tile" data-v="case"><span class="k-ti">📦</span><span>Кейс</span></button>
+              <button type="button" class="k-tile" data-v="wheel"><span class="k-ti">🎡</span><span>Колесо</span></button>
+              <button type="button" class="k-tile" data-v="capsule"><span class="k-ti">🔮</span><span>Капсулы</span></button>
+            </div>
+            <div class="k-fld" data-gshow="v-case"><div class="k-fl"><span>Как открывается</span><span data-tip class="k-help"><b>Как открывается</b><span>Обычный: честная лента. «Почти выпало»: лента замирает рядом с самым редким. Случайный: пульт выбирает из этих двух сам, зрители не знают. Второй шанс: выпала карточка «Перекрут», и лента крутится ещё раз.</span></span></div><div class="k-fc"><select class="k-inp" id="gKind"><option value="normal">Обычный</option><option value="bait">«Почти выпало»</option><option value="random">Случайный</option><option value="second">Второй шанс</option></select></div></div>
+            <div class="k-fld"><div class="k-fl"><span>Заголовок</span></div><div class="k-fc"><input type="text" class="k-inp" id="gTitle" aria-label="Заголовок" placeholder="Например: Розыгрыш скина"></div></div>
+            <details class="k-more" id="gMore3"><summary><span><b>Ещё</b> <span id="gMore3Sum"></span></span></summary><div class="k-more-body">
+                <div class="k-fld"><div class="k-fl"><span>Шрифт</span></div><div class="k-fc"><select class="k-inp" id="gFont">
+                      <option value="montserrat">Montserrat (жирный)</option>
+                      <option value="russo">Russo One</option>
+                      <option value="impact">Impact (мемный)</option>
+                      <option value="pixel">Press Start 2P (пиксели)</option>
+                      <option value="comfortaa">Comfortaa</option>
+                      <option value="caveat">Caveat (рукописный)</option>
+                </select></div></div>
+                <div class="k-fld"><div class="k-fl"><span>Цвет текста</span></div><div class="k-fc"><span class="k-sws"><input type="color" class="k-swatch" id="gColor" aria-label="Цвет текста"></span></div></div>
+                <div class="k-fld" data-gshow="v-reel,v-wheel,v-capsule"><div class="k-fl"><span>Акцент</span></div><div class="k-fc"><span class="k-sws"><input type="color" class="k-swatch" id="gAccent" aria-label="Акцент"></span></div></div>
+                <div class="k-fld" data-gshow="v-reel"><div class="k-fl"><span>Фон</span></div><div class="k-fc"><span class="k-sws"><input type="color" class="k-swatch" id="gCard" aria-label="Фон"></span></div></div>
+                <div class="k-fld" data-gshow="v-case"><div class="k-fl"><span>Цвет кейса</span></div><div class="k-fc"><span class="k-sws"><input type="color" class="k-swatch" id="gCaseColor" aria-label="Цвет кейса"></span></div></div>
+                <div class="k-fld" data-gshow="v-case"><div class="k-fl"><span>Картинка на крышке</span></div><div class="k-fc g-right"><button type="button" class="k-btn" id="gLogo">🖼 Выбрать файл</button><button type="button" class="k-btn k-icon k-danger" id="gLogoDel" title="Убрать картинку" hidden>🗑</button></div></div>
+                <div class="k-fld"><div class="k-fl"><span>Громкость</span></div><div class="k-fc"><div class="k-sl"><input type="range" class="k-rng" id="gVol" min="0" max="1" step="0.05" aria-label="Громкость"></div></div></div>
+                <label class="k-tg" data-gshow="v-reel"><span class="k-tl">Щелчки ленты</span><input type="checkbox" class="k-sw" id="gTicks"></label>
+                <div class="k-col" data-gshow="v-case">
+                  <b>Звуки кейса</b>
+                  <p class="k-hint">Свой звук вместо встроенного (по желанию).</p>
+                  <div class="k-col" id="gSnds"></div>
+                  <b>Надписи на кейсе</b>
+                  <p class="k-hint">По желанию, пусто: без надписи.</p>
+                  <input type="text" class="k-inp" id="gUhh" maxlength="24" placeholder="когда почти выпало, например: УХХ!" aria-label="Надпись, когда почти выпало">
+                  <input type="text" class="k-inp" id="gUp" maxlength="24" placeholder="при втором шансе, например: ПЕРЕКРУТ!" aria-label="Надпись при втором шансе">
+                </div>
+            </div></details>
           </div>
-          <details class="k-more"><summary><span><b>Ещё</b> <span>шрифт, цвета, громкость</span></span></summary><div class="k-more-body">
-            <div class="k-fld"><div class="k-fl"><span>Шрифт</span></div><div class="k-fc"><select class="k-inp" id="gFont">
-              <option value="montserrat">Montserrat (жирный)</option>
-              <option value="russo">Russo One</option>
-              <option value="impact">Impact (мемный)</option>
-              <option value="pixel">Press Start 2P (пиксели)</option>
-              <option value="comfortaa">Comfortaa</option>
-              <option value="caveat">Caveat (рукописный)</option>
-            </select></div></div>
-            <div class="k-fld"><div class="k-fl"><span>Цвет текста</span></div><div class="k-fc"><span class="k-sws"><input type="color" class="k-swatch" id="gColor" aria-label="Цвет текста"></span></div></div>
-            <div class="k-fld" data-gshow="v-reel,v-wheel,v-capsule"><div class="k-fl"><span>Акцент</span></div><div class="k-fc"><span class="k-sws"><input type="color" class="k-swatch" id="gAccent" aria-label="Акцент"></span></div></div>
-            <div class="k-fld" data-gshow="v-reel"><div class="k-fl"><span>Фон</span></div><div class="k-fc"><span class="k-sws"><input type="color" class="k-swatch" id="gCard" aria-label="Фон"></span></div></div>
-            <div class="k-fld" data-gshow="v-case"><div class="k-fl"><span>Цвет кейса</span></div><div class="k-fc"><span class="k-sws"><input type="color" class="k-swatch" id="gCaseColor" aria-label="Цвет кейса"></span></div></div>
-            <div class="k-fld" data-gshow="v-case"><div class="k-fl"><span>Картинка на крышке</span></div><div class="k-fc g-right"><button type="button" class="k-btn" id="gLogo">🖼 Выбрать файл</button><button type="button" class="k-btn k-icon k-danger" id="gLogoDel" title="Убрать картинку" hidden>🗑</button></div></div>
-            <div class="k-fld"><div class="k-fl"><span>Громкость</span></div><div class="k-fc"><div class="k-sl"><input type="range" class="k-rng" id="gVol" min="0" max="1" step="0.05" aria-label="Громкость"></div></div></div>
-            <label class="k-tg" data-gshow="v-case"><span class="k-tl">Лёгкий режим для слабого ПК</span><input type="checkbox" class="k-sw" id="gLow"></label>
-          </div></details>
-        </div>
-      </details>
-
-      <details class="k-card" data-step="3">
-        <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Эффект победы</h3><span class="k-sum" id="gSum3"></span></span></summary>
-        <div class="k-cb">
-          <div class="k-fld" data-gshow="v-reel,v-wheel,v-capsule"><div class="k-fl"><span>Свой звук</span></div><div class="k-fc g-right"><button type="button" class="k-btn k-grow" id="gSnd"></button><button type="button" class="k-btn k-icon" id="gSndPlay" title="Послушать" hidden>▶</button><button type="button" class="k-btn k-icon k-danger" id="gSndDel" title="Убрать свой звук" hidden>🗑</button></div></div>
-          <div class="k-fld"><div class="k-fl"><span>Видео</span></div><div class="k-fc g-right"><button type="button" class="k-btn k-grow" id="gVfx"></button><button type="button" class="k-btn k-icon k-danger" id="gVfxDel" title="Убрать видео" hidden>🗑</button></div></div>
-          <label class="k-tg"><span class="k-tl">Конфетти</span><input type="checkbox" class="k-sw" id="gFxc"></label>
-          <div class="k-fld k-num" data-gshow="v-reel names src-chat"><div class="k-fl"><span>Ждать ответа</span><span data-tip class="k-help"><b>Ждать ответа</b><span>Победитель должен написать в чат за это время, иначе лента крутится заново без него. 0: не ждать. «Крутить» ещё раз даёт следующего победителя, прошлые выбывают.</span></span></div><div class="k-fc"><label class="k-inp"><input type="number" id="gConfirm" min="0" max="600" aria-label="Ждать ответа"><em class="k-suf">сек</em></label></div></div>
-          <details class="k-more" id="gMore3"><summary><span><b>Ещё</b> <span id="gMore3Sum"></span></span></summary><div class="k-more-body">
+        </details>
+        <details class="k-card g-line" data-step="fin">
+          <summary class="g-row"><span class="g-ico">🎉</span><span class="g-txt"><small>Итог</small><b id="gSumFin" data-i18n-skip></b></span><i class="g-chev"></i></summary>
+          <div class="k-cb">
+            <div class="k-fld"><div class="k-fl"><span>Держать итог</span></div><div class="k-fc"><select class="k-inp" id="gHide" aria-label="Держать итог"><option value="0">пока не скрою</option><option value="5">5 сек</option><option value="10">10 сек</option><option value="30">30 сек</option><option value="60">60 сек</option><option value="120">120 сек</option></select></div></div>
+            <label class="k-tg"><span class="k-tl">Конфетти</span><input type="checkbox" class="k-sw" id="gFxc"></label>
+            <div class="k-fld" data-gshow="v-reel,v-wheel,v-capsule"><div class="k-fl"><span>Свой звук</span></div><div class="k-fc g-right"><button type="button" class="k-btn k-grow" id="gSnd"></button><button type="button" class="k-btn k-icon" id="gSndPlay" title="Послушать" hidden>▶</button><button type="button" class="k-btn k-icon k-danger" id="gSndDel" title="Убрать свой звук" hidden>🗑</button></div></div>
+            <div class="k-fld"><div class="k-fl"><span>Видео</span></div><div class="k-fc g-right"><button type="button" class="k-btn k-grow" id="gVfx"></button><button type="button" class="k-btn k-icon k-danger" id="gVfxDel" title="Убрать видео" hidden>🗑</button></div></div>
             <div class="k-col" id="gKeyBox" hidden>
               <label class="k-tg"><span class="k-tl">Гринскрин: вырезать фон видео</span><input type="checkbox" class="k-sw" id="gKey"></label>
               <div class="k-col" id="gKeyRow">
@@ -425,34 +421,36 @@
                 <div class="k-fld"><div class="k-fl"><span>Сила</span></div><div class="k-fc"><div class="k-sl"><input type="range" class="k-rng" id="gKsim" min="0.05" max="0.9" step="0.01" aria-label="Сила"></div></div></div>
               </div>
             </div>
-            <label class="k-tg" data-gshow="v-reel"><span class="k-tl">Щелчки ленты</span><input type="checkbox" class="k-sw" id="gTicks"></label>
-            <div class="k-col" data-gshow="v-case">
-              <b>Звуки кейса</b>
-              <p class="k-hint">Свой звук вместо встроенного (по желанию).</p>
-              <div class="k-col" id="gSnds"></div>
-              <b>Надписи на кейсе</b>
-              <p class="k-hint">По желанию, пусто: без надписи.</p>
-              <input type="text" class="k-inp" id="gUhh" maxlength="24" placeholder="когда почти выпало, например: УХХ!" aria-label="Надпись, когда почти выпало">
-              <input type="text" class="k-inp" id="gUp" maxlength="24" placeholder="при втором шансе, например: ПЕРЕКРУТ!" aria-label="Надпись при втором шансе">
+            <div class="k-fld k-num" data-gshow="v-reel names src-chat"><div class="k-fl"><span>Ждать ответа</span><span data-tip class="k-help"><b>Ждать ответа</b><span>Победитель должен написать в чат за это время, иначе лента крутится заново без него. 0: не ждать. «Крутить» ещё раз даёт следующего победителя, прошлые выбывают.</span></span></div><div class="k-fc"><label class="k-inp"><input type="number" id="gConfirm" min="0" max="600" aria-label="Ждать ответа"><em class="k-suf">сек</em></label></div></div>
+            <div class="k-togs" data-gshow="prize v-reel,v-wheel,v-capsule">
+              <label class="k-tg"><span class="k-tl">Показывать ник зрителя</span><input type="checkbox" class="k-sw" id="gWho"></label>
+              <label class="k-tg"><span class="k-tl">Показывать шанс приза</span><input type="checkbox" class="k-sw" id="gOdds"></label>
             </div>
-          </div></details>
-        </div>
-      </details>
-
-      <details class="k-card" data-step="4">
-        <summary class="k-ch"><span class="k-chw"><h3 class="k-h">На экране</h3><span class="k-sum" id="gSum4"></span></span></summary>
-        <div class="k-cb">
-          <label class="k-tg"><span class="k-tl">Показывать на стриме</span><input type="checkbox" class="k-sw" id="gShown"></label>
-          <div class="k-fld"><div class="k-fl"><span>Заголовок</span></div><div class="k-fc"><input type="text" class="k-inp" id="gTitle" aria-label="Заголовок" placeholder="Например: Розыгрыш скина"></div></div>
-          <div class="k-fld k-num"><div class="k-fl"><span>Держать итог</span><span data-tip class="k-help"><b>Держать итог</b><span>0: пока не скроешь сам.</span></span></div><div class="k-fc"><label class="k-inp"><input type="number" id="gHide" min="0" max="120" aria-label="Держать итог"><em class="k-suf">сек</em></label></div></div>
-          <div class="k-togs" data-gshow="prize v-reel,v-wheel,v-capsule">
-            <label class="k-tg"><span class="k-tl">Показывать ник зрителя</span><input type="checkbox" class="k-sw" id="gWho"></label>
-            <label class="k-tg"><span class="k-tl">Показывать шанс приза</span><input type="checkbox" class="k-sw" id="gOdds"></label>
           </div>
-          <button type="button" class="k-btn k-danger" id="gDelete">🗑 Удалить розыгрыш</button>
-          <details class="k-more"><summary><span><b>Ещё</b> <span>история победителей</span></span></summary><div class="k-more-body"><div id="gHist" class="k-hint g-log"></div></div></details>
-        </div>
-      </details>
+        </details>
+      </div>
+      <div class="k-card g-people"><div class="k-cb">
+          <div class="k-row">
+            <div class="k-seg k-grow" id="gTabs" role="group" aria-label="Участники и победители"><button type="button" data-v="people">Участники</button><button type="button" data-v="winners">Победители</button></div>
+            <button type="button" class="k-btn k-icon" id="gCopy" title="Скопировать победителей" aria-label="Скопировать победителей">📋</button>
+          </div>
+          <div class="g-list" id="gWinners"></div>
+          <div class="g-list" id="gPool"></div>
+          <button type="button" class="k-btn k-sm" id="gPoolAll" hidden></button>
+          <p class="k-hint" id="gNoPeople"></p>
+      </div></div>
+    </div>
+    <div id="gFoot">
+      <p class="g-count" id="gCount" hidden><b id="gN">0</b> <span>участников</span><span id="gLeftRow" hidden> · <span>осталось</span> <span id="gLeft"></span></span></p>
+      <p class="g-info" id="gInfo" hidden></p>
+      <p class="k-hint g-warn" id="gWhy" hidden></p>
+      <div class="g-btns" id="gActs">
+        <button type="button" class="k-btn k-lg" id="gSpin">🎰 Крутить</button>
+        <button type="button" class="k-btn k-lg" id="gCollect">▶ Начать сбор</button>
+        <button type="button" class="k-btn k-lg" id="gTest" title="Прокрутка для проверки: участники и победители не меняются">▶ Тест</button>
+        <button type="button" class="k-btn k-lg" id="gHideResult">Скрыть итог</button>
+        <button type="button" class="k-btn k-lg" id="gNewRound">Новый розыгрыш</button>
+      </div>
     </div>
     <input type="file" id="gFile" hidden>
   </section>
@@ -1018,6 +1016,6 @@
 <div id="fatal"></div>
 
 <script src="hostinfo.js?v=2"></script>
-<script src="boot.js?v=24"></script>
+<script src="boot.js?v=25"></script>
 </body>
 </html>

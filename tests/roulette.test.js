@@ -9,7 +9,7 @@ const { step, check, eq, until, sleep } = T;
   const { panel: mod, widget: wid, host } = S;
   const prizes = [{ n: 'Skin', w: 5, c: '#a970ff' }, { n: 'Song', w: 30, c: '#ffd166' }, { n: 'Hello', w: 65, c: '#3ddc97' }, { n: 'Never', w: 0, c: '#ff0000' }];
   // the Giveaway tab with a step opened
-  const tab = async (...steps) => { await mod.click('[data-tab=raffle]'); await mod.evaluate(list => { for (const n of list) document.querySelector(`#gRoot details[data-step="${n}"]`).open = true; }, steps); };
+  const tab = async () => { await mod.click('[data-tab=raffle]'); await mod.evaluate(() => { for (const d of document.querySelectorAll('#gRoot details[data-step]')) d.open = true; }); };
   const yes = () => mod.click('dialog.k-dialog .k-danger');
 
   await step('sanitizing: garbage in, safe roulette out', async () => {
@@ -58,7 +58,7 @@ const { step, check, eq, until, sleep } = T;
 
   await step('one Giveaway tab: the case is a view of it, no tile in "Add"', async () => {
     check(await mod.$('[data-add=case]') === null, 'the 3D case tile is not in the "Add" tab');
-    await tab(2);
+    await tab();
     eq(await mod.$$eval('#gNew button', b => b.map(x => x.dataset.v)), ['reel', 'case', 'wheel', 'capsule'], 'an empty tab offers the four views');
     await mod.click('#gNew [data-v=case]');
     check(await until(() => mod.isVisible('#gSpin')), 'case settings open in the tab');
@@ -117,7 +117,7 @@ const { step, check, eq, until, sleep } = T;
   });
 
   await step('wheel: the pointer ends on the winning sector, same on the panel and the stream', async () => {
-    await tab(2);
+    await tab();
     await mod.evaluate(() => { const e = state.els.find(x => x.type === 'roulette'); beginChange(); rouReset(e); commit(); });
     await sleep(900);   // let the tiles unlock
     await mod.click('#gViews [data-v=wheel]');
@@ -297,7 +297,7 @@ const { step, check, eq, until, sleep } = T;
     const people = () => mod.evaluate(() => state.els.find(x => x.type === 'roulette').people.map(p => p.n));
     await say('amy', 'go', RW); await sleep(600);
     eq(await mod.evaluate(() => [...rouSeenRw.keys()]), [RW], 'the panel noticed the reward id (the "Find the reward" list)');
-    await tab(1); await mod.click('#gSrc [data-v=list]');
+    await tab(); await mod.click('#gSrc [data-v=list]');
     await mod.evaluate(() => { $('gMore1').open = true; });
     await mod.click('#gVwTab [data-v=r]');
     await mod.click('#gRDetect');
@@ -385,11 +385,11 @@ const { step, check, eq, until, sleep } = T;
 
   await step('reset hides the result; deleting removes the element', async () => {
     await sleep(8500);
-    await tab(4);
-    await mod.click('#gReset');
+    await tab();
+    await mod.click('#gHideResult');
     check(await until(() => wid.evaluate(() => lastState.els.find(e => e.type === 'roulette').spinAt === 0)), 'reset reaches the stream');
     check(await until(() => wid.evaluate(() => document.querySelector('.rou').querySelector('.rm-paper').hidden)), 'the result plate is gone');
-    await mod.click('#gDelete'); await yes();
+    await T.deleteGiveaway(mod); await yes();
     check(await until(() => mod.evaluate(() => !state.els.some(e => e.type === 'roulette'))), 'the wheel is removed after one question');
     check(await until(() => wid.evaluate(() => !document.querySelector('.rou'))), 'and gone from the stream');
   });

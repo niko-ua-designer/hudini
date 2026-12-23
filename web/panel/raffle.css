@@ -1,27 +1,60 @@
 /* Вкладка «Розыгрыш»: только расположение, сами компоненты из ../shared/kit.css */
-/* широкая панель не растягивает розыгрыш: он остаётся колонкой */
-#gRoot{display:flex;flex-direction:column;gap:8px;container-type:inline-size;width:100%;max-width:560px;margin-inline:auto}
+/* широкая панель не растягивает розыгрыш: он остаётся колонкой; низ с кнопками всегда виден */
+#gRoot{display:flex;flex-direction:column;gap:8px;container-type:inline-size;width:100%;max-width:560px;min-height:100%;margin-inline:auto}
 #gRoot[hidden]{display:none}
-/* «Крутить», «Тест» и сброс всегда на виду */
-#gHead{position:sticky;top:-12px;z-index:5;display:flex;flex-direction:column;gap:8px;margin:-12px -2px 0;padding:12px 2px 4px;background:var(--panel)}
-body.compact #gHead{top:-8px;margin-top:-8px;padding-top:8px}
+#panes:has(>#gRoot:not([hidden])){padding-bottom:0}
+#gRoot #gHead{flex:none}
 #gHead .k-tag{margin-left:0}
 #gRoot #gHead .k-help{flex:none}
-/* длинная подпись («Nächster Gewinner») переносится внутри кнопки, а не вылезает за неё */
-#gRoot #gSpin{padding:0 6px;white-space:normal;line-height:1.15;text-align:center}
-#gRoot #gTest{padding:0 10px}
 #gBody[hidden],#gEmpty[hidden]{display:none}
+#gRoot #gBody{flex:1 0 auto}
 #gRoot .g-new{--k-cols:2}
 #gRoot .g-new .k-tile{padding:14px 6px 10px}
 #gRoot .g-new small{color:var(--k-muted);font-size:11px;line-height:1.25}
-#gRoot #gMode{flex:none}
 #gRoot .g-warn,#gRoot .k-hint.warn{color:var(--k-warn)}
-#gRoot .g-count{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px;margin:0;color:var(--k-muted);font-size:12px}
-#gRoot .g-count b{color:var(--k-text);font-size:18px;line-height:1.1}
-#gRoot .g-pool{display:flex;flex-direction:column;max-height:220px;overflow-y:auto}
-#gRoot .g-who{display:flex;flex:none;align-items:center;gap:6px;min-height:26px;border-bottom:1px solid var(--k-line-soft);font-size:12.5px}
+
+/* строка «что: значение», раскрывается на месте */
+#gRoot .g-lines{display:flex;flex-direction:column;gap:6px}
+#gRoot .g-row{display:flex;align-items:center;gap:10px;min-height:50px;padding:6px 12px;border-radius:var(--k-r-card);list-style:none;cursor:pointer}
+#gRoot .g-row::-webkit-details-marker{display:none}
+#gRoot .g-row:hover{background:var(--k-panel2)}
+#gRoot .g-row:focus-visible{outline:2px solid var(--k-acc2);outline-offset:-2px}
+#gRoot .g-ico{flex:none;color:var(--k-acc2);line-height:1}
+#gRoot .g-ico>.ic{width:18px;height:18px}
+#gRoot .g-txt{flex:1;min-width:0}
+#gRoot .g-txt small{display:block;color:var(--k-muted);font-size:11.5px;line-height:1.3}
+#gRoot .g-txt b{display:block;overflow:hidden;font-weight:600;line-height:1.3;text-overflow:ellipsis;white-space:nowrap}
+#gRoot .g-chev{flex:none;width:7px;height:7px;margin:0 3px;border:solid var(--k-muted);border-width:0 1.8px 1.8px 0;transform:rotate(45deg)}
+#gRoot .g-line[open]{border-color:var(--k-sel-line)}
+#gRoot .g-line[open] .g-chev{transform:rotate(-135deg)}
+#gRoot .g-offline{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:0 4px}
+#gRoot .g-offline[hidden]{display:none}
+#gRoot .g-offline>.k-hint{flex:1 1 140px;color:var(--k-warn)}
+
+/* участники и победители */
+#gRoot .g-people{display:flex;flex-direction:column}
+#gRoot .g-list{display:flex;flex-direction:column;max-height:260px;overflow-y:auto}
+#gRoot .g-list[hidden]{display:none}
+#gRoot .g-who{display:flex;flex:none;align-items:center;gap:6px;min-height:28px;border-bottom:1px solid var(--k-line-soft);font-size:12.5px}
+#gRoot .g-who:last-child{border-bottom:0}
 #gRoot .g-who>span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#gRoot .g-who>.k-tag{font-size:10px;line-height:15px;padding:0 5px}
+#gRoot .g-who>.k-tag{padding:0 5px;font-size:10px;line-height:15px}
+#gRoot .g-winner>.g-to{flex:1;min-width:0;overflow:hidden;color:var(--k-soft);text-align:right;text-overflow:ellipsis;white-space:nowrap}
+#gRoot .g-winner>time{flex:none;color:var(--k-muted);font-size:11.5px}
+
+/* низ: что сейчас и что нажать */
+#gFoot{position:sticky;bottom:0;z-index:5;display:flex;flex-direction:column;gap:8px;margin:0 -8px;padding:10px 8px;border-top:1px solid var(--k-line);background:var(--panel)}
+#gFoot[hidden]{display:none}
+#gRoot .g-count{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px;margin:0;color:var(--k-muted);font-size:12px}
+#gRoot .g-count[hidden]{display:none}
+#gRoot .g-count b{color:var(--k-text);font-size:22px;line-height:1.1;font-variant-numeric:tabular-nums}
+#gRoot .g-info{margin:0;font-weight:600;overflow-wrap:anywhere}
+#gRoot .g-btns{display:flex;flex-wrap:wrap;gap:8px}
+/* главная первой; длинная подпись («Nächster Gewinner») переносится внутри кнопки */
+#gRoot .g-btns>.k-btn{flex:1 0 auto;height:auto;min-height:var(--k-h-lg);padding:4px 10px;white-space:normal;line-height:1.15}
+#gRoot .g-btns>.k-primary{flex:2 1 auto;order:-1}
+#gRoot .g-btns.g-stacked>.k-primary{flex-basis:100%}
+
 #gRoot .g-log{max-height:150px;overflow-y:auto;white-space:pre-line;overflow-wrap:anywhere}
 #gRoot .g-right{justify-content:flex-end}
 #gRoot .g-addrow>.k-btn.k-grow{flex:1 0 auto}
@@ -48,11 +81,6 @@ body.compact #gHead{top:-8px;margin-top:-8px;padding-top:8px}
 /* узкая колонка: виды в два ряда, название приза на всю строку */
 @container (max-width:260px){
   #gRoot #gViews{--k-cols:2}
-  #gRoot #gHead>.k-row:first-child{flex-wrap:wrap;row-gap:4px}
-  #gRoot #gHead .k-tag{order:1}
-  #gRoot #gActs{flex-wrap:wrap}
-  #gRoot #gSpin{flex-basis:100%}
-  #gRoot #gTest{flex:1}
   #gRoot .g-prize,#gRoot .g-prize:has(.g-img){grid-template-columns:18px 62px minmax(0,1fr) 22px 22px;grid-template-areas:"color name name name name" ". pct . img del"}
   #gRoot .g-prize.g-case:has(.g-rar){grid-template-columns:18px 62px minmax(0,1fr) 22px 22px;grid-template-areas:"color name name name name" ". rar rar rar rar" ". pct . img del"}
 }

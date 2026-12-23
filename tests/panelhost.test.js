@@ -258,7 +258,7 @@ function stub(initial){
     await p.click('[data-fold="chat.emotes"] .k-q');
     eq(await p.evaluate(() => [document.querySelector('[data-fold="chat.emotes"]').open, !!document.getElementById('tipPop')]), [false, true], 'in the header of a card: the card stays closed');
     await p.mouse.click(700, 500);
-    await p.click('[data-tab=raffle]'); await p.click('#gNew [data-v=wheel]'); await p.evaluate(() => { gMore1.open = true; });
+    await p.click('[data-tab=raffle]'); await p.click('#gNew [data-v=wheel]'); await p.evaluate(() => { gMore1.closest('details[data-step]').open = true; gMore1.open = true; });
     await p.click('#gMore1 [data-gshow="src-list,src-one"] .k-q');
     eq(await p.evaluate(() => [gMore1.open, document.querySelectorAll('#tipPop > span').length]), [true, 2], 'in the giveaway tab: two paragraphs, the block stays as it was');
     await p.mouse.click(700, 500);

@@ -47,9 +47,9 @@ const { step, check, eq, until, sleep } = T;
       eq(await resultShown(view), false, view + ': a set time still hides it');
     }
     await fresh('wheel'); await tab();
-    await p.fill('#gHide', '0'); await p.dispatchEvent('#gHide', 'change');
+    await p.selectOption('#gHide', '0');
     await p.click('#gViews [data-v=case]');
-    eq([await p.getAttribute('#gHide', 'min'), await p.inputValue('#gHide'), await p.evaluate(() => giveCurrent().hideAfter)], ['0', '0', 0], 'the field takes 0 for every view and goes along');
+    eq([await p.inputValue('#gHide'), await p.evaluate(() => giveCurrent().hideAfter)], ['0', 0], '«until I hide it» goes along to another view');
   });
 
   await run('a resting view does no work', async () => {

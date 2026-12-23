@@ -51,12 +51,15 @@ const { step, check, eq, until, sleep } = T;
     await clean();
   });
 
-  await step('the four views stand above the folded cards, and no card is numbered', async () => {
+  await step('four rows «what: value», one open at a time, and it is remembered', async () => {
     await tab(); await p.click('#gNew [data-v=wheel]');
     await p.evaluate(() => { for (const d of document.querySelectorAll('#gRoot details[data-step]')) d.open = false; });
-    const top = await p.evaluate(() => [$('gViews').offsetParent !== null, !$('gViews').closest('details'), $('gViews').getBoundingClientRect().bottom <= document.querySelector('#gRoot details[data-step]').getBoundingClientRect().top]);
-    eq(top, [true, true, true], 'always open, above every card');
-    eq(await p.$$eval('#gRoot details[data-step] .k-h', n => n.map(x => x.textContent)), ['Участники', 'Как выбрать', 'Эффект победы', 'На экране'], 'the headings');
+    const open = () => p.$$eval('#gRoot details[data-step]', n => n.filter(d => d.open).map(d => d.dataset.step));
+    eq(await p.$$eval('#gRoot details[data-step] small', n => n.map(x => x.textContent)), ['Что разыгрываем', 'Участники', 'Вид', 'Итог'], 'the rows');
+    await p.click('details[data-step=what] summary'); await p.click('details[data-step=who] summary');
+    eq(await open(), ['who'], 'opening a row closes the other');
+    eq(await p.evaluate(() => lsGet('hudini.gline', '')), 'who', 'the open row is stored');
+    eq(await p.$eval('#gSumWho', n => n.textContent), 'Список · Участников: 0', 'the row says what is set');
     await clean();
   });
 
@@ -113,9 +116,9 @@ const { step, check, eq, until, sleep } = T;
     await p.evaluate(() => select(giveCurrent().id));
     eq(await p.evaluate(() => [I('iFont').closest('[data-for]').hidden, I('iSize').max, $('toRaffles').offsetParent !== null]), [true, '12', true], 'the inspector has no font block for a giveaway and leads to the tab');
     // delete removes the whole giveaway, once asked
-    await p.click('#gDelete'); await no();
+    await T.deleteGiveaway(p); await no();
     eq(await p.evaluate(() => [state.els.length, !!state.raffle]), [2, true], '"cancel" keeps it');
-    await p.click('#gDelete'); await yes();
+    await T.deleteGiveaway(p); await yes();
     check(await until(() => p.evaluate(() => !state.els.length && !state.raffle)), 'delete removes every view of it');
     await p.evaluate(() => undo());
     eq(await p.evaluate(() => [state.els.length, !!state.raffle, giveCurrent()?.type]), [2, true, 'case'], 'undo brings it all back');
@@ -128,8 +131,8 @@ const { step, check, eq, until, sleep } = T;
     await p.click('#gTest');
     let r = await p.evaluate(() => state.raffle);
     eq([r.phase, r.people.length, r.winners, r.tst === r.spinAt], ['spin', 3, [], true], 'test: the reel runs, nobody is counted');
-    await p.click('#gReset');
-    eq(await p.evaluate(() => [state.raffle.phase, state.raffle.winner]), ['idle', ''], 'reset removes the result');
+    await p.click('#gHideResult');
+    eq(await p.evaluate(() => [state.raffle.phase, state.raffle.winner]), ['idle', ''], 'hiding removes the result');
     await T.spin(p); r = await p.evaluate(() => state.raffle);
     check(['amy', 'bob', 'carl'].includes(r.winner) && r.people.length === 2 && r.used[0].n === r.winner && r.cUntil === 0, 'a winner from the list, who leaves it', r.winner);
     await p.evaluate(() => { window.__rafFreeze = 8600; }); await wid.evaluate(() => { window.__rafFreeze = 8600; });
@@ -162,16 +165,15 @@ const { step, check, eq, until, sleep } = T;
       if (mode === 'prize') await p.click('#gMode [data-v=prize]');
       await p.click('#gSrc [data-v=chat]'); await p.click('#gCollect'); await chat('Early', '!участвую');
       const snap = () => p.evaluate(() => canonJSON([state.raffle.phase, state.raffle.to, drawList(state).map(e => [e.type, e.hidden, !!e.parked])]));
-      const was = await snap();
-      await p.click('#gTest');
+      eq([await p.isVisible('#gTest'), await p.evaluate(() => giveSpin(giveCurrent(), { test: true }))], [false, false], view + (mode ? ' ' + mode : '') + ': no «Test» while entries are open');
       const what = view + (mode ? ' ' + mode : '');
-      eq([await snap(), await p.evaluate(() => state.raffle.phase)], [was, 'collect'], what + ': the collection goes on, the card stays');
-      check((await p.textContent('#toast')).includes('«Тест» недоступен'), what + ': and the panel says why');
+      eq(await p.evaluate(() => state.raffle.phase), 'collect', what + ': the collection goes on, the card stays');
+      check((await p.textContent('#toast')).includes('«Тест» недоступен'), what + ': and a spin would say why');
       await chat('Late', '!участвую');
       check(await until(() => p.evaluate(() => state.raffle.n === 2)), what + ': the next viewer still gets in', await p.evaluate(() => state.raffle.n));
       if (view !== 'reel') {   // collected, waiting for the spin: the card is still on screen
-        await p.click('#gCollect'); const closed = await snap(); await p.click('#gTest');
-        eq(await snap(), closed, what + ': nor does it open the view over the closed card');
+        await p.click('#gCollect');
+        eq(await p.isVisible('#gTest'), false, what + ': nor is it offered over the closed card');
       }
       await clean();
     }
@@ -231,9 +233,9 @@ const { step, check, eq, until, sleep } = T;
         check(await until(async () => (await wid.textContent('.rm-paper__who').catch(() => '')).includes(s[0]), 8000), 'the result names them');
         await wid.evaluate(() => { window.__rouFreeze = null; });
       }
-      await p.click('#gReset');
+      await p.click('#gHideResult');
       check(await until(async () => await p.evaluate(() => !hasResult(giveCurrent()))), 'reset removes the result');
-      await p.click('#gReset'); await yes();
+      await p.click('#gNewRound'); await yes();
       check(await until(() => p.evaluate(() => !rafEntries(state.raffle.id).size && state.raffle.winners.length === 0)), 'the second reset starts a new giveaway, after a question');
       await p.click('#gTest');
       eq(await p.evaluate(() => [hasResult(giveCurrent()), rafEntries(state.raffle.id).size]), [true, 0], 'test spins without participants');
@@ -313,7 +315,7 @@ const { step, check, eq, until, sleep } = T;
           await p.evaluate(() => { $('gSpin').disabled = false; $('gSpin').click(); }); await sleep(800);
           eq(await p.evaluate(() => [state.raffle.spinAt, state.raffle.used.length]), [at, round === 'first' ? 1 : 2], 'and a second spin is refused');
         }
-        await p.click('#gReset');
+        await p.click('#gHideResult');
         check(await until(() => p2.evaluate(() => !hasResult(giveCurrent()))), 'both see the reset');
       }
       await clean(); await sleep(500);
@@ -396,7 +398,7 @@ const { step, check, eq, until, sleep } = T;
   await step('the delete question is open while the other panel changes the view: the whole giveaway goes', async () => {
     await tab(); await p.click('#gNew [data-v=wheel]');
     check(await until(() => p2.evaluate(() => state.els.length === 1)), 'both see the wheel');
-    await p.click('#gDelete'); await p.waitForSelector('dialog.k-dialog[open]');
+    await T.deleteGiveaway(p); await p.waitForSelector('dialog.k-dialog[open]');
     await p2.evaluate(() => switchView('case'));
     check(await until(() => p.evaluate(() => state.els.some(e => e.type === 'case'))), 'the change arrived');
     await yes();
@@ -408,7 +410,7 @@ const { step, check, eq, until, sleep } = T;
     await tab(); await p.click('#gNew [data-v=reel]'); await p.click('#gCollect'); await chat('Amy', '!участвую');
     check(await until(() => p2.evaluate(() => state.raffle?.n === 1)), 'both see the entry');
     await p.click('#gCollect');
-    await p.click('#gReset'); await p.waitForSelector('dialog.k-dialog[open]');
+    await p.click('#gNewRound'); await p.waitForSelector('dialog.k-dialog[open]');
     await p2.evaluate(() => { beginChange(); const r = state.raffle; r.source = 'list'; r.people = [{ n: 'x', w: 1 }, { n: 'y', w: 1 }]; giveSpin(r); commit(); });
     check(await until(() => p.evaluate(() => state.raffle.phase === 'spin')), 'the spin arrived');
     await yes();
@@ -419,7 +421,7 @@ const { step, check, eq, until, sleep } = T;
     // the view is changed while the question is open: the other view is not reset instead
     await tab(); await p.click('#gNew [data-v=reel]'); await p.click('#gCollect'); await chat('Amy', '!участвую'); await p.click('#gCollect');
     check(await until(() => p2.evaluate(() => state.raffle?.n === 1)), 'both see the entry');
-    await p.click('#gReset'); await p.waitForSelector('dialog.k-dialog[open]');
+    await p.click('#gNewRound'); await p.waitForSelector('dialog.k-dialog[open]');
     await p2.evaluate(() => switchView('wheel'));
     check(await until(() => p.evaluate(() => state.els.some(e => e.type === 'roulette'))), 'the change arrived');
     await yes(); await sleep(300);
@@ -479,7 +481,7 @@ const { step, check, eq, until, sleep } = T;
     await p.evaluate(() => { beginChange(); state.raffle.ro = 0; commit(); });
     check(await until(() => wid.evaluate(() => lastState.raffle.ro === 0)), 'without the mark');
     eq([await shownAt(8600), await shownAt(9900)], [false, true], 'the winner after 9.8 s, when that panel counts the result');
-    await p.click('#gReset'); await stream(['raffle'], 'cleared');
+    await p.click('#gHideResult'); await stream(['raffle'], 'cleared');
     await p.evaluate(() => { widgets.set('oldwidget', { id: 'oldwidget', ver: 25, w: 1920, h: 1080, at: Date.now() }); beginChange(); const r = state.raffle; r.hideAfter = 1; r.confirm = 30; giveSpin(r); commit(); });
     const e = await p.evaluate(() => { const r = state.raffle; widgets.delete('oldwidget'); return [r.ro, r.ttl - r.spinAt, giveBusy(r, r.spinAt + 9700), giveBusy(r, r.spinAt + 9900)]; });
     eq(e, [0, 10800, true, false], 'an old widget is online: the result is counted and held by its time');

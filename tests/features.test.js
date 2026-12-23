@@ -183,11 +183,11 @@ const { step, check, eq, until, sleep } = T;
   });
 
   // the Giveaway tab with the given steps opened
-  const gtab = async (...steps) => { await mod.click('[data-tab=raffle]'); await mod.evaluate(list => { for (const n of list) document.querySelector(`#gRoot details[data-step="${n}"]`).open = true; }, steps); };
+  const gtab = async () => { await mod.click('[data-tab=raffle]'); await mod.evaluate(() => { for (const d of document.querySelectorAll('#gRoot details[data-step]')) d.open = true; }); };
   const yes = () => mod.click('dialog.k-dialog .k-danger');
 
   await step('reel: entries from chat, sub-only and x2, the reel lands on the winner, confirm and reroll', async () => {
-    await gtab(1, 2, 3, 4); await mod.click('#gNew [data-v=reel]');
+    await gtab(); await mod.click('#gNew [data-v=reel]');
     check(await mod.evaluate(() => !state.els.some(e => e.type === 'raffle') && !!state.raffle), 'the reel lives in state.raffle');
     await mod.fill('#gPrize', 'AK-47 | Redline'); await mod.dispatchEvent('#gPrize', 'change');
     await mod.fill('#gSecs', '60'); await mod.dispatchEvent('#gSecs', 'change'); await mod.click('#gCollect');
@@ -218,12 +218,12 @@ const { step, check, eq, until, sleep } = T;
     check(r.winner !== first && r.winners.includes(first), 'next winner: previous one drops out');
     const second = r.winner;
     check(await until(async () => (await mod.evaluate(() => state.raffle.winner)) !== second, 16000), 'no reply in time → spins again without them');
-    await mod.click('#gDelete'); await yes();
+    await T.deleteGiveaway(mod); await yes();
     check(await until(() => mod.evaluate(() => state.raffle === null)), 'the delete button removes the giveaway (after one question)');
   });
 
   await step('reel on the canvas: selected and dragged by mouse, in the layers, hidden from the tab; old screens migrate', async () => {
-    await gtab(2, 4);
+    await gtab();
     check(await mod.isVisible('#gNew'), 'empty tab offers the four views');
     await mod.click('#gNew [data-v=reel]');
     await mod.evaluate(() => select(null)); await sleep(300);
@@ -254,7 +254,7 @@ const { step, check, eq, until, sleep } = T;
   });
 
   await step('case: items with chances, 3D opening, honest reel, reveal by rarity', async () => {
-    await gtab(1, 2); await mod.click('#gNew [data-v=case]');
+    await gtab(); await mod.click('#gNew [data-v=case]');
     const el0 = await mod.evaluate(() => state.els.at(-1));
     eq([el0.type, el0.items.length, el0.items.reduce((a, it) => a + it.p, 0)], ['case', 5, 100], 'case with 5 default items, chances add up to 100%');
     await mod.evaluate(() => { const el = state.els.at(-1); el.hideAfter = 60; el.items[0].p = 30; changed(); renderInspector(); });
@@ -262,7 +262,7 @@ const { step, check, eq, until, sleep } = T;
     await mod.click('#gFix'); eq(Math.round(await mod.evaluate(() => state.els.at(-1).items.reduce((a, it) => a + it.p, 0))), 100, 'chances scaled back to 100%');
     const odds = await mod.evaluate(() => { const el = state.els.at(-1); const c = [0, 0, 0, 0, 0]; for (let i = 0; i < 20000; i++) c[casePick(el)]++; return c.map(x => x / 200); });
     check(Math.abs(odds[0] - 37.5) < 2 && Math.abs(odds[4] - 2.5) < 0.8, `weighted drop matches the chances (${odds.map(x => x.toFixed(1)).join(' / ')})`);
-    await T.spin(mod); check(await mod.evaluate(() => !state.els.at(-1).openAt), 'opening needs a nickname');
+    eq([await mod.isDisabled('#gSpin'), await mod.textContent('#gWhy')], [true, 'Впиши ник зрителя'], 'opening needs a nickname, and the tab says so');
     await mod.fill('#gNick', 'etsuitoku'); await mod.fill('#gAmount', '500 ₽'); await T.spin(mod);
     const el = await mod.evaluate(() => state.els.at(-1));
     eq([el.reel.length, el.reel[52]], [60, el.win], 'reel built with the dropped item in the winning slot');
@@ -281,7 +281,7 @@ const { step, check, eq, until, sleep } = T;
   });
 
   await step('case kinds: normal, bait (both ways), random hides its kind, second chance; panel and stream agree', async () => {
-    await gtab(1, 2); await mod.click('#gNew [data-v=case]');
+    await gtab(); await mod.click('#gNew [data-v=case]');
     const id = await mod.evaluate(() => state.els.at(-1).id);
     await mod.evaluate(i => { selectedId = i; msel.clear(); renderAll(); }, id);
     eq(await mod.$$eval('#gKind option', n => n.map(x => x.value)), ['normal', 'bait', 'random', 'second'], 'four ways to open in the list');
