@@ -4,4 +4,6 @@ src-tauri/gen/
 dist/
 relay/target/
 relay/Cargo.lock
+appsound/target/
+appsound/Cargo.lock
 src-tauri/permissions/
