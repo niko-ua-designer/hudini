@@ -219,11 +219,22 @@ const TK_RE = /^[A-Za-z0-9_-]{16,64}$/;
       if(!root.document || !src.stream.getVideoTracks().length) return;
       const v = document.createElement('video'); v.muted = true; v.srcObject = src.stream; v.play?.()?.catch(() => {}); src.probe = v;
     }
+    // The sound of a screen ended by itself (its device was unplugged or switched): the picture goes on. Silence takes the place
+    // of the track, because the receivers of the Host road were promised a recording with sound
+    function loseSound(src, t){
+      if(t.kind !== 'audio' || !src.stream.getVideoTracks().some(v => v.readyState === 'live')) return false;
+      src.stream.removeTrack(t);
+      const ac = new AudioContext(), zero = new ConstantSourceNode(ac, { offset:0 }), out = ac.createMediaStreamDestination();
+      zero.connect(out); zero.start();   // without a source the recorder gets no sound at all and holds the picture back
+      src.stream.addTrack(out.stream.getAudioTracks()[0]);
+      if(src.rec) ensureRecorder(src);
+      return true;
+    }
     function addSource(kind, stream, more){
       const src = { sid:newSid(), kind, stream, bg:false, bgOnly:false, peers:new Map(), wanters:new Map(), mime:pickMime(kind, stream), rec:null, ws:null, p2Until:0, p2peers:new Map(), hb:null, pending:false, q:[], since:now(), sentAt:0, refusedAt:0, probe:null, ...more };
       sources.set(src.sid, src);
       watchFrames(src);
-      for(const t of stream.getTracks()) t.addEventListener('ended', () => hub.stop(src.sid));
+      for(const t of stream.getTracks()) t.addEventListener('ended', () => { if(!loseSound(src, t)) hub.stop(src.sid); });
       return src;
     }
     async function share(kind, stream, opts = {}){
