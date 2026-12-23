@@ -2108,7 +2108,7 @@ const SUMS_MAX = 64*1024, ARCHIVE_MAX = 300*1048576;
 async function fetchCapped(url, max, { anyStatus=false, onStart=()=>{}, onData=()=>{} }={}){
   const stop = new AbortController();
   let timer;
-  const alive = () => { clearTimeout(timer); timer = setTimeout(() => stop.abort(new Error('The download timed out: no data for '+Math.round(IDLE_MS/1000)+' s')), IDLE_MS); };
+  const alive = () => { clearTimeout(timer); timer = setTimeout(() => stop.abort(new Error('нет ответа от сервера')), IDLE_MS); };
   const tooBig = () => new Error('архив повреждён: слишком большой');
   try{
     alive();

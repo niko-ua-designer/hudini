@@ -542,7 +542,7 @@ const zipOne = (file, name) => zipMany([{ name, data: fs.readFileSync(file) }]);
 
     let r = await tryOne('stall', (q, s) => { if(!zip(q)) return false; const b = body(); s.writeHead(200, { 'content-length': b.length }); s.write(b.subarray(0, 1000)); return true; });
     eq(r[0], 'error', 'a download that stops sending is given up');
-    check(/timed out/.test(r[1]), 'and says why: ' + r[1]);
+    eq(r[1], 'нет ответа от сервера', 'and says why, with a text that has translations');
 
     r = await tryOne('slow', (q, s) => { if(!zip(q)) return false; const b = body(), k = Math.ceil(b.length / 8); s.writeHead(200, { 'content-length': b.length });
       let i = 0; const t = setInterval(() => { s.write(b.subarray(i * k, (i + 1) * k)); if(++i === 8){ clearInterval(t); s.end(); } }, 600); return true; });
