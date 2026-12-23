@@ -1209,7 +1209,7 @@ function mediaUpgrade(mod, req, socket, head){
 const WIN_FILE = path.join(BASE, 'winners.txt'), WIN_OLD = path.join(BASE, 'winners.old.txt'), WIN_SEEN_FILE = path.join(BASE, 'winners-seen.json');
 const WIN_MAX = 1048576, WIN_SETTLE = 3000, WIN_STALE = 12*3600e3;   // a result spun long ago is from before the file existed
 let winSeen = []; try{ const a = JSON.parse(fs.readFileSync(WIN_SEEN_FILE, 'utf8')); if(Array.isArray(a)) winSeen = a; }catch{}
-const winWait = new Map();   // result → timer until it counts as settled
+const winWait = new Map();   // spin → timer until it counts as settled
 // A nickname or a prize may come from chat: one line, one cell, and nothing a spreadsheet would run as a formula
 const winCell = v => (typeof v==='string' ? v : '').replace(/[\p{Cc}\u2028\u2029\u202a-\u202e\u2066-\u2069]+/gu, ' ').trim().slice(0, 100)
   .replace(/(^|[;,])(\s*)(?=[=+\-@"])/g, "$1$2'");
@@ -1226,7 +1226,8 @@ function winnersOf(m){
   return out.map(([at, type, nick, prize]) => [asNum(at)||0, type, winCell(nick), winCell(prize)]).filter(w => w[2] && Date.now()-w[0] < WIN_STALE);
 }
 function noteWinners(m){
-  const now = new Map(winnersOf(m).map(w => [JSON.stringify(w), w]));
+  // the prize is not part of the key: its name may be edited after the spin
+  const now = new Map(winnersOf(m).map(w => [JSON.stringify(w.slice(0, 3)), w]));
   for(const [k, t] of winWait) if(!now.has(k)){ clearTimeout(t); winWait.delete(k); }
   for(const [k, w] of now) if(!winWait.has(k) && !winSeen.includes(k))
     winWait.set(k, setTimeout(() => { winWait.delete(k); writeWinner(k, w); }, WIN_SETTLE));

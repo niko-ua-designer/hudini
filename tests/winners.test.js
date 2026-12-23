@@ -63,6 +63,18 @@ const { step, check, eq, until, sleep } = T;
     eq((await added(n + 1, 'one line')).slice(1), ['Reel', 'bob', 'Skin'], 'the confirmed winner');
   });
 
+  await step('naming the next prize after a spin does not write the last winner again', async () => {
+    await fresh('reel', { source: 'chat', prize: 'AK-47' }); let n = rows().length;
+    await p.evaluate(() => { beginChange(); Object.assign(giveCurrent(), { phase: 'spin', spinAt: Date.now() + 400, winner: 'bob', wlogin: 'bob', hidden: false }); commit(); publishNow(1); });
+    eq((await added(++n, 'reel: one line'))[3], 'AK-47', 'reel: the prize of that spin');
+    await p.evaluate(() => { beginChange(); giveCurrent().prize = 'AWP'; commit(); });
+    await sleep(SETTLE); eq(rows().length, n, 'reel: nothing added');
+    await fresh('case', { ...list, items: [{ n: 'Red', r: 3, p: 100, img: '', sp: 0 }] });
+    await spin(); await added(++n, 'case: one line');
+    await p.evaluate(() => { beginChange(); giveCurrent().items[0].n = 'Blue'; commit(); });
+    await sleep(SETTLE); eq(rows().length, n, 'case: nothing added');
+  });
+
   await step('a nickname or a prize cannot break the line or run as a formula', async () => {
     await fresh('wheel', list); const n = rows().length;
     await p.evaluate(() => { beginChange(); const g = giveCurrent(); Object.assign(g, { spinAt: Date.now() + 400, win: 0, segs: [{ n: '+1;=2,\t@x', w: 1 }], viewer: '=cmd\r\n\u2028"a', hidden: false }); commit(); publishNow(1); });
