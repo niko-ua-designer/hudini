@@ -582,13 +582,16 @@ function passOk(ip, pass){
 // Узнаём по clientId (живёт, пока открыт пульт) и по адресу. 127.0.0.1 по адресу не блокируется: через Porthole с него приходят все.
 // Список только в памяти. Новый код его очищает: старым паролем всё равно не войти.
 const KICK_MS = Number(process.env.HUDINI_TEST_KICK_MS) || 10*60e3;
-const kicked = new Map();   // clientId → { ip, net, name, until }
+const kicked = new Map();   // clientId → { ip, net, name, until, code }
 function kickList(){
   for(const [id, k] of kicked) if(k.until <= Date.now()) kicked.delete(id);
   return [...kicked].map(([id, k]) => ({ id, ...k }));
 }
 const kickedIp = ip => !isLoop(ip) && kickList().some(k => k.ip===ip);
-const kickedOut = client => kickList().some(k => k.id===client.id) || kickedIp(client.conn._ip);
+const kickedOut = client => kickList().find(k => k.id===client.id || !isLoop(k.ip) && k.ip===client.conn._ip);
+// The login refusal for a disconnected panel: 3, as for a closed entrance. A panel before 1.2.0-rc.3 never tries again after a 3,
+// so it gets 5, the pause, and comes back by itself once it is allowed. Before 1.2.0-rc.2 panels did not tell their version
+const kickCode = m => m?.ver===undefined || parseVer(m.ver) && cmpVer(m.ver, '1.2.0-rc.3')<0 ? 5 : 3;
 function allowBack(id){
   const k = kickList().find(x => x.id===id); if(!k) return false;
   for(const [x, e] of kicked) if(x===id || (!isLoop(k.ip) && e.ip===k.ip)) kicked.delete(x);   // другая запись с того же адреса держала бы его дальше
@@ -634,7 +637,8 @@ aedes.authenticate = (client, user, pass, cb) => {
   }
   if(ctl.paused){ refuse(client.conn._ip, 'moderators paused'); return cb(Object.assign(new Error('пауза'), { returnCode:5 }), false); }   // стример поставил модераторов на паузу
   if(!cfg.modsOn){ refuse(client.conn._ip, 'entrance closed'); return cb(Object.assign(new Error('off'), { returnCode:3 }), false); }   // 3: сервер не принимает
-  if(kickedOut(client)){ refuse(client.conn._ip, 'disconnected by the streamer'); return cb(Object.assign(new Error('kick'), { returnCode:3 }), false); }   // 3, as for a closed entrance: 5 means the pause only
+  const out = kickedOut(client);
+  if(out){ refuse(client.conn._ip, 'disconnected by the streamer'); return cb(Object.assign(new Error('kick'), { returnCode:out.code }), false); }
   const ok = user==='mod' && passOk(client.conn._ip, pass);
   if(ok) client.conn._authed = true;   // снимает лимит PRE_AUTH в wsServer
   if(ok && moved) logc('👤 Moderator is back from another address, replacing the old connection:', who(moved.conn._ip), '→', who(client.conn._ip));
@@ -2832,7 +2836,7 @@ const local = http.createServer(async (req, res) => {
           const c = typeof key==='string' && Object.hasOwn(aedes.clients, key) ? aedes.clients[key] : null;
           if(!c?.conn?._mod) throw new HttpErr(404, 'такого модератора нет');
           const m = modList.get(key), ip = c.conn._ip, until = Date.now() + KICK_MS;
-          kicked.set(key, { ip, net:netOf(ip), name:shownNames().get(key) || '', until });
+          kicked.set(key, { ip, net:netOf(ip), name:shownNames().get(key) || '', until, code:kickCode(m) });
           try{ c.close(); }catch{}
           logc('👤 Streamer disconnected a moderator:', who(ip), '— not let in for', fmtDur(Math.round(KICK_MS/1000)));
           return send(res, 200, JSON.stringify({ ok:true, until }), 'application/json');
