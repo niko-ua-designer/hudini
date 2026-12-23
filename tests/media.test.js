@@ -327,22 +327,29 @@ async function stubHost(port){
   });
 
   // ---------- a screen may carry sound, silent until asked ----------
+  const shareLoudScreen = () => panel.evaluate(() => {
+    const hub = hudiniBroadcast.hub; hub.stopKind('screen');
+    const cv = document.createElement('canvas'); cv.width = 320; cv.height = 180; const g = cv.getContext('2d'); let i = 0;
+    window.__screenDraw = setInterval(() => { g.fillStyle = 'hsl(' + (i++ * 9 % 360) + ',80%,50%)'; g.fillRect(0, 0, 320, 180); }, 60);
+    const ac = new AudioContext(), osc = ac.createOscillator(), dst = ac.createMediaStreamDestination(); osc.connect(dst); osc.start();
+    window.__screenSound = dst.stream.getAudioTracks()[0];
+    const st = cv.captureStream(15); st.addTrack(window.__screenSound);
+    hub.share('screen', st);
+  });
+  // what the system does when the sound device goes away (stop() alone fires no event)
+  const endScreenSound = () => panel.evaluate(() => { __screenSound.stop(); __screenSound.dispatchEvent(new Event('ended')); });
+  const stopLoudScreen = () => panel.evaluate(() => { hudiniBroadcast.hub.stopKind('screen'); clearInterval(window.__screenDraw); });
   await step('a screen with a sound track: silent on stream until the layer asks, then heard', async () => {
-    await panel.evaluate(() => {
-      const hub = hudiniBroadcast.hub; hub.stopKind('screen');
-      const cv = document.createElement('canvas'); cv.width = 320; cv.height = 180; const g = cv.getContext('2d'); let i = 0;
-      window.__screenDraw = setInterval(() => { g.fillStyle = 'hsl(' + (i++ * 9 % 360) + ',80%,50%)'; g.fillRect(0, 0, 320, 180); }, 60);
-      const ac = new AudioContext(), osc = ac.createOscillator(), dst = ac.createMediaStreamDestination(); osc.connect(dst); osc.start();
-      const st = cv.captureStream(15); st.addTrack(dst.stream.getAudioTracks()[0]);
-      hub.share('screen', st);
-    });
+    await shareLoudScreen();
     const look = () => wid.evaluate(() => { const e = [...media.recvs.values()].find(x => x.kind === 'screen'); const n = [...nodes.values()].find(x => x._el.kind === 'screen'); const v = n && n.querySelector('video'); return { audio: e && e.stream ? e.stream.getAudioTracks().length : 0, w: v ? v.videoWidth : 0, muted: v ? v.muted : null }; });
     check(await until(async () => { const r = await look(); return r.audio === 1 && r.w > 0; }, 25000), 'picture and sound arrive: ' + JSON.stringify(await look()));
     check((await look()).muted === true, 'a screen layer is silent by default');
     await edit(panel, 'screen', { sound: true, vol: 1 });
     check(await until(async () => (await look()).muted === false), 'the layer asks for sound and is heard');
     await edit(panel, 'screen', { sound: false });
-    await panel.evaluate(() => { hudiniBroadcast.hub.stopKind('screen'); clearInterval(window.__screenDraw); });
+    await endScreenSound(); await sleep(1500);
+    check(await alive('screen'), 'the sound device is gone: the picture goes on');
+    await stopLoudScreen();
   });
 
   // ---------- a camera has no sound ----------
@@ -424,6 +431,14 @@ async function stubHost(port){
     await panel.evaluate(() => hudiniBroadcast.hub.stopKind('cam'));
     check(await until(async () => { const v = await vid(); return v && !v.so && v.src !== 'blob:'; }, 12000), 'the widget drops the stream');
     check(await until(() => wid.evaluate(() => media.recvs.size === 0), 12000), 'no receiver is left');
+  });
+
+  await step('path 2: a screen that loses its sound keeps its picture', async () => {
+    await shareLoudScreen();
+    check(await until(() => alive('screen'), 25000), 'the screen with sound plays through the Host');
+    await endScreenSound(); await sleep(4000);
+    check(await alive('screen'), 'the sound device is gone: the picture goes on');
+    await stopLoudScreen();
   });
 
   // ---------- falling back from path 1 to path 2 by timeout ----------

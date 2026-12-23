@@ -47,6 +47,15 @@ const pages = ['server/ui.html', 'server/dock.html', 'web/panel/moderator.html',
     check(found.size > 20, 'the scan found the server messages (' + found.size + ')');
     for(const t of found) for(const lang of ['en', 'uk', 'de']){ const d = dicts[lang]; check(!!(d[t] || d[strip(t)] || Object.keys(d).some(k => k.length > 2 && CYR.test(k) && t.includes(k) && t.replace(k, '').replace(/[^А-Яа-яЁё]/g, '').length < 3)), `${lang}: "${t.slice(0, 80)}"`); }
   });
+  await step('the connection guides and the help name the session button as it is written on screen', async () => {
+    const read = f => { const window = {}; new Function('window', fs.readFileSync(path.join(ROOT, 'web/shared', f), 'utf8'))(window); return window; };
+    const guides = read('connect-guides.js').HUDINI_CONNECT, help = JSON.stringify(read('help-content.js').HUDINI_HELP.en);
+    for(const lang of ['en', 'uk', 'de']){
+      const steps = Object.values(guides[lang].methods).map(m => m.m.at(-1));
+      check(steps.length > 3 && steps.every(s => s.includes(dicts[lang]['Войти'])), `${lang}: “${dicts[lang]['Войти']}” in every way to connect`, steps);
+    }
+    check(!/<b>Enter<\/b> button/.test(help), 'en: no “Enter” button in the help');
+  });
   await step('runtime: a key with line breaks, and the connection hint, are translated whole', async () => {
     const code = fs.readFileSync(path.join(ROOT, 'web/shared/i18n.js'), 'utf8');
     for(const lang of ['en', 'uk', 'de']){

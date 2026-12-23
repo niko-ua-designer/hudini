@@ -313,6 +313,7 @@
       if(m.ev === 'pending'){ h.setPending(m.kind, true); toast('Ждём подтверждения: стример увидит запрос в окне Hudini Host и в панели OBS', 6000); }
       else if(m.ev === 'ok'){ h.reoffer(m.kind); toast('Стример разрешил', 2500); }
       else if(m.ev === 'no' || m.ev === 'bye'){
+        if(m.ev === 'bye' && h.local(m.kind) && !h.sources.has(m.sid)) return;   // the end of the previous stream: another camera was chosen
         h.stopKind(m.kind);
         toast(m.why === 'perm' ? 'Стример не разрешил' : m.why === 'denied' ? 'Стример отклонил' : m.why === 'busy' ? 'Слишком много запросов: попробуй позже' : 'Трансляция остановлена', 4500);
       }

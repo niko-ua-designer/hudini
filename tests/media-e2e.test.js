@@ -12,7 +12,7 @@ if(!process.env.HUDINI_TEST_SERVER_DIR && !require('fs').readFileSync(require('p
   console.log('skipped: this Host has no media server yet (set HUDINI_TEST_SERVER_DIR to a build that has)');
   process.exit(0);
 }
-T.extraArgs.push('--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--auto-select-desktop-capture-source=Entire screen');
+T.extraArgs.push('--use-fake-device-for-media-stream=device-count=2', '--use-fake-ui-for-media-stream', '--auto-select-desktop-capture-source=Entire screen');
 
 (async () => {
   const S = await T.stack({ hostEnv: { OVERLAY_SITE: 'off' } });
@@ -44,6 +44,18 @@ T.extraArgs.push('--use-fake-device-for-media-stream', '--use-fake-ui-for-media-
     check((await dock()).live.some(s => s.kind === 'cam' && s.own === 'mod'), 'the dock lists the broadcast');
     await panel.screenshot({ path: shot('media-e2e-panel') }).catch(() => {});
     await wid.screenshot({ path: shot('media-e2e-widget') }).catch(() => {});
+  });
+
+  await step('another camera chosen while live: the broadcast goes on with the new one', async () => {
+    const sid = () => panel.evaluate(() => [...hudiniBroadcast.hub.sources.values()].find(s => s.kind === 'cam')?.sid);
+    const before = await sid();
+    const devices = await panel.evaluate(() => document.querySelectorAll('#bcList [data-kind="cam"] select option').length);
+    check(devices >= 2, 'two cameras to choose from: ' + devices);
+    await panel.selectOption('#bcList [data-kind="cam"] select', { index: 1 });
+    await sleep(3000);
+    const after = await sid();
+    check(after && after !== before, 'the new camera is not stopped by the end of the old one: ' + after);
+    check(await until(async () => alive(await owner()), 30000), 'and plays in the widget');
   });
 
   await step('the Host\'s "stop" in the dock ends it at once and blocks asking again for a minute', async () => {
