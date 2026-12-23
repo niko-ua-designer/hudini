@@ -85,6 +85,14 @@
     d.addEventListener('keydown', e => { if(e.key === 'Escape'){ e.preventDefault(); d.close(); } });
     back.append(d); document.body.append(back);
   }
+  // kitDialog(dialog): puts a <dialog class="k-dialog"> on the page and opens it. Escape and a press outside the box close it
+  // without a returnValue; page shortcuts do not act under it. The caller removes it on 'close'.
+  function kitDialog(d){
+    d.addEventListener('pointerdown', e => { const b = d.getBoundingClientRect(); if(e.target === d && (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom)) d.close(); });
+    d.addEventListener('keydown', e => e.stopPropagation());
+    document.body.append(d);
+    if(d.showModal) d.showModal(); else openOld(d);
+  }
   // kitConfirm(text, { title, ok, cancel, danger }) -> Promise<boolean>. Escape and a press outside the box answer "no".
   // cancel:'' leaves one button (a message). input:{ value, maxLength } adds a field: the answer is its text, or false.
   // The strings are translated here, so pass the Russian keys; for text built from parts translate it first and pass raw:true.
@@ -105,12 +113,10 @@
       const no = el('button', 'k-btn', tr(cancel || '')), yes = el('button', 'k-btn ' + (danger ? 'k-danger k-solid' : 'k-primary'), tr(ok));
       no.type = yes.type = 'button'; no.autofocus = danger;
       no.onclick = () => d.close(); yes.onclick = () => d.close('yes');
-      d.addEventListener('pointerdown', e => { const b = d.getBoundingClientRect(); if(e.target === d && (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom)) d.close(); });
-      d.addEventListener('keydown', e => { e.stopPropagation(); if(field && e.target === field && e.key === 'Enter'){ e.preventDefault(); yes.click(); } });   // page shortcuts must not act under the dialog
+      d.addEventListener('keydown', e => { if(field && e.target === field && e.key === 'Enter'){ e.preventDefault(); yes.click(); } });
       d.addEventListener('close', () => { const a = d.returnValue === 'yes'; d.remove(); done(a && field ? field.value : a); });
       if(cancel) row.append(no);
-      row.append(yes); d.append(row); document.body.append(d);
-      if(d.showModal) d.showModal(); else openOld(d);
+      row.append(yes); d.append(row); kitDialog(d);
       if(field){ field.focus(); field.select(); } else (danger && cancel ? no : yes).focus();
     });
   }
@@ -121,5 +127,5 @@
   }
 
   window.helpTip = helpTip; window.helpTips = helpTips; window.kitConfirm = kitConfirm; window.kitPrompt = kitPrompt;
-  window.HudiniKit = { helpTip, helpTips, hideTip, fill, confirm:kitConfirm, prompt:kitPrompt };
+  window.HudiniKit = { helpTip, helpTips, hideTip, fill, confirm:kitConfirm, prompt:kitPrompt, dialog:kitDialog };
 })();

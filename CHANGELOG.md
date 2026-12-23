@@ -19,6 +19,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - The panel says when the clocks of two computers differ by more than 5 minutes, and how many elements with local links were left out.
 - Porthole is no longer one of the described ways to connect; it can be downloaded there: https://porthole.sestudio.org/#download
 - A shared screen can carry sound: "Sound on stream" and volume on the layer, and a "Sound from the streamer" switch for moderators. Off until turned on; tick sound sharing in the system window.
+- In the program on Windows 11 and Linux you choose whose sound goes with the shared screen: all, only the chosen programs, all but the chosen ones, or none. Hudini's own sound is not sent.
 
 #### Fixes and security
 
@@ -42,6 +43,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - Пульт говорит, когда часы двух компьютеров расходятся больше чем на 5 минут и сколько элементов с локальными ссылками пропущено.
 - Porthole больше не входит в описанные способы подключения; скачать можно там: https://porthole.sestudio.org/#download
 - Трансляция экрана может идти со звуком: «Звук на стриме» и громкость у слоя, переключатель «Звук от стримера» у модератора. Выключено, пока не включишь; в системном окне отметь общий доступ к звуку.
+- В программе на Windows 11 и Linux можно выбрать, чей звук уходит с экраном: весь, только выбранных программ, все, кроме выбранных, или без звука. Звук Hudini не передаётся.
 
 #### Исправления и безопасность
 
@@ -65,6 +67,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - Пульт каже, коли годинники двох комп’ютерів розходяться більш ніж на 5 хвилин і скільки елементів з локальними посиланнями пропущено.
 - Porthole більше не входить до описаних способів підключення; завантажити можна там: https://porthole.sestudio.org/#download
 - Трансляція екрана може йти зі звуком: «Звук на стрімі» та гучність у шару, перемикач «Звук від стрімера» у модератора. Вимкнено, доки не увімкнеш; у системному вікні познач спільний доступ до звуку.
+- У програмі на Windows 11 та Linux можна вибрати, чий звук іде з екраном: увесь, лише вибраних програм, усі, крім вибраних, або без звуку. Звук Hudini не передається.
 
 #### Виправлення та безпека
 
@@ -88,6 +91,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - Das Panel meldet, wenn die Uhren zweier Rechner um mehr als 5 Minuten abweichen, und wie viele Elemente mit lokalen Links ausgelassen wurden.
 - Porthole gehört nicht mehr zu den beschriebenen Verbindungswegen; dort herunterladen: https://porthole.sestudio.org/#download
 - Die Bildschirmfreigabe kann Ton mitbringen: "Ton im Stream" und Lautstärke an der Ebene, ein Schalter "Ton vom Streamer" für Moderatoren. Aus, bis man ihn einschaltet; im Systemfenster die Tonfreigabe ankreuzen.
+- Im Programm unter Windows 11 und Linux wählst du, wessen Ton mit dem Bildschirm geht: alles, nur die gewählten Programme, alle außer den gewählten oder ohne Ton. Der Ton von Hudini wird nicht übertragen.
 
 #### Fehlerbehebungen und Sicherheit
 
