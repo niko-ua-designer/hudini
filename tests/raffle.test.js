@@ -14,7 +14,6 @@ const { step, check, eq, until, sleep } = T;
   const yes = () => p.click('dialog.k-dialog .k-danger'), no = () => p.click('dialog.k-dialog .k-row .k-btn:not(.k-danger)');
   // The widget keeps a removed element in the page while it fades out, and the next giveaway gets the same id:
   // a step must not start while the old one can still be read there.
-  // Waits on the widget are long: in software graphics, letting go of a 3D case holds its page for 5-8 s (with a GPU, a few ms).
   const clean = async () => {
     await p.evaluate(() => { beginChange(); if (state.raffle) { rafReset(state.raffle); state.raffle = null; } state.els = []; selectedId = null; msel.clear(); givePick = null; commit(); });
     if (!await until(() => wid.evaluate(() => !drawList(lastState).length && !document.querySelector('.el')), 30000)) check(false, 'the stream is empty after the clean-up');
@@ -133,7 +132,7 @@ const { step, check, eq, until, sleep } = T;
     await T.spin(p); r = await p.evaluate(() => state.raffle);
     check(['amy', 'bob', 'carl'].includes(r.winner) && r.people.length === 2 && r.used[0].n === r.winner && r.cUntil === 0, 'a winner from the list, who leaves it', r.winner);
     await p.evaluate(() => { window.__rafFreeze = 8600; }); await wid.evaluate(() => { window.__rafFreeze = 8600; });
-    check(await until(async () => (await wid.textContent('.rf-wname').catch(() => '')).includes(r.winner) && await wid.evaluate(() => !!document.querySelector('.raf.reveal'))), 'the stream names the winner');
+    check(await until(async () => (await wid.textContent('.raf h2').catch(() => '')).includes(r.winner) && await wid.evaluate(() => document.querySelector('.raf').dataset.ph === 'result')), 'the stream names the winner');
     await p.evaluate(() => { window.__rafFreeze = null; }); await wid.evaluate(() => { window.__rafFreeze = null; });
     // the list holds 200 names and says so
     await p.fill('#gPeople', Array.from({ length: 230 }, (_, i) => 'n' + i).join('\n')); await p.press('#gPeople', 'Tab');
@@ -186,10 +185,10 @@ const { step, check, eq, until, sleep } = T;
     eq([r.phase, r.winner, r.segs[r.win].n, r.prize, r.keep.prize, r.winners, r.pz === r.spinAt], ['spin', 'Alice', 'Gold', 'Gold', 'my prize', ['Alice'], true], 'the participant and the prize are decided in the panel');
     check(r.reel.length === 72 && r.reel[62][0] === 'Gold' && r.reel.every(x => x[0] !== 'Never'), 'the reel runs over the prizes that can drop');
     await p.evaluate(() => { window.__rafFreeze = 8600; }); await wid.evaluate(() => { window.__rafFreeze = 8600; });
-    check(await until(() => wid.evaluate(() => !!document.querySelector('.raf.reveal .rf-got'))), 'the stream shows the prize');
-    const seen = await wid.evaluate(() => [document.querySelector('.rf-wname b').textContent, document.querySelector('.rf-wins').textContent, document.querySelector('.rf-got b').textContent, document.querySelector('.rf-card.win .rf-nm').textContent, document.querySelector('.rf-odds').textContent]);
-    eq(seen, ['Alice', 'получает', 'Gold', 'Gold', 'шанс 100%'], 'nickname, prize and chance');
-    const pos = await wid.evaluate(() => { const m = document.querySelector('.rf-mark').getBoundingClientRect(), c = document.querySelector('.rf-card.win').getBoundingClientRect(); return [m.left, c.left, c.right]; });
+    check(await until(() => wid.evaluate(() => document.querySelector('.raf').dataset.ph === 'result')), 'the stream shows the prize');
+    const seen = await wid.evaluate(() => [...document.querySelectorAll('.gm-paper p, .gm-paper h2, .gm-it.win b')].map(n => n.textContent).sort());
+    eq(seen, ['Alice получает', 'Gold', 'Gold', 'шанс 100%'], 'nickname, prize and chance');
+    const pos = await wid.evaluate(() => { const m = document.querySelector('.gm-peg').getBoundingClientRect(), c = document.querySelector('.gm-it.win').getBoundingClientRect(); return [m.left, c.left, c.right]; });
     check(pos[0] > pos[1] && pos[0] < pos[2], 'the marker stops on the winning card');
     await p.evaluate(() => { window.__rafFreeze = null; }); await wid.evaluate(() => { window.__rafFreeze = null; });
     eq(await p.evaluate(() => lsGet('hudini.rafHist', [])[0]).then(h => [h.v, h.n]), ['Alice', 'Gold'], 'saved to the history');
@@ -224,11 +223,11 @@ const { step, check, eq, until, sleep } = T;
       check(await p.isDisabled('#gSpin') && await p.isDisabled(`#gViews [data-v=reel]`), 'while it spins neither another spin nor a switch of the view');
       if (view === 'case') {
         await wid.evaluate(() => { window.__caseFreeze = 14500; });
-        check(await until(async () => (await wid.textContent('.cs-rev').catch(() => '')).includes(s[0]) && await wid.evaluate(() => document.querySelector('.case').dataset.ph === 'reveal'), 12000), 'the case opens for them');
+        check(await until(async () => (await wid.textContent('.case .gm-paper').catch(() => '')).includes(s[0]) && await wid.evaluate(() => document.querySelector('.case').dataset.ph === 'result'), 12000), 'the case opens for them');
         await wid.evaluate(() => { window.__caseFreeze = null; });
       } else {
         await wid.evaluate(() => { window.__rouFreeze = 9000; });
-        check(await until(async () => (await wid.textContent('.rm-paper__who').catch(() => '')).includes(s[0]), 8000), 'the result names them');
+        check(await until(async () => (await wid.textContent('.rou .gm-paper').catch(() => '')).includes(s[0]), 8000), 'the result names them');
         await wid.evaluate(() => { window.__rouFreeze = null; });
       }
       await p.click('#gReset');
@@ -243,7 +242,7 @@ const { step, check, eq, until, sleep } = T;
 
   await step('win effects of the other views: confetti, own video and own sound once, at the result', async () => {
     await tab(); await p.click('#gNew [data-v=wheel]');
-    await p.click('#gFxc'); await wid.evaluate(() => { window.__wins = []; const w = RaffleFx.win; RaffleFx.win = el => { window.__wins.push([el.type, el.fxc]); w(el); }; });
+    await p.click('#gFxc'); await wid.evaluate(() => { window.__wins = []; const w = GiveFx.win; GiveFx.win = el => { window.__wins.push([el.type, el.fxc]); w(el); }; });
     await p.click('#gSrc [data-v=one]'); await p.fill('#gNick', 'x'); await T.spin(p);
     check(await until(() => wid.evaluate(() => window.__wins.length === 1), 12000), 'the wheel result calls the effect');
     await sleep(600);
@@ -470,10 +469,10 @@ const { step, check, eq, until, sleep } = T;
 
   await step('the reel starts sooner only when every screen knows it: an old widget or an old panel keeps the old time', async () => {
     const both = async at => { for (const page of [p, wid]) await page.evaluate(at => { window.__rafFreeze = at; }, at); };
-    const shownAt = async at => { await both(at); await sleep(600); const r = await wid.evaluate(() => !!document.querySelector('.raf.reveal')); await both(null); return r; };
+    const shownAt = async at => { await both(at); await sleep(600); const r = await wid.evaluate(() => document.querySelector('.raf').dataset.ph === 'result'); await both(null); return r; };
     await tab(); await p.click('#gNew [data-v=reel]'); await p.click('#gSrc [data-v=list]'); await p.fill('#gPeople', 'amy\nbob'); await p.press('#gPeople', 'Tab');
     await T.spin(p);
-    check(await until(() => wid.evaluate(() => !!document.querySelector('.raf .rf-strip') && lastState.raffle.ro === lastState.raffle.spinAt)), 'a spin of this panel: marked as short');
+    check(await until(() => wid.evaluate(() => !!document.querySelector('.raf .gm-row') && lastState.raffle.ro === lastState.raffle.spinAt)), 'a spin of this panel: marked as short');
     eq([await shownAt(8200), await shownAt(8400)], [false, true], 'the winner after 8.3 s');
     // the same spin as a panel before 1.2.0-rc.2 writes it: no mark
     await p.evaluate(() => { beginChange(); state.raffle.ro = 0; commit(); });

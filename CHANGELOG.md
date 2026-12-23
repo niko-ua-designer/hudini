@@ -16,7 +16,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - Giveaway: "Prize for a viewer" or "Who wins" in all four views.
 - Giveaway: the result stays on stream until you hide it, unless you set "Keep result". Saved giveaways keep their time. Moderators should update together with the streamer.
 - Giveaway: the winner stops exactly in the middle; a view that is waiting or showing a result no longer keeps the PC busy.
-- Giveaway: the capsule machine's lamps and tray light work, the colour stripe of the winner slip shows, the winning label on the wheel is readable, long nicknames are not cut off.
+- Giveaway: a new look on stream. The reel, the case, the wheel and the capsules are one machine, and how to join and who won are printed on paper below it. The case is no longer 3D and is lighter on OBS. Long nicknames are not cut off.
 - Giveaway: the four views stand above the folded cards; the "Add new elements hidden" switch is remembered.
 - "Show to moderators": the streamer sees who really gets the picture, and a moderator sees a line above the canvas while it is on. Direct links also work over Radmin VPN and Hamachi.
 - The panel tells a moderator that they were disconnected or that moderators are not let in.
@@ -43,7 +43,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - Розыгрыш: «Приз зрителю» или «Кто выиграет» во всех четырёх видах.
 - Розыгрыш: итог стоит на стриме, пока не скроешь, если не задано «Держать итог». У сохранённых розыгрышей время остаётся прежним. Модераторам нужно обновиться вместе со стримером.
 - Розыгрыш: победитель встаёт ровно посередине; вид, который ждёт или показывает итог, больше не нагружает ПК.
-- Розыгрыш: у капсул горят лампочки и подсветка лотка, видна цветная полоса на талоне победителя, надпись победителя на колесе читается, длинные ники не обрезаются.
+- Розыгрыш: новый вид на стриме. Лента, кейс, колесо и капсулы теперь одна машина, а как войти и кто выиграл, напечатано на бумаге под ней. Кейс больше не 3D и меньше нагружает OBS. Длинные ники не обрезаются.
 - Розыгрыш: четыре вида стоят над свёрнутыми карточками; переключатель «Новые элементы скрытыми» запоминается.
 - «Показать модераторам»: стример видит, кто на самом деле получает картинку, а модератор видит строку над холстом, пока идёт показ. Прямая связь работает и по Radmin VPN и Hamachi.
 - Пульт сообщает модератору, что его отключили или что вход для модераторов закрыт.
@@ -70,7 +70,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - Розіграш: «Приз глядачеві» або «Хто виграє» в усіх чотирьох видах.
 - Розіграш: підсумок стоїть на стрімі, доки не сховаєш, якщо не задано «Тримати підсумок». У збережених розіграшів час лишається як був. Модераторам треба оновитися разом зі стрімером.
 - Розіграш: переможець стає рівно посередині; вид, який чекає або показує підсумок, більше не навантажує ПК.
-- Розіграш: у капсул світяться лампочки та підсвітка лотка, видно кольорову смугу на талоні переможця, напис переможця на колесі читається, довгі ніки не обрізаються.
+- Розіграш: новий вигляд на стримі. Стрічка, кейс, колесо й капсули тепер одна машина, а як увійти і хто виграв, надруковано на папері під нею. Кейс більше не 3D і менше навантажує OBS. Довгі ніки не обрізаються.
 - Розіграш: чотири види стоять над згорнутими картками; перемикач «Нові елементи прихованими» запам’ятовується.
 - «Показати модераторам»: стрімер бачить, хто насправді отримує картинку, а модератор бачить рядок над полотном, поки триває показ. Прямий зв’язок працює і через Radmin VPN та Hamachi.
 - Пульт повідомляє модератору, що його відключили або що вхід для модераторів закрито.
@@ -97,7 +97,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - Verlosung: „Preis für Zuschauer“ oder „Wer gewinnt“ in allen vier Ansichten.
 - Verlosung: Das Ergebnis bleibt im Stream, bis du es ausblendest, außer „Ergebnis halten“ ist gesetzt. Gespeicherte Verlosungen behalten ihre Zeit. Mods sollten zusammen mit dem Streamer aktualisieren.
 - Verlosung: Der Gewinner hält genau in der Mitte; eine wartende oder ein Ergebnis zeigende Ansicht belastet den PC nicht mehr.
-- Verlosung: Die Lampen und das Fachlicht des Kapselautomaten leuchten, der Farbstreifen auf dem Gewinnerzettel ist sichtbar, die Gewinnerschrift auf dem Rad ist lesbar, lange Namen werden nicht abgeschnitten.
+- Verlosung: neues Aussehen im Stream. Leiste, Kiste, Rad und Kapseln sind jetzt ein Automat; wie man mitmacht und wer gewonnen hat, steht auf dem Papier darunter. Die Kiste ist nicht mehr 3D und belastet OBS weniger. Lange Namen werden nicht abgeschnitten.
 - Verlosung: Die vier Ansichten stehen über den eingeklappten Karten; der Schalter „Neue Elemente versteckt“ wird gemerkt.
 - „Den Mods zeigen“: Der Streamer sieht, wer das Bild wirklich bekommt, und ein Mod sieht währenddessen eine Zeile über der Leinwand. Direkte Verbindungen gehen auch über Radmin VPN und Hamachi.
 - Das Panel sagt einem Mod, dass er getrennt wurde oder dass keine Mods hereingelassen werden.

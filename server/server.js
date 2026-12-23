@@ -32,7 +32,6 @@ import CASE3D_JS from '../web/shared/case3d.js' with { type: 'text' };
 import MEDIA_JS from '../web/shared/media.js' with { type: 'text' };
 import { createEmotes, LIMITS as EMOTE_LIMITS } from './emotes.js';
 import RADAR_EMBED from './radar-embed.js';
-import THREE_JS from '../web/shared/vendor/three.module.min.js' with { type: 'text' };
 import CHANGELOG_MD from '../CHANGELOG.md' with { type: 'text' };
 import SOUNDS_JS from '../web/shared/sounds.js' with { type: 'text' };
 import SND_REQUEST from '../web/shared/sounds/request.wav' with { type: 'file' };
@@ -2876,7 +2875,6 @@ const local = http.createServer(async (req, res) => {
     if(p==='/shared/core.css') return send(res, 200, files['shared/core.css'], 'text/css; charset=utf-8');
     if(p==='/shared/case3d.js') return send(res, 200, files['shared/case3d.js'], 'application/javascript; charset=utf-8');
     if(p==='/shared/media.js') return send(res, 200, files['shared/media.js'], 'application/javascript; charset=utf-8');
-    if(p==='/shared/vendor/three.module.min.js') return send(res, 200, THREE_JS, 'application/javascript; charset=utf-8', { 'cache-control':'max-age=604800' });
     if(p==='/shared/i18n.js') return send(res, 200, I18N_JS, 'application/javascript; charset=utf-8');
     if(p==='/shared/icons.js') return send(res, 200, ICONS_JS, 'application/javascript; charset=utf-8');
     if(p==='/shared/kit.js') return send(res, 200, KIT_JS, 'application/javascript; charset=utf-8');

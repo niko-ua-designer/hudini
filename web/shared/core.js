@@ -45,7 +45,7 @@ const FONT_EXT = { ttf:'font/ttf', otf:'font/otf', woff:'font/woff', woff2:'font
 const STREAM_LANGS = ['ru', 'en', 'uk', 'de'];
 let STREAM_LANG = 'ru';
 const STREAM_TXT = {
-  en:{ "открывает":"opens", "выбил":"unboxed", "Ширпотреб":"Consumer Grade", "Промышленное":"Industrial Grade", "Армейское":"Mil-Spec", "Запрещённое":"Restricted", "Засекреченное":"Classified", "Тайное":"Covert", "Редкое":"Rare Special", "Розыгрыш":"Giveaway", "только подписчики":"subscribers only", "Пиши в чат":"Type in chat", "Пиши в чат что угодно, чтобы участвовать":"Type anything in chat to join", "Сбор закрыт, сейчас крутим!":"Entries closed, spinning now!", "Розыгрыш скоро начнётся":"Giveaway starts soon", "У подписчиков шанс x2":"Subscribers have x2 chance", "выигрывает":"wins", "Победители":"Winners", "на связи":"is here", "Напиши в чат за":"Reply in chat within", "Не ответил, перекручиваем…":"No reply, spinning again…", 'урон за раунд':"damage this round", 'Выбери двух игроков в пульте':"Pick two players in the panel", 'Дуэль появится сама после килла (режим наблюдателя)':"The duel shows up by itself after a kill (spectator mode)", 'Пиши в чат цифру':'Type a number in chat', 'голосов':'votes', 'Голосование закрыто':'Poll closed', 'Голосование скоро начнётся':'Poll starts soon', 'Да':'Yes', 'Нет':'No', 'Окно источника':'Source window', 'Розовая рамка должна идти ровно по краям экрана стрима.':'The pink frame must run exactly along the edges of the stream screen.', 'Если она меньше экрана: в OBS выдели источник →':'If it is smaller than the screen: in OBS select the source →', 'Растянуть на экран':'Fit to screen',
+  en:{ "Ширпотреб":"Consumer Grade", "Промышленное":"Industrial Grade", "Армейское":"Mil-Spec", "Запрещённое":"Restricted", "Засекреченное":"Classified", "Тайное":"Covert", "Редкое":"Rare Special", "Розыгрыш":"Giveaway", "только подписчики":"subscribers only", "Пиши в чат":"Type in chat", "Пиши в чат что угодно, чтобы участвовать":"Type anything in chat to join", "Сбор закрыт, сейчас крутим!":"Entries closed, spinning now!", "Розыгрыш скоро начнётся":"Giveaway starts soon", "У подписчиков шанс x2":"Subscribers have x2 chance", "выигрывает":"wins", "Победители":"Winners", "на связи":"is here", "Напиши в чат за":"Reply in chat within", "Не ответил, перекручиваем…":"No reply, spinning again…", 'урон за раунд':"damage this round", 'Выбери двух игроков в пульте':"Pick two players in the panel", 'Дуэль появится сама после килла (режим наблюдателя)':"The duel shows up by itself after a kill (spectator mode)", 'Пиши в чат цифру':'Type a number in chat', 'голосов':'votes', 'Голосование закрыто':'Poll closed', 'Голосование скоро начнётся':'Poll starts soon', 'Да':'Yes', 'Нет':'No', 'Окно источника':'Source window', 'Розовая рамка должна идти ровно по краям экрана стрима.':'The pink frame must run exactly along the edges of the stream screen.', 'Если она меньше экрана: в OBS выдели источник →':'If it is smaller than the screen: in OBS select the source →', 'Растянуть на экран':'Fit to screen',
     'Нож':'Knife', 'Флешка':'Flashbang', 'Дым':'Smoke', 'Молотов':'Molotov', 'Зажигалка':'Incendiary', 'Ложная':'Decoy',
     'заложена':'planted', 'разминируют':'defusing', 'разминирована':'defused', 'взорвалась':'exploded',
     'появится само при мульти-килле':'shows up by itself on a multikill', '🎯 CS2: ждём данные из игры':'🎯 CS2: waiting for game data', 'Игрок':'Player',
@@ -53,7 +53,7 @@ const STREAM_TXT = {
     '👁 Панели команд работают, когда стример смотрит матч зрителем (GOTV / наблюдатель)':'👁 Team panels work when the streamer watches a match as a spectator (GOTV / observer)',
     'Спецназ':'Counter-Terrorists', 'Террористы':'Terrorists', 'в голову':'headshot', 'Зритель':'Viewer', 'д':'d',
     'Серия':'Series', 'ТАЙМАУТ':'TIMEOUT', 'ПАУЗА':'PAUSE', 'Тактический перерыв':'Tactical timeout', 'осталось':'left', 'СМЕНА СТОРОН':'SIDE SWITCH', 'ИТОГ КАРТЫ':'MAP RESULT', 'Победа':'Win:', 'Ничья':'Draw', 'убийств':'kills', '👁 Радар работает, когда стример смотрит матч зрителем (GOTV / наблюдатель)':'👁 The radar works when the streamer watches a match as a spectator (GOTV / observer)' },
-  uk:{ "открывает":"відкриває", "выбил":"вибив", "Ширпотреб":"Ширвжиток", "Промышленное":"Промислове", "Армейское":"Армійське", "Запрещённое":"Заборонене", "Засекреченное":"Засекречене", "Тайное":"Таємне", "Редкое":"Рідкісне", "Розыгрыш":"Розіграш", "только подписчики":"тільки підписники", "Пиши в чат":"Пиши в чат", "Пиши в чат что угодно, чтобы участвовать":"Пиши в чат що завгодно, щоб узяти участь", "Сбор закрыт, сейчас крутим!":"Збір закрито, зараз крутимо!", "Розыгрыш скоро начнётся":"Розіграш скоро почнеться", "У подписчиков шанс x2":"У підписників шанс x2", "выигрывает":"виграє", "Победители":"Переможці", "на связи":"на зв'язку", "Напиши в чат за":"Напиши в чат за", "Не ответил, перекручиваем…":"Не відповів, перекручуємо…", 'урон за раунд':"урон за раунд", 'Выбери двух игроков в пульте':"Вибери двох гравців у пульті", 'Дуэль появится сама после килла (режим наблюдателя)':"Дуель з'явиться сама після кіла (режим спостерігача)", 'Пиши в чат цифру':'Пиши в чат цифру', 'голосов':'голосів', 'Голосование закрыто':'Голосування закрите', 'Голосование скоро начнётся':'Голосування скоро почнеться', 'Да':'Так', 'Нет':'Ні', 'Окно источника':'Вікно джерела', 'Розовая рамка должна идти ровно по краям экрана стрима.':'Рожева рамка має йти рівно по краях екрана стріму.', 'Если она меньше экрана: в OBS выдели источник →':'Якщо вона менша за екран: в OBS виділи джерело →', 'Растянуть на экран':'Розтягнути на екран',
+  uk:{ "Ширпотреб":"Ширвжиток", "Промышленное":"Промислове", "Армейское":"Армійське", "Запрещённое":"Заборонене", "Засекреченное":"Засекречене", "Тайное":"Таємне", "Редкое":"Рідкісне", "Розыгрыш":"Розіграш", "только подписчики":"тільки підписники", "Пиши в чат":"Пиши в чат", "Пиши в чат что угодно, чтобы участвовать":"Пиши в чат що завгодно, щоб узяти участь", "Сбор закрыт, сейчас крутим!":"Збір закрито, зараз крутимо!", "Розыгрыш скоро начнётся":"Розіграш скоро почнеться", "У подписчиков шанс x2":"У підписників шанс x2", "выигрывает":"виграє", "Победители":"Переможці", "на связи":"на зв'язку", "Напиши в чат за":"Напиши в чат за", "Не ответил, перекручиваем…":"Не відповів, перекручуємо…", 'урон за раунд':"урон за раунд", 'Выбери двух игроков в пульте':"Вибери двох гравців у пульті", 'Дуэль появится сама после килла (режим наблюдателя)':"Дуель з'явиться сама після кіла (режим спостерігача)", 'Пиши в чат цифру':'Пиши в чат цифру', 'голосов':'голосів', 'Голосование закрыто':'Голосування закрите', 'Голосование скоро начнётся':'Голосування скоро почнеться', 'Да':'Так', 'Нет':'Ні', 'Окно источника':'Вікно джерела', 'Розовая рамка должна идти ровно по краям экрана стрима.':'Рожева рамка має йти рівно по краях екрана стріму.', 'Если она меньше экрана: в OBS выдели источник →':'Якщо вона менша за екран: в OBS виділи джерело →', 'Растянуть на экран':'Розтягнути на екран',
     'Нож':'Ніж', 'Флешка':'Флешка', 'Дым':'Дим', 'Молотов':'Молотов', 'Зажигалка':'Запальничка', 'Ложная':'Хибна',
     'заложена':'закладена', 'разминируют':'розміновують', 'разминирована':'розмінована', 'взорвалась':'вибухнула',
     'появится само при мульти-килле':"з'явиться само при мульти-кілі", '🎯 CS2: ждём данные из игры':'🎯 CS2: чекаємо дані з гри', 'Игрок':'Гравець',
@@ -61,7 +61,7 @@ const STREAM_TXT = {
     '👁 Панели команд работают, когда стример смотрит матч зрителем (GOTV / наблюдатель)':'👁 Панелі команд працюють, коли стример дивиться матч глядачем (GOTV / спостерігач)',
     'Спецназ':'Спецпризначенці', 'Террористы':'Терористи', 'в голову':'у голову', 'Зритель':'Глядач', 'д':'д',
     'Серия':'Серія', 'ТАЙМАУТ':'ТАЙМАУТ', 'ПАУЗА':'ПАУЗА', 'Тактический перерыв':'Тактична перерва', 'осталось':'лишилось', 'СМЕНА СТОРОН':'ЗМІНА СТОРІН', 'ИТОГ КАРТЫ':'ПІДСУМОК КАРТИ', 'Победа':'Перемога', 'Ничья':'Нічия', 'убийств':'вбивств', '👁 Радар работает, когда стример смотрит матч зрителем (GOTV / наблюдатель)':'👁 Радар працює, коли стример дивиться матч глядачем (GOTV / спостерігач)' },
-  de:{ "открывает":"öffnet", "выбил":"hat gezogen", "Ширпотреб":"Verbraucherklasse", "Промышленное":"Industriequalität", "Армейское":"Militärstandard", "Запрещённое":"Limitiert", "Засекреченное":"Geheim", "Тайное":"Verdeckt", "Редкое":"Selten", "Розыгрыш":"Gewinnspiel", "только подписчики":"nur Abonnenten", "Пиши в чат":"Schreib in den Chat", "Пиши в чат что угодно, чтобы участвовать":"Schreib irgendwas in den Chat, um mitzumachen", "Сбор закрыт, сейчас крутим!":"Teilnahme geschlossen, gleich wird gedreht!", "Розыгрыш скоро начнётся":"Gewinnspiel startet gleich", "У подписчиков шанс x2":"Abonnenten haben x2 Chance", "выигрывает":"gewinnt", "Победители":"Gewinner", "на связи":"ist da", "Напиши в чат за":"Antworte im Chat innerhalb", "Не ответил, перекручиваем…":"Keine Antwort, neu drehen…", 'урон за раунд':"Schaden diese Runde", 'Выбери двух игроков в пульте':"Wähle zwei Spieler im Pult", 'Дуэль появится сама после килла (режим наблюдателя)':"Das Duell erscheint nach einem Kill von selbst (Zuschauermodus)", 'Пиши в чат цифру':'Schreib eine Zahl in den Chat', 'голосов':'Stimmen', 'Голосование закрыто':'Umfrage beendet', 'Голосование скоро начнётся':'Umfrage startet gleich', 'Да':'Ja', 'Нет':'Nein', 'Окно источника':'Quellenfenster', 'Розовая рамка должна идти ровно по краям экрана стрима.':'Der pinke Rahmen muss genau am Rand des Stream-Bildschirms verlaufen.', 'Если она меньше экрана: в OBS выдели источник →':'Ist er kleiner als der Bildschirm: in OBS die Quelle wählen →', 'Растянуть на экран':'An Bildschirm anpassen',
+  de:{ "Ширпотреб":"Verbraucherklasse", "Промышленное":"Industriequalität", "Армейское":"Militärstandard", "Запрещённое":"Limitiert", "Засекреченное":"Geheim", "Тайное":"Verdeckt", "Редкое":"Selten", "Розыгрыш":"Gewinnspiel", "только подписчики":"nur Abonnenten", "Пиши в чат":"Schreib in den Chat", "Пиши в чат что угодно, чтобы участвовать":"Schreib irgendwas in den Chat, um mitzumachen", "Сбор закрыт, сейчас крутим!":"Teilnahme geschlossen, gleich wird gedreht!", "Розыгрыш скоро начнётся":"Gewinnspiel startet gleich", "У подписчиков шанс x2":"Abonnenten haben x2 Chance", "выигрывает":"gewinnt", "Победители":"Gewinner", "на связи":"ist da", "Напиши в чат за":"Antworte im Chat innerhalb", "Не ответил, перекручиваем…":"Keine Antwort, neu drehen…", 'урон за раунд':"Schaden diese Runde", 'Выбери двух игроков в пульте':"Wähle zwei Spieler im Pult", 'Дуэль появится сама после килла (режим наблюдателя)':"Das Duell erscheint nach einem Kill von selbst (Zuschauermodus)", 'Пиши в чат цифру':'Schreib eine Zahl in den Chat', 'голосов':'Stimmen', 'Голосование закрыто':'Umfrage beendet', 'Голосование скоро начнётся':'Umfrage startet gleich', 'Да':'Ja', 'Нет':'Nein', 'Окно источника':'Quellenfenster', 'Розовая рамка должна идти ровно по краям экрана стрима.':'Der pinke Rahmen muss genau am Rand des Stream-Bildschirms verlaufen.', 'Если она меньше экрана: в OBS выдели источник →':'Ist er kleiner als der Bildschirm: in OBS die Quelle wählen →', 'Растянуть на экран':'An Bildschirm anpassen',
     'Нож':'Messer', 'Флешка':'Blendgranate', 'Дым':'Rauch', 'Молотов':'Molotow', 'Зажигалка':'Brandgranate', 'Ложная':'Köder',
     'заложена':'gelegt', 'разминируют':'wird entschärft', 'разминирована':'entschärft', 'взорвалась':'explodiert',
     'появится само при мульти-килле':'erscheint bei einem Multikill von selbst', '🎯 CS2: ждём данные из игры':'🎯 CS2: warte auf Spieldaten', 'Игрок':'Spieler',
@@ -70,13 +70,16 @@ const STREAM_TXT = {
     'Спецназ':'Antiterroreinheit', 'Террористы':'Terroristen', 'в голову':'Kopfschuss', 'Зритель':'Zuschauer', 'д':'T',
     'Серия':'Serie', 'ТАЙМАУТ':'TIMEOUT', 'ПАУЗА':'PAUSE', 'Тактический перерыв':'Taktische Auszeit', 'осталось':'noch', 'СМЕНА СТОРОН':'SEITENWECHSEL', 'ИТОГ КАРТЫ':'KARTENERGEBNIS', 'Победа':'Sieg:', 'Ничья':'Unentschieden', 'убийств':'Kills', '👁 Радар работает, когда стример смотрит матч зрителем (GOTV / наблюдатель)':'👁 Das Radar funktioniert, wenn der Streamer ein Match als Zuschauer verfolgt (GOTV / Observer)' },
 };
-// Колесо и капсулы: тексты на стриме
-const ROU_TXT = {
-  en:{ 'РОЗЫГРЫШ':'GIVEAWAY', 'ВСТАВЬТЕ БИЛЕТ':'INSERT TICKET', 'ПРИЁМ БИЛЕТА':'TAKING TICKET', 'ЗАГРУЗКА…':'LOADING…', 'РАЗДАЧА':'SHUFFLING', 'ПОЛУЧЕНО':'YOU WON', 'получает':'gets', 'шанс':'chance', 'Без названия':'Untitled', 'Добавь призы':'Add prizes' },
-  uk:{ 'РОЗЫГРЫШ':'РОЗІГРАШ', 'ВСТАВЬТЕ БИЛЕТ':'ВСТАВТЕ КВИТОК', 'ПРИЁМ БИЛЕТА':'ПРИЙОМ КВИТКА', 'ЗАГРУЗКА…':'ЗАВАНТАЖЕННЯ…', 'РАЗДАЧА':'РОЗДАЧА', 'ПОЛУЧЕНО':'ОТРИМАНО', 'получает':'отримує', 'шанс':'шанс', 'Без названия':'Без назви', 'Добавь призы':'Додай призи' },
-  de:{ 'РОЗЫГРЫШ':'GEWINNSPIEL', 'ВСТАВЬТЕ БИЛЕТ':'TICKET EINWERFEN', 'ПРИЁМ БИЛЕТА':'TICKET WIRD GEPRÜFT', 'ЗАГРУЗКА…':'LÄDT…', 'РАЗДАЧА':'MISCHEN', 'ПОЛУЧЕНО':'GEWONNEN', 'получает':'bekommt', 'шанс':'Chance', 'Без названия':'Ohne Namen', 'Добавь призы':'Preise hinzufügen' },
+// Машина розыгрыша: тексты на стриме
+const GIVE_TXT = {
+  en:{ 'РОЗЫГРЫШ':'GIVEAWAY', 'КЕЙС':'CASE', 'крутит':'spin for', 'получает':'gets', 'шанс':'chance', 'Без названия':'Untitled', 'Добавь призы':'Add prizes', 'Приз выберет случай':'Chance picks the prize', 'Кто выиграет?':'Who will win?' },
+  uk:{ 'РОЗЫГРЫШ':'РОЗІГРАШ', 'КЕЙС':'КЕЙС', 'крутит':'крутить', 'получает':'отримує', 'шанс':'шанс', 'Без названия':'Без назви', 'Добавь призы':'Додай призи', 'Приз выберет случай':'Приз обере випадок', 'Кто выиграет?':'Хто виграє?' },
+  de:{ 'РОЗЫГРЫШ':'GEWINNSPIEL', 'КЕЙС':'KISTE', 'крутит':'Dreh für', 'получает':'bekommt', 'шанс':'Chance', 'Без названия':'Ohne Namen', 'Добавь призы':'Preise hinzufügen', 'Приз выберет случай':'Der Zufall wählt den Preis', 'Кто выиграет?':'Wer gewinnt?' },
 };
-for(const l of Object.keys(ROU_TXT)) Object.assign(STREAM_TXT[l], ROU_TXT[l]);
+for(const l of Object.keys(GIVE_TXT)) Object.assign(STREAM_TXT[l], GIVE_TXT[l]);
+// «участник» в нужной форме после числа
+const PEOPLE_TXT = { ru:{ one:'участник', few:'участника', many:'участников' }, en:{ one:'participant', other:'participants' }, uk:{ one:'учасник', few:'учасники', many:'учасників' }, de:{ other:'Teilnehmer' } };
+const peopleWord = n => { const w = PEOPLE_TXT[STREAM_LANG]; return w[new Intl.PluralRules(STREAM_LANG).select(n)] || w.other; };
 const st = s => STREAM_TXT[STREAM_LANG]?.[s] ?? s;
 // Default chat words of the giveaway in the language of the stream texts. Only for new or empty fields: a saved word stays.
 const CMD_WORDS = { en:{ '!участвую':'!join', '!крутить':'!spin' }, uk:{ '!участвую':'!участь', '!крутить':'!крутити' }, de:{ '!участвую':'!mitmachen', '!крутить':'!drehen' } };
@@ -199,9 +202,8 @@ const isGive = el => !!el && GIVE_TYPES.includes(el.type);
 const RAFFLE_PHASES = ['idle','collect','closed','spin'];
 // Кейс: время сцены от openAt, одинаковое у пульта и виджета
 const CASE_T = { land:1300, lock1:3300, lock2:3650, open:4000, reel:4800, reelDur:8200, reveal:13200 };
-const CASE_REEL = 60, CASE_WIN = 52, CASE_STEP = 10.8;   // карточка 10em + зазор .8em
+const CASE_REEL = 60, CASE_WIN = 52;
 const CASE_NAMES = 40;   // столько ников помещается в кейс «Кто выиграет»
-const CASE_STILL = 8000;   // после выпадения: дальше на стриме ничего не движется, и кадры не нужны
 // Виды кейса: обычный (честная лента), байтовый (почти выпало, но нет), рандомный (вид решается при открытии), со вторым шансом
 const CASE_KINDS = ['normal','bait','random','second'];
 const CASE_2 = { gap:1900, dur:6400 };   // «перекрут»: пауза с надписью и вторая лента
@@ -251,7 +253,7 @@ function rouChance(el){
   const t=el.segs.reduce((a,x)=>a+x.w,0), w=el.segs[el.win];
   return w && t>0 ? w.w/t : 0;
 }
-const RAFFLE_REEL = 72, RAFFLE_WIN = 62, RAFFLE_OPEN = 400, RAFFLE_OPEN_OLD = 1900, RAFFLE_SPIN = 7200, RAFFLE_STEP = 5.6;   // лента появляется, потом крутится; карточка 5.2em + зазор .4em
+const RAFFLE_REEL = 72, RAFFLE_WIN = 62, RAFFLE_OPEN = 400, RAFFLE_OPEN_OLD = 1900, RAFFLE_SPIN = 7200;   // лента появляется, потом крутится
 // Сколько лента стоит перед разгоном. ro равно spinAt прокрутки с коротким разгоном. У прокрутки пульта до 1.2.0-rc.2 такой
 // отметки нет: он, как и старый виджет, ждёт итог по долгому разгону
 const rafOpen = el => el.ro>0 && el.ro===el.spinAt ? RAFFLE_OPEN : RAFFLE_OPEN_OLD;
@@ -594,291 +596,23 @@ function twState(el, now){
   return { text: ended && el.endText ? el.endText : fmtDur(Math.max(0, ms), true), ended };
 }
 
-// ---------- лента: сбор в чате, лента как в CS2, победитель или приз ----------
-const RARITY = ['#4b69ff','#8847ff','#d32ce6','#eb4b4b','#e4ae39'];
-// Звуки и эффекты на стриме задаёт виджет; в пульте превью молчит
-const RaffleFx = { tick(){}, win(){} };
-const rEase = p => 1 - Math.pow(1 - p, 4);
-function rh(tag, cls, text){ const n=document.createElement(tag); if(cls) n.className=cls; if(text!=null) n.textContent=text; return n; }
-function rafPrize(el){
-  const p=rh('div','rf-prize'); if(!el.prize && !el.pimg) return p;
-  if(el.pimg){ const im=rh('img'); im.alt=''; im.src=resolveSrc(el.pimg); p.appendChild(im); }
-  if(el.prize) p.appendChild(rh('b',null,el.prize));
-  return p;
-}
-function rafCard(name, rar, win){
-  const c=rh('div','rf-card'+(win?' win':'')); c.style.setProperty('--r', RARITY[rar]||RARITY[0]);
-  const ini=String(name||'?').replace(/[^\p{L}\p{N}]/gu,'').slice(0,2).toUpperCase()||'?';
-  c.append(rh('div','rf-ava',ini), rh('div','rf-nm',name)); return c;
-}
-// Картинка приза или огранённый камень в его цвет
-function rafPic(p){
-  if(p?.img){ const im=rh('img'); im.alt=''; im.draggable=false; const u=resolveSrc(p.img); if(u) im.src=u; return im; }
-  return gemSvg();
-}
-function rafPrizeCard(p, name, win){
-  const c=rh('div','rf-card pz'+(win?' win':'')); c.style.setProperty('--r', p?.c||RARITY[0]);
-  const pic=rh('div','rf-pic'); pic.appendChild(rafPic(p));
-  c.append(pic, rh('div','rf-nm', name || st('Без названия'))); return c;
-}
+// ---------- розыгрыш: что нужно и пульту, и рисунку на стриме (сам рисунок и звуки в case3d.js) ----------
+// Звук и эффекты на стриме включает только виджет; в пульте превью молчит
+const GiveFx = { audio:false, tick(){}, win(){} };
 // Прокрутка по призам: поля прошлой прокрутки (например, после старого пульта) не считаются
 const rafPrizeSpin = el => el.phase==='spin' && el.pz>0 && el.pz===el.spinAt && el.win>=0 && !!el.segs?.[el.win];
-function paintRaffle(c, el){
-  const prize=rafPrizeSpin(el), count = el.source==='list' ? el.people.length : el.n;
-  const sig=JSON.stringify([el.phase, el.mode, el.source, el.title, el.prize, el.pimg && resolveSrc(el.pimg), el.entry, el.kw, el.subs, el.subx2, el.spinAt, el.winner, el.winners, el.confirm, el.cUntil>0, el.ok,
-    prize && [el.segs.map(p=>[p.n, p.c, p.img && resolveSrc(p.img)]), el.win, el.who, el.odds], STREAM_LANG]);
-  if(el.snd) resolveSrc(el.snd); if(el.vfx) resolveSrc(el.vfx);   // заранее скачать звук и видео победы, чтобы не опоздали
-  if(c._sig===sig){ c._count=count; raffleTick(c, el, nowMs()); return; }
-  c._sig=sig; c._count=count; c.dataset.phase=el.phase; c.dataset.mode=prize ? 'prize' : 'names'; c._strip=null; c.replaceChildren();
-  const head=rh('div','rf-head'); head.append(rh('span','rf-ic','🎁'), rh('b',null, el.title || st('Розыгрыш')));
-  if(el.subs && el.source==='chat' && !prize) head.appendChild(rh('span','rf-tag', st('только подписчики')));
-  c.appendChild(head);
-  if(el.phase==='idle' || el.phase==='collect' || el.phase==='closed'){
-    if(el.mode!=='prize') c.appendChild(rafPrize(el));
-    const how=rh('div','rf-how');
-    if(el.phase==='collect'){
-      if(el.entry==='word'){ how.append(document.createTextNode(st('Пиши в чат')+' ')); how.appendChild(rh('code',null,el.kw)); }
-      else how.textContent=st('Пиши в чат что угодно, чтобы участвовать');
-    } else how.textContent = el.phase==='closed' ? st('Сбор закрыт, сейчас крутим!') : st('Розыгрыш скоро начнётся');
-    c.appendChild(how);
-    if(el.source!=='one'){ const foot=rh('div','rf-foot'); foot.append(rh('span','rf-n'), rh('span','rf-t')); c.appendChild(foot); }
-    if(el.source==='chat' && el.subx2 && !el.subs && el.mode!=='prize' && el.phase!=='closed') c.appendChild(rh('div','rf-note', st('У подписчиков шанс x2')));
-  } else {
-    // лента: окно, полоса карточек, стрелка по центру
-    const stg=rh('div','rf-stage');
-    const win=rh('div','rf-win'), strip=rh('div','rf-strip');
-    if(prize){
-      const byName=new Map(el.segs.map(p=>[p.n, p]));
-      el.reel.forEach(([n],i)=>strip.appendChild(rafPrizeCard(i===RAFFLE_WIN ? el.segs[el.win] : byName.get(n), n, i===RAFFLE_WIN)));
-    } else el.reel.forEach(([n,r],i)=>strip.appendChild(rafCard(n, r, i===RAFFLE_WIN)));
-    win.append(strip, rh('div','rf-mark')); stg.appendChild(win); c.appendChild(stg);
-    const res=rh('div','rf-res');
-    if(prize){
-      const p=el.segs[el.win], nick=el.who ? el.winner : '';
-      if(nick){ const wn=rh('div','rf-wname'); wn.append(rh('span','rf-cup','🏆'), rh('b',null, nick)); res.append(wn, rh('div','rf-wins', st('получает'))); }
-      const got=rh('div','rf-got'); got.style.setProperty('--r', p.c);
-      const pic=rh('div','rf-gpic'); pic.appendChild(rafPic(p)); got.append(pic, rh('b',null, p.n || st('Без названия'))); res.appendChild(got);
-      const total=el.segs.reduce((a,x)=>a+x.w,0);
-      if(el.odds && total>0){ const ch=p.w/total; res.appendChild(rh('div','rf-odds', `${st('шанс')} ${(ch*100).toFixed(ch<0.1 ? 1 : 0)}%`)); }
-      c.appendChild(res);
-    } else {
-      const wn=rh('div','rf-wname'); wn.append(rh('span','rf-cup','🏆'), rh('b',null, el.winner));
-      res.append(wn, rh('div','rf-wins', st('выигрывает')), rafPrize(el), rh('div','rf-conf'));
-      c.appendChild(res);
-      const others=el.winners.filter(w=>w!==el.winner);
-      if(others.length) c.appendChild(rh('div','rf-list', st('Победители')+': '+others.join(', ')));
-    }
-    c._strip=strip; c._lastIdx=-1;
-  }
-  raffleTick(c, el, nowMs());
-}
-// Время прокрутки ленты, мс. __rafFreeze: стоп-кадр для тестов и скриншотов
-const rafT = (el, now) => window.__rafFreeze!=null ? window.__rafFreeze : now-el.spinAt;
-function raffleTick(c, el, now){
-  c._el=el;   // цикл кадров ленты берёт последнее состояние элемента
-  if(el.phase!=='spin'){
-    const n=c.querySelector('.rf-n'), t=c.querySelector('.rf-t');
-    if(n){ const v=`👥 ${c._count ?? el.n}`; if(n.textContent!==v) n.textContent=v; }
-    if(t){ const left = el.phase==='collect' && el.closeAt ? Math.max(0, Math.ceil((el.closeAt-now)/1000)) : 0;
-      const v = left ? `⏳ ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}` : ''; if(t.textContent!==v) t.textContent=v; }
-    return;
-  }
-  const t=rafT(el, now), end=rafOpen(el)+RAFFLE_SPIN;
-  c.classList.toggle('opening', t < RAFFLE_OPEN);   // окно ленты видно сразу и при долгом разгоне: до него лента стоит
-  c.classList.toggle('done', t >= end);
-  c.classList.toggle('reveal', t >= end + 700);
-  const conf=c.querySelector('.rf-conf');
-  if(conf){
-    let v='';
-    if(el.confirm && (el.ok || el.cUntil)){ if(el.ok) v='✅ '+st('на связи'); else { const l=Math.max(0, Math.ceil((el.cUntil-now)/1000)); v = l ? `⌛ ${st('Напиши в чат за')} ${Math.floor(l/60)}:${String(l%60).padStart(2,'0')}` : st('Не ответил, перекручиваем…'); } }
-    if(conf.textContent!==v) conf.textContent=v; conf.classList.toggle('ok', el.ok);
-  }
-  if(c._won!==el.spinAt && t >= end + 700){ c._won=el.spinAt; if(t < end + 8000) RaffleFx.win(el); }
-  rafFrame(c, el, now);
-  if(!c._loop){ c._loop=true; const step=()=>{ const el=c._el; if(!c.isConnected || !c._strip || el.phase!=='spin'){ c._loop=false; return; } rafFrame(c, el, nowMs()); if(rafT(el, nowMs()) < rafOpen(el)+RAFFLE_SPIN+200) requestAnimationFrame(step); else c._loop=false; }; requestAnimationFrame(step); }
-}
-// Положение ленты считается от общего времени: открывший стрим позже увидит тот же кадр
-function rafFrame(c, el, now){
-  if(!c._strip) return;
-  const p=Math.min(1, Math.max(0, (rafT(el, now)-rafOpen(el))/RAFFLE_SPIN));
-  const target=(RAFFLE_WIN + 0.5)*RAFFLE_STEP - 0.2;   // центр выигрышной карточки под стрелкой
-  const x=target*rEase(p);
-  c._strip.style.transform=`translate3d(${(-x).toFixed(3)}em,0,0)`;
-  const idx=Math.floor((x+0.2)/RAFFLE_STEP);
-  if(idx!==c._lastIdx){ if(c._lastIdx>=0 && p>0 && p<1) RaffleFx.tick(el); c._lastIdx=idx; }
-}
-
-// ---------- кейс: 3D-открытие (case3d.js), лента с «почти-почти», взрыв цвета редкости ----------
-// Звуки и 3D рисует case3d.js. В пульте сцена тише и легче: CaseFx.audio включает только виджет.
-const CaseFx = { audio:false, low:false };
-// Предмет без картинки: огранённый кристалл в цвет редкости
-function gemSvg(){
-  const s=document.createElementNS('http://www.w3.org/2000/svg','svg'); s.setAttribute('viewBox','0 0 64 64'); const id='gm'+(gemSvg.n=(gemSvg.n||0)+1);
-  s.innerHTML='<defs><linearGradient id="'+id+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".45" stop-color="currentColor"/><stop offset="1" stop-color="currentColor" stop-opacity=".55"/></linearGradient></defs>'+
-    '<path d="M20 8h24l14 16-26 32L6 24z" fill="url(#'+id+')"/><path d="M6 24h52M20 8l-4 16 16 32 16-32-4-16M32 8l-16 16M32 8l16 16" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.4" stroke-linejoin="round"/>';
-  return s;
-}
-// Картинка предмета: если файл ещё качается, src проставит paintCase, когда он придёт
-function caseImg(src){ const im=rh('img'); im.alt=''; im.draggable=false; const u=resolveSrc(src); if(u) im.src=u; else im.dataset.asset=src; return im; }
-function itemCard(it, cls){
-  const c=rh('div','cs-card'+(cls?' '+cls:'')); c.style.setProperty('--r', RARITY7[it?.r??2]);
-  const pic=rh('div','cs-pic');
-  if(it?.sp){ c.classList.add('sp'); c.style.setProperty('--r','#35d0ff'); }   // карточка «Перекрут»
-  if(it?.img) pic.appendChild(caseImg(it.img));
-  else if(it?.sp) pic.appendChild(rh('div','cs-respin','↻'));
-  else pic.appendChild(gemSvg());
-  c.append(pic, rh('div','cs-nm', it?.n||'?'));
-  return c;
-}
-function paintCase(c, el){
-  const names=el.mode==='names', items=caseItems(el), pimg=names && el.pimg ? resolveSrc(el.pimg) : '';
-  for(const it of items) if(it.img) resolveSrc(it.img);
-  for(const v of Object.values(el.snd)) resolveSrc(v);
-  const sig=JSON.stringify([el.openAt, el.items, el.reel, el.win, el.reel2, el.win2, el.kind, el.kindNow, el.bmode, el.uhhText, el.upText, el.donor, el.amount, el.name, el.cc, el.hideAfter, names && [el.names, el.prize, pimg], STREAM_LANG]);   // логотип рисует только 3D-крышка
-  if(c._sig!==sig){
-    c._sig=sig; c.replaceChildren(); c._t0=el.openAt; c._still=null; delete c.dataset.still;
-    const g=rh('div','cs-3d'); c.appendChild(g); c._gl=g;
-    const top=rh('div','cs-top');
-    // «Кто выиграет»: до конца прокрутки имя победителя нигде не называется
-    if(names){ top.appendChild(rh('b','cs-cname', el.name)); if(el.prize) top.append(rh('span',null,' · '), rh('b','cs-donor', el.prize)); }
-    else top.append(rh('b','cs-donor', el.donor||st('Зритель')), rh('span',null,' '+st('открывает')+' '), rh('b','cs-cname', el.name));
-    if(el.amount) top.appendChild(rh('span','cs-amt', el.amount));
-    c.appendChild(top);
-    const reel=rh('div','cs-reel'), strip=rh('div','cs-strip');
-    el.reel.forEach((ix,i)=>strip.appendChild(itemCard(items[ix], i===CASE_WIN?'win':'')));
-    reel.append(strip);
-    if(el.reel2.length){   // вторая лента «перекрута»: те же карточки, но предметы ≥ выбранной редкости
-      const strip2=rh('div','cs-strip cs-strip2'); el.reel2.forEach((ix,i)=>strip2.appendChild(itemCard(items[ix], i===CASE_WIN?'win':''))); reel.appendChild(strip2); c._strip2=strip2;
-    } else c._strip2=null;
-    reel.append(rh('div','cs-mark')); c.appendChild(reel); c._reelBox=reel;
-    c.append(rh('div','cs-flash'));
-    if(el.uhhText) c.appendChild(rh('div','cs-uhh', el.uhhText));
-    if(el.upText) c.appendChild(rh('div','cs-up', el.upText));
-    const w=items[caseWinIdx(el)];
-    const rev=rh('div','cs-rev'+(w?.r===6?' gold':'')); if(w) rev.style.setProperty('--r', RARITY7[w.r]);
-    rev.append(rh('div','cs-rays'), rh('canvas','cs-sparks'));
-    const card=rh('div','cs-big'); const pic=rh('div','cs-bpic');
-    const img=names ? el.pimg : w?.img;
-    pic.appendChild(img ? caseImg(img) : gemSvg());
-    card.append(pic, rh('div','cs-rar', w && !names ? st(RARITY_NAME[w.r]) : ''), rh('div','cs-bname', w?.n||''),
-      rh('div','cs-who', names ? st('выигрывает')+(el.prize ? ' '+el.prize : '') : (el.donor||st('Зритель'))+' '+st('выбил')));
-    rev.appendChild(card); c.appendChild(rev);
-    c._strip=strip; c._last=-1; c._last2=-1; c._sparks=null;
-  }
-  // картинки, которые догрузились после того, как кейс нарисован (без пересборки: лента не дёргается)
-  for(const im of c.querySelectorAll('img[data-asset]')){ const u=resolveSrc(im.dataset.asset); if(u){ im.src=u; delete im.dataset.asset; } }
-  caseKick(c, el);
-}
-// Вид этого открытия (у рандомного он выпал при открытии), время сцены и итоговый предмет
+// Вид открытия кейса (у рандомного он выпал при открытии), время сцены и итоговый предмет
 function caseKind(el){ return el.kind==='random' ? (el.kindNow||'normal') : el.kind; }
 function caseWinIdx(el){ return el.reel2 && el.reel2.length ? el.win2 : el.win; }
 // что крутится в кейсе: предметы, а в «Кто выиграет» ники этого открытия
 function caseItems(el){ return el.mode==='names' && el.names?.length ? el.names : el.items; }
 function caseT(el){
-  if(!(el && el.reel2 && el.reel2.length)) return CASE_T;
+  if(!el.reel2?.length) return CASE_T;
   const up=CASE_T.reel+CASE_T.reelDur, reel2=up+CASE_2.gap;
   return { ...CASE_T, up, reel2, reveal:reel2+CASE_2.dur+200 };
 }
-// Положение ленты. Обычная: один плавный ease-out в середину выигрышной карточки.
-// Байтовая «недокрут»: долгое торможение на соседней карточке и медленный дотяг. «Перекрут»: проскок на следующую карточку и откат.
-const easeOut=(q,k)=>1-Math.pow(1-q,k);
-function caseReelX(el, t){
-  const p=Math.min(1, Math.max(0, t/CASE_T.reelDur)), jit=el.jit;
-  const target=(CASE_WIN+0.5)*CASE_STEP - 0.4;   // выигрышная карточка встаёт ровно под стрелку; jit только разнообразит «почти»
-  if(caseKind(el)!=='bait') return target*easeOut(p, 3.7);
-  if(el.bmode==='over'){
-    const xo=target+CASE_STEP*(0.62+Math.abs(jit)*0.4);   // проскочили на следующую карточку
-    if(p<0.8) return xo*easeOut(p/0.8, 3.2);
-    const q=(p-0.8)/0.2; return xo + (target-xo)*(q*q*(3-2*q));
-  }
-  const gap=CASE_STEP*(0.5+jit)+1.2, x1=target-gap;   // стоп: над прошлой карточкой
-  if(p<0.8) return x1*easeOut(p/0.8, 3.2);
-  const q=(p-0.8)/0.2; return x1 + gap*(q*q*(3-2*q));
-}
-function caseReelX2(el, t){
-  const p=Math.min(1, Math.max(0, t/CASE_2.dur));
-  return ((CASE_WIN+0.5)*CASE_STEP - 0.4)*easeOut(p, 3.7);
-}
-// Момент напряжения байтовой ленты: тряска, вспышка и «УХХ!»
-const CASE_BAIT = [0.74, 0.93];
 // Спрятанное после затухания (класс faded ставит виджет) не рисуем
 const offAir = n => !!n.closest?.('.faded');
-function caseKick(c, el){
-  c._el=el;   // цикл кадров всегда берёт последнее состояние элемента
-  if(!el.openAt && c.dataset.ph){ delete c.dataset.ph; window.Case3D?.stop(c); }   // итог убрали: кейса на экране нет
-  if(c._loop || !el.openAt || c._still===el.openAt) return;
-  c._loop=true;
-  let since=0;   // когда нарисован первый кадр: сборка сцены на слабом ПК занимает секунды
-  // hideAfter 0: итог стоит, пока его не скроют
-  const endOf=el=>el.hideAfter>0 ? el.openAt+caseT(el).reveal+el.hideAfter*1000+1500 : Infinity;
-  const step=()=>{
-    const el=c._el, end=endOf(el);
-    const now = window.__caseFreeze!=null ? el.openAt+window.__caseFreeze : nowMs();   // __caseFreeze: стоп-кадр для тестов и скриншотов
-    if(!c.isConnected || now>end || c._t0!==el.openAt){ c._loop=false; if(now>end) c.dataset.ph='gone'; window.Case3D?.stop(c); return; }
-    if(offAir(c)){ c._loop=false; window.Case3D?.stop(c); return; }   // невидимому кейсу не нужен свой WebGL-контекст
-    const t=now-el.openAt, drawn=caseFrame(c, el, t);
-    if(drawn && !since) since=performance.now();
-    // всё отыграло: последний кадр остаётся картинкой, цикл и WebGL больше не нужны. Две секунды даются надписям на всплытие
-    if(!el.hideAfter && since && t>=caseT(el).reveal+CASE_STILL && performance.now()-since>2000){ window.Case3D?.still(c, el, t); c.dataset.still='1'; c._still=el.openAt; c._loop=false; return; }
-    requestAnimationFrame(step);
-  };
-  if(nowMs()>endOf(el)){ c.dataset.ph='gone'; c._loop=false; window.Case3D?.stop(c); return; }
-  if(offAir(c)){ c._loop=false; return; }   // показали: tickNode или paint запустят снова
-  requestAnimationFrame(step);
-}
-function caseFrame(c, el, t){
-  const ct=caseT(el), two=ct.reel2!=null;
-  const ph = t<0 ? 'wait' : t<CASE_T.reel ? 'open' : t<ct.reveal ? 'reel' : 'reveal';
-  if(c.dataset.ph!==ph) c.dataset.ph=ph;
-  const drawn=window.Case3D?.frame(c, el, t)!==false;
-  if(t>=CASE_T.reel-300 && c._strip){
-    const second = two && t>=ct.reel2;
-    if(c.dataset.stage!==(second?'2':'1')) c.dataset.stage=second?'2':'1';
-    if(!second){
-      const x=caseReelX(el, t-CASE_T.reel);
-      c._strip.style.transform=`translate3d(${(-x).toFixed(3)}em,0,0)`;
-      const idx=Math.floor((x+0.4)/CASE_STEP);
-      if(idx!==c._last){ if(c._last>=0 && t<CASE_T.reel+CASE_T.reelDur) window.Case3D?.tick(el, Math.min(1,(t-CASE_T.reel)/CASE_T.reelDur)); c._last=idx; }
-    } else if(c._strip2){
-      const x=caseReelX2(el, t-ct.reel2);
-      c._strip2.style.transform=`translate3d(${(-x).toFixed(3)}em,0,0)`;
-      const idx=Math.floor((x+0.4)/CASE_STEP);
-      if(idx!==c._last2){ if(c._last2>=0 && t<ct.reel2+CASE_2.dur) window.Case3D?.tick(el, Math.min(1,(t-ct.reel2)/CASE_2.dur)); c._last2=idx; }
-    }
-    // байтовая лента: в момент «почти» трясётся и вспыхивает
-    const pb=(t-CASE_T.reel)/CASE_T.reelDur, bait=caseKind(el)==='bait' && pb>CASE_BAIT[0] && pb<CASE_BAIT[1];
-    const box=c._reelBox;
-    if(box){
-      if(bait){ const k=Math.sin(Math.PI*(pb-CASE_BAIT[0])/(CASE_BAIT[1]-CASE_BAIT[0])); box.style.translate=`${(Math.sin(t*0.11)*0.22*k).toFixed(3)}em ${(Math.cos(t*0.17)*0.16*k).toFixed(3)}em`; }
-      else if(box.style.translate) box.style.translate='';
-    }
-    const u=bait?'1':'0'; if(c.dataset.uhh!==u) c.dataset.uhh=u;
-    const up = two && t>=ct.up && t<ct.reel2+900 ? '1' : '0'; if(c.dataset.up!==up) c.dataset.up=up;
-  }
-  if(ph==='reveal') caseSparks(c, el, t-ct.reveal);
-  return drawn;
-}
-// Искры в цвет редкости при выпадении (2D-холст поверх)
-function caseSparks(c, el, t){
-  const cv=c.querySelector('.cs-sparks'); if(!cv) return;
-  const w=caseItems(el)[caseWinIdx(el)]; if(!w) return;
-  if(!c._sparks){
-    const W=cv.width=Math.max(320, c.clientWidth|0), H=cv.height=Math.max(180, c.clientHeight|0), n = w.r>=5 ? 260 : w.r>=3 ? 160 : 90;
-    c._sparks=Array.from({ length:n }, ()=>{ const a=Math.random()*Math.PI*2, v=(0.25+Math.random())*H*0.012*(w.r>=5?1.5:1); return { x:W/2, y:H*0.46, vx:Math.cos(a)*v, vy:Math.sin(a)*v-H*0.004, s:1+Math.random()*2.6, l:0.7+Math.random()*1.3 }; });
-    c._spT=t;
-  }
-  const ctx=cv.getContext('2d'), dt=Math.min(50, t-c._spT)/16.7; c._spT=t;
-  ctx.clearRect(0,0,cv.width,cv.height); ctx.globalCompositeOperation='lighter';
-  const col=RARITY7[w.r];
-  for(const p of c._sparks){
-    const age=t/1000; if(age>p.l*2.2) continue;
-    p.vy+=cv.height*0.00022*dt; p.vx*=Math.pow(0.985,dt); p.vy*=Math.pow(0.985,dt); p.x+=p.vx*dt; p.y+=p.vy*dt;
-    const a=Math.max(0, 1-age/(p.l*2.2));
-    ctx.globalAlpha=a; ctx.fillStyle = Math.random()<0.25 ? '#fff' : col;
-    ctx.beginPath(); ctx.arc(p.x, p.y, p.s*(0.6+a), 0, 7); ctx.fill();
-  }
-  ctx.globalAlpha=1;
-}
 
 // ---------- флип-цифры ----------
 function makeCard(c){
@@ -939,10 +673,8 @@ function buildNode(el){
   else if(el.type==='cs2'){ c=document.createElement('div'); c.className='cs2'; }
   else if(el.type==='msg'){ c=document.createElement('div'); c.className='msg'; }
   else if(el.type==='chat'){ c=document.createElement('div'); c.className='chat'; }
-  else if(el.type==='raffle'){ c=document.createElement('div'); c.className='raf'; }
-  else if(el.type==='case'){ c=document.createElement('div'); c.className='case'; }
+  else if(isGive(el)){ c=document.createElement('div'); c.className={ raffle:'raf', case:'case', roulette:'rou' }[el.type]; }
   else if(el.type==='draw'){ c=document.createElement('div'); c.className='draw'; c.appendChild(document.createElement('canvas')); }
-  else if(el.type==='roulette'){ c=document.createElement('div'); c.className='rou'; }
   else if(el.type==='poll'){
     c=document.createElement('div'); c.className='poll';
     for(const k of ['ptitle','prows','pfoot']){ const d=document.createElement('div'); d.className=k; c.appendChild(d); }
@@ -1023,24 +755,13 @@ function paintNode(node, el, z){
     c.style.setProperty('--card', el.card); c.style.setProperty('--c', el.accent);
     c.dataset.view=el.view;
     paintCs2(c, el);
-  } else if(el.type==='case'){
-    node.style.width='100%'; node.classList.add('full');
-    c.style.fontSize=`calc(var(--u) * ${(el.fs/4*1.7).toFixed(3)})`; c.style.fontFamily=fontCss(el.font); c.style.color=el.color;
-    c.style.setProperty('--cc', el.cc);
-    paintCase(c, el);
+  } else if(isGive(el)){
+    const full=el.type==='case';
+    node.style.width=full ? '100%' : ''; node.classList.toggle('full', full);
+    window.Giveaway?.paint(c, el);
   } else if(el.type==='draw'){
     node.style.width='100%'; node.classList.add('full');
     drawPaint(c, el);
-  } else if(el.type==='roulette'){
-    node.style.width='';
-    c.style.fontSize=`calc(var(--u) * ${(el.fs*0.37).toFixed(3)})`; c.style.fontFamily=fontCss(el.font); c.style.color=el.color;
-    c.style.setProperty('--ra', el.accent); c.style.setProperty('--q', `calc(var(--u) * ${(el.fs*0.37/16).toFixed(4)})`);
-    window.Rou?.paint(c, el);
-  } else if(el.type==='raffle'){
-    node.style.width='';
-    c.style.fontSize=`calc(var(--u) * ${el.fs})`; c.style.fontFamily=fontCss(el.font); c.style.color=el.color;
-    c.style.setProperty('--card', el.card); c.style.setProperty('--c', el.accent);
-    paintRaffle(c, el);
   } else if(el.type==='poll'){
     node.style.width='';
     c.style.fontSize=`calc(var(--u) * ${el.fs})`; c.style.fontFamily=fontCss(el.font); c.style.color=el.color;
@@ -1111,16 +832,8 @@ function pollFoot(foot, el, now){
   const t = (foot._base||'') + (left ? ` · ⏳ ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}` : '');
   if(foot.textContent !== t) foot.textContent = t;
 }
-// Эффект победы кейса, колеса и капсул (конфетти, своё видео, свой звук): один раз, когда показан итог
-function giveWin(node, el, at, now){
-  if(!at || !(el.fxc || el.vfx || el.wsnd)) return;
-  if(el.vfx) resolveSrc(el.vfx); if(el.wsnd) resolveSrc(el.wsnd);
-  if(node._won!==at && now>=at && now<at+4000){ node._won=at; RaffleFx.win(el); }
-}
 function tickNode(node, el, now){
-  if(el.type==='case'){ const c=node.querySelector('.case'); if(c) caseKick(c, el); giveWin(node, el, el.openAt ? el.openAt+caseT(el).reveal : 0, now); return null; }
-  if(el.type==='raffle'){ const c=node.querySelector('.raf'); if(c) raffleTick(c, el, now); return null; }
-  if(el.type==='roulette'){ const c=node.querySelector('.rou'); if(c) window.Rou?.kick(c, el); giveWin(node, el, el.spinAt && el.win>=0 ? el.spinAt+rouDur(el) : 0, now); return null; }
+  if(isGive(el)){ window.Giveaway?.tick(node.querySelector('.content'), el); return null; }
   if(el.type==='poll'){ const f=node.querySelector('.poll')?.children[2]; if(f) pollFoot(f, el, now); return null; }
   if(el.type==='cs2'){
     const c=node.querySelector('.cs2'); if(!c || offAir(c)) return null;

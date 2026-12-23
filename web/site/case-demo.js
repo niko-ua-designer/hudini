@@ -35,7 +35,7 @@
     loop();
   }
   function stop(){
-    clearTimeout(raf); window.Case3D?.silence?.(); if(node){ window.Case3D?.stop(node.querySelector('.case') || node); node.remove(); }
+    clearTimeout(raf); Giveaway.silence();
     node = el = null; stage.replaceChildren();
   }
   addEventListener('message', e => {
