@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Comfortaa:wght@700&family=Montserrat:wght@900&family=Press+Start+2P&family=Russo+One&family=Noto+Color+Emoji&display=swap">
-<link rel="stylesheet" href="../shared/core.css?v=20">
+<link rel="stylesheet" href="../shared/core.css?v=21">
 <link rel="stylesheet" href="../shared/kit.css?v=6">
 <script src="../shared/vendor/mqtt.min.js"></script>
 <script src="../app/store.js?v=1"></script>
@@ -22,14 +22,14 @@
 <script src="../shared/icons.js?v=4"></script>
 <script src="../shared/kit.js?v=5"></script>
 <script src="../shared/sounds.js?v=1"></script>
-<script src="../shared/core.js?v=29"></script>
+<script src="../shared/core.js?v=30"></script>
 <script src="../shared/media.js?v=8"></script>
-<script src="../shared/case3d.js?v=4"></script>
+<script src="../shared/case3d.js?v=5"></script>
 <script src="../shared/cs2-maps.js?v=5"></script>
 <script src="../shared/presets/animations.js?v=1"></script>
 <link rel="stylesheet" href="panel.css?v=14">
 <link rel="stylesheet" href="ui.css?v=11">
-<link rel="stylesheet" href="raffle.css?v=4">
+<link rel="stylesheet" href="raffle.css?v=5">
 </head>
 <body>
 
@@ -305,6 +305,8 @@
         <button type="button" class="k-tile" data-v="capsule"><span class="k-ti">🔮</span><span>Капсулы</span></button>
       </div>
 
+      <div class="k-seg" id="gMode" role="group" aria-label="Что разыгрываем"><button type="button" data-v="prize">Приз зрителю</button><button type="button" data-v="names">Кто выиграет</button></div>
+
       <details class="k-card" data-step="1">
         <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Участники</h3><span class="k-sum" id="gSum1"></span></span></summary>
         <div class="k-cb">
@@ -376,13 +378,12 @@
       <details class="k-card" data-step="2">
         <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Как выбрать</h3><span class="k-sum" id="gSum2"></span></span></summary>
         <div class="k-cb">
-          <div class="k-row g-mode" data-gshow="v-reel"><span class="g-lbl">Режим</span><div class="k-seg k-grow" id="gMode" role="group" aria-label="Режим"><button type="button" data-v="names">По никам</button><button type="button" data-v="prize">По призам</button></div></div>
-          <div class="k-row" data-gshow="v-reel names">
+          <div class="k-row" data-gshow="names">
             <input type="text" class="k-inp k-grow" id="gPrize" maxlength="120" placeholder="Приз, например: AK-47 | Redline" aria-label="Приз">
             <button type="button" class="k-btn k-icon" id="gPimg" title="Картинка приза">🖼</button><button type="button" class="k-btn k-icon k-danger" id="gPimgDel" title="Убрать картинку" hidden>🗑</button>
           </div>
           <div class="k-fld" data-gshow="v-case"><div class="k-fl"><span>Как открывается</span><span data-tip class="k-help"><b>Как открывается</b><span>Обычный: честная лента. «Почти выпало»: лента замирает рядом с самым редким. Случайный: пульт выбирает из этих двух сам, зрители не знают. Второй шанс: выпала карточка «Перекрут», и лента крутится ещё раз.</span></span></div><div class="k-fc"><select class="k-inp" id="gKind"><option value="normal">Обычный</option><option value="bait">«Почти выпало»</option><option value="random">Случайный</option><option value="second">Второй шанс</option></select></div></div>
-          <button type="button" class="k-btn" id="gSp" data-gshow="v-case" title="Выпала — лента крутится ещё раз" hidden>＋ Карточка «Перекрут»</button>
+          <button type="button" class="k-btn" id="gSp" data-gshow="v-case prize" title="Выпала — лента крутится ещё раз" hidden>＋ Карточка «Перекрут»</button>
           <div class="k-col" data-gshow="prize">
             <div class="k-row"><b>Призы и шансы</b><span data-tip class="k-help"><b>Призы и шансы</b><span>Шанс в процентах. Если вместе не 100, проценты считаются пропорционально. Шанс 0 значит, что приз не выпадет.</span><span data-gshow="v-case">Редкость задаёт цвет, как в CS2. Картинку можно перетащить на строку приза.</span></span><span class="k-sp"></span><span class="k-hint" id="gSum"></span></div>
             <p class="k-hint g-warn" id="gSumNote" hidden>Вместе не 100%: шансы считаются пропорционально.</p>
@@ -443,7 +444,7 @@
         <div class="k-cb">
           <label class="k-tg"><span class="k-tl">Показывать на стриме</span><input type="checkbox" class="k-sw" id="gShown"></label>
           <div class="k-fld"><div class="k-fl"><span>Заголовок</span></div><div class="k-fc"><input type="text" class="k-inp" id="gTitle" aria-label="Заголовок" placeholder="Например: Розыгрыш скина"></div></div>
-          <div class="k-fld k-num"><div class="k-fl"><span>Держать итог</span><span data-gshow="v-reel"><span data-tip class="k-help"><b>Держать итог</b><span>0: итог остаётся на экране, пока не убрать.</span></span></span></div><div class="k-fc"><label class="k-inp"><input type="number" id="gHide" max="120" aria-label="Держать итог"><em class="k-suf">сек</em></label></div></div>
+          <div class="k-fld k-num"><div class="k-fl"><span>Держать итог</span><span data-tip class="k-help"><b>Держать итог</b><span>0: пока не скроешь сам.</span></span></div><div class="k-fc"><label class="k-inp"><input type="number" id="gHide" min="0" max="120" aria-label="Держать итог"><em class="k-suf">сек</em></label></div></div>
           <div class="k-togs" data-gshow="prize v-reel,v-wheel,v-capsule">
             <label class="k-tg"><span class="k-tl">Показывать ник зрителя</span><input type="checkbox" class="k-sw" id="gWho"></label>
             <label class="k-tg"><span class="k-tl">Показывать шанс приза</span><input type="checkbox" class="k-sw" id="gOdds"></label>

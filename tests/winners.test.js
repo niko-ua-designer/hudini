@@ -43,6 +43,14 @@ const { step, check, eq, until, sleep } = T;
     await sleep(SETTLE); eq(rows().length, n, 'a later state update adds nothing');
   });
 
+  await step('«Who wins»: the line names the winner and the prize, in every view', async () => {
+    for(const [view, type] of [['wheel', 'Wheel'], ['capsule', 'Capsules'], ['case', 'Case'], ['reel', 'Reel']]){
+      const n = rows().length;
+      await fresh(view, { ...list, mode: 'names', prize: 'Skin' });
+      await spin(); eq((await added(n + 1, type + ': one line')).slice(1), [type, 'amy', 'Skin'], type + ': what is in it');
+    }
+  });
+
   await step('a result replaced or removed at once is not written', async () => {
     await fresh('wheel', { ...list, prizes: one }); const n = rows().length;
     // two presses at the same time: the screen shows one result, then the other

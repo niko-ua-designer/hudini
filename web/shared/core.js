@@ -200,6 +200,8 @@ const RAFFLE_PHASES = ['idle','collect','closed','spin'];
 // Кейс: время сцены от openAt, одинаковое у пульта и виджета
 const CASE_T = { land:1300, lock1:3300, lock2:3650, open:4000, reel:4800, reelDur:8200, reveal:13200 };
 const CASE_REEL = 60, CASE_WIN = 52, CASE_STEP = 10.8;   // карточка 10em + зазор .8em
+const CASE_NAMES = 40;   // столько ников помещается в кейс «Кто выиграет»
+const CASE_STILL = 8000;   // после выпадения: дальше на стриме ничего не движется, и кадры не нужны
 // Виды кейса: обычный (честная лента), байтовый (почти выпало, но нет), рандомный (вид решается при открытии), со вторым шансом
 const CASE_KINDS = ['normal','bait','random','second'];
 const CASE_2 = { gap:1900, dur:6400 };   // «перекрут»: пауза с надписью и вторая лента
@@ -233,7 +235,7 @@ function rouPickIdx(list, unit, wOf){
 }
 const roulettePrize = (el, unit) => rouPickIdx(el.prizes, unit, x=>x.w>0 ? x.w : 0);
 const roulettePerson = (el, unit) => rouPickIdx(el.people, unit, x=>x.w);
-// Сектора колеса по снимку призов и точка остановки: победитель посередине под стрелкой (со смещением jit внутри сектора)
+// Сектора колеса по снимку призов и точка остановки: победитель ровно посередине под стрелкой
 function rouSegs(list){
   const pool=list.filter(x=>x.w>0), total=pool.reduce((a,x)=>a+x.w,0)||1, T=Math.PI*2;
   let acc=0;
@@ -241,7 +243,7 @@ function rouSegs(list){
 }
 function rouTarget(el){
   const T=Math.PI*2, seg=rouSegs(el.segs).find(g=>g.item===el.segs[el.win]);
-  const aim=seg ? seg.mid+el.jit*seg.span*0.9 : 0, from=el.from||0, delta=(((-aim-from)%T)+T)%T;
+  const aim=seg ? seg.mid : 0, from=el.from||0, delta=(((-aim-from)%T)+T)%T;
   return { from, to:from+5*T+delta, rest:((-aim%T)+T)%T };
 }
 // Шанс выпавшего приза в процентах (по снимку призов на момент прокрутки)
@@ -273,6 +275,8 @@ function giveSan(o, e){
   // старые экраны не называют источник участников: берём тот, которым этот вид пользовался раньше
   o.source=oneOf(e.source, GIVE_SOURCES, o.type==='raffle' ? 'chat' : o.type==='roulette' && (o.people.length || o.used.length || o.cOn || o.rOn) ? 'list' : 'one');
   if(o.type!=='raffle'){ o.vfx=safeSrc(e.vfx)||''; o.key=e.key!==false; o.kc=hex(e.kc,'#00ff00'); o.ksim=num(e.ksim,0.4,0.05,0.9); o.fxc=e.fxc===true; }
+  // Что разыгрываем: приз выбранному зрителю ('prize') или кто из участников выиграет ('names'). У ленты поля mode, prize и pimg в её ветке
+  if(o.type!=='raffle'){ o.mode=e.mode==='names' ? 'names' : 'prize'; o.prize=str(e.prize,120); o.pimg=safeSrc(e.pimg)||''; }
 }
 function sanitizeEl(e){
   if(!e || typeof e!=='object') return null;
@@ -350,8 +354,9 @@ function sanitizeEl(e){
     o.bmode=e.bmode==='over'?'over':'under';
     o.reel2=(Array.isArray(e.reel2)?e.reel2:[]).slice(0,CASE_REEL).map(v=>Math.round(num(v,0,0,39)));
     o.win2=Math.round(num(e.win2,-1,-1,39)); o.jit2=num(e.jit2,0,-0.4,0.4);
+    o.names=(Array.isArray(e.names)?e.names:[]).slice(0,CASE_NAMES).map(x=>({ n:str(x?.n,40), img:'', r:Math.round(num(x?.r,2,0,6)), p:num(x?.p,1,0,100), sp:0 }));
     o.uhhText=str(e.uhhText,24); o.upText=str(e.upText,24);   // свои надписи (по умолчанию без текста)
-    o.hideAfter=num(e.hideAfter,12,3,120); o.vol=num(e.vol,0.8,0,1); o.q=e.q==='low'?'low':'high';
+    o.hideAfter=num(e.hideAfter,0,0,120); o.vol=num(e.vol,0.8,0,1); o.q=e.q==='low'?'low':'high';
     o.snd={}; for(const k of ['in','tense','lock','open','tick','win']){ const v=safeSrc(e.snd?.[k]); if(v) o.snd[k]=v; }
     giveSan(o, e);
   } else if(type==='roulette'){
@@ -360,7 +365,7 @@ function sanitizeEl(e){
     o.title=str(e.title,30);
     o.prizes=rouPrizes(e.prizes); o.segs=rouPrizes(e.segs);
     o.odds=e.odds!==false; o.who=e.who!==false;
-    o.hideAfter=num(e.hideAfter,10,3,120); o.vol=num(e.vol,0.8,0,1); o.wsnd=safeSrc(e.wsnd)||'';
+    o.hideAfter=num(e.hideAfter,0,0,120); o.vol=num(e.vol,0.8,0,1); o.wsnd=safeSrc(e.wsnd)||'';
     o.spinAt=num(e.spinAt,0,0,1e15); o.viewer=str(e.viewer,40); o.jit=num(e.jit,0,-0.45,0.45); o.from=num(e.from,0,0,7);
     o.win=Math.round(num(e.win,-1,-1,ROU_MAX-1)); if(o.win>=o.segs.length) o.win=-1;
     giveSan(o, e);
@@ -381,7 +386,7 @@ function sanitizeEl(e){
     o.fxc=e.fxc!==false; o.ticks=e.ticks!==false; o.vol=num(e.vol,1,0,1);
     o.secs=Math.round(num(e.secs,120,10,7200)); o.hideAfter=num(e.hideAfter,0,0,120);   // 0: итог остаётся на экране
     o.to=str(e.to,40);   // сбор идёт для другого вида: после него крутится он
-    // режим «По призам»: приз выпадает по шансам выбранному нику. pz и tst равны spinAt своей прокрутки: прокрутка старого пульта их не повторит
+    // «Приз зрителю»: приз выпадает по шансам выбранному нику. pz и tst равны spinAt своей прокрутки: прокрутка старого пульта их не повторит
     o.mode=e.mode==='prize'?'prize':'names'; o.prizes=rouPrizes(e.prizes); o.segs=rouPrizes(e.segs); o.odds=e.odds!==false; o.who=e.who!==false;
     o.win=Math.round(num(e.win,-1,-1,ROU_MAX-1)); if(o.win>=o.segs.length) o.win=-1;
     o.pz=num(e.pz,0,0,1e15); o.tst=num(e.tst,0,0,1e15); o.ro=num(e.ro,0,0,1e15);
@@ -696,7 +701,7 @@ function raffleTick(c, el, now){
 function rafFrame(c, el, now){
   if(!c._strip) return;
   const p=Math.min(1, Math.max(0, (rafT(el, now)-rafOpen(el))/RAFFLE_SPIN));
-  const target=(RAFFLE_WIN + 0.5 + el.jit*0.8)*RAFFLE_STEP - 0.2;   // центр выигрышной карточки (со смещением) под стрелкой
+  const target=(RAFFLE_WIN + 0.5)*RAFFLE_STEP - 0.2;   // центр выигрышной карточки под стрелкой
   const x=target*rEase(p);
   c._strip.style.transform=`translate3d(${(-x).toFixed(3)}em,0,0)`;
   const idx=Math.floor((x+0.2)/RAFFLE_STEP);
@@ -726,31 +731,37 @@ function itemCard(it, cls){
   return c;
 }
 function paintCase(c, el){
-  for(const it of el.items) if(it.img) resolveSrc(it.img);
+  const names=el.mode==='names', items=caseItems(el), pimg=names && el.pimg ? resolveSrc(el.pimg) : '';
+  for(const it of items) if(it.img) resolveSrc(it.img);
   for(const v of Object.values(el.snd)) resolveSrc(v);
-  const sig=JSON.stringify([el.openAt, el.items, el.reel, el.win, el.reel2, el.win2, el.kind, el.kindNow, el.bmode, el.uhhText, el.upText, el.donor, el.amount, el.name, el.cc, STREAM_LANG]);   // логотип рисует только 3D-крышка
+  const sig=JSON.stringify([el.openAt, el.items, el.reel, el.win, el.reel2, el.win2, el.kind, el.kindNow, el.bmode, el.uhhText, el.upText, el.donor, el.amount, el.name, el.cc, el.hideAfter, names && [el.names, el.prize, pimg], STREAM_LANG]);   // логотип рисует только 3D-крышка
   if(c._sig!==sig){
-    c._sig=sig; c.replaceChildren(); c._t0=el.openAt;
+    c._sig=sig; c.replaceChildren(); c._t0=el.openAt; c._still=null; delete c.dataset.still;
     const g=rh('div','cs-3d'); c.appendChild(g); c._gl=g;
-    const top=rh('div','cs-top'); top.append(rh('b','cs-donor', el.donor||st('Зритель')), rh('span',null,' '+st('открывает')+' '), rh('b','cs-cname', el.name));
+    const top=rh('div','cs-top');
+    // «Кто выиграет»: до конца прокрутки имя победителя нигде не называется
+    if(names){ top.appendChild(rh('b','cs-cname', el.name)); if(el.prize) top.append(rh('span',null,' · '), rh('b','cs-donor', el.prize)); }
+    else top.append(rh('b','cs-donor', el.donor||st('Зритель')), rh('span',null,' '+st('открывает')+' '), rh('b','cs-cname', el.name));
     if(el.amount) top.appendChild(rh('span','cs-amt', el.amount));
     c.appendChild(top);
     const reel=rh('div','cs-reel'), strip=rh('div','cs-strip');
-    el.reel.forEach((ix,i)=>strip.appendChild(itemCard(el.items[ix], i===CASE_WIN?'win':'')));
+    el.reel.forEach((ix,i)=>strip.appendChild(itemCard(items[ix], i===CASE_WIN?'win':'')));
     reel.append(strip);
     if(el.reel2.length){   // вторая лента «перекрута»: те же карточки, но предметы ≥ выбранной редкости
-      const strip2=rh('div','cs-strip cs-strip2'); el.reel2.forEach((ix,i)=>strip2.appendChild(itemCard(el.items[ix], i===CASE_WIN?'win':''))); reel.appendChild(strip2); c._strip2=strip2;
+      const strip2=rh('div','cs-strip cs-strip2'); el.reel2.forEach((ix,i)=>strip2.appendChild(itemCard(items[ix], i===CASE_WIN?'win':''))); reel.appendChild(strip2); c._strip2=strip2;
     } else c._strip2=null;
     reel.append(rh('div','cs-mark')); c.appendChild(reel); c._reelBox=reel;
     c.append(rh('div','cs-flash'));
     if(el.uhhText) c.appendChild(rh('div','cs-uhh', el.uhhText));
     if(el.upText) c.appendChild(rh('div','cs-up', el.upText));
-    const w=el.items[caseWinIdx(el)];
+    const w=items[caseWinIdx(el)];
     const rev=rh('div','cs-rev'+(w?.r===6?' gold':'')); if(w) rev.style.setProperty('--r', RARITY7[w.r]);
     rev.append(rh('div','cs-rays'), rh('canvas','cs-sparks'));
     const card=rh('div','cs-big'); const pic=rh('div','cs-bpic');
-    pic.appendChild(w?.img ? caseImg(w.img) : gemSvg());
-    card.append(pic, rh('div','cs-rar', w ? st(RARITY_NAME[w.r]) : ''), rh('div','cs-bname', w?.n||''), rh('div','cs-who', (el.donor||st('Зритель'))+' '+st('выбил')));
+    const img=names ? el.pimg : w?.img;
+    pic.appendChild(img ? caseImg(img) : gemSvg());
+    card.append(pic, rh('div','cs-rar', w && !names ? st(RARITY_NAME[w.r]) : ''), rh('div','cs-bname', w?.n||''),
+      rh('div','cs-who', names ? st('выигрывает')+(el.prize ? ' '+el.prize : '') : (el.donor||st('Зритель'))+' '+st('выбил')));
     rev.appendChild(card); c.appendChild(rev);
     c._strip=strip; c._last=-1; c._last2=-1; c._sparks=null;
   }
@@ -761,17 +772,19 @@ function paintCase(c, el){
 // Вид этого открытия (у рандомного он выпал при открытии), время сцены и итоговый предмет
 function caseKind(el){ return el.kind==='random' ? (el.kindNow||'normal') : el.kind; }
 function caseWinIdx(el){ return el.reel2 && el.reel2.length ? el.win2 : el.win; }
+// что крутится в кейсе: предметы, а в «Кто выиграет» ники этого открытия
+function caseItems(el){ return el.mode==='names' && el.names?.length ? el.names : el.items; }
 function caseT(el){
   if(!(el && el.reel2 && el.reel2.length)) return CASE_T;
   const up=CASE_T.reel+CASE_T.reelDur, reel2=up+CASE_2.gap;
   return { ...CASE_T, up, reel2, reveal:reel2+CASE_2.dur+200 };
 }
-// Положение ленты. Обычная: один плавный ease-out в случайную точку выигрышной карточки.
+// Положение ленты. Обычная: один плавный ease-out в середину выигрышной карточки.
 // Байтовая «недокрут»: долгое торможение на соседней карточке и медленный дотяг. «Перекрут»: проскок на следующую карточку и откат.
 const easeOut=(q,k)=>1-Math.pow(1-q,k);
 function caseReelX(el, t){
   const p=Math.min(1, Math.max(0, t/CASE_T.reelDur)), jit=el.jit;
-  const target=(CASE_WIN+0.5+jit)*CASE_STEP - 0.4;
+  const target=(CASE_WIN+0.5)*CASE_STEP - 0.4;   // выигрышная карточка встаёт ровно под стрелку; jit только разнообразит «почти»
   if(caseKind(el)!=='bait') return target*easeOut(p, 3.7);
   if(el.bmode==='over'){
     const xo=target+CASE_STEP*(0.62+Math.abs(jit)*0.4);   // проскочили на следующую карточку
@@ -784,7 +797,7 @@ function caseReelX(el, t){
 }
 function caseReelX2(el, t){
   const p=Math.min(1, Math.max(0, t/CASE_2.dur));
-  return ((CASE_WIN+0.5+el.jit2)*CASE_STEP - 0.4)*easeOut(p, 3.7);
+  return ((CASE_WIN+0.5)*CASE_STEP - 0.4)*easeOut(p, 3.7);
 }
 // Момент напряжения байтовой ленты: тряска, вспышка и «УХХ!»
 const CASE_BAIT = [0.74, 0.93];
@@ -793,17 +806,23 @@ const offAir = n => !!n.closest?.('.faded');
 function caseKick(c, el){
   c._el=el;   // цикл кадров всегда берёт последнее состояние элемента
   if(!el.openAt && c.dataset.ph){ delete c.dataset.ph; window.Case3D?.stop(c); }   // итог убрали: кейса на экране нет
-  if(c._loop || !el.openAt) return;
+  if(c._loop || !el.openAt || c._still===el.openAt) return;
   c._loop=true;
+  let since=0;   // когда нарисован первый кадр: сборка сцены на слабом ПК занимает секунды
+  // hideAfter 0: итог стоит, пока его не скроют
+  const endOf=el=>el.hideAfter>0 ? el.openAt+caseT(el).reveal+el.hideAfter*1000+1500 : Infinity;
   const step=()=>{
-    const el=c._el, end=el.openAt+caseT(el).reveal+el.hideAfter*1000+1500;
+    const el=c._el, end=endOf(el);
     const now = window.__caseFreeze!=null ? el.openAt+window.__caseFreeze : nowMs();   // __caseFreeze: стоп-кадр для тестов и скриншотов
     if(!c.isConnected || now>end || c._t0!==el.openAt){ c._loop=false; if(now>end) c.dataset.ph='gone'; window.Case3D?.stop(c); return; }
     if(offAir(c)){ c._loop=false; window.Case3D?.stop(c); return; }   // невидимому кейсу не нужен свой WebGL-контекст
-    caseFrame(c, el, now-el.openAt);
+    const t=now-el.openAt, drawn=caseFrame(c, el, t);
+    if(drawn && !since) since=performance.now();
+    // всё отыграло: последний кадр остаётся картинкой, цикл и WebGL больше не нужны. Две секунды даются надписям на всплытие
+    if(!el.hideAfter && since && t>=caseT(el).reveal+CASE_STILL && performance.now()-since>2000){ window.Case3D?.still(c, el, t); c.dataset.still='1'; c._still=el.openAt; c._loop=false; return; }
     requestAnimationFrame(step);
   };
-  if(nowMs()>el.openAt+caseT(el).reveal+el.hideAfter*1000+1500){ c.dataset.ph='gone'; c._loop=false; window.Case3D?.stop(c); return; }
+  if(nowMs()>endOf(el)){ c.dataset.ph='gone'; c._loop=false; window.Case3D?.stop(c); return; }
   if(offAir(c)){ c._loop=false; return; }   // показали: tickNode или paint запустят снова
   requestAnimationFrame(step);
 }
@@ -811,7 +830,7 @@ function caseFrame(c, el, t){
   const ct=caseT(el), two=ct.reel2!=null;
   const ph = t<0 ? 'wait' : t<CASE_T.reel ? 'open' : t<ct.reveal ? 'reel' : 'reveal';
   if(c.dataset.ph!==ph) c.dataset.ph=ph;
-  window.Case3D?.frame(c, el, t);
+  const drawn=window.Case3D?.frame(c, el, t)!==false;
   if(t>=CASE_T.reel-300 && c._strip){
     const second = two && t>=ct.reel2;
     if(c.dataset.stage!==(second?'2':'1')) c.dataset.stage=second?'2':'1';
@@ -837,11 +856,12 @@ function caseFrame(c, el, t){
     const up = two && t>=ct.up && t<ct.reel2+900 ? '1' : '0'; if(c.dataset.up!==up) c.dataset.up=up;
   }
   if(ph==='reveal') caseSparks(c, el, t-ct.reveal);
+  return drawn;
 }
 // Искры в цвет редкости при выпадении (2D-холст поверх)
 function caseSparks(c, el, t){
   const cv=c.querySelector('.cs-sparks'); if(!cv) return;
-  const w=el.items[caseWinIdx(el)]; if(!w) return;
+  const w=caseItems(el)[caseWinIdx(el)]; if(!w) return;
   if(!c._sparks){
     const W=cv.width=Math.max(320, c.clientWidth|0), H=cv.height=Math.max(180, c.clientHeight|0), n = w.r>=5 ? 260 : w.r>=3 ? 160 : 90;
     c._sparks=Array.from({ length:n }, ()=>{ const a=Math.random()*Math.PI*2, v=(0.25+Math.random())*H*0.012*(w.r>=5?1.5:1); return { x:W/2, y:H*0.46, vx:Math.cos(a)*v, vy:Math.sin(a)*v-H*0.004, s:1+Math.random()*2.6, l:0.7+Math.random()*1.3 }; });

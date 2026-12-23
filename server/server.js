@@ -1224,8 +1224,8 @@ function winnersOf(m){
   if(r?.phase==='spin' && r.spinAt>0 && r.tst!==r.spinAt && (!(r.cUntil>0) || r.ok))
     out.push([r.spinAt, 'Reel', r.winner, r.pz===r.spinAt ? r.segs?.[r.win]?.n : r.prize]);
   for(const e of m.els.slice(0, 200)){
-    if(e?.type==='roulette' && e.spinAt>0) out.push([e.spinAt, e.view==='capsule' ? 'Capsules' : 'Wheel', e.viewer, e.segs?.[e.win]?.n]);
-    if(e?.type==='case' && e.openAt>0) out.push([e.openAt, 'Case', e.donor, e.items?.[e.reel2?.length ? e.win2 : e.win]?.n]);
+    if(e?.type==='roulette' && e.spinAt>0) out.push([e.spinAt, e.view==='capsule' ? 'Capsules' : 'Wheel', e.viewer, e.mode==='names' ? e.prize : e.segs?.[e.win]?.n]);
+    if(e?.type==='case' && e.openAt>0) out.push([e.openAt, 'Case', e.donor, e.mode==='names' ? e.prize : e.items?.[e.reel2?.length ? e.win2 : e.win]?.n]);
   }
   return out.map(([at, type, nick, prize]) => [asNum(at)||0, type, winCell(nick), winCell(prize)]).filter(w => w[2] && Date.now()-w[0] < WIN_STALE);
 }

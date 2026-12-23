@@ -464,7 +464,7 @@
 .rf-wname{display:flex;align-items:center;justify-content:center;gap:.4em;font-size:1.9em;font-weight:900;color:#ffe08a;text-shadow:0 0 .5em #ffb30080,0 .06em .2em #000}
 .raf.reveal .rf-wname{animation:rf-in .6s cubic-bezier(.2,1.4,.4,1)}
 .rf-wins{font-size:.8em;opacity:.85;text-transform:uppercase;letter-spacing:.12em}
-/* режим «По призам»: карточки призов и выпавший приз */
+/* «Приз зрителю»: карточки призов и выпавший приз */
 .rf-pic{width:3.2em;height:3em;display:flex;align-items:center;justify-content:center;color:var(--r)}
 .rf-pic img,.rf-pic svg{max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 .1em .35em #000a)}
 .rf-card.pz .rf-nm{white-space:normal;line-height:1.1;max-height:2.2em}
@@ -490,6 +490,7 @@
 .case{transition:opacity .6s}
 .cs-3d{position:absolute;inset:0}
 .cs-3d canvas{width:100%!important;height:100%!important;display:block}
+.case[data-still] *,.case[data-still] *::before,.case[data-still] *::after{animation:none!important;transition:none!important}   /* всё стоит в конечном виде */
 .cs-top{position:absolute;left:50%;top:5%;transform:translateX(-50%);padding:.5em 1.4em;border-radius:2em;white-space:nowrap;font-size:1.3em;letter-spacing:.02em;
   background:linear-gradient(180deg,#ffffff26,#ffffff08),rgba(12,14,24,.62);border:1px solid #ffffff38;box-shadow:inset 0 1px 0 #ffffff40,0 .5em 1.4em #0009;text-shadow:0 .05em .2em #000;
   opacity:0;transition:opacity .5s,transform .5s}
@@ -1064,9 +1065,7 @@
   transform: translate3d(-50%, 0, 0) scaleY(1);
   background: linear-gradient(180deg, #fffdf6 0%, #f7f1e0 100%);
   border-radius: calc(var(--q) * 10) calc(var(--q) * 10) calc(var(--q) * 4) calc(var(--q) * 4);
-  box-shadow:
-    0 calc(var(--q) * -4) 0 color-mix(in srgb, var(--re) 85%, transparent),
-    0 calc(var(--q) * 26) calc(var(--q) * 60) rgba(0, 0, 0, .65);
+  box-shadow: inset 0 calc(var(--q) * 6) 0 var(--re);   /* полоса цвета приза; тень снаружи срезал бы clip-path */
   clip-path: polygon(
     0 0, 100% 0, 100% calc(100% - calc(var(--q) * 14)), 96% 100%, 91% calc(100% - calc(var(--q) * 10)),
     86% 100%, 81% calc(100% - calc(var(--q) * 12)), 76% 100%, 71% calc(100% - calc(var(--q) * 9)),
@@ -1138,3 +1137,6 @@
   from { opacity: .45; }
   to { opacity: 1; }
 }
+.rou .rm-paper__img { max-height: calc(var(--q) * 120); max-width: 70%; object-fit: contain; display: block; margin: 0 auto calc(var(--q) * 8); }
+.rou .rm-paper__img[hidden], .rou .rm-paper__chance[hidden] { display: none; }
+.rm-paper__what, .cs-bname, .rf-wname b { overflow-wrap: anywhere; min-width: 0; }   /* длинный ник победителя переносится, а не обрезается */

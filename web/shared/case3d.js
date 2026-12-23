@@ -19,7 +19,7 @@
   const easeOutBack = x => { x = clamp(x, 0, 1); const c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
   // CASE_T, RARITY7, CaseFx объявлены в core.js (общая область видимости скриптов страницы)
   const T = el => typeof caseT === 'function' && el ? caseT(el) : typeof CASE_T !== 'undefined' ? CASE_T : { land:1300, lock1:3300, lock2:3650, open:4000, reel:4800, reelDur:8200, reveal:13200 };
-  const winOf = el => el.items[typeof caseWinIdx === 'function' ? caseWinIdx(el) : el.win];
+  const winOf = el => (typeof caseItems === 'function' ? caseItems(el) : el.items)[typeof caseWinIdx === 'function' ? caseWinIdx(el) : el.win];
   const isBait = el => typeof caseKind === 'function' && caseKind(el) === 'bait';
   const FX = () => typeof CaseFx !== 'undefined' ? CaseFx : {};
   const RAR = () => typeof RARITY7 !== 'undefined' ? RARITY7 : ['#b0c3d9','#5e98d9','#4b69ff','#8847ff','#d32ce6','#eb4b4b','#e4ae39'];
@@ -547,15 +547,25 @@
     let now = rNow();
     if(window.__rouFreeze != null && el.spinAt) now = el.spinAt + window.__rouFreeze;
     const dur = rouDur(el), t = el.spinAt ? now - el.spinAt : -1;
-    const live = el.spinAt > 0 && t >= 0 && now < el.spinAt + dur + el.hideAfter * 1000;
+    const live = el.spinAt > 0 && t >= 0 && (!el.hideAfter || now < el.spinAt + dur + el.hideAfter * 1000);
     const spinning = live && t < dur;
     return { now, dur, t, live, spinning, done: live && !spinning, p: live ? clamp(t / dur, 0, 1) : 0 };
   }
   // Цвет победителя и текст итога (по снимку призов на момент прокрутки)
   function rResult(el){
     const w = el.segs[el.win]; if(!w) return null;
+    // «Кто выиграет»: крутились ники, главное на бумажке имя, под ним приз
+    if(el.mode === 'names') return { n: el.viewer || w.n, c: w.c, note: rTx('выигрывает') + (el.prize ? ' ' + el.prize : ''), chance: rouChance(el), viewer: '', names: true, img: el.pimg };
     return { n: w.n, c: w.c, note: w.note, chance: rouChance(el), viewer: el.viewer };
   }
+  // Что нарисовано на колесе. «Кто выиграет»: ники последней прокрутки, до первой — участники из списка, если крутят список
+  function rList(el, live){
+    if(el.mode !== 'names') return live ? el.segs : el.prizes;
+    if(el.segs.length) return el.segs;
+    const people = el.source === 'list' ? el.people : [];
+    return people.map((p, i) => ({ n:p.n, w:p.w, c:ROU_COLORS[i % ROU_COLORS.length] }));
+  }
+  const R_STILL = 4000;   // столько итог ещё мигает, потом кадр не меняется
 
   // ---- колесо: геометрия ----
   const wheelSegs = rouSegs, wheelTarget = rouTarget;   // геометрия лежит в core.js: пульт считает по ней же, где колесо остановится
@@ -571,7 +581,7 @@
     const dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.max(120, cv.offsetWidth || 560);
     if(cv.width !== Math.round(W * dpr)){ cv.width = cv.height = Math.round(W * dpr); }
     const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, W);
-    const list = S.live ? el.segs : el.prizes, segs = wheelSegs(list), accent = el.accent, font = typeof fontCss === 'function' ? fontCss(el.font) : 'sans-serif';
+    const list = rList(el, S.live), segs = wheelSegs(list), accent = el.accent, font = typeof fontCss === 'function' ? fontCss(el.font) : 'sans-serif';
     const cx = W / 2, base = W / 2, rim = Math.max(6, base * 0.055), R = base - rim;
     const glow = ctx.createRadialGradient(cx, cx, R * 0.86, cx, cx, base); glow.addColorStop(0, rRgba(accent, 0)); glow.addColorStop(1, rRgba(accent, 0.35));
     ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(cx, cx, base, 0, TAU); ctx.fill();
@@ -579,17 +589,18 @@
     ctx.beginPath(); ctx.arc(0, 0, base - rim * 0.35, 0, TAU); ctx.fillStyle = '#14121d'; ctx.fill();
     if(!segs.length){
       ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.font = `700 ${Math.round(base * 0.09)}px ${font}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(rTx('Добавь призы'), 0, 0); ctx.restore(); return;
+      ctx.fillText(rTx(el.mode === 'names' ? 'Розыгрыш' : 'Добавь призы'), 0, 0); ctx.restore(); return;
     }
     ctx.rotate(rot);
     const win = S.done ? el.segs[el.win] : null;
     for(const seg of segs){
       const from = seg.start - Math.PI / 2, to = from + seg.span, isWin = win && seg.item === win;
       const grad = ctx.createRadialGradient(0, 0, R * 0.18, 0, 0, R);
-      grad.addColorStop(0, rShade(seg.item.c, isWin ? 0.06 : -0.42)); grad.addColorStop(1, rShade(seg.item.c, isWin ? 0 : -0.12));
+      // когда колесо встало, остальные секторы темнеют; сам победитель своего цвета, чтобы белая надпись читалась
+      const dim = win && !isWin ? 0.25 : 0;
+      grad.addColorStop(0, rShade(seg.item.c, isWin ? -0.3 : -0.42 - dim)); grad.addColorStop(1, rShade(seg.item.c, isWin ? 0 : -0.12 - dim));
       ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, R, from, to); ctx.closePath(); ctx.fillStyle = grad; ctx.fill();
       ctx.lineWidth = Math.max(1, R * 0.006); ctx.strokeStyle = isWin ? 'rgba(255,255,255,.95)' : 'rgba(0,0,0,.35)'; ctx.stroke();
-      if(isWin){ ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = rRgba(seg.item.c, 0.35); ctx.fill(); ctx.restore(); }
     }
     ctx.save(); ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.clip();
     const ls = Math.max(10, Math.round(R * 0.07)), cs = Math.max(9, Math.round(R * 0.05));
@@ -597,11 +608,15 @@
       if(seg.span < 0.05) continue;
       ctx.save(); ctx.rotate(seg.mid - Math.PI / 2); ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff';
       ctx.shadowColor = 'rgba(0,0,0,.65)'; ctx.shadowBlur = Math.max(2, R * 0.02); ctx.font = `800 ${ls}px ${font}`;
-      let name = String(seg.item.n || '').trim() || rTx('Без названия'), maxW = R * 0.62;
+      // надпись победителя отодвинута от края, чтобы её не накрывала стрелка, и обведена
+      const isWin = win && seg.item === win, end = R * (isWin ? 0.78 : 0.93);
+      let name = String(seg.item.n || '').trim() || rTx('Без названия'), maxW = R * (isWin ? 0.49 : 0.62);
       if(ctx.measureText(name).width > maxW){ while(name.length > 1 && ctx.measureText(name + '…').width > maxW) name = name.slice(0, -1); name = name.trimEnd() + '…'; }
-      const odds = el.odds && seg.span > 0.3;
-      ctx.fillText(name, R * 0.93, odds ? -ls * 0.55 : 0);
-      if(odds){ ctx.font = `700 ${cs}px ${font}`; ctx.fillStyle = 'rgba(255,255,255,.82)'; ctx.fillText(`${(seg.chance * 100).toFixed(seg.chance < 0.1 ? 1 : 0)}%`, R * 0.93, cs * 1.1); }
+      const odds = el.odds && el.mode !== 'names' && seg.span > 0.3;
+      const y = odds ? -ls * 0.55 : 0;
+      if(isWin){ ctx.lineWidth = ls * 0.25; ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.strokeText(name, end, y); }
+      ctx.fillText(name, end, y);
+      if(odds){ ctx.font = `700 ${cs}px ${font}`; ctx.fillStyle = 'rgba(255,255,255,.82)'; ctx.fillText(`${(seg.chance * 100).toFixed(seg.chance < 0.1 ? 1 : 0)}%`, end, cs * 1.1); }
       ctx.restore();
     }
     ctx.restore();
@@ -649,7 +664,7 @@
   <div class="rm-machine__feet"><i></i><i></i></div>
   ${paperMarkup()}</div>`;
   }
-  function paperMarkup(){ return '<div class="rm-paper" data-ref="paper" hidden><div class="rm-paper__inner"><div class="rm-paper__who" data-ref="pWho"></div><div class="rm-paper__what" data-ref="pWhat"></div><div class="rm-paper__note" data-ref="pNote"></div><div class="rm-paper__chance" data-ref="pChance"></div></div></div>'; }
+  function paperMarkup(){ return '<div class="rm-paper" data-ref="paper" hidden><div class="rm-paper__inner"><img class="rm-paper__img" data-ref="pImg" alt="" hidden><div class="rm-paper__who" data-ref="pWho"></div><div class="rm-paper__what" data-ref="pWhat"></div><div class="rm-paper__note" data-ref="pNote"></div><div class="rm-paper__chance" data-ref="pChance"></div></div></div>'; }
   function wheelMarkup(c){
     c.innerHTML = `<div class="rm-wheel" data-ref="machine"><canvas data-ref="cv"></canvas><div class="rm-badge" data-ref="badge" hidden></div>${paperMarkup()}</div>`;
   }
@@ -710,13 +725,14 @@
   const settled = c => c._balls.every(b => Math.abs(b.vx) <= 2 * c._k && Math.abs(b.vy) <= 2 * c._k);
 
   function fillPaper(c, el, res){
-    const r = c._r, key = [res.n, res.c, res.note, res.viewer, res.chance, el.who, el.odds, STREAM_LANG].join('|');
+    const r = c._r, img = res.img && window.resolveSrc ? window.resolveSrc(res.img) : '', key = [res.n, res.c, res.note, res.viewer, res.chance, el.who, el.odds, img, STREAM_LANG].join('|');
     r.paper.style.setProperty('--re', res.c);
     if(c._paperKey === key) return; c._paperKey = key;
     r.pWhat.textContent = String(res.n || '').trim() || rTx('Без названия');
     r.pNote.textContent = res.note || ''; r.pNote.hidden = !res.note;
     r.pWho.textContent = el.who && res.viewer ? `${res.viewer} ${rTx('получает')}` : ''; r.pWho.hidden = !(el.who && res.viewer);
-    r.pChance.textContent = el.odds ? `${rTx('шанс')} ${(res.chance * 100).toFixed(res.chance < 0.1 ? 1 : 0)}%` : ''; r.pChance.hidden = !el.odds;
+    if(img) r.pImg.src = img; r.pImg.hidden = !img;
+    r.pChance.textContent = el.odds && !res.names ? `${rTx('шанс')} ${(res.chance * 100).toFixed(res.chance < 0.1 ? 1 : 0)}%` : ''; r.pChance.hidden = !el.odds || !!res.names;
   }
 
   // ---- кадр ----
@@ -734,7 +750,6 @@
     if(phase === 'shake'){ inten = Math.sqrt(lp); const f = 13 + lp * 17, amp = (4 + inten * 9) * c._k; mx = Math.sin(t * f * TAU) * amp; my = Math.cos(t * f * TAU * 1.31) * amp * 0.55; mr = Math.sin(t * f * TAU * 0.57) * inten * 1.2; }
     else if(phase === 'ticket') my = -Math.sin(lp * Math.PI) * 8 * c._k;
     else if(phase === 'drop' || phase === 'burst' || phase === 'reveal') my = Math.sin(t * 24) * 0.6 * (1 - lp) * c._k;
-    else { my = Math.sin(t * 1.1) * 2.2 * c._k; mx = Math.sin(t * 0.81) * 1.4 * c._k; }
     r.machine.style.transform = `translate3d(${mx}px,${my}px,0) rotate(${mr}deg)`;
     // физика: капсулы отстают от корпуса и вьются вихрем
     const vmx = dt > 0 ? (mx - (c._pmx || 0)) / dt : 0, vmy = dt > 0 ? (my - (c._pmy || 0)) / dt : 0; c._pmx = mx; c._pmy = my;
@@ -748,7 +763,8 @@
     // билет: снизу вверх в приёмник
     const tk = r.ticket;
     if(phase === 'ticket' || phase === 'lock'){
-      if(c._tkName !== el.viewer){ c._tkName = el.viewer; r.ticketName.textContent = el.viewer || rTx('Зритель'); }
+      const tkName = el.mode === 'names' ? el.prize || rTx('Розыгрыш') : el.viewer || rTx('Зритель');   // имя победителя не выдаём раньше времени
+      if(c._tkName !== tkName){ c._tkName = tkName; r.ticketName.textContent = tkName; }
       if(phase === 'ticket'){
         const k = 1 - Math.pow(1 - lp, 3), travel = 700 * c._k;
         tk.style.visibility = 'visible'; tk.style.opacity = String(clamp(lp * 5, 0, 1)); tk.style.setProperty('--sheen', String(k));
@@ -760,8 +776,8 @@
       }
     } else tk.style.visibility = 'hidden';
     // лампочки и экранчик
-    const chase = phase === 'shake' ? Math.floor(t * (5 + lp * 22)) : Math.floor(t * 1.6), idle = phase === 'idle' || phase === 'reveal' || phase === 'result';
-    c._bulbs.forEach((b, i) => b.classList.toggle('is-lit', (chase + i) % 4 < 2 || (idle && i % 7 === 0)));
+    const chase = phase === 'shake' ? Math.floor(t * (5 + lp * 22)) : S.spinning ? Math.floor(t * 1.6) : 0, idle = phase === 'idle' || phase === 'reveal' || phase === 'result';
+    c._bulbs.forEach((b, i) => b.classList.toggle('rm-is-lit', (chase + i) % 4 < 2 || (idle && i % 7 === 0)));
     const dots = '.'.repeat(1 + (Math.floor(t * 7) % 3));
     const scr = phase === 'shake' ? [rTx('РАЗДАЧА') + dots, 'busy'] : phase === 'drop' || phase === 'burst' || phase === 'reveal' || phase === 'result' ? [rTx('ПОЛУЧЕНО'), 'win']
       : S.spinning ? [rTx(phase === 'ticket' ? 'ПРИЁМ БИЛЕТА' : 'ЗАГРУЗКА…'), 'busy'] : [rTx('ВСТАВЬТЕ БИЛЕТ'), 'idle'];
@@ -780,8 +796,8 @@
         lid.style.transform = `translate3d(${(20 * rest + 100 * k) * c._k}px,${(-70 * rest + 48 * k) * c._k}px,0) rotate(${-28 * rest + 6 * k}deg)`;
       } else { cp.style.transform = 'none'; cp.style.opacity = '1'; lid.style.transform = `translate3d(${100 * c._k}px,${48 * c._k}px,0) rotate(6deg)`; }
       r.flash.style.opacity = phase === 'burst' ? String(Math.sin(lp * Math.PI) * 0.9) : '0'; r.flash.style.transform = `scale(${1 + lp * 1.8})`;
-      r.trayLight.classList.add('is-on');
-    } else { cp.hidden = true; r.trayLight.classList.remove('is-on'); r.flash.style.opacity = '0'; }
+      r.trayLight.classList.add('rm-is-on');
+    } else { cp.hidden = true; r.trayLight.classList.remove('rm-is-on'); r.flash.style.opacity = '0'; }
     // бумажка с призом
     const showPaper = res && (phase === 'reveal' || phase === 'result');
     if(showPaper){
@@ -795,10 +811,11 @@
   function wheelFrame(c, el, S){
     const r = c._r, res = rResult(el);
     const rot = wheelAngle(el, S.p, S.live || (el.spinAt > 0 && S.now >= el.spinAt));
-    const lit = (i, n) => S.spinning ? Math.floor(rot / TAU * n + i) % 2 === 0 : (S.done ? i % 2 === 0 && Math.floor(S.now / 400) % 2 === 0 : false);
-    const sig = [rot.toFixed(3), S.live, S.done, el.accent, el.title, el.odds, el.font, JSON.stringify(S.live ? el.segs : el.prizes), r.cv.offsetWidth, STREAM_LANG, S.done ? Math.floor(S.now / 400) : 0].join('|');
+    const blink = S.done && S.t - S.dur < R_STILL;
+    const lit = (i, n) => S.spinning ? Math.floor(rot / TAU * n + i) % 2 === 0 : (S.done ? i % 2 === 0 && (!blink || Math.floor(S.now / 400) % 2 === 0) : false);
+    const sig = [rot.toFixed(3), S.live, S.done, el.accent, el.title, el.odds, el.font, JSON.stringify(rList(el, S.live)), r.cv.offsetWidth, STREAM_LANG, el.mode, blink ? Math.floor(S.now / 400) : 0].join('|');
     if(c._wsig !== sig){ c._wsig = sig; drawWheel(c, el, S, rot, lit); }
-    if(S.live && res){ const bt = el.viewer ? `${el.viewer}` : ''; r.badge.hidden = !(el.who && bt); if(c._bt !== bt){ c._bt = bt; r.badge.textContent = bt; } } else r.badge.hidden = true;
+    if(S.live && res){ const names = el.mode === 'names', bt = String((names ? el.prize : el.viewer) || ''); r.badge.hidden = !((names || el.who) && bt); if(c._bt !== bt){ c._bt = bt; r.badge.textContent = bt; } } else r.badge.hidden = true;
     const showPaper = res && S.done; const phase = S.spinning ? 'spin' : S.done ? 'result' : 'idle'; if(c.dataset.ph !== phase) c.dataset.ph = phase;
     if(showPaper){
       fillPaper(c, el, res); const age = S.t - S.dur, un = clamp(age / 500, 0, 1), e = 1 + 2.9 * Math.pow(un - 1, 3) + 1.9 * Math.pow(un - 1, 2);
@@ -891,13 +908,16 @@
       if(el.view !== 'wheel'){ c._caps = [...c.querySelectorAll('.rm-cap')]; c._bulbs = [...c.querySelectorAll('.rm-bulb')]; }
     }
     c.style.setProperty('--ra', el.accent);
-    if(el.view !== 'wheel') paintCaps(c, el.prizes);
-    c._wsig = null;
+    if(el.view !== 'wheel') paintCaps(c, el.mode === 'names' && el.segs.length ? el.segs : el.prizes);
+    c._wsig = null; c._rest = null;
     api.kick(c, el);
   }
+  // Всё, от чего зависит кадр покоя: пока это то же самое, будить цикл незачем
+  const restKey = (c, e) => [e.spinAt, e.win, e.hideAfter, window.__rouFreeze, c.offsetWidth, STREAM_LANG].join('|');
   function rKick(c, el){
     c._el = el;
-    if(c._loop || offAir(c)) return; c._loop = true; c._last = 0;
+    if(c._loop || offAir(c) || (c._rest && c._rest === restKey(c, el))) return; c._loop = true; c._rest = null; c._last = 0;
+    let waited = 0;   // сколько секунд капсулам уже дано улечься
     const loop = ts => {
       if(!c.isConnected || offAir(c)){ c._loop = false; return; }
       const e = c._el, dt = c._last ? Math.min(0.05, (ts - c._last) / 1000) : 0.016; c._last = ts;
@@ -905,8 +925,10 @@
         const S = rState(e);
         rAudio(c, e, S);
         if(e.view === 'wheel') wheelFrame(c, e, S); else capFrame(c, e, S, dt);
-        // покоящееся колесо само не меняется: кадр нарисован, цикл не нужен, пока не поменяют или не закрутят
-        if(e.view === 'wheel' && !S.live && !(e.spinAt > S.now)){ c._loop = false; return; }
+        // кадр больше не изменится: ждём прокрутку, или итог держат и он отмигал. Цикл встаёт, пока что-то не поменяют
+        const quiet = (!S.live && !(e.spinAt > S.now)) || (S.done && !e.hideAfter && S.t - S.dur > R_STILL);
+        waited = quiet ? waited + dt : 0;
+        if(quiet && (e.view === 'wheel' || (c._balls ? c._calm || waited > 6 : !c.offsetWidth))){ c._loop = false; c._rest = restKey(c, e); return; }
       }catch(err){ console.warn('wheel', err); }
       requestAnimationFrame(loop);
     };
@@ -924,7 +946,7 @@
       audio(c, el, t);
       if(c._tryKey !== el.openAt){ c._tryKey = el.openAt; if(!loadFailed){ failed = false; fails = 0; } }   // новое открытие: пробуем снова
       if(failed) { c._gl?.classList.add('nogl'); return; }
-      if(!THREE){ load(); return; }
+      if(!THREE){ load(); return false; }
       let S = scenes.get(c);
       if(S && S.key !== el.openAt){ dispose(c); S = null; }
       if(!S){ S = build(c, el); if(!S){ c._gl?.classList.add('nogl'); return; } scenes.set(c, S); }
@@ -935,6 +957,15 @@
     },
     tick(el, p){ if(!FX().audio || el.hidden) return; const x = ac(el.vol); if(!x) return; sound(el, 'tick', x.currentTime, p); },
     stop(c){ dispose(c); },
+    // итог, который держат: последний кадр переносится в обычный холст, а сцена и её WebGL-контекст освобождаются
+    still(c, el, t){
+      const S = scenes.get(c); if(!S) return;
+      try{
+        render(S, c, el, t);
+        const src = S.renderer.domElement, cv = document.createElement('canvas'); cv.width = src.width; cv.height = src.height; cv.getContext('2d').drawImage(src, 0, 0);
+        dispose(c); c._gl?.appendChild(cv);
+      }catch(e){ console.warn(e); }
+    },
     silence(){ A.muted = true; if(A.out) A.out.gain.value = 0; for(const a of files) a.pause(); files.clear(); },
     preload: load,
     renderWav,
