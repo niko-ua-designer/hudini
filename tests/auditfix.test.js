@@ -107,10 +107,10 @@ const { step, check, eq, until, sleep } = T;
       await answer(true); await way();
       eq([(await asked()).length, (await screen()).els.length], [1, 0], `${fn}, ${name}: «yes» removes it`);
     }
-    await add('addRoulette'); await p.click('#tabs [data-tab=raffle]'); await p.evaluate(() => { document.querySelector('#gRoot details[data-step="4"]').open = true; });
-    await answer(false); await p.click('#gDelete'); const a = await asked();
+    await add('addRoulette'); await p.click('#tabs [data-tab=raffle]'); await p.evaluate(() => { document.querySelector('#gRoot details[data-step="fin"]').open = true; });
+    await answer(false); await T.deleteGiveaway(p); const a = await asked();
     check(a.length === 1 && /Удалить розыгрыш\?/.test(a[0]) && (await screen()).els.length === 1, 'the button in the tab asks the same', a);
-    await answer(true); await p.click('#gDelete'); eq([(await asked()).length, (await screen()).els.length], [1, 0], 'and removes');
+    await answer(true); await T.deleteGiveaway(p); eq([(await asked()).length, (await screen()).els.length], [1, 0], 'and removes');
     await add('addRoulette'); await p.evaluate(() => { addCase(); addText('x'); msel.clear(); state.els.forEach(e => msel.add(e.id)); selectedId = state.els[0].id; renderAll(); document.activeElement.blur(); });
     await answer(false); await p.keyboard.press('Delete'); eq([(await asked()).length, (await screen()).els.length], [1, 3], 'a selection with them: one question for all');
     await add('addRoulette'); await p.evaluate(() => { beginChange(); state.els[0].g = 'g1'; commit(); addText('x'); beginChange(); state.els[1].g = 'g1'; commit(); });

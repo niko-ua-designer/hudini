@@ -131,6 +131,8 @@ const extraArgs = [];   // a test may add Chromium flags before the first page (
 const pageErrors = [];
 // «Spin»: the panel claims the spin first, so the result comes a moment after the click
 async function spin(page){ await page.click('#gSpin'); await sleep(700); }
+// Delete the giveaway the way a moderator does: it is selected and the Delete key is pressed
+async function deleteGiveaway(page){ await page.evaluate(() => { document.activeElement?.blur(); select(stageOf(giveCurrent()).id); }); await page.keyboard.press('Delete'); }
 async function newPage(name, { w = 1600, h = 900, lang = 'ru', irc = false, tour = false, askName = false, addHidden = false, app = !name.startsWith('widget') } = {}){
   // addHidden: the saved choice «new elements hidden» (tests show what they add); null: never chosen
   // HUDINI_TEST_GPU=1: real GPU (Vulkan) instead of software GL: smooth 3D and animations in screen recordings
@@ -264,4 +266,4 @@ function finish(){
   return bad.length ? 1 : 0;
 }
 // A sealed asset made the same way the panel does it, using core.js inside a page
-module.exports = { autoKit, kitWatch, panelLink, fakeWidget, extraArgs, answerPw, ROOT, ADMIN_TOKEN, attach, PORTS, sleep, until, check, eq, step, stored, webServer, startHost, newPage, spin, closeBrowser, stack, finish, pageErrors };
+module.exports = { autoKit, kitWatch, panelLink, fakeWidget, extraArgs, answerPw, ROOT, ADMIN_TOKEN, attach, PORTS, sleep, until, check, eq, step, stored, webServer, startHost, newPage, spin, deleteGiveaway, closeBrowser, stack, finish, pageErrors };

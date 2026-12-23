@@ -4,7 +4,7 @@
 (function(){
   'use strict';
   const start = () => {
-    for(const src of ['streamer.js?v=10', 'raffle.js?v=5', 'moderator.js?v=21', 'appsound-dialog.js?v=1', 'appsound.js?v=1', 'broadcast.js?v=9', 'draw.js?v=4', 'cursors.js?v=4','ui.js?v=22']){
+    for(const src of ['streamer.js?v=10', 'raffle.js?v=6', 'raffle-prizes.js?v=1', 'raffle-people.js?v=1', 'raffle-run.js?v=1', 'raffle-tab.js?v=1', 'moderator.js?v=22', 'appsound-dialog.js?v=1', 'appsound.js?v=1', 'broadcast.js?v=9', 'draw.js?v=4', 'cursors.js?v=4','ui.js?v=23']){
       const s = document.createElement('script'); s.src = src; s.async = false;   // по порядку: ui.js нужен готовый moderator.js, а boot() в moderator.js — готовый streamer.js
       document.body.appendChild(s);
     }
