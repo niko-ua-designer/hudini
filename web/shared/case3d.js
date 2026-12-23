@@ -558,9 +558,13 @@
     if(el.mode === 'names') return { n: el.viewer || w.n, c: w.c, note: rTx('выигрывает') + (el.prize ? ' ' + el.prize : ''), chance: rouChance(el), viewer: '', names: true, img: el.pimg };
     return { n: w.n, c: w.c, note: w.note, chance: rouChance(el), viewer: el.viewer };
   }
-  // Что нарисовано на колесе. «Кто выиграет»: ники последней прокрутки, до первой — участники из списка
-  const rList = (el, live) => el.mode !== 'names' ? (live ? el.segs : el.prizes)
-    : el.segs.length ? el.segs : el.people.map((p, i) => ({ n:p.n, w:p.w, c:ROU_COLORS[i % ROU_COLORS.length] }));
+  // Что нарисовано на колесе. «Кто выиграет»: ники последней прокрутки, до первой — участники из списка, если крутят список
+  function rList(el, live){
+    if(el.mode !== 'names') return live ? el.segs : el.prizes;
+    if(el.segs.length) return el.segs;
+    const people = el.source === 'list' ? el.people : [];
+    return people.map((p, i) => ({ n:p.n, w:p.w, c:ROU_COLORS[i % ROU_COLORS.length] }));
+  }
   const R_STILL = 4000;   // столько итог ещё мигает, потом кадр не меняется
 
   // ---- колесо: геометрия ----
@@ -592,10 +596,11 @@
     for(const seg of segs){
       const from = seg.start - Math.PI / 2, to = from + seg.span, isWin = win && seg.item === win;
       const grad = ctx.createRadialGradient(0, 0, R * 0.18, 0, 0, R);
-      grad.addColorStop(0, rShade(seg.item.c, isWin ? 0.06 : -0.42)); grad.addColorStop(1, rShade(seg.item.c, isWin ? 0 : -0.12));
+      // когда колесо встало, остальные секторы темнеют; сам победитель своего цвета, чтобы белая надпись читалась
+      const dim = win && !isWin ? 0.25 : 0;
+      grad.addColorStop(0, rShade(seg.item.c, isWin ? -0.3 : -0.42 - dim)); grad.addColorStop(1, rShade(seg.item.c, isWin ? 0 : -0.12 - dim));
       ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, R, from, to); ctx.closePath(); ctx.fillStyle = grad; ctx.fill();
       ctx.lineWidth = Math.max(1, R * 0.006); ctx.strokeStyle = isWin ? 'rgba(255,255,255,.95)' : 'rgba(0,0,0,.35)'; ctx.stroke();
-      if(isWin){ ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = rRgba(seg.item.c, 0.35); ctx.fill(); ctx.restore(); }
     }
     ctx.save(); ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.clip();
     const ls = Math.max(10, Math.round(R * 0.07)), cs = Math.max(9, Math.round(R * 0.05));
@@ -603,11 +608,15 @@
       if(seg.span < 0.05) continue;
       ctx.save(); ctx.rotate(seg.mid - Math.PI / 2); ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff';
       ctx.shadowColor = 'rgba(0,0,0,.65)'; ctx.shadowBlur = Math.max(2, R * 0.02); ctx.font = `800 ${ls}px ${font}`;
-      let name = String(seg.item.n || '').trim() || rTx('Без названия'), maxW = R * 0.62;
+      // надпись победителя отодвинута от края, чтобы её не накрывала стрелка, и обведена
+      const isWin = win && seg.item === win, end = R * (isWin ? 0.78 : 0.93);
+      let name = String(seg.item.n || '').trim() || rTx('Без названия'), maxW = R * (isWin ? 0.49 : 0.62);
       if(ctx.measureText(name).width > maxW){ while(name.length > 1 && ctx.measureText(name + '…').width > maxW) name = name.slice(0, -1); name = name.trimEnd() + '…'; }
       const odds = el.odds && el.mode !== 'names' && seg.span > 0.3;
-      ctx.fillText(name, R * 0.93, odds ? -ls * 0.55 : 0);
-      if(odds){ ctx.font = `700 ${cs}px ${font}`; ctx.fillStyle = 'rgba(255,255,255,.82)'; ctx.fillText(`${(seg.chance * 100).toFixed(seg.chance < 0.1 ? 1 : 0)}%`, R * 0.93, cs * 1.1); }
+      const y = odds ? -ls * 0.55 : 0;
+      if(isWin){ ctx.lineWidth = ls * 0.25; ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.strokeText(name, end, y); }
+      ctx.fillText(name, end, y);
+      if(odds){ ctx.font = `700 ${cs}px ${font}`; ctx.fillStyle = 'rgba(255,255,255,.82)'; ctx.fillText(`${(seg.chance * 100).toFixed(seg.chance < 0.1 ? 1 : 0)}%`, end, cs * 1.1); }
       ctx.restore();
     }
     ctx.restore();
@@ -768,7 +777,7 @@
     } else tk.style.visibility = 'hidden';
     // лампочки и экранчик
     const chase = phase === 'shake' ? Math.floor(t * (5 + lp * 22)) : S.spinning ? Math.floor(t * 1.6) : 0, idle = phase === 'idle' || phase === 'reveal' || phase === 'result';
-    c._bulbs.forEach((b, i) => b.classList.toggle('is-lit', (chase + i) % 4 < 2 || (idle && i % 7 === 0)));
+    c._bulbs.forEach((b, i) => b.classList.toggle('rm-is-lit', (chase + i) % 4 < 2 || (idle && i % 7 === 0)));
     const dots = '.'.repeat(1 + (Math.floor(t * 7) % 3));
     const scr = phase === 'shake' ? [rTx('РАЗДАЧА') + dots, 'busy'] : phase === 'drop' || phase === 'burst' || phase === 'reveal' || phase === 'result' ? [rTx('ПОЛУЧЕНО'), 'win']
       : S.spinning ? [rTx(phase === 'ticket' ? 'ПРИЁМ БИЛЕТА' : 'ЗАГРУЗКА…'), 'busy'] : [rTx('ВСТАВЬТЕ БИЛЕТ'), 'idle'];
@@ -787,8 +796,8 @@
         lid.style.transform = `translate3d(${(20 * rest + 100 * k) * c._k}px,${(-70 * rest + 48 * k) * c._k}px,0) rotate(${-28 * rest + 6 * k}deg)`;
       } else { cp.style.transform = 'none'; cp.style.opacity = '1'; lid.style.transform = `translate3d(${100 * c._k}px,${48 * c._k}px,0) rotate(6deg)`; }
       r.flash.style.opacity = phase === 'burst' ? String(Math.sin(lp * Math.PI) * 0.9) : '0'; r.flash.style.transform = `scale(${1 + lp * 1.8})`;
-      r.trayLight.classList.add('is-on');
-    } else { cp.hidden = true; r.trayLight.classList.remove('is-on'); r.flash.style.opacity = '0'; }
+      r.trayLight.classList.add('rm-is-on');
+    } else { cp.hidden = true; r.trayLight.classList.remove('rm-is-on'); r.flash.style.opacity = '0'; }
     // бумажка с призом
     const showPaper = res && (phase === 'reveal' || phase === 'result');
     if(showPaper){

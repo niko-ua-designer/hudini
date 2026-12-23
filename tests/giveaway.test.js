@@ -89,6 +89,47 @@ const { step, check, eq, until, sleep } = T;
     eq(await p.evaluate(() => { const segs = [{ n: 'a', w: 1 }, { n: 'b', w: 3 }]; const at = jit => +rouTarget({ segs, win: 1, jit, from: 0 }).rest.toFixed(6); return [at(0.4) === at(0), at(-0.4) === at(0)]; }), [true, true], 'wheel: the pointer is in the middle of the sector');
   });
 
+  await run('capsule lamps and tray light are lit', async () => {
+    await fresh('capsule'); await onWid('capsule');
+    const colours = () => wid.evaluate(() => new Set([...document.querySelectorAll('.rm-bulb')].map(b => getComputedStyle(b).backgroundImage + getComputedStyle(b).backgroundColor)).size);
+    check(await until(async () => await colours() > 1, 8000), 'some lamps look lit, some do not');
+    await spin({ who: 'amy' }); await age();
+    check(await until(() => resultShown('capsule'), 20000), 'the result is up');
+    check(await until(() => wid.evaluate(() => getComputedStyle(document.querySelector('.rm-tray__light')).opacity > 0.4), 5000), 'the tray light is on');
+  });
+
+  await run('the winner slip shows its colour and the wheel label stays readable', async () => {
+    const prizes = [{ n: 'AK-47 Redline', w: 1, c: '#808080' }, { n: 'Sticker', w: 1, c: '#808080' }];
+    await fresh('wheel', { prizes, odds: false }); await onWid('wheel');
+    // what the wheel writes, and where along the radius
+    await wid.evaluate(() => {
+      window.__labels = {};
+      const proto = CanvasRenderingContext2D.prototype, fill = proto.fillText, stroke = proto.strokeText;
+      proto.fillText = function(t, x, y){ (window.__labels[t] ||= {}).x = x / (this.canvas.offsetWidth / 2); return fill.call(this, t, x, y); };
+      proto.strokeText = function(t, x, y){ (window.__labels[t] ||= {}).outlined = true; return stroke.call(this, t, x, y); };
+    });
+    await spin({ who: 'amy' }); await age();
+    check(await until(() => resultShown('wheel'), 15000), 'the result is up');
+    await sleep(600);
+    const name = await p.evaluate(() => giveCurrent().segs[giveCurrent().win].n);
+    const label = await wid.evaluate(n => window.__labels[n], name);
+    check(label.x < 0.75 && label.outlined, 'the winning label ends before the pointer and has an outline', label);
+    // a point of the winning sector beside its label: it keeps the prize colour, not a washed-out one
+    const grey = await wid.evaluate(() => { const c = document.querySelector('.rm-wheel canvas'), k = c.width / 2; return c.getContext('2d').getImageData(Math.round(k - k * 0.6), Math.round(k + k * 0.3), 1, 1).data[0]; });
+    check(grey > 60 && grey <= 0x80 + 8, 'the winning sector is not brightened', grey);
+    check(await wid.evaluate(() => /inset/.test(getComputedStyle(document.querySelector('.rm-paper')).boxShadow)), 'the colour stripe of the slip is inside the clipped shape');
+  });
+
+  await run('a long nickname of the winner is not cut off', async () => {
+    const long = [{ n: 'W'.repeat(40), w: 1 }];
+    for (const [view, box] of [['wheel', '.rm-paper__what'], ['case', '.cs-bname'], ['reel', '.rf-wname b']]) {
+      await fresh(view, { source: 'list', people: long, mode: 'names' }); await onWid(view);
+      await spin(); await age();
+      check(await until(() => resultShown(view), 20000), view + ': the result is up');
+      eq(await wid.evaluate(s => { const n = document.querySelector(s), r = n.getBoundingClientRect(), o = n.parentElement.getBoundingClientRect(); return n.scrollWidth <= n.clientWidth + 1 && r.right <= o.right + 1; }, box), true, view + ': the whole name fits');
+    }
+  });
+
   await run('every view can draw a prize for a viewer or a viewer who wins', async () => {
     eq(await p.evaluate(() => ['raffle', 'case', 'roulette'].map(type => sanitizeEl({ id: 'o', type }).mode)), ['names', 'prize', 'prize'], 'saved giveaways keep what they drew');
     await tab();

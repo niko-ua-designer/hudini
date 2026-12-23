@@ -29,14 +29,14 @@ const { step, check, eq, until, sleep } = T;
           if (!['capsule', 'wheel'].includes(o.view) || o.prizes.length > ROU_MAX || o.segs.length > ROU_MAX || o.people.length > ROU_PEOPLE || o.used.length > ROU_PEOPLE) bad++;
           if (o.prizes.some(p => typeof p.n !== 'string' || p.n.length > 40 || !(p.w >= 0 && p.w <= 1000) || !/^#[0-9a-f]{6}$/i.test(p.c))) bad++;
           if (o.people.some(p => !p.n || p.w < 1 || p.w > 100)) bad++;
-          if (!/^#[0-9a-f]{6}$/i.test(o.accent) || !/^#[0-9a-f]{6}$/i.test(o.color) || o.fs < 1 || o.fs > 12 || o.vol < 0 || o.vol > 1 || o.hideAfter < 3 || o.hideAfter > 120) bad++;
+          if (!/^#[0-9a-f]{6}$/i.test(o.accent) || !/^#[0-9a-f]{6}$/i.test(o.color) || o.fs < 1 || o.fs > 12 || o.vol < 0 || o.vol > 1 || o.hideAfter < 0 || o.hideAfter > 120) bad++;
           if (o.win < -1 || o.win >= Math.max(1, o.segs.length) || (o.win >= 0 && !o.segs[o.win])) bad++;
         } catch { thrown++; }
       }
       return { thrown, bad, noId: sanitizeEl({ type: 'roulette' }), def: (({ view, fs, once, odds, who, hideAfter, win, prizes, people }) => ({ view, fs, once, odds, who, hideAfter, win, p: prizes.length, pe: people.length }))(sanitizeEl({ id: 'q', type: 'roulette' })) };
     });
     eq([r.thrown, r.bad, r.noId], [0, 0, null], 'no exception, every field inside its limits, an element without id is dropped');
-    eq(r.def, { view: 'capsule', fs: 4, once: true, odds: true, who: true, hideAfter: 10, win: -1, p: 0, pe: 0 }, 'defaults');
+    eq(r.def, { view: 'capsule', fs: 4, once: true, odds: true, who: true, hideAfter: 0, win: -1, p: 0, pe: 0 }, 'defaults');
     const lim = await mod.evaluate(() => { const o = sanitizeEl({ id: 'q', type: 'roulette', prizes: Array.from({ length: 99 }, (_, i) => ({ n: 'p' + i, w: 9e9 })), people: Array.from({ length: 999 }, (_, i) => ({ n: 'n' + i, w: -5 })), win: 7, segs: [{ n: 'a', w: 1 }] }); return [o.prizes.length, o.prizes[0].w, o.people.length, o.people[0].w, o.win]; });
     eq(lim, [30, 1000, 200, 1, -1], 'at most 30 prizes (weight ≤ 1000) and 200 participants; a winner outside the snapshot is dropped');
   });

@@ -356,17 +356,26 @@ function shownPool(pool, win, max){
   while(keep.size<max) keep.add(rest.splice(Math.random()*rest.length|0, 1)[0]);
   return pool.filter(p=>keep.has(p));
 }
-// кейс, колесо и капсулы «Кто выиграет»: крутятся ники участников
+// кейс, колесо и капсулы «Кто выиграет»: крутятся ники участников. Возвращает ник победителя или false
 function namesSpin(el, test){
   if(el.type==='roulette' && rouBusy(el, nowMs())) return toast('Розыгрыш ещё крутится'), false;
   const got=pickName(el, test); if(!got) return false;
-  const { pool, win, weight } = got, nick=win[1].user;
-  const shown=shownPool(pool, win, el.type==='case' ? CASE_NAMES : ROU_MAX), at=shown.indexOf(win);
-  const ok=el.type==='case'
-    ? (el.names=shown.map(p=>({ n:p[1].user, img:'', r:p===win ? (Math.random()<0.5 ? 4 : 3) : Math.random()*4|0, p:weight(p[1]), sp:0 })), caseOpen(el, test ? '' : nick, '', test, at))
-    : rouSpin(el, nick, test, { list:shown.map((p, i)=>({ n:p[1].user, w:weight(p[1]), c:ROU_COLORS[i%ROU_COLORS.length] })), win:at });
-  if(ok && !test && el.source==='list') takeFromList(el, nick);
-  return ok && nick;
+  const nick=got.win[1].user;
+  if(!(el.type==='case' ? openNamesCase(el, got, test) : spinNamesWheel(el, got, test))) return false;
+  if(!test && el.source==='list') takeFromList(el, nick);
+  return nick;
+}
+function openNamesCase(el, { pool, win, weight }, test){
+  const shown=shownPool(pool, win, CASE_NAMES);
+  // редкость здесь только цвет карточки; победителю достаётся яркий
+  const color=p=>p===win ? (Math.random()<0.5 ? 4 : 3) : Math.random()*4|0;
+  el.names=shown.map(p=>({ n:p[1].user, img:'', r:color(p), p:weight(p[1]), sp:0 }));
+  return caseOpen(el, test ? '' : win[1].user, '', test, shown.indexOf(win));
+}
+function spinNamesWheel(el, { pool, win, weight }, test){
+  const shown=shownPool(pool, win, ROU_MAX);
+  const list=shown.map((p, i)=>({ n:p[1].user, w:weight(p[1]), c:ROU_COLORS[i%ROU_COLORS.length] }));
+  return rouSpin(el, win[1].user, test, { list, win:shown.indexOf(win) });
 }
 // лента «Кто выиграет»
 function rafSpin(el, test){
