@@ -23,6 +23,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - The panel tells a moderator that they were disconnected or that moderators are not let in.
 - The panel says when the clocks of two computers differ by more than 5 minutes, and how many elements with local links were left out.
 - Porthole is no longer one of the described ways to connect; it can be downloaded there: https://porthole.sestudio.org/#download
+- "Moderator sound" slider in the OBS dock and in Hudini Host: how loud moderators' screens and microphones are on stream.
 - A shared screen can carry sound: "Sound on stream" and volume on the layer, and a "Sound from the streamer" switch for moderators. Off until turned on; tick sound sharing in the system window.
 - In the program on Windows 11 and Linux you choose whose sound goes with the shared screen: all, only the chosen programs, all but the chosen ones, or none. Hudini's own sound is not sent.
 - The Linux program cannot capture the screen on NVIDIA graphics until WebKitGTK 2.55.1. The panel says when the screen gives no picture.

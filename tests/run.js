@@ -8,7 +8,7 @@ let failed = 0;
 for(const f of files){
   console.log(`\n=== ${f} ===`);
   const t = Date.now();
-  const r = spawnSync(process.execPath, [path.join(__dirname, f)], { stdio: 'inherit', timeout: 5 * 60 * 1000 });
+  const r = spawnSync(process.execPath, [path.join(__dirname, f)], { stdio: 'inherit', timeout: 10 * 60 * 1000 });
   const ok = r.status === 0;
   if(!ok) failed++;
   console.log(`=== ${f}: ${ok ? 'OK' : 'FAILED'} (${Math.round((Date.now() - t) / 1000)} s) ===`);

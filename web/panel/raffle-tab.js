@@ -210,7 +210,7 @@ function giveInit(){
   $('gWhichSel').onchange=e=>{ const el=byId(e.target.value); if(el) giveShow(el); };
   clickV('gSrc', v=>actG(G=>{
     if(giveBusy(G)) return toast('Сначала дождись конца прокрутки');
-    G.source=v;
+    G.source=v; G.run=false;
     if(v==='one' && namesMode(G)){ setMode(G, 'prize'); toast('Одному нику выбирать не из кого: включено «Несколько призов»', 4000); }
     const c=raf();
     if(v==='chat' || !c) return;

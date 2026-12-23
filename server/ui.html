@@ -456,7 +456,9 @@ dialog.k-dialog>p:empty{display:none}
                   <label class="k-tg"><span class="k-tl">Модераторы могут показывать камеру</span><input type="checkbox" class="k-sw" id="perm_cam" data-perm="cam"></label>
                   <label class="k-tg"><span class="k-tl">Модераторы могут показывать экран</span><input type="checkbox" class="k-sw" id="perm_screen" data-perm="screen"></label>
                   <label class="k-tg"><span class="k-tl">Модераторы могут говорить в микрофон</span><input type="checkbox" class="k-sw" id="perm_mic" data-perm="mic"></label>
-                </div></div>
+                </div>
+                  <div class="k-fld"><div class="k-fl"><span>Звук модераторов</span></div><div class="k-fc"><div class="k-sl k-grow"><input type="range" id="modVol" class="k-rng" min="0" max="100" step="1" aria-label="Звук модераторов"><em class="k-val" id="modVolV" data-i18n-skip></em></div></div></div>
+                </div>
               </div>
             </div>
           </section>
@@ -782,7 +784,16 @@ function renderDockState(s){
   $('stHidden').hidden=!c.hidden; $('stPaused').hidden=!c.paused; $('stMedia').hidden=!c.mediaOff;
   for(const k of ['cam','screen','mic']) $('perm_'+k).closest('.k-tg').classList.toggle('over', !!c.mediaOff);
   $('mediaRow').hidden=c.mediaOff===undefined; $('mediaOn').checked=!c.mediaOff;
+  renderModVol(String(c.modVol ?? 100));
 }
+// «Звук модераторов»: тот же ползунок, что в панели OBS. Значение программы пишем, только когда оно поменялось: ползунок под рукой не прыгает
+function renderModVol(v){
+  const r=$('modVol');
+  if(r.dataset.v===v) return;
+  r.dataset.v=r.value=v; $('modVolV').textContent=v+'%'; HudiniKit.fill(r);
+}
+$('modVol').oninput=e=>{ $('modVolV').textContent=e.target.value+'%'; };
+$('modVol').onchange=e=>{ e.target.dataset.v=''; send('/api/control', { action:'modvol', value:Number(e.target.value) }); };
 $('mediaOn').onchange=e=>send('/api/control', { action:e.target.checked ? 'mediaon' : 'mediaoff' });
 for(const b of document.querySelectorAll('[data-ctl]')) b.onclick=()=>send('/api/control', { action:b.dataset.ctl });
 async function refresh(){

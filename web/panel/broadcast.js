@@ -310,10 +310,10 @@
 
   // тот же звук строкой во вкладке «Звук»: есть, пока модератору идёт картинка стримера
   window.shareSound = {
-    live:() => !isStreamer() && !!$('streamBg').srcObject || !isStreamer() && !!$('streamBg').getAttribute('src'),
+    live:() => !isStreamer() && !!($('streamBg').srcObject || $('streamBg').getAttribute('src')),
     get:() => num(lsGet('overlay.bgVol', 1), 1, 0, 1),
     muted:() => !pref('bgSound', false),
-    set(volume, on){ if(volume != null) lsSet('overlay.bgVol', volume); if(on != null) lsSet('overlay.bgSound', on); paintBg(); bgUi(); },
+    set(volume, on){ if(on && volume == null && this.get() < 0.005) volume = 0.8; if(volume != null) lsSet('overlay.bgVol', volume); if(on != null) lsSet('overlay.bgSound', on); paintBg(); bgUi(); },
   };
   window.hudiniBroadcast = {
     // payload of the `rtc` topic (moderator.js onMessage)

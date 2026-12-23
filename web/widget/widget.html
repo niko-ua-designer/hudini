@@ -148,11 +148,13 @@ function setPerms(p){
   applyState(lastState);
 }
 let visible=true, lastState={ visible:true, els:[], raffle:null };
+// «Звук модераторов» в доке и окне Host (0–1): множитель громкости трансляций модераторов, трансляций стримера не касается
+let MOD_VOL=1;
 // Живая картинка в слое stream: пока потока нет, слой прозрачный. Звук только если слой его просит.
 window.streamPaint=(node, el)=>{
   if(!media) return;
   const live=!el.hidden && !hostHidden();
-  media.paint(node, live ? el : { ...el, owner:'' }, { muted:!el.sound || el.kind==='cam' || (el.kind==='mic' && !PERMS.mic && el.owner!=='streamer') || hostHidden() || !soundOk() || el.hidden, volume:num(el.vol*masterVol(),1,0,1) });
+  media.paint(node, live ? el : { ...el, owner:'' }, { muted:!el.sound || el.kind==='cam' || (el.kind==='mic' && !PERMS.mic && el.owner!=='streamer') || hostHidden() || !soundOk() || el.hidden, volume:num(el.vol*masterVol()*(el.owner==='streamer' ? 1 : MOD_VOL),1,0,1) });
 };
 // Какие потоки нужны: показанные слои. Владелец и вид берутся только из экрана, подписанного модератором.
 function streamsWanted(){
@@ -457,6 +459,7 @@ async function start(){
       const o=c.off && typeof c.off==='object' ? c.off : {};
       OFF={ chat:o.chat===true, cs2:o.cs2===true, sound:o.sound===true, draw:o.draw===true, fx:o.fx===true, tab:o.tab===true };
       HIDE_IDS=new Set(Array.isArray(c.hideIds) ? c.hideIds.filter(x=>typeof x==='string').slice(0,200) : []);   // глазик стримера в доке
+      MOD_VOL=num(c.modVol,100,0,100)/100;
       if(c.hidden || !soundOk()){ stopSounds(); pendingSounds.clear(); }
       if(c.hidden || !fxOk() || !soundOk()) document.querySelectorAll('.vfx').forEach(l=>l._done?.());
       applyState(lastState);   // спрятано: видео без звука, сайты и ролики выгружены; вернули: всё как в последнем экране

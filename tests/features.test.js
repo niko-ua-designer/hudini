@@ -462,7 +462,7 @@ const { step, check, eq, until, sleep } = T;
     await mod.evaluate(() => { scnList().push({ id: 'ace1', name: 'triple', on: true, trig: { type: 'cs2', ev: 'multikill', n: 3, cd: 0 }, acts: [{ t: 'shake' }] }); saveScn(); renderScn(); });
     await mod.click('[data-tab=add]'); await mod.click('[data-add=cs2]');
     await mod.click('[data-add=cs2]'); await mod.selectOption('#iCsView', 'streak');
-    await wid.evaluate(() => { window.__s = 0; const o = shake; shake = () => { window.__s++; o(); }; });
+    await wid.evaluate(() => { window.__s = 0; const o = StageFx.shake; StageFx.shake = n => { window.__s++; o(n); }; });
     await gsi(me(0, 5)); await sleep(400);
     check(await until(async () => (await wid.$$eval('.cs2[data-view=card]', n => n.map(x => x.textContent))).some(t => t.includes('streamer') && t.includes('Dust2'))), 'card shows name and map');
     await gsi(me(1, 6)); await sleep(250); await gsi(me(2, 7)); await sleep(250); await gsi(me(3, 8));

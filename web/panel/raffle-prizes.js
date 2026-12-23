@@ -60,7 +60,7 @@ function initPrizes(){
     if(G.type==='case'){ if(G.items.length<40) G.items.push({ n:sT('Предмет'), r:2, p:0, img:'' }); }
     else if(G.prizes.length<ROU_MAX) G.prizes.push({ n:sT('Приз')+' '+(G.prizes.length+1), w:10, c:ROU_COLORS[G.prizes.length%ROU_COLORS.length], note:'' });
   }));
-  const spread=(G, share)=>{ const key=G.type==='case' ? 'p' : 'w', used=listOf(G).filter(it=>!it.sp || G.kind==='second'); for(const it of used) it[key]=Math.min(100, Math.round(share(it, used, key)*100)/100); };
+  const spread=(G, share)=>{ const key=G.type==='case' ? 'p' : 'w', used=listOf(G).filter(it=>(!it.sp || G.kind==='second') && !prizeGone(G, it)); for(const it of used) it[key]=Math.min(100, Math.round(share(it, used, key)*100)/100); };
   click('gEven', ()=>actG(G=>spread(G, (it, used)=>100/used.length)));
   click('gFix', ()=>actG(G=>{ const total=prizeTotal(G); if(total>0) spread(G, (it, used, key)=>it[key]/total*100); }));
   $('gPrizes').addEventListener('change', e=>{

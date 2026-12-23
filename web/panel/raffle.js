@@ -165,6 +165,7 @@ function copyCommon(G, T){
   const o={ ...T };
   if(o.mode!==G.mode && hasResult(o)) removeResult(o);   // прежний итог этого вида разыгрывал другое
   if(o.type==='raffle') unPrize(o);
+  o.run=false;   // серия шла в прежнем виде
   for(const k of SHARED_KEYS) if(G[k]!==undefined) o[k]=cloneJ(G[k]);
   if(G.type!=='case'){ o.x=G.x; o.y=G.y; }   // кейс всегда на весь экран, своего места у него нет
   const title=ownTitle(G); if(title) o[titleKey(o)]=title;
@@ -187,7 +188,7 @@ function putGive(el){
 // кто из видов одного розыгрыша на экране: T, а пока для него идёт сбор из чата — карточка сбора
 function arrange(T, visible){
   const c=raf(), mine=c && c.gw===T.gw;
-  const pending=mine && (T.source==='chat' && (c.phase==='collect' || c.phase==='closed' && !!c.to) || c.phase==='spin' && !!c.to);
+  const pending=mine && (T.source==='chat' && (c.phase==='collect' || c.phase==='closed' && !!c.to) || c.phase==='spin' && (!!c.to || prizePending(c)));
   const S=pending && T!==c ? c : T;
   if(c && mine) c.to=S===c && T!==c ? T.id : '';
   for(const e of [T, ...giveSibs(T)]){ if(e.id===S.id) unpark(e, visible); else park(e); }
@@ -231,7 +232,7 @@ function switchView(view){
   if(wasSelected) select(stageOf(T).id); else renderAll();
 }
 // копия, экран другой комнаты, библиотека: элемент становится самостоятельным
-function giveLoose(el){ if(isGive(el)){ el.gw=''; el.parked=false; } return el; }
+function giveLoose(el){ if(isGive(el)){ el.gw=''; el.parked=false; el.run=false; } return el; }
 
 // ---------- участники из чата ----------
 // Участники живут в пульте (и в хранилище, чтобы пережить перезагрузку пульта)
@@ -278,7 +279,7 @@ function rafOnChat(user, text, msg){
 }
 function startCollect(G, ms){
   const C=ensureCollector(G);
-  G.source='chat';
+  G.source='chat'; G.run=false;
   unPrize(C);
   if(C!==G){
     removeResult(G);
@@ -526,7 +527,7 @@ function giveSpin(G, { who='', amount='', test=false }={}){
     // из чата и списка сначала выбирается зритель, потом ему приз
     if(!test && !nick){
       if(prizePending(G)) return spinPickedPrize(G, amount);
-      if(G.source!=='one') return spinViewer(G);
+      if(G.source!=='one') return spinViewer(G, amount);
       if(G.type==='roulette'){ const i=rouPickIdx(G.people, cryptoUnit(), x=>x.w); if(i>=0) nick=G.people[i].n; }   // колесо и капсулы без ника берут из списка
       if(!nick) return toast('Впиши ник зрителя'), false;
     }
@@ -700,7 +701,7 @@ function rouFromChat(el, kind, text, msg){
     if(el.people.length>=ROU_PEOPLE) return skip('список участников полон');
     el.people=[...el.people, { n:nick, w:1 }]; el.source='list'; pendMark(el.id, 'p:'+nick);
   } else {
-    if(giveBusy(el)) return skip('розыгрыш занят');
+    if(giveBusy(el) || prizePending(el)) return skip('розыгрыш занят');   // приз ждёт выбранный зритель
     if(!hasPrizes(el)) return skip('нет призов');
     if(!giveSpin(el, { who:nick })) return skip('не получилось');
   }
@@ -734,7 +735,7 @@ function giveKeep(s, wv){
     for(const key of ['prizes','items']) r[key]?.forEach((p, i)=>{ const was=l[key]?.[i]; if(was?.out && was.n===p.n && !p.out){ p.out=1; did=true; } });
     if(wv>=GIVE_WV) continue;
     for(const k of [...GIVE_NEW, ...GIVE_NEW_OF[r.type]]){
-      if(r.type==='roulette' && GIVE_OLD_ROULETTE.has(k) || k==='to' && r.phase==='spin') continue;   // старый пульт уже прокрутил ленту сам
+      if(r.type==='roulette' && GIVE_OLD_ROULETTE.has(k) || k==='to' && r.phase==='spin' && r.spinAt!==l.spinAt) continue;   // старый пульт уже прокрутил ленту сам
       if(l[k]!==undefined && canonJSON(l[k])!==canonJSON(r[k])){ r[k]=cloneJ(l[k]); did=true; }
     }
     if(r.type==='roulette') for(const k of ['prizes','segs']) r[k].forEach((p, i)=>{

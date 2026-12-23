@@ -222,10 +222,15 @@ const { step, check, eq, until, sleep } = T;
       eq(await p.evaluate(() => viewOf(giveCurrent())), view, 'the tab stays on the view');
       await chat('Alice', '!участвую'); await chat('Bob', '!участвую');
       check(await until(async () => (await p.textContent('#gN')) === '2'), 'two entrants in the tab');
-      await p.evaluate(() => { state.raffle.closeAt = Date.now() + 300; });   // the 10 seconds are over
-      check(await until(() => p.evaluate(() => { const g = giveCurrent(); return g.type === 'case' ? !!g.openAt : !!g.spinAt; }), 6000), 'at the end it spins by itself');
+      await p.evaluate(() => { giveCurrent().flow = 'prize'; state.raffle.closeAt = Date.now() + 300; });   // the 10 seconds are over
+      check(await until(() => p.evaluate(() => prizePending(giveCurrent())), 6000), 'at the end the reel picks a viewer by itself');
+      const picked = await p.evaluate(() => state.raffle.winner);
+      eq(await p.evaluate(() => state.raffle.winners), [], 'not a winner until the prize is known');
+      await stream(['raffle'], 'the reel with the viewer is on stream');
+      await p.evaluate(() => { const c = state.raffle; c.spinAt -= 15000; c.ro = c.st = c.spinAt; publishNow(1); });   // the reel has stopped
+      check(await until(() => p.evaluate(() => { const g = giveCurrent(); return g.type === 'case' ? !!g.openAt : !!g.spinAt; }), 9000), 'then the view spins their prize by itself');
       s = await p.evaluate(() => { const g = giveCurrent(), c = state.raffle; return [g.type === 'case' ? g.donor : g.viewer, c.winners, c.phase, c.to, c.parked, g.parked]; });
-      check(['Alice', 'Bob'].includes(s[0]) && s[1][0] === s[0], 'for a chat participant, who is counted as a winner', s);
+      check(['Alice', 'Bob'].includes(picked) && s[0] === picked && s[1][0] === picked, 'for the picked participant, who is counted as a winner', s);
       eq(s.slice(2), ['closed', '', true, false], 'the entry card is gone, the view is back');
       await stream([view], 'on stream');
       check(await p.isDisabled('#gSpin') && await p.isDisabled(`#gViews [data-v=reel]`), 'while it spins neither another spin nor a switch of the view');
@@ -313,7 +318,8 @@ const { step, check, eq, until, sleep } = T;
         await Promise.all([p, p2].map(page => page.evaluate(() => $('gSpin').click())));
         await sleep(2000);
         eq(await spins(), 1, `${view}, ${round}: one spin in total`);
-        eq(await p.evaluate(() => [giveCurrent().used.length, hasResult(giveCurrent())]), [round === 'first' ? 1 : 2, true], `${view}, ${round}: one viewer left the list`);
+        if (view === 'reel') eq(await p.evaluate(() => [giveCurrent().used.length, hasResult(giveCurrent())]), [round === 'first' ? 1 : 2, true], `${view}, ${round}: one viewer left the list`);
+        else eq(await p.evaluate(() => [giveCurrent().used.length, prizePending(giveCurrent())]), [0, true], `${view}, ${round}: one viewer is picked and waits for the prize`);
         if (view === 'reel') {
           const at = await p.evaluate(() => state.raffle.spinAt);
           check(await p.isDisabled('#gSpin'), 'reel: the button is off while it spins');
@@ -321,7 +327,7 @@ const { step, check, eq, until, sleep } = T;
           eq(await p.evaluate(() => [state.raffle.spinAt, state.raffle.used.length]), [at, round === 'first' ? 1 : 2], 'and a second spin is refused');
         }
         await p.click('#gHideResult');
-        check(await until(() => p2.evaluate(() => !hasResult(giveCurrent()))), 'both see the reset');
+        check(await until(() => p2.evaluate(() => !hasResult(giveCurrent()) && !pickOf(giveCurrent()))), 'both see the reset');
       }
       await clean(); await sleep(500);
     }

@@ -482,7 +482,9 @@ const OFF_NAMES = { chat:'chat', cs2:'CS2 HUD', sound:'sounds', draw:'drawings',
 const cleanOff = o => Object.fromEntries(OFF_KEYS.map(k => [k, o?.[k]===true]));
 // hideIds — элементы, которые стример спрятал глазиком в доке: их прячет только виджет, экран модераторов не меняется
 const cleanIds = a => [...new Set((Array.isArray(a) ? a : []).filter(x => typeof x==='string' && x.length>0 && x.length<=40))].slice(0, 200);
-const ctl = { hidden:cfg.ctlHidden===true, paused:cfg.ctlPaused===true, stop:0, off:cleanOff(cfg.ctlOff), hideIds:cleanIds(cfg.hideIds), mediaOff:cfg.mediaOff===true };
+// modVol — «Звук модераторов», 0–100 %: множитель громкости их трансляций на стриме (применяет виджет, переживает перезапуск)
+const cleanVol = v => Number.isFinite(v) ? Math.round(Math.min(100, Math.max(0, v))) : 100;
+const ctl = { modVol:cleanVol(cfg.modVol), hidden:cfg.ctlHidden===true, paused:cfg.ctlPaused===true, stop:0, off:cleanOff(cfg.ctlOff), hideIds:cleanIds(cfg.hideIds), mediaOff:cfg.mediaOff===true };
 async function publishCtl(){
   if(!ROOM || !AES) return;
   aedes.publish({ cmd:'publish', topic:T('host'), payload:await sealAES({ ...ctl, t:Date.now() }), qos:1, retain:true, dup:false }, ()=>{});
@@ -895,7 +897,7 @@ function liveState(){
   return unknown && !off ? 'unknown' : 'off';
 }
 
-// Экран переживает выход из программы: последний присланный пульт лежит на диске запечатанным, как пришёл
+// Экран переживает выход из программы: последний экран с верной подписью (parseScreen) лежит на диске запечатанным, как пришёл
 const SCREEN_FILE = path.join(BASE, 'screen.bin');
 let screenKeep = null, screenKeepT = null;
 function saveScreen(){
@@ -903,17 +905,22 @@ function saveScreen(){
   if(!screenKeep) return;
   try{ writeWhole(SCREEN_FILE, screenKeep); screenKeep = null; }catch(e){ log('⚠ Could not save the screen:', e.message); }
 }
-function keepScreen(payload){ screenKeep = Buffer.from(payload); screenKeepT ||= setTimeout(saveScreen, 1000); }
+// перед выходом: последний экран мог ещё не дойти до разбора
+async function flushScreen(){ try{ await parseScreen(); }catch{} saveScreen(); }
+function keepScreen(payload){
+  screenKeep = Buffer.from(payload);
+  if(shuttingDown) saveScreen(); else screenKeepT ||= setTimeout(saveScreen, 1000);
+}
 async function restoreScreen(){
   let box; try{ box = fs.readFileSync(SCREEN_FILE); }catch{ return; }
-  if(!await openSigned(box)) return;   // экран другой комнаты
+  if(!await openSigned(box) || screen || screenBuf) return;   // экран другой комнаты, или пульт уже прислал новый
   aedes.publish({ cmd:'publish', topic:T('state'), payload:box, qos:1, retain:true, dup:false }, ()=>{});
   noteScreen(box);
 }
 
 aedes.on('publish', (packet, client) => {
   if(client && inRoom(packet.topic) && packet.topic.endsWith('/hb') && !client.conn?._mod){ status.obsSeen = Date.now(); widgetBeat(client.id, packet.payload); }
-  if(client && ROOM && packet.topic===T('state') && packet.payload?.length){ noteScreen(packet.payload); keepScreen(packet.payload); }
+  if(client && ROOM && packet.topic===T('state') && packet.payload?.length) noteScreen(packet.payload);
 });
 
 // ---------- Медиа: камера, экран и микрофон (сигналинг rtc и запасной путь /media) ----------
@@ -1307,6 +1314,7 @@ function noteScreen(buf){
 async function parseScreen(){
   const b = screenBuf; screenBuf = null;
   const m = await openSigned(b);
+  if(m && Array.isArray(m.els)) keepScreen(b);
   if(m && Array.isArray(m.els) && (!screen || (asNum(m.t)||0) >= screen.t)){
     screenNum = m.cs2auto?.num==='hud' ? 'hud' : 'game';
     screenStrip = typeof m.cs2auto?.strip==='string' ? m.cs2auto.strip.slice(0, 200) : 'Lite, Premium';
@@ -2294,8 +2302,9 @@ function updStatus(lang){
   return { state:upd.state, latest:upd.latest, err:upd.err, auto:upd.auto, ready:!!upd.staged, compiled, checkedAt:upd.checkedAt, prog:upd.prog,
     channel:channel(), kind:ver ? kindOf(ver) : null, rollback:channel()==='stable' ? upd.rollback : null, ...(held ? { held } : {}), ...(sections.length ? { notes:{ ver, sections } } : {}) };
 }
-function stopForRestart(){
+async function stopForRestart(){
   shuttingDown=true;
+  await flushScreen();   // до закрытия порта: новая версия читает экран, как только займёт его
   try{ local.closeAllConnections?.(); local.close(); modSrv.closeAllConnections?.(); modSrv.close(); }catch{}
 }
 // Starts the new version. Resolves once its process exists, rejects if it could not be started: until then this one stays
@@ -2335,7 +2344,7 @@ async function applyAppUpdate(staged){
   const args = ['--updated', '--wait-pid', String(APP_PID), ...(appTray ? ['--minimized'] : [])];
   try{ await launch(APP_EXE, args, { cwd:APP_ROOT }); }
   catch(e){ putBack(moved); launchFailed(e); return false; }
-  stopForRestart();
+  await stopForRestart();
   try{ fs.rmSync(path.join(BASE, 'update'), { recursive:true, force:true }); }catch{}
   appSay('RESTART');   // программа с окном закрывается сама
   setTimeout(()=>process.exit(0), 400);
@@ -2375,7 +2384,7 @@ async function installStaged(staged){
     try{ fs.rmSync(exe, { force:true }); fs.renameSync(old, exe); }catch(e2){ log('⚠ Could not restore the old version:', e2.message); }
     launchFailed(e); return false;
   }
-  stopForRestart();
+  await stopForRestart();
   setTimeout(()=>process.exit(0), 400);
   return true;
 }
@@ -2838,12 +2847,16 @@ const local = http.createServer(async (req, res) => {
       if(req.method==='POST' && p==='/api/mods/kick'){ kickMods('streamer disconnected everyone'); return send(res, 200, JSON.stringify({ ok:true }), 'application/json'); }
       if(req.method==='POST' && p==='/api/notice'){ const { id } = JSON.parse(await readBody(req, 1024)); if(id==='cf'){ delete cfg.cfNotice; saveCfg(); } if(id==='room'){ delete cfg.roomNotice; saveCfg(); } return send(res, 200, JSON.stringify({ ok:true }), 'application/json'); }
       if(req.method==='POST' && p==='/api/control'){
-        const { action, key, on } = JSON.parse(await readBody(req, 1024));
+        const { action, key, on, value } = JSON.parse(await readBody(req, 1024));
         if(['mediaallow', 'mediadeny', 'mediastop', 'mediaoff', 'mediaon'].includes(action)) mediaAction(action, key);
         else if(action==='off'){   // быстрый выключатель: on=true — выключить на стриме
           if(!OFF_KEYS.includes(key)) throw new HttpErr(400, 'неизвестный выключатель');
           if(ctl.off[key]!==!!on){ log(on ? '🚫 Streamer turned off on stream: '+OFF_NAMES[key] : '✅ Streamer turned back on on stream: '+OFF_NAMES[key]); }
           ctl.off = { ...ctl.off, [key]:!!on }; cfg.ctlOff = ctl.off; keepCfg();
+        }
+        else if(action==='modvol'){
+          if(!Number.isFinite(value)) throw new HttpErr(400, 'неизвестное действие');
+          ctl.modVol = cfg.modVol = cleanVol(value); keepCfg(); log('🔉 Streamer set the moderator sound to '+ctl.modVol+'%');
         }
         else if(action==='hideel'){   // глазик в доке: спрятать элемент на стриме (только у стримера)
           const id = typeof key==='string' && key.length<=40 ? key : '';
@@ -2949,8 +2962,8 @@ function openBrowser(u){
 async function shutdown(){
   if(shuttingDown) return; shuttingDown = true;
   log('Shutting down…');
-  saveScreen();
   setTimeout(() => process.exit(0), 600);
+  await flushScreen();
 }
 process.on('SIGINT', shutdown); process.on('SIGTERM', shutdown);
 

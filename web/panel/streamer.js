@@ -12,7 +12,7 @@
   const PERM_UI = {
     av:['#playSound', '#soundUrl', '#pickSound', '#fxVolRow'],
     web:['#newUrl', '#addUrl', '#pickFile'],
-    fx:['#confetti', '#shake', '#addChatFeed', '#chatAddFeed', '[data-add="draw"]'],
+    fx:['#confetti', '#shake', '#addChatFeed', '#chatAddFeed', '#addDraw'],
     games:['[data-add="poll"]', '[data-add="cs2"]', '#cs2Add', '[data-add="case"]', '[data-tab="raffle"]'],
   };
   // Быстрые выключатели стримера в доке OBS (hostCtl.off): как OFF_OF в widget.html

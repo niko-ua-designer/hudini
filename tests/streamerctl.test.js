@@ -108,6 +108,36 @@ const { step, check, eq, until, sleep } = T;
     check(await until(() => panel.evaluate(() => !document.getElementById('permNote'))), 'the panel note is gone');
   });
 
+  await step('«Звук модераторов»: turns down the moderator\'s screen and microphone on stream, not the streamer\'s', async () => {
+    await perms({ screen: true, mic: true });
+    await put([{ id: 'snm', type: 'stream', owner: 'modA', kind: 'screen', sound: true, vol: 0.8 }, { id: 'smi', type: 'stream', owner: 'modA', kind: 'mic', sound: true, vol: 1 }, { id: 'sns', type: 'stream', owner: 'streamer', kind: 'screen', sound: true, vol: 0.8 }]);
+    const vols = () => widget.evaluate(() => ['snm', 'smi', 'sns'].map(id => Math.round((nodes.get(id)?.querySelector('video').volume ?? -1) * 100)));
+    const are = async (want, msg) => { await until(async () => String(await vols()) === String(want)); eq(await vols(), want, msg); };
+    await are([80, 100, 80], 'the layers\' own volume at first');
+    const r = await control({ action: 'modvol', value: 25 });
+    eq([r.status, r.ctl?.modVol], [200, 25], 'saved');
+    await are([20, 25, 80], 'multiplied for the moderator only');
+    await panel.evaluate(() => { state.vol = 0.5; publishNow(1); });
+    await are([10, 13, 40], 'on top of the master volume');
+    eq(JSON.parse(fs.readFileSync(path.join(host.dir, 'overlay-host.json'), 'utf8')).modVol, 25, 'kept in the Host settings');
+    eq((await control({ action: 'modvol', value: 'loud' })).status, 400, 'not a number → 400');
+    eq((await control({ action: 'modvol', value: 500 })).ctl.modVol, 100, 'no louder than 100%');
+    // the host topic is the program's: a moderator cannot raise the volume back
+    await control({ action: 'modvol', value: 0 });
+    await are([0, 0, 40], 'silent');
+    await panel.evaluate(async () => {
+      const c = mqttClient(homeInfo.url, 'x', { username: 'mod', password: homeInfo.pass });
+      await new Promise(r => c.on('connect', r));
+      c.publish(topics(room).base + '/host', await sealJSON(KEYS, { modVol: 100 }, false), { qos: 0, retain: true });
+      await new Promise(r => setTimeout(r, 300)); c.end(true);
+    });
+    await sleep(800);
+    eq(await vols(), [0, 0, 40], 'a moderator cannot publish the host topic');
+    await control({ action: 'modvol', value: 100 });
+    await panel.evaluate(() => { state.vol = 1; state.els = state.els.filter(e => e.type !== 'stream'); renderAll(); publishNow(1); });
+    await perms({ screen: false, mic: false });
+  });
+
   await step('the dock and the Host page cannot be put in a frame', async () => {
     for(const [base, p] of [[host.base, '/dock'], [host.admin, '/']]){
       const r = await fetch(base + p, { headers: { 'x-hudini-token': host.token } });
@@ -135,6 +165,24 @@ const { step, check, eq, until, sleep } = T;
     check(await until(() => dock.$eval('#togs [data-tog="chat"]', b => b.getAttribute('aria-checked') === 'false')), 'the switch shows it is off');
     await dock.click('#togs [data-tog="chat"]');
     check(await until(async () => (await shown()).ms1), 'and brings it back');
+  });
+
+  await step('«Звук модераторов»: one value in the dock and the Host window', async () => {
+    await host.api('/api/ui', { tourDone: true, seenWhatsNew: true }); await host.api('/api/notice', { id: 'room' });
+    const win = await T.newPage('host', { w: 1100, h: 900, app: false });
+    await win.goto(host.admin + '/auth?t=' + host.token);
+    await win.waitForSelector('#modVol', { state: 'attached' });
+    await tab('stat');
+    await dock.fill('#modVol', '40');
+    check(await until(() => win.evaluate(() => $('modVol').value === '40' && $('modVolV').textContent === '40%')), 'the dock sets it, the Host window shows it');
+    await win.evaluate(() => show('mods'));
+    await win.fill('#modVol', '70');
+    check(await until(() => dock.$eval('#modVol', r => r.value === '70')), 'and the other way round');
+    fs.mkdirSync(path.join(__dirname, '..', 'temp', 'stage'), { recursive: true });
+    await dock.screenshot({ path: path.join(__dirname, '..', 'temp', 'stage', 'modvol-dock.png') });
+    await win.locator('#permCard').screenshot({ path: path.join(__dirname, '..', 'temp', 'stage', 'modvol-host.png') });
+    await control({ action: 'modvol', value: 100 });
+    await win.close();
   });
 
   await step('dock: elements with eyes; the eye hides on stream only', async () => {
