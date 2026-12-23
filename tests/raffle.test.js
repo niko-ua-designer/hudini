@@ -93,6 +93,8 @@ const { step, check, eq, until, sleep } = T;
     let w = await p.evaluate(() => { const e = giveCurrent(); return [e.type, e.title, e.source, e.people.map(x => x.n), e.x, e.y, e.vol, !!e.gw && e.gw === state.raffle.gw, state.raffle.parked]; });
     eq(w, ['roulette', 'Friday', 'list', ['amy', 'bob'], 30, 60, 0.4, true, true], 'the wheel takes the title, the participants, the place and the volume; the reel is parked');
     eq([await layers(), await p.$$eval('.el', n => n.length)], [['Колесо'], 1], 'one row in the layers, one element on the canvas');
+    eq(await p.evaluate(() => giveCurrent().mode), 'names', 'the wheel draws what the reel drew: who wins');
+    await p.click('#gMode [data-v=prize]');
     await p.fill('#gPrizes .g-prize[data-i="0"] [data-f=n]', 'Knife'); await p.press('#gPrizes .g-prize[data-i="0"] [data-f=n]', 'Tab');
     await p.click('#gViews [data-v=case]'); await stream(['case'], 'to the case');
     let c = await p.evaluate(() => { const e = giveCurrent(); return [e.items.map(i => i.n)[0], e.items.length, e.name, Math.round(e.items.reduce((a, i) => a + i.p, 0))]; });
@@ -144,7 +146,7 @@ const { step, check, eq, until, sleep } = T;
     await tab(); await p.click('#gNew [data-v=reel]');
     await p.click('#gSrc [data-v=list]'); await p.fill('#gPeople', 'amy\nbob\ncat'); await p.press('#gPeople', 'Tab');
     await T.spin(p);
-    const off = () => p.evaluate(() => [...document.querySelectorAll('#gSrc button, #gMode button')].filter(b => b.disabled).map(b => b.dataset.v));
+    const off = () => p.evaluate(() => [...document.querySelectorAll('#gSrc button, #gMode button')].filter(b => b.disabled).map(b => b.dataset.v).sort());
     check(await until(async () => JSON.stringify(await off()) === JSON.stringify(['chat', 'one', 'prize'])), 'the other tiles are off', await off());
     // the buttons are repainted twice a second: a click that gets in before that is refused too
     await p.evaluate(() => { for (const [box, v] of [['gSrc', 'one'], ['gMode', 'prize']]) { const b = document.querySelector(`#${box} [data-v=${v}]`); b.disabled = false; b.click(); } });
