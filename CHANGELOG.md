@@ -29,6 +29,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - Hidden elements take no rendering work in OBS; Twitch chat reconnects when it goes silent.
 - Stricter limits for connections that are waiting for login; unfinished uploads are removed at start.
 - The panel loads on older WebKit (before 16.4).
+- With two panels open, a scenario started by a CS2 event, a timer or a counter goal runs once.
 
 **RU**
 
@@ -52,6 +53,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - Скрытые элементы не нагружают отрисовку в OBS; чат Twitch переподключается, если замолчал.
 - Строже ограничены соединения, ожидающие входа; незаконченные загрузки удаляются при запуске.
 - Пульт открывается на старом WebKit (до 16.4).
+- При двух открытых пультах сценарий по событию CS2, таймеру или цели счётчика запускается один раз.
 
 **UK**
 
@@ -75,6 +77,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - Приховані елементи не навантажують відмальовування в OBS; чат Twitch перепідключається, якщо замовк.
 - Суворіше обмежено з’єднання, що чекають на вхід; незавершені завантаження видаляються під час запуску.
 - Пульт відкривається на старому WebKit (до 16.4).
+- Із двома відкритими пультами сценарій за подією CS2, таймером чи ціллю лічильника запускається один раз.
 
 **DE**
 
@@ -98,6 +101,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - Versteckte Elemente kosten in OBS keine Rechenzeit beim Zeichnen; der Twitch-Chat verbindet sich neu, wenn er verstummt.
 - Strengere Grenzen für Verbindungen, die auf die Anmeldung warten; unfertige Uploads werden beim Start gelöscht.
 - Das Panel lädt auch in älterem WebKit (vor 16.4).
+- Sind zwei Panels offen, läuft ein Szenario zu einem CS2-Ereignis, Timer oder Zählerziel nur einmal.
 
 ## 1.2.0-rc.2
 

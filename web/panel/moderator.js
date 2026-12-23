@@ -436,7 +436,7 @@ async function onMessage(topic, payload, packet){
 const GEOM_KEYS=['x','y','rot','fs','w','hh','bw','bh','crop'];
 function isGeom(m){ return m==='move' || m==='grp'; }
 function dragIds(){ return isGeom(drag.mode) ? drag.items.map(i=>i.id) : [drag.id]; }
-// Кто обрабатывает сообщение чата, когда его видят несколько пультов: первый записывает себя в state.claims,
+// Кто обрабатывает сообщение чата или событие сценария, когда его видят несколько пультов: первый записывает себя в state.claims,
 // при споре побеждает меньший clientId. Действие выполняется через CLAIM_WAIT, когда чужие записи уже пришли.
 const CLAIM_WAIT=450;
 function mergeClaims(s){
@@ -448,13 +448,18 @@ function mergeClaims(s){
   }
   s.claims=out.slice(-CLAIMS_MAX); return extra;
 }
+// Когда заявка появилась в этом пульте (по своим часам)
+const claimSeen=new Map();
+function noteClaims(list){ for(const c of list||[]) if(!claimSeen.has(c.m)) claimSeen.set(c.m, Date.now()); }
 function claimChat(mid, fn){
   if(!mid){ fn(); return; }
   if(!(state.claims||[]).some(c=>c.m===mid)){ state.claims=[...(state.claims||[]), { m:mid, o:clientId }].slice(-CLAIMS_MAX); publishNow(1); }
+  noteClaims(state.claims);
   setTimeout(()=>{ const c=(state.claims||[]).find(x=>x.m===mid); if(c && c.o===clientId) fn(); }, CLAIM_WAIT);
 }
 function acceptState(s, t){
   if(mergeClaims(s)) scheduleSend();
+  noteClaims(s.claims);
   if(mergeChat(s, t)) scheduleSend();   // наши голоса и сообщения, которых в чужом экране ещё нет: дошлём
   if(window.Draw?.merge(s)) scheduleSend();   // наши штрихи рисунка, которых там ещё нет
   if(giveNormalize(s)) scheduleSend();
@@ -2250,6 +2255,8 @@ function renderCmd(){ $('cmdMode').value=CMD_MODES.includes(cmdCfg.mode)?cmdCfg.
 $('cmdMode').onchange=e=>{ cmdCfg.mode=e.target.value; lsSet('overlay.cmd', cmdCfg); renderCmd(); };
 $('cmdList').onchange=e=>{ cmdCfg.list=e.target.value.slice(0,2000); lsSet('overlay.cmd', cmdCfg); };
 renderCmd();
+// короткий хеш id для ключа заявки (ключ должен проходить MSGID_RE)
+function idHash(id){ return [...String(id)].reduce((h,ch)=>(h*31+ch.charCodeAt(0))>>>0, 7).toString(36); }
 function onChat(user, text, msg){
   if(chatCommand(text, msg)) return;
   const rafAny=rafOnChat(user, text, msg);
@@ -2265,7 +2272,7 @@ function onChat(user, text, msg){
       const hit=giveListener(text, msg);
       if(hit && hit[1]===rk && rouFromChat(hit[0], rk, text, msg)){ renderAll(); publishNow(1); }
     });
-    for(const id of new Set(scnIds)) claimChat(mid && mid.slice(0, 48)+'-s'+[...id].reduce((h,ch)=>(h*31+ch.charCodeAt(0))>>>0, 7).toString(36), ()=>fire('chat', { user:msg.user, msg:text, chatMsg:msg }, id));
+    for(const id of new Set(scnIds)) claimChat(mid && mid.slice(0, 48)+'-s'+idHash(id), ()=>fire('chat', { user:msg.user, msg:text, chatMsg:msg }, id));
   }
   const low=text.toLowerCase(), tokens=new Set(low.split(/\s+/));
   let any=false;
@@ -3384,6 +3391,27 @@ function fire(kind, ctx, onlyId){   // onlyId: запустить только �
     runScenario(sc, c);
   }
 }
+// События CS2, конец таймера и цель счётчика видят все пульты: каждый сценарий заявляется, как в чате.
+// event — имя самого события, одинаковое во всех пультах
+function fireOnce(kind, ctx, event){
+  if(!$('scnRun').checked) return;
+  for(const sc of scnList()){
+    const id=String(sc.id);
+    if(sc.on && sc.trig?.type===kind && matchTrig(sc.trig, { ...ctx })) claimChat(`${event}-s${idHash(id)}`, ()=>fire(kind, ctx, id));
+  }
+}
+// У достижения цели своего номера нет, поэтому считаем их по заявкам: свежая заявка значит то же достижение
+// (другой пульт заметил раньше), старая значит прошлое, и берётся следующий номер
+const SAME_GOAL_MS=5000;
+function goalEvent(el){
+  const base=`goal-${idHash(el.id)}-`;
+  let n=0, seen=0;
+  for(const c of state.claims||[]){
+    const i=c.m.startsWith(base) ? parseInt(c.m.slice(base.length), 10) : 0;
+    if(i>n){ n=i; seen=claimSeen.get(c.m)||0; }
+  }
+  return base+(Date.now()-seen<SAME_GOAL_MS ? n : n+1);
+}
 $('scnRun').checked=lsGet('overlay.scnRun', true)!==false;
 $('scnRun').onchange=e=>lsSet('overlay.scnRun', e.target.checked);
 // События CS2 от программы стримера → сценарии
@@ -3391,7 +3419,7 @@ let lastEvSeq=null;
 function processCs2Events(d){
   const evs=Array.isArray(d.evs)?d.evs:[]; const max=Math.max(0, ...evs.map(e=>e.s||0));
   if(lastEvSeq===null){ lastEvSeq=max; return; }          // при подключении старое не запускаем
-  for(const ev of evs) if(ev.s>lastEvSeq){ fire('cs2', { ev, name:ev.name||'', n:ev.n||'' }); }
+  for(const ev of evs) if(ev.s>lastEvSeq){ fireOnce('cs2', { ev, name:ev.name||'', n:ev.n||'' }, 'cs2-'+ev.s); }
   lastEvSeq=Math.max(lastEvSeq, max);
 }
 // Таймеры и счётчики → сценарии (проверяем в общем тике)
@@ -3400,11 +3428,12 @@ function checkTwTriggers(now){
   for(const el of state.els){
     if(el.type==='timer' && (el.mode==='countdown'||el.mode==='until')){
       const ended=twState(el, now).ended, was=twPrev.get(el.id);
-      if(was===false && ended) fire('timer', { el:el.id, name:el.label||'' });
+      const end=Math.round(el.mode==='until' ? el.target : el.endAt);
+      if(was===false && ended) fireOnce('timer', { el:el.id, name:el.label||'' }, `end-${idHash(el.id)}-${end}`);
       twPrev.set(el.id, ended);
     } else if(el.type==='counter' && el.goal){
       const v=counterValue(el, now), was=twPrev.get(el.id);
-      if(typeof was==='number' && was<el.goal && v>=el.goal) fire('counter', { el:el.id, n:v });
+      if(typeof was==='number' && was<el.goal && v>=el.goal) fireOnce('counter', { el:el.id, n:v }, goalEvent(el));
       twPrev.set(el.id, v);
     }
   }
