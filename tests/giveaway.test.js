@@ -23,7 +23,7 @@ const { step, check, eq, until, sleep } = T;
   const age = () => edit('if (g.type === "case") g.openAt -= 60000; else g.spinAt -= 60000; delete g.ttl');
   const resultShown = view => wid.evaluate(v => {
     const c = document.querySelector(v === 'case' ? '.case' : v === 'reel' ? '.raf' : '.rou'); if (!c) return false;
-    return v === 'case' ? c.dataset.ph === 'reveal' : v === 'reel' ? c.classList.contains('reveal') : !c.querySelector('.rm-paper').hidden;
+    return c.dataset.ph === 'result' && getComputedStyle(c.querySelector('.gm-paper')).visibility === 'visible';
   }, view);
   const people = [{ n: 'amy', w: 1 }, { n: 'bob', w: 1 }, { n: 'cid', w: 1 }];
 
@@ -60,7 +60,7 @@ const { step, check, eq, until, sleep } = T;
     check(await until(async () => !(await loop()), 15000), 'capsules waiting for a spin: the loop stops');
     eq([await loop(), await frames()], [false, 0], 'and nothing is drawn');
     await edit('g.prizes = g.prizes.slice(0, 2); g.title = "changed"');
-    check(await until(() => wid.evaluate(() => document.querySelector('.rm-marquee__title').textContent === 'changed')), 'a change is still drawn');
+    check(await until(() => wid.evaluate(() => document.querySelector('.gm-sign b').textContent === 'changed')), 'a change is still drawn');
     await spin({ who: 'amy' });
     check(await until(loop, 4000), 'a spin moves it again');
     for (const view of ['capsule', 'wheel', 'case']) {
@@ -70,8 +70,7 @@ const { step, check, eq, until, sleep } = T;
       eq([await frames(), await resultShown(view)], [0, true], view + ': still on stream, nothing is redrawn');
     }
     eq(await wid.evaluate(() => [...document.querySelector('.case').getAnimations({ subtree: true })].filter(a => a.playState === 'running').length), 0, 'no animation runs in the held case');
-    eq(await wid.evaluate(() => { const c = document.querySelector('.case .cs-big'), r = c.getBoundingClientRect(); return [+getComputedStyle(c).opacity, +getComputedStyle(document.querySelector('.case .cs-rev')).opacity, r.width > 200 && r.height > 200]; }), [1, 1, true], 'the winner card stays in full view');
-    check(await wid.evaluate(() => { const c = document.querySelector('.case .cs-3d canvas'); if (!c) return false; const t = document.createElement('canvas'); t.width = t.height = 64; const x = t.getContext('2d'); x.drawImage(c, 0, 0, 64, 64); return x.getImageData(0, 0, 64, 64).data.some((v, i) => i % 4 === 3 && v > 0); }), 'the picture of the case is still there');
+    eq(await wid.evaluate(() => { const c = document.querySelector('.case .gm-paper'), r = c.getBoundingClientRect(), slot = c.parentElement.getBoundingClientRect(); return [r.width > 200 && r.height > 80, r.top >= slot.top, r.bottom <= innerHeight + 1]; }), [true, true, true], 'the paper with the prize stays in full view');
   });
 
   await run('the winner stops in the middle', async () => {
@@ -79,23 +78,23 @@ const { step, check, eq, until, sleep } = T;
     await fresh('reel', { source: 'list', people }); await onWid('reel'); await spin(); await edit('g.jit = 0.4'); await age();
     check(await until(() => resultShown('reel'), 15000), 'reel: the result is up');
     await sleep(900);
-    let d = await off('.rf-card.win', '.rf-mark'); check(d < 2, 'reel: the winning card under the pointer', d);
+    let d = await off('.gm-it.win', '.gm-peg'); check(d < 2, 'reel: the winning card under the pointer', d);
     for (const kind of ['normal', 'bait']) {
       await fresh('case', { kind }); await onWid('case'); await spin({ who: 'amy' }); await edit('g.jit = 0.3'); await age();
       check(await until(() => resultShown('case'), 20000), kind + ' case: the result is up');
       await sleep(500);
-      d = await off('.cs-strip .cs-card.win', '.cs-mark'); check(d < 2, kind + ' case: the winning card under the pointer', d);
+      d = await off('.gm-it.win', '.gm-peg'); check(d < 2, kind + ' case: the winning card under the pointer', d);
     }
     eq(await p.evaluate(() => { const segs = [{ n: 'a', w: 1 }, { n: 'b', w: 3 }]; const at = jit => +rouTarget({ segs, win: 1, jit, from: 0 }).rest.toFixed(6); return [at(0.4) === at(0), at(-0.4) === at(0)]; }), [true, true], 'wheel: the pointer is in the middle of the sector');
   });
 
-  await run('capsule lamps and tray light are lit', async () => {
+  await run('the lamps are lit', async () => {
     await fresh('capsule'); await onWid('capsule');
-    const colours = () => wid.evaluate(() => new Set([...document.querySelectorAll('.rm-bulb')].map(b => getComputedStyle(b).backgroundImage + getComputedStyle(b).backgroundColor)).size);
+    const colours = () => wid.evaluate(() => new Set([...document.querySelectorAll('.gm-lamp')].map(b => getComputedStyle(b).backgroundColor)).size);
     check(await until(async () => await colours() > 1, 8000), 'some lamps look lit, some do not');
     await spin({ who: 'amy' }); await age();
     check(await until(() => resultShown('capsule'), 20000), 'the result is up');
-    check(await until(() => wid.evaluate(() => getComputedStyle(document.querySelector('.rm-tray__light')).opacity > 0.4), 5000), 'the tray light is on');
+    check(await until(() => wid.evaluate(() => !document.querySelector('.gm-lamp:not(.on)')), 5000), 'all of them for the winner');
   });
 
   await run('the winner slip shows its colour and the wheel label stays readable', async () => {
@@ -104,29 +103,29 @@ const { step, check, eq, until, sleep } = T;
     // what the wheel writes, and where along the radius
     await wid.evaluate(() => {
       window.__labels = {};
-      const proto = CanvasRenderingContext2D.prototype, fill = proto.fillText, stroke = proto.strokeText;
-      proto.fillText = function(t, x, y){ (window.__labels[t] ||= {}).x = x / (this.canvas.offsetWidth / 2); return fill.call(this, t, x, y); };
-      proto.strokeText = function(t, x, y){ (window.__labels[t] ||= {}).outlined = true; return stroke.call(this, t, x, y); };
+      const proto = CanvasRenderingContext2D.prototype, fill = proto.fillText;
+      proto.fillText = function(t, x, y){ (window.__labels[t] ||= {}).x = x / (this.canvas.width / 2); return fill.call(this, t, x, y); };
     });
     await spin({ who: 'amy' }); await age();
     check(await until(() => resultShown('wheel'), 15000), 'the result is up');
     await sleep(600);
     const name = await p.evaluate(() => giveCurrent().segs[giveCurrent().win].n);
-    const label = await wid.evaluate(n => window.__labels[n], name);
-    check(label.x < 0.75 && label.outlined, 'the winning label ends before the pointer and has an outline', label);
+    const label = await wid.evaluate(n => window.__labels[n] || window.__labels[n.split(' ')[0]], name);
+    check(label.x < 0.8, 'the winning label ends before the pointer', label);
     // a point of the winning sector beside its label: it keeps the prize colour, not a washed-out one
-    const grey = await wid.evaluate(() => { const c = document.querySelector('.rm-wheel canvas'), k = c.width / 2; return c.getContext('2d').getImageData(Math.round(k - k * 0.6), Math.round(k + k * 0.3), 1, 1).data[0]; });
-    check(grey > 60 && grey <= 0x80 + 8, 'the winning sector is not brightened', grey);
-    check(await wid.evaluate(() => /inset/.test(getComputedStyle(document.querySelector('.rm-paper')).boxShadow)), 'the colour stripe of the slip is inside the clipped shape');
+    const right = await p.evaluate(() => giveCurrent().win === 0);   // two equal sectors: the first is the right half
+    const grey = await wid.evaluate(right => { const c = document.querySelector('.v-wheel canvas'), k = c.width / 2; return c.getContext('2d').getImageData(Math.round(k + k * (right ? 0.6 : -0.6)), Math.round(k + k * 0.3), 1, 1).data[0]; }, right);
+    eq(grey, 0x80, 'the winning sector keeps its colour');
+    eq(await wid.evaluate(() => getComputedStyle(document.querySelector('.gm-paper'), '::before').backgroundColor), 'rgb(128, 128, 128)', 'the paper has a stripe of the prize colour');
   });
 
   await run('a long nickname of the winner is not cut off', async () => {
     const long = [{ n: 'W'.repeat(40), w: 1 }];
-    for (const [view, box] of [['wheel', '.rm-paper__what'], ['case', '.cs-bname'], ['reel', '.rf-wname b']]) {
+    for (const view of ['wheel', 'case', 'reel']) {
       await fresh(view, { source: 'list', people: long, mode: 'names' }); await onWid(view);
       await spin(); await age();
       check(await until(() => resultShown(view), 20000), view + ': the result is up');
-      eq(await wid.evaluate(s => { const n = document.querySelector(s), r = n.getBoundingClientRect(), o = n.parentElement.getBoundingClientRect(); return n.scrollWidth <= n.clientWidth + 1 && r.right <= o.right + 1; }, box), true, view + ': the whole name fits');
+      eq(await wid.evaluate(() => { const n = document.querySelector('.gm-paper h2'), r = n.getBoundingClientRect(), o = n.parentElement.getBoundingClientRect(); return n.scrollWidth <= n.clientWidth + 1 && n.offsetHeight < parseFloat(getComputedStyle(n).maxHeight) + 1 && r.right <= o.right + 1; }), true, view + ': the whole name fits');
     }
   });
 
@@ -148,12 +147,12 @@ const { step, check, eq, until, sleep } = T;
       check(!r.left.includes(r.win) && r.left.length === 2, view + ': the winner leaves the list', r.left);
       if (view !== 'reel') {
         // during the spin nothing tells who wins
-        const spoiler = await wid.evaluate(async () => { await new Promise(x => setTimeout(x, 700)); const c = document.querySelector('.case, .rou'); return [...c.querySelectorAll('.cs-top, .rm-badge:not([hidden]), .rm-ticket')].map(n => n.textContent).join(' '); });
+        const spoiler = await wid.evaluate(async () => { await new Promise(x => setTimeout(x, 700)); const c = document.querySelector('.case, .rou'); return c.querySelector('.gm-sign').innerText + ' ' + c.querySelector('.gm-line').innerText + ' ' + c.querySelector('.gm-paper').innerText; });
         check(!spoiler.includes(r.win), view + ': the winner is not named before the end', spoiler);
       }
       await age();
       check(await until(() => resultShown(view), 20000), view + ': the result is up');
-      const shown = await wid.evaluate(() => document.querySelector('.rf-res, .cs-big, .rm-paper').textContent);
+      const shown = await wid.evaluate(() => document.querySelector('.gm-paper').innerText);
       check(shown.includes(r.win) && shown.includes('Golden AK'), view + ': the stream names the winner and the prize', shown);
       check(!/%/.test(shown), view + ': no prize chance', shown);
       await p.click('#gViews [data-v=' + (view === 'wheel' ? 'capsule' : 'wheel') + ']').catch(() => {});

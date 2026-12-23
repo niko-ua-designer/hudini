@@ -3023,7 +3023,7 @@ document.addEventListener('paste', e=>{
 // ================== ТИКИ ==================
 setInterval(()=>{
   const now=nowMs();
-  for(const el of drawList(state)){ if(el.type==='timer'||el.type==='counter'||el.type==='cs2'||el.type==='poll'||el.type==='raffle'){ const n=nodes.get(el.id); if(n) tickNode(n, el, now); } }   // лента: итог и отсчёт на холсте
+  for(const el of drawList(state)){ if(el.type==='timer'||el.type==='counter'||el.type==='cs2'||el.type==='poll'||isGive(el)){ const n=nodes.get(el.id); if(n) tickNode(n, el, now); } }   // лента: итог и отсчёт на холсте
   // голосование с автозакрытием: закрывает любой открытый пульт, результат одинаковый
   const due=state.els.filter(e=>e.type==='poll' && e.running && e.closeAt && Date.now()>=e.closeAt);
   if(due.length){ due.forEach(e=>{ e.running=false; e.closeAt=0; }); renderAll(); publishNow(1); }

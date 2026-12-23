@@ -205,11 +205,10 @@ const { step, check, eq, until, sleep } = T;
     await T.spin(mod);
     r = await mod.evaluate(() => state.raffle);
     eq([r.phase, r.reel.length, r.reel[62][0]], ['spin', 72, r.winner], 'reel is built with the winner in the winning slot');
-    check(await wid.evaluate(() => !document.querySelector('.rf-case, .rf-lid')), 'no chest before the reel');
-    check(await until(() => wid.evaluate(() => !!document.querySelector('.raf.reveal')), 12000), 'stream reveals the winner after the reel');
-    const pos = await wid.evaluate(() => { const m = document.querySelector('.rf-mark').getBoundingClientRect(), c = document.querySelector('.rf-card.win').getBoundingClientRect(); return [m.left, c.left, c.right]; });
+    check(await until(() => wid.evaluate(() => document.querySelector('.raf')?.dataset.ph === 'result'), 12000), 'stream reveals the winner after the reel');
+    const pos = await wid.evaluate(() => { const m = document.querySelector('.gm-peg').getBoundingClientRect(), c = document.querySelector('.gm-it.win').getBoundingClientRect(); return [m.left, c.left, c.right]; });
     check(pos[0] > pos[1] && pos[0] < pos[2], 'the marker stops on the winning card');
-    check((await wid.textContent('.rf-res')).includes(r.winner), 'winner name shown');
+    check((await wid.textContent('.raf .gm-paper')).includes(r.winner), 'winner name shown');
     const first = r.winner;
     await irc(first, 'я тут'); await sleep(150);
     check(await mod.evaluate(() => state.raffle.ok), 'winner confirmed by writing in chat');
@@ -253,7 +252,7 @@ const { step, check, eq, until, sleep } = T;
     await mod.click('[data-tab=add]');
   });
 
-  await step('case: items with chances, 3D opening, honest reel, reveal by rarity', async () => {
+  await step('case: items with chances, honest reel, reveal by rarity', async () => {
     await gtab(1, 2); await mod.click('#gNew [data-v=case]');
     const el0 = await mod.evaluate(() => state.els.at(-1));
     eq([el0.type, el0.items.length, el0.items.reduce((a, it) => a + it.p, 0)], ['case', 5, 100], 'case with 5 default items, chances add up to 100%');
@@ -267,14 +266,14 @@ const { step, check, eq, until, sleep } = T;
     const el = await mod.evaluate(() => state.els.at(-1));
     eq([el.reel.length, el.reel[52]], [60, el.win], 'reel built with the dropped item in the winning slot');
     eq([el.kind, el.reel2.length, el.bmode], ['normal', 0, 'under'], 'a new case is a normal one: no second reel');
-    check(await until(() => wid.evaluate(() => !!document.querySelector('.case .cs-3d canvas')), 8000), '3D scene runs on stream (WebGL)');
-    check((await wid.textContent('.cs-top')).includes('etsuitoku'), 'donor shown');
+    check(await until(() => wid.evaluate(() => document.querySelector('.case')?.dataset.ph === 'spin'), 8000), 'the case opens on stream');
+    check((await wid.textContent('.case .gm-line')).includes('etsuitoku'), 'donor shown');
     await wid.evaluate(() => { window.__caseFreeze = 12950; }); await sleep(600);
-    const pos = await wid.evaluate(() => { const m = document.querySelector('.cs-mark').getBoundingClientRect(), c = document.querySelectorAll('.cs-card')[52].getBoundingClientRect(); return [m.left, c.left, c.right]; });
+    const pos = await wid.evaluate(() => { const m = document.querySelector('.gm-peg').getBoundingClientRect(), c = document.querySelector('.gm-it.win').getBoundingClientRect(); return [m.left, c.left, c.right]; });
     check(pos[0] > pos[1] && pos[0] < pos[2], 'reel stops on the dropped item');
     await wid.evaluate(() => { window.__caseFreeze = 14500; }); await sleep(500);
-    eq(await wid.evaluate(() => document.querySelector('.case').dataset.ph), 'reveal', 'reveal phase');
-    check((await wid.textContent('.cs-bname')) === el.items[el.win].n, 'dropped item named on stream');
+    eq(await wid.evaluate(() => document.querySelector('.case').dataset.ph), 'result', 'the result is up');
+    check((await wid.textContent('.case h2')) === el.items[el.win].n, 'dropped item named on stream');
     eq(await mod.evaluate(() => lsGet('hudini.caseHist', [])[0]?.d), 'etsuitoku', 'opening saved to history');
     await wid.evaluate(() => { window.__caseFreeze = null; });
     await mod.evaluate(() => { beginChange(); state.els = state.els.filter(e => e.type !== 'case'); selectedId = null; commit(); });
@@ -320,11 +319,14 @@ const { step, check, eq, until, sleep } = T;
     check(S.second.better === S.second.reel2 && S.second.lens && S.second.spMiss === 0, 'second reel: 60 plain cards, no Respin in it, the winner on the stop position; every Respin win gets a second reel');
     eq([S.normal.spLeak, S.bait.spLeak, S.random.spLeak], [0, 0, 0], 'the Respin card never shows up on the reel in other kinds');
     // panel and stream draw the same frame
-    const readFrame = page => page.evaluate(() => { const c = document.querySelector('.case'); return c && { tf: c._strip.style.transform, tf2: c._strip2 ? c._strip2.style.transform : '', stage: c.dataset.stage, uhh: c.dataset.uhh, up: c.dataset.up, ph: c.dataset.ph }; });
-    // freeze the clock and draw that exact frame with the page's own frame function (rAF of a background page may be late)
-    const framePos = async (page, ms) => { await page.evaluate(m => { window.__caseFreeze = m; }, ms);
-      return page.evaluate(m => { const c = document.querySelector('.case'); if (!c) return null; caseFrame(c, c._el, m);
-        return { tf: c._strip.style.transform, tf2: c._strip2 ? c._strip2.style.transform : '', stage: c.dataset.stage, uhh: c.dataset.uhh, up: c.dataset.up, ph: c.dataset.ph }; }, ms); };
+    // freeze the clock and draw that exact frame (requestAnimationFrame of a background page may be late);
+    // positions are in cards, so pages of different width compare
+    const framePos = (page, ms) => page.evaluate(m => {
+      window.__caseFreeze = m; const c = document.querySelector('.case'); if (!c) return null;
+      Giveaway.draw(c); const q = c.firstChild.offsetWidth / 680;
+      return { ph: c.dataset.ph, moment: c.dataset.moment || '', sign: c.querySelector('.gm-sign b').textContent,
+        cells: [...c.querySelectorAll('.gm-it b:last-child')].map(n => n.textContent).join(), row: (parseFloat(c.querySelector('.gm-row').style.transform.slice(11)) / q / 178).toFixed(1) };
+    }, ms);
     const sameOpening = async id => { const want = await mod.evaluate(i => { const e = state.els.find(x => x.id === i); return [e.openAt, e.bmode, e.kind, e.reel2.length, e.win2]; }, id);
       const got = () => wid.evaluate(() => { const e = lastState.els.find(x => x.type === 'case'); return e && [e.openAt, e.bmode, e.kind, e.reel2.length, e.win2]; });
       const ok = await until(async () => JSON.stringify(await got()) === JSON.stringify(want), 12000);
@@ -337,17 +339,17 @@ const { step, check, eq, until, sleep } = T;
     await sleep(300);
     for (const ms of [8000, 11700, 12400, 12950]) {
       const a = await framePos(mod, ms), b = await framePos(wid, ms);
-      eq([a.tf, a.uhh, a.ph], [b.tf, b.uhh, b.ph], `bait frame at ${ms} ms is the same in the panel and on stream`);
+      eq(a, b, `bait frame at ${ms} ms is the same in the panel and on stream`);
     }
-    eq((await framePos(wid, 11700)).uhh, '1', 'bait: the tension moment is flagged (shake and flash)');
-    eq((await framePos(wid, 6000)).uhh, '0', 'bait: not before the tension moment');
-    const m0 = await wid.evaluate(() => { const m = document.querySelector('.cs-mark').getBoundingClientRect(), c = document.querySelectorAll('.cs-strip:not(.cs-strip2) .cs-card')[52].getBoundingClientRect(); return [m.left, c.left, c.right]; });
+    eq((await framePos(wid, 11700)).moment, 'bait', 'bait: the tension moment is flagged (shake and lamps)');
+    eq((await framePos(wid, 6000)).moment, '', 'bait: not before the tension moment');
     await framePos(wid, 12990);
-    const m1 = await wid.evaluate(() => { const m = document.querySelector('.cs-mark').getBoundingClientRect(), c = document.querySelectorAll('.cs-strip:not(.cs-strip2) .cs-card')[52].getBoundingClientRect(); return [m.left, c.left, c.right]; });
+    const m1 = await wid.evaluate(() => { const m = document.querySelector('.gm-peg').getBoundingClientRect(), c = document.querySelector('.gm-it.win').getBoundingClientRect(); return [m.left, c.left, c.right]; });
     check(m1[0] > m1[1] && m1[0] < m1[2], 'bait "over": after the roll-back the marker stands on the winner');
-    check(await wid.evaluate(() => !document.querySelector('.cs-uhh, .cs-up')), 'no captions on the reel by default');
+    const sign = async ms => (await framePos(wid, ms)).sign;
+    eq(await sign(11700), await sign(6000), 'no caption by default: the sign keeps the name');
     await mod.evaluate(i => { const el = state.els.find(e => e.id === i); el.uhhText = 'SO CLOSE'; changed(); publishNow(1); }, id);
-    check(await until(async () => (await wid.textContent('.cs-uhh').catch(() => '')) === 'SO CLOSE'), 'own caption shows on stream when set');
+    check(await until(async () => (await sign(11700)) === 'SO CLOSE'), 'own caption shows on the sign when set');
     await mod.evaluate(i => { const el = state.els.find(e => e.id === i); el.uhhText = ''; changed(); publishNow(1); }, id);
     await wid.evaluate(() => { window.__caseFreeze = null; }); await mod.evaluate(() => { window.__caseFreeze = null; });
     // second chance: force a second reel
@@ -357,12 +359,12 @@ const { step, check, eq, until, sleep } = T;
     const T2 = await mod.evaluate(i => { const el = state.els.find(e => e.id === i); return { two: el.reel2.length, ct: caseT(el), n2: el.items[el.win2].n }; }, id);
     eq(T2.two, 60, 'second chance rolled a second reel');
     const f1 = await framePos(wid, 13500), f1p = await framePos(mod, 13500);
-    eq([f1.up, f1.stage, f1p.up], ['1', '1', '1'], 'the RESPIN! banner is up between the reels, on stream and in the panel');
+    eq([f1.moment, f1p.moment], ['up', 'up'], 'the respin moment is flagged between the reels, on stream and in the panel');
     const f2 = await framePos(wid, 20500), f2p = await framePos(mod, 20500);
-    eq([f2.stage, f2.tf2 === f2p.tf2, f2.ph], ['2', true, 'reel'], 'second reel: the same position in the panel and on stream');
+    eq([f2.ph, f2.cells, f2.row], ['spin', f2p.cells, f2p.row], 'second reel: the same position in the panel and on stream');
     const fin = await framePos(wid, T2.ct.reveal + 400);
-    eq(fin.ph, 'reveal', 'second chance: the reveal comes after the second reel');
-    check((await wid.textContent('.cs-bname')) === T2.n2, 'the item of the second reel is the one shown');
+    eq(fin.ph, 'result', 'second chance: the reveal comes after the second reel');
+    check((await wid.textContent('.case h2')) === T2.n2, 'the item of the second reel is the one shown');
     await wid.evaluate(() => { window.__caseFreeze = null; }); await mod.evaluate(() => { window.__caseFreeze = null; });
     await mod.evaluate(() => { beginChange(); state.els = state.els.filter(e => e.type !== 'case'); selectedId = null; commit(); });
   });
@@ -391,7 +393,7 @@ const { step, check, eq, until, sleep } = T;
     eq(Object.keys(snd), ['tense'], 'custom "tense" sound is kept, unknown moments are dropped');
     const tags = await mod.evaluate(() => { const t = parseTags('__proto__=x;constructor=y;subscriber=1;whatever=2;room-id=42'); return [Object.getPrototypeOf(t) === null, ({}).x, t.subscriber, t.whatever, t['room-id']]; });
     eq(tags, [true, undefined, '1', undefined, '42'], 'tags parsed into a prototype-less object; only the tags the app reads are kept');
-    check(await wid.evaluate(() => typeof Case3D.silence === 'function'), 'Case3D.silence exists on the widget');
+    check(await wid.evaluate(() => typeof Giveaway.silence === 'function'), 'Giveaway.silence exists on the widget');
   });
 
   await step('HUD styles and flip digits, line icons in the panel', async () => {

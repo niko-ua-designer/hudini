@@ -57,7 +57,7 @@ const { step, check, eq, until, sleep } = T;
   });
 
   await step('one Giveaway tab: the case is a view of it, no tile in "Add"', async () => {
-    check(await mod.$('[data-add=case]') === null, 'the 3D case tile is not in the "Add" tab');
+    check(await mod.$('[data-add=case]') === null, 'the case tile is not in the "Add" tab');
     await tab(2);
     eq(await mod.$$eval('#gNew button', b => b.map(x => x.dataset.v)), ['reel', 'case', 'wheel', 'capsule'], 'an empty tab offers the four views');
     await mod.click('#gNew [data-v=case]');
@@ -85,7 +85,7 @@ const { step, check, eq, until, sleep } = T;
     await mod.click('#gFix');
     eq(await mod.evaluate(() => Math.round(state.els.find(e => e.type === 'roulette').prizes.reduce((a, p) => a + p.w, 0))), 100, '"To 100%" scales the chances back');
     await mod.evaluate(prizes => { beginChange(); const e = state.els.find(x => x.type === 'roulette'); e.prizes = sanitizeEl({ id: 'x', type: 'roulette', prizes }).prizes; commit(); }, prizes);
-    check(await until(() => wid.evaluate(() => !!document.querySelector('.rou .rm-machine'))), 'the capsule machine is on the stream screen');
+    check(await until(() => wid.evaluate(() => !!document.querySelector('.rou .v-caps'))), 'the capsule machine is on the stream screen');
   });
 
   await step('spin: one result for the panel and the stream (capsule machine)', async () => {
@@ -101,19 +101,20 @@ const { step, check, eq, until, sleep } = T;
     eq(await mod.evaluate(() => state.els.find(e => e.type === 'roulette').spinAt), before, 'a second spin during the first is refused');
     // frames of the capsule machine at the same moment on the panel and on stream
     const frame = async (page, ms) => { await page.evaluate(m => { window.__rouFreeze = m; }, ms); await sleep(450);
-      return page.evaluate(() => { const c = document.querySelector('.rou'); const p = c.querySelector('.rm-paper'); return { ph: c.dataset.ph, screen: c.querySelector('[data-ref=screen]').textContent, paper: p.hidden ? '' : p.querySelector('.rm-paper__what').textContent, who: p.hidden ? '' : p.querySelector('.rm-paper__who').textContent, caps: !c.querySelector('.rm-capsule').hidden }; }); };
+      return page.evaluate(() => { const c = document.querySelector('.rou'); const shown = s => { const n = c.querySelector(s); return n && getComputedStyle(n).visibility === 'visible' ? n.textContent : ''; };
+        return { ph: c.dataset.ph, paper: shown('.gm-paper h2'), who: shown('.gm-paper p'), caps: getComputedStyle(c.querySelector('.drop')).visibility === 'visible' }; }); };
     const want = el.segs[el.win];
-    for (const [ms, ph] of [[300, 'ticket'], [3000, 'shake'], [5700, 'drop'], [6300, 'burst'], [7100, 'reveal'], [9000, 'result']]) {
+    for (const [ms, ph, caps] of [[3000, 'spin', false], [5900, 'spin', true], [9000, 'result', true]]) {
       const a = await frame(wid, ms), b = await frame(mod, ms);
-      eq([a.ph, b.ph], [ph, ph], `frame ${ms} ms: phase ${ph} on both`);
-      if (ph === 'result') { eq([a.paper, b.paper, a.caps], [want, want, true], 'the paper names the prize, the capsule is open'); check(/ETSUITOKU|etsuitoku/i.test(a.who), 'the paper names the viewer'); }
+      eq([a.ph, b.ph, a.caps, b.caps], [ph, ph, caps, caps], `frame ${ms} ms: phase ${ph}, the ball in the tray: ${caps}, on both`);
+      if (ph === 'result') { eq([a.paper, b.paper], [want, want], 'the paper names the prize'); check(/ETSUITOKU|etsuitoku/i.test(a.who), 'the paper names the viewer'); }
     }
     await wid.evaluate(() => { window.__rouFreeze = null; }); await mod.evaluate(() => { window.__rouFreeze = null; });
   });
 
   await step('stream texts follow the stream language', async () => {
-    const t = await wid.evaluate(() => { const out = {}; for (const l of ['en', 'uk', 'de']) { STREAM_LANG = l; out[l] = [st('ВСТАВЬТЕ БИЛЕТ'), st('получает'), st('шанс')]; } STREAM_LANG = 'ru'; return out; });
-    eq(t, { en: ['INSERT TICKET', 'gets', 'chance'], uk: ['ВСТАВТЕ КВИТОК', 'отримує', 'шанс'], de: ['TICKET EINWERFEN', 'bekommt', 'Chance'] }, 'en, uk, de');
+    const t = await wid.evaluate(() => { const out = {}; for (const l of ['en', 'uk', 'de']) { STREAM_LANG = l; out[l] = [st('крутит'), st('получает'), st('шанс')]; } STREAM_LANG = 'ru'; return out; });
+    eq(t, { en: ['spin for', 'gets', 'chance'], uk: ['крутить', 'отримує', 'шанс'], de: ['Dreh für', 'bekommt', 'Chance'] }, 'en, uk, de');
   });
 
   await step('wheel: the pointer ends on the winning sector, same on the panel and the stream', async () => {
@@ -123,7 +124,7 @@ const { step, check, eq, until, sleep } = T;
     await mod.click('#gViews [data-v=wheel]');
     eq(await mod.evaluate(() => state.els.filter(x => x.type === 'roulette').map(x => x.view)), ['wheel'], 'capsules and the wheel are one element with two looks');
     await mod.evaluate(() => { const e = state.els.find(x => x.type === 'roulette'); beginChange(); e.title = 'Wheel'; commit(); });
-    check(await until(() => wid.evaluate(() => !!document.querySelector('.rou .rm-wheel canvas'))), 'the wheel is drawn on stream');
+    check(await until(() => wid.evaluate(() => !!document.querySelector('.rou .v-wheel canvas'))), 'the wheel is drawn on stream');
     await sleep(900);   // let the spin button unlock
     let ok = 0;
     for (let k = 0; k < 4; k++) {
@@ -134,7 +135,7 @@ const { step, check, eq, until, sleep } = T;
     eq(ok, 4, 'the end angle puts the winning sector under the pointer (4 of 4)');
     await mod.evaluate(() => { const e = state.els.find(x => x.type === 'roulette'); window.__rouFreeze = rouDur(e) + 200; }); await wid.evaluate(() => { window.__rouFreeze = 7200; });
     await sleep(700);
-    const seen = async page => page.evaluate(() => { const c = document.querySelector('.rou'); return { ph: c.dataset.ph, paper: c.querySelector('.rm-paper').hidden ? '' : c.querySelector('.rm-paper__what').textContent, badge: c.querySelector('.rm-badge').hidden ? '' : c.querySelector('.rm-badge').textContent }; });
+    const seen = async page => page.evaluate(() => { const c = document.querySelector('.rou'); return { ph: c.dataset.ph, paper: c.querySelector('.gm-paper h2').innerText }; });
     const a = await seen(wid), b = await seen(mod), win = await mod.evaluate(() => { const e = state.els.find(x => x.type === 'roulette'); return e.segs[e.win].n; });
     eq([a.ph, b.ph, a.paper, b.paper], ['result', 'result', win, win], 'result: the plate shows the same prize');
     await wid.evaluate(() => { window.__rouFreeze = 2500; }); await sleep(500);
@@ -154,9 +155,9 @@ const { step, check, eq, until, sleep } = T;
     await edit('e.prizes = e.prizes.slice(0, 2);');
     check(await until(async () => (await picture()) !== before), 'a change is drawn');
     await mod.click('#gViews [data-v=capsule]');
-    check(await until(() => loop(wid)), 'the capsule machine moves while idle on screen');
+    check(await until(() => wid.evaluate(() => !!document.querySelector('.rou .v-caps'))), 'the capsule machine instead of the wheel');
     await edit('e.hidden = true;');
-    check(await until(async () => !(await loop(wid))), 'hidden: the loop stops');
+    check(await until(async () => !(await loop(wid))), 'hidden: no loop');
     await sleep(300);
     eq([await loop(wid), await frames()], [false, 0], 'and stays stopped, nothing is drawn');
     await edit('rouSpin(e, "late", false);');   // a spin shows the machine
@@ -165,7 +166,7 @@ const { step, check, eq, until, sleep } = T;
     check(await until(async () => !(await loop(wid))), 'hidden mid-spin: the loop stops');
     await sleep(1200);
     await edit('e.hidden = false;');
-    check(await until(async () => (await loop(wid)) && (await wid.evaluate(() => document.querySelector('.rou').dataset.ph)) === 'shake', 3000), 'shown mid-spin: it goes on from the current moment');
+    check(await until(async () => (await loop(wid)) && (await wid.evaluate(() => document.querySelector('.rou').dataset.ph)) === 'spin', 3000), 'shown mid-spin: it goes on from the current moment');
     await host.api('/api/control', { action: 'hide' });
     check(await until(async () => !(await loop(wid))), 'the streamer hid the overlay: the loop stops');
     await host.api('/api/control', { action: 'show' });
@@ -176,7 +177,7 @@ const { step, check, eq, until, sleep } = T;
   await step('sounds are synthesized: both views render a WAV', async () => {
     const r = await mod.evaluate(async () => {
       const e = state.els.find(x => x.type === 'roulette'); const out = {};
-      for (const v of ['capsule', 'wheel']) { const o = { ...e, view: v }; const blob = await Rou.renderWav(o); const head = new TextDecoder().decode(new Uint8Array(await blob.slice(0, 4).arrayBuffer())); const pcm = new Int16Array((await blob.arrayBuffer()).slice(44)); let peak = 0; for (let i = 0; i < pcm.length; i += 97) peak = Math.max(peak, Math.abs(pcm[i])); out[v] = [head, blob.size > 100000, peak > 500]; }
+      for (const v of ['capsule', 'wheel']) { const o = { ...e, view: v }; const blob = await Giveaway.renderWav(o); const head = new TextDecoder().decode(new Uint8Array(await blob.slice(0, 4).arrayBuffer())); const pcm = new Int16Array((await blob.arrayBuffer()).slice(44)); let peak = 0; for (let i = 0; i < pcm.length; i += 97) peak = Math.max(peak, Math.abs(pcm[i])); out[v] = [head, blob.size > 100000, peak > 500]; }
       return out;
     });
     eq(r, { capsule: ['RIFF', true, true], wheel: ['RIFF', true, true] }, 'WAV with audible sound for the capsule machine and the wheel');
@@ -388,7 +389,7 @@ const { step, check, eq, until, sleep } = T;
     await tab(4);
     await mod.click('#gReset');
     check(await until(() => wid.evaluate(() => lastState.els.find(e => e.type === 'roulette').spinAt === 0)), 'reset reaches the stream');
-    check(await until(() => wid.evaluate(() => document.querySelector('.rou').querySelector('.rm-paper').hidden)), 'the result plate is gone');
+    check(await until(() => wid.evaluate(() => document.querySelector('.rou').dataset.ph === 'idle')), 'the result plate is gone');
     await mod.click('#gDelete'); await yes();
     check(await until(() => mod.evaluate(() => !state.els.some(e => e.type === 'roulette'))), 'the wheel is removed after one question');
     check(await until(() => wid.evaluate(() => !document.querySelector('.rou'))), 'and gone from the stream');

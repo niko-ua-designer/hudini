@@ -1,4 +1,4 @@
-// core.js helpers: blockedEmbed, poll defaults per language, widget restart URL and self-update, Case3D failure counter.
+// core.js helpers: blockedEmbed, poll defaults per language, widget restart URL and self-update.
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const { step, check, eq, finish } = require('./lib');
@@ -99,12 +99,6 @@ const T = sandbox.__t;
       T.setLang(l); check(vm.runInContext(`st(${JSON.stringify(k)})`, sandbox) !== k, l + ' has ' + k);
     }
     T.setLang('ru');
-  });
-  await step('Case3D failure counter (no GPU needed)', async () => {
-    const cs = fs.readFileSync(path.join(SH, 'case3d.js'), 'utf8');
-    check(/MAX_FAILS = 3/.test(cs) && !/failed = true; (return null|dispose)/.test(cs), 'render errors go through the counter');
-    check(/c\._tryKey !== el\.openAt[^\n]*failed = false/.test(cs) && cs.indexOf('c._tryKey') < cs.indexOf('if(failed)'), 'failed is reset on a new openAt before the check');
-    check(/failed = loadFailed = true/.test(cs) && /if\(!loadFailed\)/.test(cs), 'three.js load failure stays permanent');
   });
   await step('old VDO.Ninja camera elements are plain sites now', async () => {
     const url = 'https://vdo.ninja/?view=abc&cleanoutput&transparent';
