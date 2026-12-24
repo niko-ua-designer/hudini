@@ -308,6 +308,7 @@
   }
 
   // Кейс: машина это сам ящик, окно в его крышке
+  const LID_FAR = 1500 / (1500 + 250);   // во столько раз открытая крышка меньше ящика: она дальше (perspective и translateZ)
   function caseView(g){
     const win = glass(row(), peg()), out = mk('out'), lip = mk('lip'), lid = mk('lid', [out, lip, mk('in', win)]), latches = [mk('latch a', [], 'u'), mk('latch z', [], 'u')];
     g.append(mk('deep', [mk('floor'), lid]), box(...latches, sign(), line()));
@@ -324,7 +325,9 @@
         css(g, 'transform', `translate(${(Math.sin(t * 0.11) * 5 * k * q).toFixed(1)}px,${((y + Math.cos(t * 0.17) * 4 * k) * q).toFixed(1)}px) rotate(${(Math.sin(t / 23) * nerves * 1.5).toFixed(2)}deg)`);
         latches.forEach((n, i) => css(n, 'transform', `rotateX(${(-170 * back(span(t, i ? T.lock2 : T.lock1, 180))).toFixed(1)}deg)`));
         const a = -90 * (1 - back(span(t, T.open, 520)));
-        css(lid, 'transform', `translateZ(${Q(-250)}) rotateX(${a.toFixed(1)}deg)`); css(lip, 'visibility', a > -20 ? 'hidden' : 'visible');
+        // открытая крышка стоит ровно: дальше она плоская, и шарики в её окне рисуются без перспективы, чётко
+        const flat = t >= T.open + 520; lid.classList.toggle('flat', flat);
+        css(lid, 'transform', flat ? `scale(${LID_FAR})` : `translateZ(${Q(-250)}) rotateX(${a.toFixed(1)}deg)`); css(lip, 'visibility', a > -20 ? 'hidden' : 'visible');
       },
     };
   }

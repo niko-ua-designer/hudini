@@ -57,6 +57,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - With two panels open, a scenario started by a CS2 event, a timer or a counter goal runs once.
 - The canvas in the panel shows the same effects and CS2 tab as the stream; poll, "show for" and mute settings, the chosen camera and microphone and the log filter survive a restart.
 - Before updating, save the screen as a scene. After the update, refresh the OBS browser source once. If a panel stays open during the update, wait a minute before changing anything.
+- Giveaway: the balls and names in the window of the case are sharp and no longer flicker while they roll.
 
 **RU**
 
@@ -108,6 +109,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - При двух открытых пультах сценарий по событию CS2, таймеру или цели счётчика запускается один раз.
 - Холст пульта показывает те же эффекты и CS2-таб, что и стрим; время опроса и «показать на», громкость до заглушения, выбранные камера и микрофон и фильтр журнала переживают перезапуск.
 - Перед обновлением сохрани экран как сцену. После обновления один раз обнови источник «Браузер» в OBS. Если пульт оставался открыт во время обновления, подожди минуту, прежде чем что-то менять.
+- Розыгрыш: шарики и названия в окне кейса чёткие и больше не рябят, пока катятся.
 
 **UK**
 
@@ -159,6 +161,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - Із двома відкритими пультами сценарій за подією CS2, таймером чи ціллю лічильника запускається один раз.
 - Полотно пульта показує ті самі ефекти та CS2-таб, що й стрім; час опитування й «показати на», гучність до заглушення, вибрані камера та мікрофон і фільтр журналу переживають перезапуск.
 - Перед оновленням збережи екран як сцену. Після оновлення один раз онови джерело «Браузер» в OBS. Якщо пульт лишався відкритим під час оновлення, зачекай хвилину, перш ніж щось змінювати.
+- Розіграш: кульки й назви у вікні кейса чіткі й більше не рябіють, поки котяться.
 
 **DE**
 
@@ -210,6 +213,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - Sind zwei Panels offen, läuft ein Szenario zu einem CS2-Ereignis, Timer oder Zählerziel nur einmal.
 - Die Leinwand im Panel zeigt dieselben Effekte und den CS2-Tab wie der Stream; Umfragezeit, „zeigen für“, Lautstärke vor dem Stummschalten, gewählte Kamera und Mikrofon und der Log-Filter bleiben nach einem Neustart erhalten.
 - Speichere vor dem Update den Bildschirm als Szene. Aktualisiere nach dem Update einmal die Browser-Quelle in OBS. Blieb ein Panel während des Updates offen, warte eine Minute, bevor du etwas änderst.
+- Verlosung: Kugeln und Namen im Fenster der Kiste sind scharf und flimmern beim Rollen nicht mehr.
 
 ## 1.2.0-rc.2
 

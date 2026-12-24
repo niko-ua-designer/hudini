@@ -470,7 +470,7 @@
 /* шарик: половинки поворачиваются, блик стоит на месте */
 .gm-ball{position:relative;display:block;width:var(--d);height:var(--d);flex:none}
 .gm-win>.gm-ball{position:absolute;left:0;top:0}
-.gm-ball i{position:absolute;inset:0;border-radius:50%;background:linear-gradient(color-mix(in srgb,var(--c) 45%,#fff6e0) 47%,var(--ink) 47% 52%,var(--c) 52%)}
+.gm-ball i{position:absolute;inset:0;border-radius:50%;background:linear-gradient(color-mix(in srgb,var(--c) 45%,#fff6e0) 46.4%,var(--ink) 47.6% 51.4%,var(--c) 52.6%)}
 .gm-ball::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 33% 25%,#fffd 0 7%,#fff0 9%);box-shadow:inset calc(var(--d) * -.07) calc(var(--d) * -.1) calc(var(--d) * .1) #1d0f3a80,0 0 0 calc(var(--q) * 3) var(--ink)}
 .gm-ball b{position:absolute;inset:0;display:grid;place-items:center;max-width:none!important;font-size:calc(var(--d) * .62)!important;color:var(--ink);line-height:1}
 /* раскрытый шарик: крышка лежит рядом */
@@ -526,6 +526,9 @@
 .v-case .deep{position:absolute;left:0;right:0;top:0;height:calc(var(--q) * 262);perspective:calc(var(--q) * 1500);perspective-origin:50% calc(var(--q) * -240)}
 .v-case .floor{position:absolute;left:calc(var(--q) * 12);right:calc(var(--q) * 12);bottom:0;height:calc(var(--q) * 250);background:var(--hole);border:calc(var(--q) * 6) solid var(--body-lo);transform-origin:50% 100%;transform:rotateX(90deg)}
 .v-case .lid{position:absolute;left:0;right:0;bottom:0;height:calc(var(--q) * 262);transform-style:preserve-3d;transform-origin:50% 100%}
+.v-case .lid.flat{transform-style:flat;transform-origin:50% calc(var(--q) * -240)}
+.v-case .lid.flat .out,.v-case .lid.flat .lip{display:none}
+.v-case .lid:not(.flat) *{will-change:auto!important}   /* слой, снятый у крышки боком, остался бы мутным */
 .v-case .lid>div{position:absolute;inset:0;border-radius:calc(var(--q) * 30) calc(var(--q) * 30) calc(var(--q) * 10) calc(var(--q) * 10);border:var(--edge);backface-visibility:hidden}
 .v-case .lid .in{background:var(--body);padding:calc(var(--q) * 14) calc(var(--q) * 14) calc(var(--q) * 8);box-shadow:inset 0 calc(var(--q) * 3) 0 var(--body-hi)}
 .v-case .lid .gm-win{height:100%}
