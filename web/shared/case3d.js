@@ -376,10 +376,11 @@
     const cv = mk('', [], 'canvas'), [x, y, w, h] = Giveaway3D.box, scene = new Giveaway3D.Scene(cv); g.append(cv);
     for(const [k, v] of Object.entries({ left:x - 940, top:y - 509, width:w, height:h })) cv.style[k] = Q(v * SCALE_3D);
     return {
-      whole:true,
+      whole:true, scene,
       update(el, d, again){
-        const colors = tankColors(d.list, Giveaway3D.COUNT, KINDS_3D), { prize, ...slip } = d.slip || {}, live = !!d.win, look = getComputedStyle(g), toy = prize?.m, line = d.line;
-        scene.show({ id:el.id, spin:live ? el.spinAt : 0, balls:Array.from({ length:Giveaway3D.COUNT }, (_, i) => colors[i % colors.length]), win:d.win?.c || '', title:d.title, who:[line.label, line.text].filter(Boolean).join(' '), slip,
+        const colors = tankColors(d.list, Giveaway3D.COUNT, KINDS_3D), balls = Array.from({ length:Giveaway3D.COUNT }, (_, i) => colors[i % colors.length]), { prize, ...slip } = d.slip || {}, live = !!d.win, look = getComputedStyle(g), toy = prize?.m, line = d.line;
+        if(live && !balls.includes(d.win.c)) balls[0] = d.win.c;   // редкий цвет мог не попасть в колбу, а выпасть должен он
+        scene.show({ id:el.id, spin:live ? el.spinAt : 0, balls, win:d.win?.c || '', title:d.title, who:[line.label, line.text].filter(Boolean).join(' '), slip,
           toy:prize && Giveaway3D.toyOf(toy, prize.n), picture:prize && !toy ? stored(prize.img, () => g.closest('.gm-host')?._gm.refresh(true)) : null,
           face:look.fontFamily, accent:own(el.accent, '#a970ff'), paper:own(el.color, '#ffffff'), again });
       },

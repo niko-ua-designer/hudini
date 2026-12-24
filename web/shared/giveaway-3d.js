@@ -4,8 +4,9 @@
 // Размеры сцены в условных единицах (капсула 1.12), размеры на снимке в пикселях 1920×1080.
 (function(){
   'use strict';
-  // Моменты прокрутки, мс: те же, что у плоских капсул (CAPS_T и ROU_T в case3d.js и core.js)
-  const AT = { call:3300, hold:4000, fall:4750, stirred:5086, drop:5586, open:6194, still:6690, paper:6726, end:7600 };
+  // Моменты прокрутки, мс: дверца, капсула и билет те же, что у плоских капсул (CAPS_T и ROU_T в case3d.js и core.js).
+  // Зовём выигравшую задолго до люка: редкая может быть одна на всю колбу и лежать в дальнем углу
+  const AT = { call:2000, hold:3600, fall:4750, stirred:5086, drop:5586, open:6194, still:6690, paper:6726, end:7600 };
   const R = 0.56, RIM = 0.035, COUNT = 52, TRAY = 0.34, HATCH = { x:0, z:0.55, r:0.66, y:3.29 };
   const STAND = { x:3.87, y:3.34, z:2.78 };   // подставка с призом справа от билета
   const PAPER = '#f8f3e8', CARD = '#e5a823', INK = '#2a1738', DIM_INK = '#110c18';
@@ -205,7 +206,7 @@
     art = { map, pictures:out };
   }
   const SIZES = [0.25, 0.4, 0.55, 0.8];   // рабочие размеры: при небольшом изменении машины снимки не готовятся заново
-  const kits = new Map();
+  const kits = new Map();   // размер → WeakRef: снимки живут, пока их держит хоть одна машина
   // Снимки в одном рабочем размере, общие для всех машин на странице
   class Kit{
     constructor(k){
@@ -229,7 +230,7 @@
       this.paints.set(key, made); return made;
     }
   }
-  const kitOf = k => kits.get(k) || kits.set(k, new Kit(k)).get(k);
+  function kitOf(k){ let kit = kits.get(k)?.deref(); if(!kit) kits.set(k, new WeakRef(kit = new Kit(k))); return kit; }
 
   // ================== БИЛЕТ ==================
   // Живой текст на бумаге, сложенной гармошкой из шести полос; рисуется полосками в перспективе автомата
@@ -237,8 +238,8 @@
   function fitFont(x, text, face, weight, max, width, min = 30){ let s = max; do{ x.font = `${weight} ${s}px ${face}`; s -= 2; }while(x.measureText(text).width > width && s > min); return s + 2; }
   function clip(x, text, width){ if(x.measureText(text).width <= width) return text; while(text.length > 1 && x.measureText(text + '…').width > width) text = text.slice(0, -1); return text.trimEnd() + '…'; }
   function twoLines(x, text){
-    const w = text.split(' '); if(w.length < 2) return [text]; let best = null;
-    for(let i = 1; i < w.length; i++){ const l = [w.slice(0, i).join(' '), w.slice(i).join(' ')], m = Math.max(...l.map(s => x.measureText(s).width)); if(!best || m < best.m) best = { m, l }; } return best.l;
+    const w = text.match(/[^ _-]*[ _-]|[^ _-]+/g) || []; if(w.length < 2) return [text]; let best = null;   // после пробела, а в нике после _ и -
+    for(let i = 1; i < w.length; i++){ const l = [w.slice(0, i).join('').trimEnd(), w.slice(i).join('')], m = Math.max(...l.map(s => x.measureText(s).width)); if(!best || m < best.m) best = { m, l }; } return best.l;
   }
   // цвет краски под тёплой лампой, поделённый на свет, который добавит drawSlip
   function printed(hex){ const c = channels(hex).map(v => lin(v) * 0.83 + 0.0094), low = Math.min(...c), off = low < 0.08 ? low - 6.25 * low * low : 0.04; return `rgb(${c.map((v, i) => Math.min(255, Math.round(curve(v - off) * 255 * 255 / LAMP[i])))})`; }
@@ -399,7 +400,8 @@
 
     // ---------- части кадра ----------
     layer(x, canvas, [bx, by, w, h]){ x.drawImage(canvas, bx, by, w, h); }
-    strip(x, name, i, [bx, by, w, h]){ const s = this.kit.layers[name], cols = art.map[name + 'Cols'], sw = s.width / cols, sh = s.height / Math.ceil(art.map[name + 'Frames'] / cols); x.drawImage(s, i % cols * sw, (i / cols | 0) * sh, sw, sh, bx, by, w, h); }
+    // кадр i с листа, без крайнего пикселя: иначе по краю видна полоска соседнего кадра
+    strip(x, name, i, [bx, by, w, h]){ const s = this.kit.layers[name], cols = art.map[name + 'Cols'], sw = s.width / cols, sh = s.height / Math.ceil(art.map[name + 'Frames'] / cols), e = 1 / this.kit.k; x.drawImage(s, i % cols * sw + 1, (i / cols | 0) * sh + 1, sw - 2, sh - 2, bx + e, by + e, w - e * 2, h - e * 2); }
     // то, что потом гаснет. dim: 0 свет горит, 1 погас
     drawMachine(x, t, dim){
       const { map } = art, { layers } = this.kit, h = clamp((t - 200) / 4900) * 6, turned = Math.floor(h) + smooth(clamp(h % 1 / 0.8)), f = dim ? 0 : Math.round(turned * map.handleFrames) % map.handleFrames, { handle } = map;

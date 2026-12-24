@@ -23,10 +23,10 @@ function inDoor([x, y, z], r, t){
   return deep;
 }
 
-function checkPile(layout, spin, bad){
+function checkPile(layout, spin, bad, wins = i => i % 5 === 1){
   const pile = new M.Pile(M.hash(layout)); let left = 0; pile.spin(M.hash(spin));
   for(let t = 0; t < AT.still; t += STEP){
-    M.advance(pile, t, i => i % 5 === 1);
+    M.advance(pile, t, wins);
     for(let i = 0; i < COUNT; i++){
       if(i === pile.gone) continue;
       const x = pile.x[i], y = pile.y[i], z = pile.z[i], where = [layout, spin, Math.round(t), i];
@@ -66,6 +66,10 @@ function checkWon(way, seed, bad){
     const bad = worst(); let left = 0;
     for(const layout of ['a1', 'b2', 'c3']) for(let n = 0; n < 5; n++) left = Math.max(left, checkPile(layout, 1765000000000 + n * 7919, bad).left);
     eq(bad.over(0.05), [], 'capsules, lid, floor and hatch: never deeper than 1/20 of a capsule radius'); check(left < AT.drop, 'the called capsule has left the bowl before it shows in the door', left);
+  });
+  await step('a rare colour: its only capsule comes from any corner in time', async () => {
+    let left = 0; for(let only = 0; only < COUNT; only += 4) left = Math.max(left, checkPile('b2', 1765000000000 + only * 7919, worst(), i => i === only).left);
+    check(left < AT.drop, 'it is not in the bowl and in the door at once', left);
   });
   await step('nothing passes through anything: every frame from the door to the ticket', async () => {
     const bad = worst(); for(let n = 0; n < 200; n++) checkWon(M.wayOf(M.hash(1765000000000 + n * 7919)), n, bad);
@@ -126,6 +130,12 @@ function checkWon(way, seed, bad){
     for(const ms of [2500, 5900, 7600]){ await freeze(ms); const [a, b] = [await print(mod), await print(wid)]; seen.push(b); const off = a.reduce((s, v, i) => s + Math.abs(v - b[i]), 0) / a.length; check(off < 6, `the picture at ${ms} ms is the same`, off); }
     const moved = seen[0].reduce((s, v, i) => s + Math.abs(v - seen[2][i]), 0) / seen[0].length; check(moved > 6, 'and the picture does change', moved);
     await freeze(null);
+  });
+
+  await step('more colours than the bowl holds: the capsule that drops is still the winner', async () => {
+    const colours = "Array.from({ length: 12 }, (_, i) => ({ n: 'P' + i, w: 20 - i, c: '#' + (0x101010 * (i + 1)).toString(16).padStart(6, '0') }))";
+    await edit(`e.segs = ${colours}; e.win = 11`);
+    check(await until(() => wid.evaluate(() => { const s = document.querySelector('.gm-host')._gm.play.scene.s; return s.win === '#c0c0c0' && s.balls.includes(s.win); })), 'its colour is in the bowl');
   });
 
   await step('a picture the moderator gave to the prize stands on the stand instead of a model', async () => {
