@@ -221,6 +221,7 @@ function applyState(s){
     setTimeout(()=>node.remove(), 400);
   }
   if(!assetGcT) assetGcT=setTimeout(runAssetGc, ASSET_KEEP_MS);
+  animWake();
   media?.refresh();   // нужные потоки подключаем, ненужные (спрятан слой, отозвано право) отпускаем
 }
 // Файлы, которых нет на экране дольше минуты, отдают память (blob-URL). Вернутся на экран: скачаются снова.
@@ -241,16 +242,19 @@ function runAssetGc(){
   assetGc(lastState, Date.now(), keep);
   if(Assets.urls.size) assetGcT=setTimeout(runAssetGc, ASSET_KEEP_MS);
 }
-// Анимации движения: 60 кадров в секунду, считаются по общему времени с пультом
+// Анимации движения: 60 кадров в секунду, считаются по общему времени с пультом. Когда двигать нечего, кадры не идут до нового экрана
+let animRunning=false;
 function animLoop(){
-  const now=nowMs();
+  const now=nowMs(); animRunning=false;
   for(const node of nodes.values()){
     const el=node._el; if(!el || node.classList.contains('faded')) continue;
-    if(animApply(node, el, now)==='reset'){ paintNode(node, el, node._z); node.style.opacity = node._vis ? el.op : 0; }
+    const drawn=animApply(node, el, now);
+    if(drawn) animRunning=true;
+    if(drawn==='reset'){ paintNode(node, el, node._z); node.style.opacity = node._vis ? el.op : 0; }
   }
-  requestAnimationFrame(animLoop);
+  if(animRunning) requestAnimationFrame(animLoop);
 }
-requestAnimationFrame(animLoop);
+function animWake(){ if(!animRunning){ animRunning=true; requestAnimationFrame(animLoop); } }
 // Таймеры и счётчики тикают сами, без сети
 setInterval(()=>{
   const now=nowMs();
