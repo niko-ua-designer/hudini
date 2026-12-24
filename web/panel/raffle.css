@@ -73,6 +73,13 @@
 #gRoot .g-pct input{text-align:right}
 #gRoot .g-prize>.g-img{grid-area:img;justify-self:center;width:22px;min-width:22px;overflow:hidden}
 #gRoot .g-img img{width:20px;height:18px;object-fit:contain}
+#gRoot .g-toy[aria-expanded=true]{outline:2px solid var(--k-acc)}
+#gRoot .k-btn.g-toy img{width:28px;height:28px;object-fit:contain}
+/* модельки призов: плитки под строкой приза */
+#gRoot .g-toys{--k-cols:4;grid-column:1/-1;margin:3px 0;padding:8px;border-radius:var(--k-r-card);background:var(--k-panel2)}
+#gRoot .g-toys[hidden]{display:none}
+#gRoot .g-toys img{width:100%;height:44px;object-fit:contain}
+#gRoot .g-toys .k-ti{height:44px}
 #gRoot .g-prize>[data-act=del]{grid-area:del;width:22px;min-width:22px}
 #gRoot .g-prize>.g-rar{grid-area:rar;height:var(--k-h-sm);font-size:12px}
 #gRoot .g-prize>.g-real{grid-column:2/-1;color:var(--k-muted);font-size:11px;font-style:normal;line-height:1.2}

@@ -16,6 +16,7 @@ function prizeRow(G, i){
   const del=gEl('button', 'k-x k-del', { type:'button', 'data-act':'del', title:'Убрать приз' }); del.textContent='✕';
   row.append(c, n, box);
   if(G.type!=='roulette') row.appendChild(gEl('button', 'k-x g-img', { type:'button', 'data-act':'img', title:'Картинка приза' }));
+  else if(toysOn(G)) row.appendChild(gEl('button', 'k-x g-img g-toy', { type:'button', title:'Моделька приза' }));
   row.appendChild(del);
   if(isCase && !p.sp){
     const r=gEl('select', 'k-inp g-rar', { 'data-f':'r', title:'Редкость' });
@@ -27,7 +28,7 @@ function prizeRow(G, i){
 }
 function renderPrizes(G){
   const list=prizesOf(G), total=prizeTotal(G), off=Math.abs(total-100)>=0.01, box=$('gPrizes');
-  const sig=[G.id, G.type, list.length, list.map(p=>p.sp?1:0).join('')].join('|');
+  const sig=[G.id, G.type, toysOn(G), list.length, list.map(p=>p.sp?1:0).join('')].join('|');
   if(box._sig!==sig && !(box.contains(document.activeElement) && box._el===G.id)){
     box._sig=sig; box._el=G.id; box.replaceChildren(...list.map((_, i)=>prizeRow(G, i)));
   }
@@ -40,7 +41,7 @@ function renderPrizes(G){
     const name=row.querySelector('[data-f=n]'); setField(name, p.n); if(!p.sp) name.title=p.n;   // длинное название в поле не помещается
     setField(row.querySelector('[data-f=w]'), String(p.w));
     const r=row.querySelector('[data-f=r]'); if(r) setField(r, String(p.r));
-    const img=row.querySelector('.g-img');
+    const img=row.querySelector('.g-img:not(.g-toy)');
     if(img){
       const url=p.img ? resolveSrc(p.img) : '';
       if(img.dataset.src!==(url||'')){ img.dataset.src=url||''; img.replaceChildren(); if(url){ const im=gEl('img'); im.alt=''; im.src=url; img.appendChild(im); } else img.textContent='🖼'; }

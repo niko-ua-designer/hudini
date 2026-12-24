@@ -1,0 +1,172 @@
+// Capsules in 3D («3D (бета)»): nothing passes through anything in any frame, the switch is off by default and loads nothing,
+// the panel and the stream show one picture, and without the files (an older Host) the flat machine stays.
+'use strict';
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const T = require('./lib');
+const { step, check, eq, until, sleep } = T;
+
+// ---------- motion, without a browser ----------
+function motionOf(){ const window = {}; vm.runInNewContext(fs.readFileSync(path.join(T.ROOT, 'web/shared/giveaway-3d.js'), 'utf8'), { window }); return { ...window.Giveaway3D.motion, COUNT: window.Giveaway3D.COUNT }; }
+const M = motionOf(), { AT, R, HATCH, TRAY, STAND, STEP, COUNT } = M;
+const worst = () => { const seen = {}; return { seen, add(what, depth, ...where){ if(!(depth <= (seen[what]?.[0] ?? 0))) seen[what] = [depth, ...where]; }, over: limit => Object.entries(seen).filter(([, [d]]) => !(d <= limit)) }; };
+
+// Half width and half depth of the machine's foot at a height
+const FOOT = [[TRAY, 2.95, 2.35], [0.39, 2.86, 2.25], [0.5, 2.775, 2.16], [0.64, 2.73, 2.12], [3.05, 2.36, 1.77], [3.27, 2.2, 1.6]];
+function foot(y){ const i = FOOT.findIndex(f => f[0] >= y); if(i < 1) return i ? [0, 0] : FOOT[0].slice(1); const [a, b] = [FOOT[i - 1], FOOT[i]], k = (y - a[0]) / (b[0] - a[0]); return [a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; }
+// How deep a ball is inside the foot
+function inFoot([x, y, z], r){ let deep = 0; for(let k = -0.9; k <= 0.9; k += 0.1){ const h = y + k * r; if(h < TRAY || h > 3.27) continue; const [a, b] = foot(h); deep = Math.max(deep, r * Math.sqrt(1 - k * k) - Math.hypot(Math.max(0, Math.abs(x) - a), Math.max(0, Math.abs(z) - b))); } return deep; }
+// How deep a ball is inside the steel door, which hangs on its upper edge and leans with the front wall
+function inDoor([x, y, z], r, t){
+  const open = M.flapAngle(t), lean = -0.144; let deep = 0;
+  for(let k = 0; k <= 1.02; k += 0.06){ const down = -0.02 - k, up = -0.26 + down * Math.cos(open) + 0.03 * Math.sin(open), out = 0.1 - down * Math.sin(open) + 0.03 * Math.cos(open);
+    deep = Math.max(deep, r - Math.hypot(Math.max(0, Math.abs(x) - 0.76), 1.79 + up * Math.cos(lean) - out * Math.sin(lean) - y, 1.955 + up * Math.sin(lean) + out * Math.cos(lean) - z)); }
+  return deep;
+}
+
+function checkPile(layout, spin, bad){
+  const pile = new M.Pile(M.hash(layout)); let left = 0; pile.spin(M.hash(spin));
+  for(let t = 0; t < AT.still; t += STEP){
+    M.advance(pile, t, i => i % 5 === 1);
+    for(let i = 0; i < COUNT; i++){
+      if(i === pile.gone) continue;
+      const x = pile.x[i], y = pile.y[i], z = pile.z[i], where = [layout, spin, Math.round(t), i];
+      bad.add('lid', y + R - 7, ...where);
+      if(i === pile.held && y < M.BOTTOM - 1e-6) bad.add('hatch', Math.hypot(x - HATCH.x, z - HATCH.z) + Math.sqrt(Math.max(0, R * R - Math.max(0, y - HATCH.y) ** 2)) - HATCH.r, ...where);
+      else bad.add('floor', M.BOTTOM - y - 1e-6, ...where);
+      for(let j = i + 1; j < COUNT; j++) if(j !== pile.gone) bad.add('capsules', 2 * R - Math.hypot(x - pile.x[j], y - pile.y[j], z - pile.z[j]), ...where, j);
+    }
+    if(pile.gone < 0) left = t;
+  }
+  return { left, at: [...pile.x, ...pile.y, ...pile.z] };
+}
+function checkWon(way, seed, bad){
+  for(let t = AT.drop; t <= AT.end + 200; t += 1000 / 60){
+    const where = [seed, Math.round(t)];
+    if(t <= AT.open){
+      const c = M.wonAt(t, way), at = [c.x, c.y, c.z], r = (R + M.RIM) * c.size;
+      bad.add('door', inDoor(at, R * c.size, t), ...where);
+      if(c.z < 2.12 + r) bad.add('sides of the doorway', Math.abs(c.x) + Math.sqrt(Math.max(0, r * r - Math.max(0, c.z - 2.12) ** 2)) - 0.8, ...where); else bad.add('foot', inFoot(at, R * c.size), ...where);
+      continue;
+    }
+    const h = M.halvesAt(t, way), halves = [h.cup, h.dome];
+    for(const c of halves){ bad.add('foot', inFoot(c, R), ...where); bad.add('door', inDoor(c, R, t), ...where); bad.add('tray', TRAY + R - c[1], ...where); if(t > AT.paper + 120) bad.add('stand', R + 0.085 - Math.hypot(c[0] - STAND.x, c[2] - STAND.z), ...where); }
+    if(t > AT.open + 130) bad.add('halves', 2 * R - Math.hypot(...h.cup.map((v, i) => v - h.dome[i])), ...where);
+    if(t < AT.paper) continue;
+    const point = M.slipShape(M.slipAt(t, way));
+    for(let i = 0; i <= M.NX; i += 2) for(let y = 0; y <= M.SH; y += 0.1){
+      const p = point(i, y); for(const c of halves) bad.add('ticket and halves', R - Math.hypot(...p.map((v, k) => v - c[k])), ...where);
+      if(p[1] > TRAY && p[1] < 3.27){ const [a, b] = foot(p[1]); bad.add('ticket and foot', Math.min(a - Math.abs(p[0]), b - Math.abs(p[2])), ...where); }
+      bad.add('ticket and stand', 0.085 - Math.hypot(p[0] - STAND.x, p[2] - STAND.z), ...where);
+    }
+  }
+}
+
+(async () => {
+  await step('nothing passes through anything: every step of the capsules in the bowl', async () => {
+    const bad = worst(); let left = 0;
+    for(const layout of ['a1', 'b2', 'c3']) for(let n = 0; n < 5; n++) left = Math.max(left, checkPile(layout, 1765000000000 + n * 7919, bad).left);
+    eq(bad.over(0.05), [], 'capsules, lid, floor and hatch: never deeper than 1/20 of a capsule radius'); check(left < AT.drop, 'the called capsule has left the bowl before it shows in the door', left);
+  });
+  await step('nothing passes through anything: every frame from the door to the ticket', async () => {
+    const bad = worst(); for(let n = 0; n < 200; n++) checkWon(M.wayOf(M.hash(1765000000000 + n * 7919)), n, bad);
+    eq(bad.over(0.02), [], 'capsule, halves, door, foot, tray, ticket and stand');
+  });
+  await step('one start number gives one motion', async () => {
+    const run = spin => checkPile('a1', spin, worst()).at; const a = run(1765000000001);
+    check(JSON.stringify(a) === JSON.stringify(run(1765000000001)), 'the same draw twice'); check(JSON.stringify(a) !== JSON.stringify(run(1765000000002)), 'another draw is another motion');
+  });
+
+  // ---------- panel, Host and widget ----------
+  const S = await T.stack({ hostEnv: { OVERLAY_SITE: 'off' } }), { panel: mod, widget: wid, host } = S;
+  const asked = page => page.evaluate(() => performance.getEntriesByType('resource').map(r => r.name).filter(n => n.includes('giveaway-3d')).length);
+  const edit = code => mod.evaluate(`(() => { const e = state.els.find(x => x.type === 'roulette'); beginChange(); ${code}; commit(); })()`);
+  const kind = page => page.evaluate(() => document.querySelector('.gm-host .gm')?.className.match(/v-(\w+)/)?.[1] || '');
+  const freeze = async ms => { for(const p of [mod, wid]) await p.evaluate(v => { window.__rouFreeze = v; }, ms); await sleep(600); };
+  const openSteps = () => mod.evaluate(() => { for(const d of document.querySelectorAll('#gRoot details[data-step]')) d.open = true; });
+
+  await step('off by default: the flat machine, and the files are not even asked for', async () => {
+    await mod.click('[data-tab=raffle]'); await mod.click('#gNew [data-v=capsule]'); await openSteps();
+    check(await until(async () => await kind(wid) === 'caps'), 'flat capsules on stream');
+    eq([await mod.isVisible('#g3d'), await mod.isChecked('#g3d')], [true, false], 'the switch is in the look of the capsules, off');
+    eq([await asked(mod), await asked(wid), await mod.locator('.g-toy:visible').count()], [0, 0, 0], 'nothing loaded, no model buttons');
+    await mod.click('#gViews [data-v=wheel]'); check(!await mod.isVisible('#g3d'), 'the wheel has no such switch'); await mod.click('#gViews [data-v=capsule]');
+  });
+
+  await step('switched on: the panel and the stream show the machine from the Host\'s own files', async () => {
+    await mod.click('#g3d');
+    check(await until(async () => await kind(wid) === 'caps3d' && await kind(mod) === 'caps3d', 20000), '3D on both');
+    eq([await asked(mod), await asked(wid)], [2, 2], 'two files each, once');
+    const { files } = await wid.evaluate(async () => ({ files: await Promise.all(['giveaway-3d.js', 'giveaway-3d-art.js'].map(async f => { const r = await fetch('/shared/' + f); return [r.status, r.headers.get('content-type')]; })) }));
+    eq(files.map(f => f[0]), [200, 200], 'the Host serves them');
+    const { width, height } = await wid.evaluate(() => { const c = document.querySelector('.v-caps3d canvas'); return { width: c.width, height: c.height }; });
+    check(width > 300 && height > 300, 'the canvas has its size', { width, height });
+  });
+
+  await step('a model for every prize: guessed by the name, changed by a picture', async () => {
+    await edit("e.prizes = sanitizeEl({ id: 'x', type: 'roulette', prizes: [{ n: 'AK-47 | Redline', w: 50 }, { n: 'Заказ песни', w: 30 }, { n: 'Что-то', w: 20 }] }).prizes");
+    const pictures = () => mod.$$eval('#gPrizes .g-toy img', l => l.map(i => Object.keys(Giveaway3D.TOYS).find(k => Giveaway3D.toyPicture(k) === i.src)));
+    check(await until(async () => (await pictures()).length === 3), 'a button with a picture at every prize'); eq(await pictures(), ['rifle', 'note', 'box'], 'the default follows the name');
+    await mod.click('#gPrizes [data-i="2"] .g-toy');
+    eq(await mod.evaluate(() => [document.querySelectorAll('#gToys .k-tile').length === Object.keys(Giveaway3D.TOYS).length + 1, [...document.querySelectorAll('#gToys .k-tile[data-m]:not([data-m=""]) img')].every(i => i.complete && i.naturalWidth > 0)]), [true, true], 'a tile with a picture for every model');
+    await mod.click('#gPrizes [data-i="0"] .g-toy'); eq([await pictures(), await mod.$eval('#gToys', n => n.closest('.g-prize').dataset.i)], [['rifle', 'note', 'box'], '0'], 'the tiles open at another prize, the rows stay in order');
+    await edit('e.prizes.pop()'); await edit("e.prizes.push({ n: 'Что-то', w: 20, c: '#4b69ff' })"); eq(await pictures(), ['rifle', 'note', 'box'], 'a changed list with the tiles open');
+    await mod.click('#gPrizes [data-i="0"] .g-toy'); check(!await mod.isVisible('#gToys'), 'the second click closes them'); await mod.click('#gPrizes [data-i="2"] .g-toy');
+    await mod.click('#gToys [data-m=mug]'); eq([await mod.evaluate(() => giveCurrent().prizes.map(p => p.m || '')), await pictures(), await mod.isVisible('#gToys')], [['', '', 'mug'], ['rifle', 'note', 'mug'], false], 'the choice is kept at the prize, the tiles close');
+    check(await until(() => wid.evaluate(() => lastState.els.find(e => e.type === 'roulette').prizes[2].m === 'mug')), 'and it reaches the stream');
+    await mod.click('#gPrizes [data-i="2"] .g-toy'); await mod.click('#gToys [data-m=""]'); eq(await mod.evaluate(() => 'm' in giveCurrent().prizes[2]), false, '"By name" clears it');
+  });
+
+  await step('one draw: the result, the moment and the picture are the same on the panel and on stream', async () => {
+    await mod.click('#gSrc [data-v=one]'); await mod.fill('#gNick', 'etsuitoku'); await T.spin(mod);
+    const at = await mod.evaluate(() => { const e = giveCurrent(); return { spinAt: e.spinAt, win: e.win, dur: rouDur(e), end: Giveaway3D.motion.AT.end }; });
+    check(at.win >= 0 && at.dur === at.end, 'the draw is as long as the flat one', at); check(await until(() => wid.evaluate(s => lastState.els.find(e => e.type === 'roulette').spinAt === s, at.spinAt)), 'the stream has the draw');
+    // the same moment drawn at one size on both pages
+    const print = page => page.evaluate(() => { const c = document.querySelector('.v-caps3d canvas'), s = document.createElement('canvas'); s.width = 48; s.height = 45; const x = s.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, 48, 45); return [...x.getImageData(0, 0, 48, 45).data]; });
+    const seen = [];
+    for(const ms of [2500, 5900, 7600]){ await freeze(ms); const [a, b] = [await print(mod), await print(wid)]; seen.push(b); const off = a.reduce((s, v, i) => s + Math.abs(v - b[i]), 0) / a.length; check(off < 6, `the picture at ${ms} ms is the same`, off); }
+    const moved = seen[0].reduce((s, v, i) => s + Math.abs(v - seen[2][i]), 0) / seen[0].length; check(moved > 6, 'and the picture does change', moved);
+    await freeze(null);
+  });
+
+  await step('a picture the moderator gave to the prize stands on the stand instead of a model', async () => {
+    await wid.evaluate(() => { const show = Giveaway3D.Scene.prototype.show; Giveaway3D.Scene.prototype.show = function(s){ window.__shown = [s.toy, s.picture?.src || '', s.picture?.naturalWidth || 0]; return show.call(this, s); }; });
+    const url = 'https://static-cdn.jtvnw.net/prize.png'; await edit(`e.segs[e.win].img = '${url}'; delete e.segs[e.win].m`);
+    check(await until(() => wid.evaluate(u => window.__shown?.[1] === u && window.__shown[2] > 0, url)), 'the picture, once it has loaded', await wid.evaluate(() => window.__shown));
+    await edit("e.segs[e.win].m = 'cup'"); check(await until(() => wid.evaluate(() => window.__shown[0] === 'cup' && !window.__shown[1])), 'a model picked by hand wins');
+  });
+
+  await step('it rests: a finished draw does not keep drawing', async () => {
+    check(await until(() => wid.evaluate(() => !document.querySelector('.gm-host')._loop), 12000), 'the loop on stream stops');
+  });
+
+  await step('unknown and damaged values', async () => {
+    const o = await mod.evaluate(() => { const e = sanitizeEl({ id: 'q', type: 'roulette', d3: 'yes', pm: '<b>', prizes: [{ n: 'a', w: 1, m: 'karambit' }, { n: 'b', w: 1, m: '../x' }, { n: 'c', w: 1, m: 'laterone' }] }); return [e.d3, e.pm, e.prizes.map(p => p.m || '')]; });
+    eq(o, [false, '', ['karambit', '', 'laterone']], 'only a plain word is a model; an unknown one is kept for a newer version');
+    eq(await mod.evaluate(() => Giveaway3D.toyOf('laterone', 'Ключ')), 'key', 'and is shown by the name of the prize');
+  });
+
+  await step('a panel of an older version sends the giveaway back without the new fields: they stay', async () => {
+    await edit("e.d3 = true; e.pm = 'cup'; e.prizes[0].m = 'key'; e.segs[0].m = 'key'");
+    const got = await mod.evaluate(() => { const s = cloneJ(state), e = s.els.find(x => x.type === 'roulette'); e.d3 = false; e.pm = ''; for(const p of [...e.prizes, ...e.segs]) delete p.m; giveKeep(s, 31); return [e.d3, e.pm, e.prizes[0].m, e.segs[0].m]; });
+    eq(got, [true, 'cup', 'key', 'key'], 'the switch and the models');
+  });
+
+  await step('an older Host has no such files: the flat machine stays and works', async () => {
+    const page = await T.newPage('widget-old', { w: 1920, h: 1080 }); await page.route(/giveaway-3d/, r => r.fulfill({ status: 404, body: '' })); await page.goto(S.obsLink);
+    check(await until(async () => await kind(page) === 'caps'), 'flat capsules'); await sleep(800); eq([await kind(page), await asked(page) > 0], ['caps', true], 'asked for the files, not found, still flat');
+    await page.context().close();
+  });
+
+  await step('a computer that cannot keep up: this draw is finished, the next one is flat', async () => {
+    const run = ms => wid.evaluate(gap => { const m = document.querySelector('.gm-host')._gm; m.watch(Array.from({ length: 40 }, () => gap)); const el = { ...m.el, spinAt: 0 }; m.el = el; m.refresh(true); return document.querySelector('.gm').className; }, ms);
+    check(/v-caps3d/.test(await run(17)), '60 frames a second: 3D stays'); check(/v-caps( |$)/.test(await run(90)), '11 frames a second: flat');
+    await wid.reload(); check(await until(async () => await kind(wid) === 'caps3d', 20000), 'a reloaded page tries again');
+  });
+
+  await step('an error while drawing: the flat machine takes over at once', async () => {
+    await wid.evaluate(() => { Giveaway3D.Scene.prototype.frame = () => { throw new Error('broken'); }; const e = document.querySelector('.gm-host'); e._gm.refresh(true); e._gm.draw(); });
+    check(await until(async () => await kind(wid) === 'caps'), 'flat capsules'); check(await wid.evaluate(() => !!document.querySelector('.gm-paper')?.textContent), 'with the result on the ticket');
+  });
+
+  await S.close(); await T.closeBrowser(); process.exit(T.finish());
+})().catch(e => { console.error(e); process.exit(1); });

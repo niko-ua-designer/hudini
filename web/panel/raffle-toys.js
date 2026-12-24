@@ -1,0 +1,44 @@
+// Вкладка «Розыгрыш»: моделька приза в объёмном виде. Кнопка с картинкой у приза, по ней под призом раскрываются плитки.
+// Пока модельку не выбрали, она подбирается по названию приза и в элемент не пишется.
+
+const toysOn=G=>G.type==='roulette' && viewOf(G)==='capsule' && G.d3;
+let gToySheet=null;   // плитки; строка приза может пересобраться вместе с ними, поэтому ссылка здесь
+let gToyFor='';   // у какого приза открыты плитки: '' закрыты, 'one' у «Одного приза», иначе номер в списке
+const toyPrize=(G, i)=>i==='one' ? { n:G.prize, m:G.pm, img:G.pimg } : G.prizes[i];
+
+// картинка на кнопке: своя картинка приза, если модельку не выбрали, иначе моделька
+function paintToy(b, p){
+  const key=window.Giveaway3D.toyOf(p.m, p.n), src=!p.m && p.img && resolveSrc(p.img) || Giveaway3D.toyPicture(key);
+  if(b._src!==src){ b._src=src; const im=gEl('img'); im.alt=''; im.src=src; b.replaceChildren(im); }
+}
+function toyTile(key, name, src){
+  const b=gEl('button', 'k-tile', { type:'button', 'data-m':key }), text=gEl('span'); text.textContent=name;
+  if(src){ const im=gEl('img'); im.alt=''; im.src=src; b.append(im); } else { const ico=gEl('span', 'k-ti'); ico.textContent='✨'; b.append(ico); }
+  b.append(text); return b;
+}
+function renderToys(G){
+  const on=toysOn(G), one=$('gToy'), sheet=gToySheet, rows=[...$('gPrizes').children];
+  one.hidden=!on || !namesMode(G);
+  if(on && !window.Giveaway?.toysReady()) window.Giveaway?.loadToys().then(renderGive);
+  const ready=on && window.Giveaway?.toysReady();
+  if(ready) for(const [b, p] of [[one, toyPrize(G, 'one')], ...rows.map((row, i)=>[row.querySelector('.g-toy'), G.prizes[i]])]) if(b && p) paintToy(b, p);
+  const open=ready && gToyFor!=='' && (gToyFor==='one')===namesMode(G) ? toyPrize(G, gToyFor) : null;
+  if(!open) gToyFor='';
+  one.setAttribute('aria-expanded', String(!!open && gToyFor==='one')); rows.forEach((row, i)=>row.querySelector('.g-toy')?.setAttribute('aria-expanded', String(!!open && gToyFor===i)));
+  sheet.hidden=!open; if(!open) return;
+  if(!sheet.children.length) sheet.append(toyTile('', 'По названию'), ...Object.entries(Giveaway3D.TOYS).map(([key, [name]])=>toyTile(key, name, Giveaway3D.toyPicture(key))));
+  for(const b of sheet.children) b.setAttribute('aria-pressed', String(b.dataset.m===(open.m||'')));
+  if(gToyFor!=='one'){ if(sheet.parentElement!==rows[gToyFor]) rows[gToyFor].append(sheet); }
+  else if(one.parentElement.nextElementSibling!==sheet) one.parentElement.after(sheet);
+}
+function initToys(){
+  gToySheet=$('gToys');
+  const toggle=i=>{ gToyFor=gToyFor===i ? '' : i; renderGive(); };
+  $('gToy').onclick=()=>toggle('one');
+  $('gPrizes').addEventListener('click', e=>{ const b=e.target.closest('.g-toy'); if(b) toggle(+b.closest('.g-prize').dataset.i); });
+  gToySheet.addEventListener('click', e=>{
+    const b=e.target.closest('[data-m]'), i=gToyFor; if(!b || i==='') return;
+    actG(G=>{ if(i==='one') G.pm=b.dataset.m; else if(b.dataset.m) G.prizes[i].m=b.dataset.m; else delete G.prizes[i].m; });
+    toggle(i);
+  });
+}

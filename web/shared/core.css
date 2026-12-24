@@ -439,6 +439,9 @@
 .gm{position:relative;translate:0 var(--lift,0px);transition:translate .5s ease-out;width:calc(var(--q) * 680);font:700 calc(var(--q) * 28)/1.15 var(--face);color:var(--cream);text-align:center}
 .gm,.gm *{box-sizing:border-box}
 .gm [hidden]{display:none!important}
+/* капсулы в объёме: машина целиком на холсте, рамка по её размеру */
+.v-caps3d{height:calc(var(--q) * 710)}
+.v-caps3d canvas{position:absolute;margin:calc(var(--q) * 355) 0 0 calc(var(--q) * 340)}
 .gm-box{position:relative;z-index:2;display:flex;flex-direction:column;gap:calc(var(--q) * 12);padding:calc(var(--q) * 18) calc(var(--q) * 18) calc(var(--q) * 26);border-radius:calc(var(--q) * 30);background:var(--body);border:var(--edge);
   box-shadow:inset 0 calc(var(--q) * 3) 0 var(--body-hi),inset 0 calc(var(--q) * -12) 0 var(--body-lo),0 calc(var(--q) * 14) calc(var(--q) * 26) #0008}
 .gm.run .gm-win>.gm-ball,.gm.run .gm-ball i,.gm.run .gm-row,.gm.run .gm-peg,.gm.run .gm-paper,.gm.run .lid,.gm.run .drop,.gm.run .disc canvas{will-change:transform}

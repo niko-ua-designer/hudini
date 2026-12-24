@@ -9,7 +9,7 @@ const { execFileSync, spawn } = require('child_process');
 const T = require('./lib');
 const { step, check, eq, until } = T;
 const HOST = path.join(T.ROOT, 'server');
-const FILES = ['widget/widget.html', 'shared/core.js', 'shared/core.css', 'shared/case3d.js', 'shared/media.js', 'shared/cs2-maps.js'];
+const FILES = ['widget/widget.html', 'shared/core.js', 'shared/core.css', 'shared/case3d.js', 'shared/giveaway-3d.js', 'shared/giveaway-3d-art.js', 'shared/media.js', 'shared/cs2-maps.js'];
 const ORIG = Object.fromEntries(FILES.map(f => [f, fs.readFileSync(path.join(T.ROOT, 'web', f), 'utf8')]));
 const VER = Number(/const WIDGET_VER\s*=\s*(\d+)/.exec(ORIG['widget/widget.html'])[1]);
 const SEQ = 1_780_000_000;
@@ -75,7 +75,7 @@ function withKeys(source, keys){
   }
 
   // The fake site: `pub` is what it serves now; null = nothing there
-  let pub = null, hits = 0;
+  let pub = null, hits = 0, bigHits = 0;   // bigHits: downloads of the 3D pictures
   const HUGE = Symbol('huge'), HUGE_BYTES = 64 * 1048576;   // a response far above any real file, sent as long as it is read
   const sendHuge = s => {
     const chunk = Buffer.alloc(65536, 'x'); let sent = 0;
@@ -87,7 +87,7 @@ function withKeys(source, keys){
     let body;
     if(p === '/rel/site-manifest.json'){ hits++; body = pub?.manifest; }
     else if(p === '/rel/site-manifest.json.sig') body = pub?.sig;
-    else if(p.startsWith('/site/')) body = pub?.files[p.slice(6)];
+    else if(p.startsWith('/site/')){ if(p.endsWith('/giveaway-3d-art.js')) bigHits++; body = pub?.files[p.slice(6)]; }
     if(body == null){ s.statusCode = 404; return s.end(); }
     if(body === HUGE) return sendHuge(s);
     s.end(body);
@@ -205,7 +205,7 @@ function withKeys(source, keys){
     pub = A;
     await start(main);
     check(await logged(/Widget files updated from the site \(signature verified\)/), 'logged');
-    await serves('A', 'all six files come from the site');
+    await serves('A', 'all files come from the site');
     eq(savedSeq(main), SEQ, 'accepted seq saved');
     check(fs.existsSync(cacheFile(main)), 'files saved together with the manifest and signature');
   });
@@ -235,6 +235,8 @@ function withKeys(source, keys){
     check(await logged(/signature verified/), 'logged');
     await serves('B', 'new files served');
     eq(savedSeq(main), SEQ + 100, 'seq raised');
+    bigHits = 0; hits = 0; await get('widget/widget.html', '?upd=2');
+    eq([hits, bigHits], [1, 0], 'the next check does not download the unchanged pictures of the 3D giveaway again');
   });
 
   const refusedKeeping = async (state, re, what) => {

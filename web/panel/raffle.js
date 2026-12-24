@@ -134,7 +134,7 @@ function ensureCollector(G){
 // ---------- призы: один список для всех видов ----------
 function prizesOf(el){
   if(el.type!=='case') return el.prizes||[];
-  return el.items.map(it=>({ n:it.n, w:it.p, c:RARITY7[it.r], img:it.img, r:it.r, sp:it.sp, ...(it.out ? { out:1 } : {}) }));
+  return el.items.map(it=>({ n:it.n, w:it.p, c:RARITY7[it.r], img:it.img, r:it.r, sp:it.sp, ...(it.out ? { out:1 } : {}), ...(it.m ? { m:it.m } : {}) }));
 }
 const rankOf=ch=>ch>=0.3 ? 2 : ch>=0.15 ? 3 : ch>=0.06 ? 4 : ch>=0.02 ? 5 : 6;
 // записать общий список в элемент другого вида; то, чего у источника нет, берётся у приза с тем же названием
@@ -144,7 +144,7 @@ function setPrizes(el, list){
     const plain=list.filter(p=>!p.sp), total=plain.reduce((a,p)=>a+p.w,0), as100=Math.abs(total-100)<0.5 || !total;
     const items=list.map(p=>{
       const was=old.get(p.n)||{}, pct=as100 || p.sp ? p.w : Math.round(p.w/total*10000)/100;
-      return { n:p.n, r:p.r ?? was.r ?? rankOf(total ? p.w/total : 0), p:Math.min(100, pct), img:p.img || was.img || '', sp:p.sp ? 1 : 0, ...(p.out ? { out:1 } : {}) };
+      return { n:p.n, r:p.r ?? was.r ?? rankOf(total ? p.w/total : 0), p:Math.min(100, pct), img:p.img || was.img || '', sp:p.sp ? 1 : 0, ...(p.out ? { out:1 } : {}), ...(p.m ? { m:p.m } : {}) };
     });
     if(!list.some(p=>p.sp)) for(const it of el.items) if(it.sp) items.push(it);   // карточка «Перекрут» есть только у кейса
     el.items=items.slice(0,40);
@@ -161,7 +161,7 @@ const winSound=el=>el.type==='raffle' ? el.snd : el.type==='roulette' ? el.wsnd 
 function setWinSound(el, src){ if(el.type==='raffle') el.snd=src; else if(el.type==='roulette') el.wsnd=src; else { el.snd={ ...el.snd }; if(src) el.snd.win=src; else delete el.snd.win; } }
 const ownTitle=el=>{ const t=el[titleKey(el)]||''; return el.type==='case' ? (t==='HUDINI CASE' ? '' : t) : t===sT('Розыгрыш') || t==='Розыгрыш' ? '' : t; };
 const SHARED_KEYS=['source','people','used','once','vcnt','cOn','cWord','cWho','cMode','cCd','cLim','rOn','rId','rOne','rWord','rMode','rCd','rLim','mode','flow','pOnce'];
-const LOOK_KEYS=['font','color','vol','vfx','key','kc','ksim','fxc','who','odds','hideAfter'];
+const LOOK_KEYS=['font','color','vol','vfx','key','kc','ksim','fxc','who','odds','hideAfter','d3'];
 // вид и звук розыгрыша G переезжают в T
 function copyLook(G, T){
   for(const k of LOOK_KEYS) if(G[k]!==undefined) T[k]=cloneJ(G[k]);
@@ -180,7 +180,7 @@ function copyCommon(G, T){
   copyLook(G, o);
   const list=prizesOf(G); if(list.length) setPrizes(o, cloneJ(list));
   const own=G.type==='raffle' && G.keep ? G.keep : G;
-  if(namesMode(G) || own.prize || own.pimg){ o.prize=own.prize||''; o.pimg=own.pimg||''; }
+  if(namesMode(G) || own.prize || own.pimg){ o.prize=own.prize||''; o.pimg=own.pimg||''; o.pm=G.pm; }
   if(o.source==='one') o.mode='prize';   // одному нику выбирать не из кого: только приз
   if(o.type==='raffle' && o.mode==='prize' && !o.prizes.length) o.prizes=defaultPrizes();
   return sanitizeEl(o);
@@ -745,8 +745,8 @@ function giveKeep(s, wv, mine){
       if(l.hideAfter===0 && r.hideAfter===3){ r.hideAfter=0; did=true; }
       for(const k of ['mode','prize','pimg',...(r.type==='case' ? ['names'] : [])]) if(l[k]!==undefined && canonJSON(l[k])!==canonJSON(r[k])){ r[k]=cloneJ(l[k]); did=true; }
     }
-    for(const k of ['flow','pOnce','run', ...(r.type==='raffle' ? ['st'] : [])]) if(l[k]!==undefined && canonJSON(l[k])!==canonJSON(r[k])){ r[k]=cloneJ(l[k]); did=true; }
-    for(const key of ['prizes','items']) if(r[key] && keepOut(l[key]||[], r[key])) did=true;
+    for(const k of ['flow','pOnce','run','d3','pm', ...(r.type==='raffle' ? ['st'] : [])]) if(l[k]!==undefined && canonJSON(l[k])!==canonJSON(r[k])){ r[k]=cloneJ(l[k]); did=true; }
+    for(const key of ['prizes','items', ...(r.spinAt===l.spinAt ? ['segs'] : [])]) if(r[key] && keepMarks(l[key]||[], r[key])) did=true;
     if(wv>=GIVE_WV) continue;
     for(const k of [...GIVE_NEW, ...GIVE_NEW_OF[r.type]]){
       if(r.type==='roulette' && GIVE_OLD_ROULETTE.has(k) || k==='to' && r.phase==='spin' && r.spinAt!==l.spinAt) continue;   // старый пульт уже прокрутил ленту сам
@@ -759,13 +759,13 @@ function giveKeep(s, wv, mine){
   }
   return did;
 }
-// выбывшие призы старый пульт прислал как обычные, а список мог и подвинуть: приз ищется на своём месте, потом по названию
-function keepOut(was, list){
+// выбывшие призы и выбранные модельки старый пульт прислал без отметок, а список мог и подвинуть: приз ищется на своём месте, потом по названию
+function keepMarks(was, list){
   let did=false;
-  was.forEach((p, i)=>{
-    if(!p.out) return;
-    const same=q=>q?.n===p.n, q=same(list[i]) ? list[i] : list.find(q=>same(q) && !q.out);
-    if(q && !q.out){ q.out=1; did=true; }
+  for(const mark of ['out','m']) was.forEach((p, i)=>{
+    if(!p[mark]) return;
+    const same=q=>q?.n===p.n, q=same(list[i]) ? list[i] : list.find(q=>same(q) && !q[mark]);
+    if(q && !q[mark]){ q[mark]=p[mark]; did=true; }
   });
   return did;
 }

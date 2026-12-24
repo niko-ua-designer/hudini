@@ -74,6 +74,7 @@ function renderView(G, S){
     setField($('gUhh'), G.uhhText); setField($('gUp'), G.upText);
     renderCaseSounds(G);
   } else setField($('gAccent'), G.accent);
+  $('g3d').checked=G.d3;
   if(G.type==='raffle'){ setField($('gCard'), G.card); $('gTicks').checked=G.ticks; }
   setField($('gFont'), G.font); setField($('gColor'), G.color); setField($('gVol'), String(G.vol)); HudiniKit.fill($('gVol'));
   rafText($('gMore3Sum'), G.type==='case' ? 'шрифт, цвета, громкость, звуки кейса' : 'шрифт, цвета, громкость');
@@ -120,6 +121,7 @@ function renderGive(){
   for(const [box, cur] of [['gViews', viewOf(G)], ['gSrc', G.source], ['gMode', G.mode]]) for(const b of $(box).children) b.disabled=giveBusy(G) && b.dataset.v!==cur;
   $('gChatOff').hidden=G.source!=='chat' || !!chatWs;
   renderWhat(G);
+  renderToys(G);
   renderWho(G, C);
   renderView(G, S);
   renderResult(G, C);
@@ -205,6 +207,7 @@ function giveInit(){
   initRun();
   initPeople();
   initPrizes();
+  initToys();
   clickV('gNew', v=>createGive(v));
   clickV('gViews', v=>switchView(v));
   $('gWhichSel').onchange=e=>{ const el=byId(e.target.value); if(el) giveShow(el); };
@@ -261,6 +264,7 @@ function giveInit(){
   click('gChatGo', ()=>{ const ch=curRoom()?.chat; if(ch) chatConnect(ch); else { showTab('chat'); $('chatChan').focus(); } renderGive(); });
   // вид и звук
   bindG('gFont', (el,f)=>el.font=f.value, 'change');
+  bindG('g3d', (el,f)=>el.d3=f.checked, 'change');
   bindG('gColor', (el,f)=>el.color=f.value);
   bindG('gAccent', (el,f)=>el.accent=f.value);
   bindG('gCard', (el,f)=>el.card=f.value);

@@ -29,6 +29,8 @@ import KIT_JS from '../web/shared/kit.js' with { type: 'text' };
 import KIT_CSS from '../web/shared/kit.css' with { type: 'text' };
 import CS2_MAPS_JS from '../web/shared/cs2-maps.js' with { type: 'text' };
 import CASE3D_JS from '../web/shared/case3d.js' with { type: 'text' };
+import GIVE3D_JS from '../web/shared/giveaway-3d.js' with { type: 'text' };
+import GIVE3D_ART_JS from '../web/shared/giveaway-3d-art.js' with { type: 'text' };
 import MEDIA_JS from '../web/shared/media.js' with { type: 'text' };
 import { createEmotes, LIMITS as EMOTE_LIMITS } from './emotes.js';
 import RADAR_EMBED from './radar-embed.js';
@@ -1878,7 +1880,7 @@ function sigOk(domain, ver, body, sigB64){
 // ---------- файлы виджета: свежие с сайта (только подписанные), запасные встроены в программу ----------
 const CACHE = path.join(BASE, 'cache'); fs.mkdirSync(CACHE, { recursive:true });
 // Ключ = путь файла на сайте и на этом сервере
-const EMBED = { 'widget/widget.html':WIDGET_HTML, 'shared/core.js':CORE_JS, 'shared/core.css':CORE_CSS, 'shared/case3d.js':CASE3D_JS, 'shared/media.js':MEDIA_JS, 'shared/cs2-maps.js':CS2_MAPS_JS };
+const EMBED = { 'widget/widget.html':WIDGET_HTML, 'shared/core.js':CORE_JS, 'shared/core.css':CORE_CSS, 'shared/case3d.js':CASE3D_JS, 'shared/giveaway-3d.js':GIVE3D_JS, 'shared/giveaway-3d-art.js':GIVE3D_ART_JS, 'shared/media.js':MEDIA_JS, 'shared/cs2-maps.js':CS2_MAPS_JS };
 const files = { ...EMBED };
 // Сайт получает файлы сразу после пуша в main, а OBS стримера — только подписанные: site-manifest.json
 // (seq, widgetVer, SHA-256 каждого файла из EMBED) и .sig лежат в релизе «site-manifest» (.github/workflows/site-sign.yml).
@@ -1896,7 +1898,8 @@ function openManifest(text, sig){
   if(!(m.widgetVer >= EMBED_VER)) throw new Error(`signed widget ${m.widgetVer} is older than the built-in ${EMBED_VER}`);
   return m;
 }
-const matchesManifest = (m, got) => Object.keys(EMBED).every(f => nodeCrypto.createHash('sha256').update(got[f]).digest('hex') === m.files?.[f]);
+const fileHash = data => nodeCrypto.createHash('sha256').update(data).digest('hex');
+const matchesManifest = (m, got) => Object.keys(EMBED).every(f => fileHash(got[f]) === m.files?.[f]);
 function useSite(m, got){
   for(const f of Object.keys(EMBED)) files[f] = got[f].toString('utf8');
   if(m.seq !== cfg.siteSeq){ cfg.siteSeq = m.seq; saveCfg(); }
@@ -1911,14 +1914,14 @@ else try{
   useSite(m, got);
 }catch(e){ if(e.code!=='ENOENT') log('⚠ Saved widget files not used (' + e.message + '), using the built-in ones'); }
 // Пределы ответов сайта, проверяются по ходу чтения; для файла виджета тот же предел, что при подписи
-const MANIFEST_MAX = 16*1024, SIG_MAX = 1024, SITE_FILE_MAX = 8e6;
+const MANIFEST_MAX = 16*1024, SIG_MAX = 1024, SITE_FILE_MAX = 8e6, GIVE3D_ART = 'shared/giveaway-3d-art.js';
 let siteSaid = '';
 const siteSay = msg => { if(msg!==siteSaid) log(siteSaid = msg); };   // одну и ту же причину пишем один раз, а не каждые 10 минут
 async function fetchSite(){
   if(process.env.OVERLAY_SITE==='off' || !SITE_KEY) return;   // off (тесты) или нет ключа: сайт не спрашиваем
   try{
-    const get = async (url, max) => {
-      const r = await fetch(url, { signal:AbortSignal.timeout(6000) }), name = new URL(url).pathname.split('/').pop();
+    const get = async (url, max, wait = 6000) => {
+      const r = await fetch(url, { signal:AbortSignal.timeout(wait) }), name = new URL(url).pathname.split('/').pop();
       if(!r.ok) throw new Error(name+': HTTP '+r.status);
       const parts = []; let n = 0;
       for await(const c of r.body || []){ if((n += c.length) > max) throw new Error(name+': too large'); parts.push(c); }   // выход из цикла обрывает загрузку
@@ -1927,7 +1930,10 @@ async function fetchSite(){
     const text = (await get(SITE_MANIFEST, MANIFEST_MAX)).toString('utf8'), sig = (await get(SITE_MANIFEST+'.sig', SIG_MAX)).toString('utf8');
     const m = openManifest(text, sig);
     const got = {};
-    for(const f of Object.keys(EMBED)) got[f] = await get(SITE_FILES+f+'?t='+Date.now(), SITE_FILE_MAX);
+    for(const f of Object.keys(EMBED)){
+      const big = f===GIVE3D_ART;   // полтора мегабайта: качаем, только если изменился, и ждём дольше
+      got[f] = big && fileHash(files[f]) === m.files?.[f] ? Buffer.from(files[f]) : await get(SITE_FILES+f+'?t='+Date.now(), SITE_FILE_MAX, big ? 30000 : 6000);
+    }
     if(!matchesManifest(m, got)) return siteSay('⚠ Widget files on the site differ from the signed ones (newer files not signed yet?), keeping the current ones');
     const changed = Object.keys(EMBED).some(f => files[f] !== got[f].toString('utf8'));
     const saved = Object.fromEntries(Object.keys(EMBED).map(f => [f, got[f].toString('base64')]));
@@ -2942,6 +2948,7 @@ const local = http.createServer(async (req, res) => {
     if(p==='/shared/core.js') return send(res, 200, files['shared/core.js'], 'application/javascript; charset=utf-8');
     if(p==='/shared/core.css') return send(res, 200, files['shared/core.css'], 'text/css; charset=utf-8');
     if(p==='/shared/case3d.js') return send(res, 200, files['shared/case3d.js'], 'application/javascript; charset=utf-8');
+    if(p==='/shared/giveaway-3d.js' || p==='/shared/giveaway-3d-art.js') return send(res, 200, files[p.slice(1)], 'application/javascript; charset=utf-8');
     if(p==='/shared/media.js') return send(res, 200, files['shared/media.js'], 'application/javascript; charset=utf-8');
     if(p==='/shared/i18n.js') return send(res, 200, I18N_JS, 'application/javascript; charset=utf-8');
     if(p==='/shared/icons.js') return send(res, 200, ICONS_JS, 'application/javascript; charset=utf-8');
