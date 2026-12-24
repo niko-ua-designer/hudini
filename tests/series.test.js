@@ -52,7 +52,7 @@ const { step, check, eq, until, sleep } = T;
     await sleep(1000); await age(30000);
     check(await until(async () => (await spins()).length === 2), 'then the next viewer');
     await sleep(1500);
-    eq(await spins(), ['prize', 'viewer'], 'nothing is spun twice');
+    eq((await spins()).sort(), ['prize', 'viewer'], 'nothing is spun twice');   // listed by panel, so either may come first
   });
 
   await step('a series that was left does not start again by itself', async () => {
