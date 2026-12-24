@@ -286,6 +286,7 @@ function giveInit(){
     const b=e.target.closest('button'), r=e.target.closest('[data-k]'); if(!b || !r) return; const k=r.dataset.k;
     if(b.dataset.act==='snd') giveUpload({ k:'csnd', s:k }, 'audio/*'); else actG(el=>{ const s={ ...el.snd }; delete s[k]; el.snd=s; });
   });
+  click('gDelete', ()=>{ const G=giveCurrent(); if(G) removeIds([...new Set([G.id, stageOf(G).id])]); });
   // заголовок и итог
   bindG('gShown', (G,f)=>{ const S=stageOf(G); S.hidden=!f.checked; delete S.ttl; if(f.checked) S.parked=false; }, 'change');
   bindG('gTitle', (el,f)=>{ const k=titleKey(el); el[k]=f.value.slice(0,f.maxLength) || (k==='name' ? 'HUDINI CASE' : ''); });

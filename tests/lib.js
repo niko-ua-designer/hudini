@@ -142,7 +142,7 @@ const pageErrors = [];
 // «Spin»: the panel claims the spin first, so the result comes a moment after the click
 async function spin(page){ await page.click('#gSpin'); await sleep(700); }
 // Delete the giveaway the way a moderator does: it is selected and the Delete key is pressed
-async function deleteGiveaway(page){ await page.evaluate(() => { document.activeElement?.blur(); select(stageOf(giveCurrent()).id); }); await page.keyboard.press('Delete'); }
+async function deleteGiveaway(page){ await page.click('#gDelete'); }
 async function newPage(name, { w = 1600, h = 900, lang = 'ru', irc = false, tour = false, view = 'canvas', askName = false, addHidden = false, app = !name.startsWith('widget') } = {}){
   // view: what the streamer's panel shows in the middle, 'canvas' or 'live' («Эфир»)
   // addHidden: the saved choice «new elements hidden» (tests show what they add); null: never chosen
