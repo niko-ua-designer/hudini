@@ -2319,11 +2319,11 @@ const rollbackNow = confirmed => installNow(confirmed, async () => {
   if(channel()!=='stable') throw new Error('канал обновлений сменили, откат отменён');
   if(holdRestart('rollback')){ upd.state='latest'; return; }
   // старая версия не должна объявить себя новинкой. Паузу и спрятанный оверлей версии до 1.2.0-rc.3 не знают, но сохранили бы в настройках,
-  // и после следующего обновления стрим вдруг оказался бы спрятан
+  // и после следующего обновления стрим вдруг оказался бы спрятан. Вместо паузы у них закрытый вход: модераторы сами не вернутся
   const { ctlHidden, ctlPaused } = cfg, seen=cfg.ui.seenVer;
-  if(cmpVer(ver, '1.2.0-rc.3')<0){ delete cfg.ctlHidden; delete cfg.ctlPaused; }
+  if(cmpVer(ver, '1.2.0-rc.3')<0){ if(ctlPaused) cfg.modsOn=false; delete cfg.ctlHidden; delete cfg.ctlPaused; }
   cfg.ui.seenVer=ver; saveCfg();
-  if(!await applyUpdate({ ...staged, rollback:true })){ Object.assign(cfg, { ctlHidden, ctlPaused }); cfg.ui.seenVer=seen; saveCfg(); }
+  if(!await applyUpdate({ ...staged, rollback:true })){ delete cfg.modsOn; Object.assign(cfg, { ctlHidden, ctlPaused }); cfg.ui.seenVer=seen; saveCfg(); }
 });
 const kindOf = ver => { const a=parseVer(VERSION), b=parseVer(ver); return ver.includes('-') ? 'beta' : a[0]===b[0] && a[1]===b[1] && b[2]>a[2] ? 'hotfix' : 'version'; };
 function startRollback(confirmed){

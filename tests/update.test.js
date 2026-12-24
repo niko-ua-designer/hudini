@@ -309,6 +309,7 @@ const zipOne = (file, name) => zipMany([{ name, data: fs.readFileSync(file) }]);
     eq([cfg().modPass, cfg().room?.k], [before.modPass, before.room?.k], 'the room keys stay');
     // the old version does not know these two and would keep them: the next update must not hide the stream
     eq([cfg().ctlHidden, cfg().ctlPaused], [undefined, undefined], 'no leftover hidden overlay or pause');
+    eq(cfg().modsOn, false, 'its own switch keeps the moderators out instead of the pause');
     await stopAll();
   });
 

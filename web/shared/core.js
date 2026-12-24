@@ -2461,7 +2461,6 @@ function chatAdd(c, el, m){
   if(el.fade>0) row._t=setTimeout(()=>chatDrop(row), el.fade*1000);
 }
 
-// ---------- эффекты поверх сцены: одни и те же в OBS и на холсте пульта ----------
 // ---------- звуки: одни и те же на стриме (виджет) и у модератора (stage-fx.js) ----------
 const StageSnd = (() => {
   const PENDING_MS = 10000;   // дольше файл не ждём: звук через минуту после события только мешает
@@ -2507,6 +2506,8 @@ const StageSnd = (() => {
   }
   return S;
 })();
+
+// ---------- эффекты поверх сцены: одни и те же в OBS и на холсте пульта ----------
 const StageFx = (() => {
   let parts=[], running=false, lastT=0, cv=null;
   function confetti(canvas){

@@ -141,7 +141,7 @@ const extraArgs = [];   // a test may add Chromium flags before the first page (
 const pageErrors = [];
 // «Spin»: the panel claims the spin first, so the result comes a moment after the click
 async function spin(page){ await page.click('#gSpin'); await sleep(700); }
-// Delete the giveaway the way a moderator does: it is selected and the Delete key is pressed
+// Delete the giveaway the way a moderator does
 async function deleteGiveaway(page){ await page.click('#gDelete'); }
 // Sharing: «Показать модераторам» is in «Эфир», the layers (camera, screen, microphone) are added on the canvas
 async function shareClick(page, button){
