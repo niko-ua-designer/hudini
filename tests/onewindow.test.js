@@ -31,14 +31,14 @@ const { step, check, eq, until, sleep } = T;
     eq((await ask('/api/status', { ...own, authorization: 'Bearer ' + code.pass })).status, 403, 'the moderators\' password → 403');
     for(const p of ['/api/code', '/api/link', '/api/streamer/open']) eq((await ask(p, own, p === '/api/code' ? undefined : {})).status, 403, `${p} is not for the panel`);
     for(const origin of ['https://evil.example', 'null', `http://localhost:${PORT}`]){
-      const r = await ask('/api/control', { ...own, origin }, { action: 'pause' });
+      const r = await ask('/api/perms', { ...own, origin }, { perms: { draw: false } });
       check(r.status === 403 && r.headers.get('access-control-allow-origin') === null, `${origin} with a stolen session → ${r.status}`);
     }
     const widget = await (await ask('/api/status', own, null, `http://localhost:${PORT}`)).json();
     check(!widget.obsLink && !widget.code, 'the address of the OBS widget shows no secrets even with a session');
     const outside = await ask('/api/status', own, null, host.tunnel);
     check(outside.status === 404 && !(await outside.text()).includes('obsLink'), 'the moderators\' port has no API: ' + outside.status);
-    check(!(await status()).ctl.paused, 'nothing was changed by the refused requests');
+    check((await status()).perms.draw !== false, 'nothing was changed by the refused requests');
   });
 
   const sp = await T.newPage('streamer', { app: false });

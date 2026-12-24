@@ -378,10 +378,10 @@ body.ld-active,body.ld-active .layer{cursor:grabbing}
 .dsize{display:inline-flex;align-items:center;gap:6px}
 .dsize>.k-rng{width:80px}
 #dDot{display:inline-block;flex:none;border-radius:50%;box-shadow:0 0 0 1px #ffffff40;min-width:3px;min-height:3px}
-.dfade{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:12px}
+.dfade,.dfade>span{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:12px}
 .dfade>.k-tg{gap:6px}
-.dfade>.k-rng{width:70px}
-.dfade b{color:var(--text);min-width:16px;text-align:right}
+.dfade .k-rng{width:70px}
+.dfade b{color:var(--text);min-width:44px}
 .dseg>*{padding:0 8px}
 #dShow b{background:#0006;border-radius:9px;padding:0 6px;margin-left:2px}
 #dPhotoPop{position:absolute;top:calc(100% + 6px);left:12px;z-index:30;padding:10px;display:flex;flex-direction:column;gap:8px;box-shadow:0 12px 30px #000a;width:262px}

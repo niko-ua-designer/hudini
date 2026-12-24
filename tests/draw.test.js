@@ -35,6 +35,7 @@ const { step, check, eq, until, sleep } = T;
   const setP = (p, pr) => p.evaluate(pr => {
     const fire = (id, v, prop = 'value', ev = 'input') => { const i = document.getElementById(id); i[prop] = v; i.dispatchEvent(new Event(ev)); };
     if(pr.fade !== undefined){ fire('dFadeOn', !!pr.fade, 'checked', 'change'); if(pr.fade) fire('dFade', String(pr.fade)); }
+    if(pr.melt !== undefined) fire('dMelt', String(pr.melt));
     if(pr.color) fire('dColor', pr.color);
     if(pr.size) fire('dSize', String(pr.size));
   }, pr);
@@ -90,7 +91,17 @@ const { step, check, eq, until, sleep } = T;
       return { before: drawRest(k, 14000).pts, half: drawRest(k, 17000).pts, alive: drawGone(k, 18900), gone: drawGone(k, 19000) };
     });
     eq([melt.before, melt.half], [[0, 500, 100, 500, 200, 500], [100, 500, 200, 500]], 'a melting line loses what was drawn first');
-    eq([melt.alive, melt.gone], [false, true], 'and melts for as long as it was drawn');
+    eq([melt.alive, melt.gone], [false, true], 'a line of an older panel melts for as long as it was drawn');
+    const speed = await mod.evaluate(() => {
+      const k = (tool, ms) => sanitizeStroke({ id: 'long1234', tool, color: '#fff', size: 4, pts: [0, 500, 100, 500, 200, 500], t: 10000, fade: 5, d: 4000, melt: ms });
+      const slow = k('pen', 10000), once = k('pen', 0), shape = k('line', 10000);
+      return { slow: [drawRest(slow, 20000).pts, drawGone(slow, 24900), drawGone(slow, 25000)], once: [drawAlpha(once, 14999), drawAlpha(once, 15000), drawGone(once, 15000)],
+        shape: [drawAlpha(shape, 20000), drawGone(shape, 25000)], limit: k('pen', 99999).melt };
+    });
+    eq(speed.slow, [[100, 500, 200, 500], false, true], 'with its own time of melting, 10 s');
+    eq(speed.once, [1, 0, true], '0: at once');
+    eq(speed.shape, [0.25, true], 'a shape fades as a whole in the same time');
+    eq(speed.limit, 15000, 'no longer than 15 s');
     // del is full (1000) and the two panels keep different tails: they must not send each other the screen forever
     const rounds = await mod.evaluate(() => {
       const id = i => 'del' + String(i).padStart(5, '0');
@@ -163,13 +174,14 @@ const { step, check, eq, until, sleep } = T;
   });
 
   await step('melting strokes disappear on stream by themselves', async () => {
-    await setP(mod, { fade: 1 });
+    await setP(mod, { fade: 1, melt: 0.5 });
     await mod.click('[data-dt=marker]');
     await stroke(mod, [[0.2, 0.7], [0.5, 0.72]]);
     check(await until(async () => (await widPx(0.35, 0.71)) > 60, 3000), 'the stroke shows');
     const k = await mod.evaluate(() => state.els.find(x => x.type === 'draw').strokes.at(-1));
-    eq(k.fade, 1, 'the stroke melts after 1 s');
+    eq([k.fade, k.melt], [1, 500], 'the stroke melts after 1 s, in half a second');
     check(await until(async () => (await widPx(0.35, 0.71)) === 0, 4000), 'and is gone from the stream without the panel');
+    await until(() => mod.evaluate(id => drawGone(state.els.find(x => x.type === 'draw').strokes.find(s => s.id === id), nowMs()), k.id), 3000);   // the end of the line melts last
     await mod.evaluate(() => publishNow(1));
     check(await until(async () => (await drawOf(mod)).n === 0 && (await widDraw()).n === 0), 'the melted stroke leaves the screen on the next send');
   });

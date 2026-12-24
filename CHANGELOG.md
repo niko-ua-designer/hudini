@@ -36,6 +36,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - One "Pause moderators" button instead of two switches: "Let moderators in" is gone. If the entrance was closed, it is a pause after the update.
 - Giveaway: "Delete giveaway" is back at the end of the tab.
 - The streamer's panel has "Disconnect everyone" (for 10 minutes, under "Who is online"), "About" in the settings and the note that this is a beta.
+- Drawing: a slider for how fast a line melts, from at once to 15 seconds.
 
 #### Fixes and security
 
@@ -83,6 +84,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - Одна кнопка «Пауза модераторов» вместо двух переключателей: «Пускать модераторов» больше нет. Если вход был закрыт, после обновления стоит пауза.
 - Розыгрыш: «Удалить розыгрыш» снова есть, в конце вкладки.
 - В пульте стримера есть «Отключить всех» (на 10 минут, в «Кто на связи»), «О программе» в настройках и плашка беты.
+- Рисование: ползунок, за сколько тает линия: от сразу до 15 секунд.
 
 #### Исправления и безопасность
 
@@ -130,6 +132,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - Одна кнопка «Пауза модераторів» замість двох перемикачів: «Пускати модераторів» більше немає. Якщо вхід був закритий, після оновлення стоїть пауза.
 - Розіграш: «Видалити розіграш» знову є, у кінці вкладки.
 - У пульті стримера є «Відключити всіх» (на 10 хвилин, у «Хто на зв'язку»), «Про програму» в налаштуваннях і плашка бети.
+- Малювання: повзунок, за скільки тане лінія: від одразу до 15 секунд.
 
 #### Виправлення та безпека
 
@@ -177,6 +180,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - Ein Knopf „Mods pausieren“ statt zweier Schalter: „Moderatoren hereinlassen“ gibt es nicht mehr. War der Zugang geschlossen, ist nach dem Update pausiert.
 - Gewinnspiel: „Gewinnspiel löschen“ ist wieder da, am Ende des Tabs.
 - Im Panel des Streamers gibt es „Alle trennen“ (für 10 Minuten, unter „Wer ist online“), „Über das Programm“ in den Einstellungen und den Hinweis auf die Beta.
+- Zeichnen: ein Regler, wie schnell eine Linie verblasst, von sofort bis 15 Sekunden.
 
 #### Fehlerbehebungen und Sicherheit
 

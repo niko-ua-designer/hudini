@@ -1084,7 +1084,8 @@ function sanitizeStroke(s){
   if(!pts.length) return null;
   const o = { id, by:str(s.by,24), tool, color:hex(s.color,'#ffffff'), size:Math.round(num(s.size,6,1,80)*2)/2, pts, t:num(s.t,0,0,1e15) };
   if(s.fade) o.fade = Math.round(num(s.fade,5,1,60));
-  if(s.fade && s.d) o.d = Math.round(num(s.d,0,0,60000));   // сколько мс вели линию
+  if(s.fade && s.melt!=null) o.melt = Math.round(num(s.melt,2000,0,15000));   // за сколько мс тает, 0: сразу
+  if(s.fade && s.d) o.d = Math.round(num(s.d,0,0,60000));   // сколько мс вели линию: пульт и виджет до 1.2.0-rc.3 столько же её и растворяют
   if(tool==='stamp' || tool==='tex'){ const a = assetId(s.asset); if(!a) return null; o.asset = 'asset:'+a; }
   if(s.hold) o.hold = 1;
   return o;
@@ -1105,15 +1106,16 @@ function sanitizeStrokes(arr, del=new Set()){
   }
   return drawCap(out);
 }
-// Линия от руки тает с начала, так же долго, как её вели; фигуры, штампы и быстрые штрихи гаснут целиком
-const drawEats = k => (k.tool==='pen' || k.tool==='marker' || k.tool==='neon') && k.d > DRAW_FADE_OUT;
-const drawMeltMs = k => drawEats(k) ? k.d : DRAW_FADE_OUT;
+// Линия от руки тает с начала, фигуры и штампы гаснут целиком. Штрих без melt нарисовал старый пульт: там линия таяла столько, сколько её вели
+const drawFree = k => k.tool==='pen' || k.tool==='marker' || k.tool==='neon';
+const drawMeltMs = k => k.melt ?? (drawFree(k) && k.d > DRAW_FADE_OUT ? k.d : DRAW_FADE_OUT);
+const drawEats = k => drawFree(k) && (k.melt ?? k.d) > (k.melt==null ? DRAW_FADE_OUT : 0);
 // Растаял совсем? Штрих «по кнопке» не тает, пока его не показали.
 function drawGone(k, now){ return !!k.fade && !k.hold && now >= k.t + k.fade*1000 + drawMeltMs(k); }
 // Что осталось от штриха к этому моменту: у тающей с начала линии срезана уже пропавшая часть
 function drawRest(k, now){
   if(!k.fade || k.hold || !drawEats(k)) return k;
-  const q = (now - (k.t + k.fade*1000)) / k.d;
+  const q = (now - (k.t + k.fade*1000)) / drawMeltMs(k);
   if(q<=0) return k;
   const p = k.pts, len = [0];
   for(let i=2; i<p.length; i+=2) len.push(len.at(-1) + Math.hypot((p[i]-p[i-2])*16/9, p[i+1]-p[i-1]));
@@ -1124,10 +1126,10 @@ function drawRest(k, now){
 }
 function drawAlpha(k, now){
   if(!k.fade || k.hold) return 1;
-  const over = now - (k.t + k.fade*1000);
-  if(over<=0) return 1;
-  if(drawEats(k)) return over<k.d ? 1 : 0;
-  const q = Math.min(1, over/DRAW_FADE_OUT); return (1-q)*(1-q);
+  const over = now - (k.t + k.fade*1000), melt = drawMeltMs(k);
+  if(over<0) return 1;
+  if(over>=melt) return 0;
+  return drawEats(k) ? 1 : (1-over/melt)**2;
 }
 // Слияние рисунка двух пультов: штрихи по id, стёртое (del) у обоих стёрто. added: у нас есть то, чего нет у них.
 function drawMerge(mine, theirs, now=nowMs()){
