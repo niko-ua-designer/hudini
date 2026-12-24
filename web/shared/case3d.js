@@ -386,9 +386,9 @@
   // Машины в объёме (giveaway-3d.js и файл машины). Вид рисует машину целиком, с вывеской и билетом
   const KINDS_3D = 8, SCALE_3D = 0.75;   // разных цветов в колбе; доля от снимка 1920×1080 при обычном размере
   // data(el, d, ready): что у этой машины своё, остальное одинаково; ready зовут, когда пришла картинка. shake: как машина дрожит целиком
-  const view3d = (name, data, shake) => g => {
+  const view3d = (name, data, { shake, scale = SCALE_3D, top = 88 } = {}) => g => {
     const cv = mk('', [], 'canvas'), [x, y, w, h] = Giveaway3D.boxOf(name), scene = new Giveaway3D.scenes[name](cv); let shown = null, moment = ''; g.append(cv);
-    for(const [k, v] of Object.entries({ left:x - 940, top:y - 88, width:w, height:h })) cv.style[k] = Q(v * SCALE_3D);
+    for(const [k, v] of Object.entries({ left:x - 940, top:y - top, width:w, height:h })) cv.style[k] = Q(v * scale);
     const show = (el, d, again) => {
       const ready = () => g.closest('.gm-host')?._gm.refresh(true), look = getComputedStyle(g), line = d.line, { prize, ...own3d } = data(el, d, ready), toy = prize?.m; shown = [el, d];
       scene.show({ id:el.id, spin:d.win ? SPIN[el.type](el).at : 0, win:d.win?.c || '', title:momentText(el, moment) || d.title, who:[line.label, line.text].filter(Boolean).join(' '), ...own3d,
@@ -396,8 +396,8 @@
         face:look.fontFamily, accent:own(el.accent || el.cc, el.type === 'roulette' ? '#a970ff' : '#7c5cff'), paper:own(el.color, '#ffffff'), again });
     };
     return { whole:true, scene, update:show, frame({ t, live, q }){
-      const [el, d] = shown, now = live ? t : 0; const m = live ? momentOf(el, t) : ''; if(el.type === 'raffle' || m !== moment){ moment = m; show(el, d); } if(shake) css(cv, 'transform', shake(el, now, q * SCALE_3D));
-      return scene.frame(now, q * SCALE_3D * devicePixelRatio) || live && now < scene.end();
+      const [el, d] = shown, now = live ? t : 0; const m = live ? momentOf(el, t) : ''; if(el.type === 'raffle' || m !== moment){ moment = m; show(el, d); } if(shake) css(cv, 'transform', shake(el, now, q * scale));
+      return scene.frame(now, q * scale * devicePixelRatio) || live && now < scene.end();
     } };
   };
   const caps3dView = view3d('caps', (el, d) => {
@@ -420,7 +420,14 @@
     const pos = t => two && t >= T.reel2 ? CASE_WIN + (casePos2(el, t) + 0.5) * CASE_WIN / (CASE_WIN + 0.5) : casePos(el, t);
     return { slip, prize, logo:stored(el.logo, ready), who:d.names ? line.text : [line.label, line.text, line.tag].filter(Boolean).join(' '), pos, at:two ? CASE_WIN * 2 : CASE_WIN, item:k => look(two && k > CASE_WIN + 4 ? second.item(k - CASE_WIN) : one.item(k)),
       opens:T.open, locks:[T.lock1, T.lock2], stop:T.reveal - 200 };
-  }, caseShake);
+  }, { shake:caseShake });
+  // колесо выше других машин, поэтому чуть мельче
+  const wheel3dView = view3d('wheel', (el, d, ready) => {
+    const { prize, ...slip } = d.slip || {}, live = !!d.win, segs = rouSegs(d.list), rest = el.spinAt && el.win >= 0 ? rouTarget(el).rest : el.from;
+    const list = segs.map(({ item:x, start, span, mid, chance }) => ({ n:x.n.trim() || st('Без названия'), c:x.c, start, span, mid, chance:d.odds ? percent(chance) : '', picture:d.names || x.m ? null : stored(x.img, ready), toy:d.names ? '' : Giveaway3D.toyOf(x.m, x.n) }));
+    return { slip, prize, list, at:live ? segs.findIndex(s => s.item === d.win) : -1, stop:rouDur(el), colors:tankColors(d.list, 17, KINDS_3D),
+      angle:t => live ? wheelAngle(el, t) : rest };
+  }, { scale:0.68, top:-118 });
   // кейс падает сверху, дрожит, пока заперт, и на «почти выпало»
   function caseShake(el, t, px){
     const T = caseT(el), fall = span(t, 0, 1250), y = (fall * fall - 1) * 1150 - Math.sin(span(t, 1250, 300) * Math.PI) * 26, k = baitK(el, t), nerves = t < T.open ? span(t, T.land, T.open - T.land) : 0;
@@ -432,8 +439,8 @@
     const next = new Image(); pictures3d.set(url, next); next.onload = ready; next.src = url; return null;
   }
   const pictures3d = new Map();
-  const VIEWS = { entry:entryView, strip:stripView, case:caseView, wheel:wheelView, caps:capsView, caps3d:caps3dView, reel3d:reel3dView, case3d:case3dView };
-  const IN_3D = { caps:'caps', strip:'reel', entry:'reel', case:'case' };   // вид → машина, которая рисует его в объёме
+  const VIEWS = { entry:entryView, strip:stripView, case:caseView, wheel:wheelView, caps:capsView, caps3d:caps3dView, reel3d:reel3dView, case3d:case3dView, wheel3d:wheel3dView };
+  const IN_3D = { caps:'caps', strip:'reel', entry:'reel', case:'case', wheel:'wheel' };   // вид → машина, которая рисует его в объёме
 
   // ================== ОБЪЁМНЫЙ ВИД ==================
   // Файлы берутся, только когда вид включили. Не пришли (старый Hudini Host их не отдаёт), сломались или ПК не успевает

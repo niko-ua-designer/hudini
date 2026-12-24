@@ -7,7 +7,7 @@ const { step, check, eq, until, sleep } = T;
 
 // ---------- motion, without a browser ----------
 function motionOf(){
-  const window = {}, box = vm.createContext({ window }); for(const f of ['giveaway-3d', 'giveaway-3d-reel', 'giveaway-3d-case']){ vm.runInContext(fs.readFileSync(path.join(T.ROOT, `web/shared/${f}.js`), 'utf8'), box); box.Giveaway3D = window.Giveaway3D; }
+  const window = {}, box = vm.createContext({ window }); for(const f of ['giveaway-3d', 'giveaway-3d-reel', 'giveaway-3d-case', 'giveaway-3d-wheel']){ vm.runInContext(fs.readFileSync(path.join(T.ROOT, `web/shared/${f}.js`), 'utf8'), box); box.Giveaway3D = window.Giveaway3D; }
   return { ...window.Giveaway3D.motion, turn: window.Giveaway3D.parts.turn, COUNT: window.Giveaway3D.COUNT };
 }
 const M = motionOf(), { AT, R, HATCH, TRAY, STAND, STEP, COUNT } = M;
@@ -120,6 +120,13 @@ function inCase([x, y, z], r, bad, ...where){
     for(let ms = 0; ms <= 800; ms += 1000 / 60){ const point = M.slipShape(C.paperAt(Math.min(1, ms / 780))); for(let i = 0; i <= M.NX; i += 2) for(let y = 0; y <= M.SH; y += 0.1){ const p = point(i, y); inCase(p, 0, bad, 'paper', Math.round(ms)); bad.add('ticket and stand', 0.085 - Math.hypot(p[0] - STAND.x, p[2] - STAND.z), Math.round(ms)); for(const o of others) bad.add('ticket and capsules', r - away(p, o), Math.round(ms)); } }
     eq(bad.over(0.03), [], 'rail, walls, neighbours, halves, ticket and stand');
   });
+  await step('nothing passes through anything: the pegs, the flipper and the hub of the wheel', async () => {
+    const bad = worst(), W = M.wheel, r = R * W.MINI;
+    for(let i = 0; i < 4000; i++){ const turned = i * 0.0007, speed = [0, 0.05, 0.4, 2, 6][i % 5], a = W.flipper(turned, speed), phase = ((turned / W.NOTCH + 0.5) % 1) - 0.5; for(const p of [phase - 1, phase]) bad.add('flipper and peg', W.SKIN - W.gapTo(W.pegAt(p), a), turned, speed); }
+    for(const speed of [0, 0.5, 3, 10, 22]) for(let turned = 0; turned < 6.3; turned += 0.1){ const at = W.HEAP.map((_, i) => W.heapAt(i, speed, turned)); at.forEach((p, i) => { bad.add('hub wall', Math.hypot(...p) + r - W.HUB, speed, i); for(let j = 0; j < i; j++) bad.add('capsules in the hub', 2 * r - Math.hypot(p[0] - at[j][0], p[1] - at[j][1]), speed, i, j); }); }
+    for(let ms = 0; ms <= 800; ms += 1000 / 60){ const point = M.slipShape(W.paperAt(Math.min(1, ms / 780))); for(let i = 0; i <= M.NX; i += 2) for(let y = 0; y <= M.SH; y += 0.1){ const p = point(i, y); bad.add('ticket and wheel', p[1] > 2.4 ? W.CZ + 0.42 - p[2] : 0, Math.round(ms)); if(p[1] > TRAY && p[1] < 2.5){ const [a, b] = foot(p[1]); bad.add('ticket and foot', Math.min(a - Math.abs(p[0]), b - Math.abs(p[2])), Math.round(ms)); } bad.add('ticket and stand', 0.085 - Math.hypot(p[0] - STAND.x, p[2] - STAND.z), Math.round(ms)); } }
+    eq(bad.over(0.015), [], 'pegs, hub, ticket, foot and stand');
+  });
   await step('one start number gives one motion', async () => {
     const run = spin => checkPile('a1', spin, worst()).at; const a = run(1765000000001);
     check(JSON.stringify(a) === JSON.stringify(run(1765000000001)), 'the same draw twice'); check(JSON.stringify(a) !== JSON.stringify(run(1765000000002)), 'another draw is another motion');
@@ -136,9 +143,8 @@ function inCase([x, y, z], r, bad, ...where){
   await step('off by default: the flat machine, and the files are not even asked for', async () => {
     await mod.click('[data-tab=raffle]'); await mod.click('#gNew [data-v=capsule]'); await openSteps();
     check(await until(async () => await kind(wid) === 'caps'), 'flat capsules on stream');
-    eq([await mod.isVisible('#g3d'), await mod.isChecked('#g3d')], [true, false], 'the switch is in the look of the capsules, off');
+    eq([await mod.isVisible('#g3d'), await mod.isChecked('#g3d')], [true, false], 'the switch is there, off');
     eq([await asked(mod), await asked(wid), await mod.locator('.g-toy:visible').count()], [0, 0, 0], 'nothing loaded, no model buttons');
-    await mod.click('#gViews [data-v=wheel]'); check(!await mod.isVisible('#g3d'), 'the wheel has no such switch'); await mod.click('#gViews [data-v=capsule]');
   });
 
   await step('switched on: the panel and the stream show the machine from the Host\'s own files', async () => {
@@ -237,6 +243,15 @@ function inCase([x, y, z], r, bad, ...where){
     for(const p of [mod, wid]) await p.evaluate(() => { window.__rafFreeze = null; });
     const old = await mod.evaluate(() => { const s = cloneJ(state); s.raffle.d3 = false; delete s.raffle.last; giveKeep(s, 31); return [s.raffle.d3, s.raffle.last?.length]; }); eq(old, [true, 12], 'an older panel does not take the tickets away');
     await mod.click('#gViews [data-v=capsule]'); await mod.click('#gSrc [data-v=one]'); await mod.fill('#gNick', 'etsuitoku'); await T.spin(mod); await mod.waitForFunction(() => nowMs() > giveCurrent().spinAt + 9000);
+  });
+
+  await step('the wheel in 3D: it turns like the flat one and stops on the winner', async () => {
+    await mod.click('#gViews [data-v=wheel]'); await openSteps(); if(!await mod.isChecked('#g3d')) await mod.click('#g3d');
+    await mod.click('#gSrc [data-v=one]'); await mod.fill('#gNick', 'etsuitoku'); await T.spin(mod);
+    check(await until(async () => await kind(wid) === 'wheel3d' && await kind(mod) === 'wheel3d', 20000), 'the wheel on both', [await kind(wid), await kind(mod)]);
+    await freeze(9000); const end = page => page.evaluate(() => { const { el, play } = [...document.querySelectorAll('.gm-host.rou')].find(n => n.offsetWidth)._gm, { s } = play.scene, seg = s.list[s.at], full = Math.PI * 2, top = ((seg.mid + s.angle(s.stop)) % full + full) % full; return [seg.n === el.segs[el.win].n, s.slip.big === seg.n, Math.min(top, full - top) < 1e-6]; });
+    eq([await end(mod), await end(wid)], [[true, true, true], [true, true, true]], 'the prize at the pointer is the one on the paper'); await freeze(null); await mod.waitForFunction(() => nowMs() > giveCurrent().spinAt + 9000);
+    const empty = await wid.evaluate(() => { const m = [...document.querySelectorAll('.gm-host.rou')].find(n => n.offsetWidth)._gm, was = m.el; m.el = { ...was, prizes: [], segs: [], spinAt: 0, win: -1 }; m.refresh(true); m.draw(); const v = m.view; m.el = was; m.refresh(true); return v; }); eq(empty, 'wheel3d', 'an empty wheel is drawn too');
   });
 
   await step('the case in 3D: the moments of the flat one, the winner under the pointer, also with a second chance', async () => {

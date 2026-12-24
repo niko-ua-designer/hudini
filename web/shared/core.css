@@ -444,6 +444,7 @@
 .v-reel3d{height:calc(var(--q) * 756)}
 .v-solid canvas{position:absolute;margin:0 0 0 calc(var(--q) * 340)}
 .v-reel3d canvas{margin-top:calc(var(--q) * 50)}
+.v-wheel3d{height:calc(var(--q) * 790)}
 .v-case3d{height:calc(var(--q) * 756)}
 .v-case3d canvas{margin-top:calc(var(--q) * 50);transform-origin:50% 80%}
 .gm-box{position:relative;z-index:2;display:flex;flex-direction:column;gap:calc(var(--q) * 12);padding:calc(var(--q) * 18) calc(var(--q) * 18) calc(var(--q) * 26);border-radius:calc(var(--q) * 30);background:var(--body);border:var(--edge);
