@@ -154,7 +154,7 @@ ru: {
 <li><b>Капсула вверху пишет «сервер не отвечает» или «Ждём Hudini Host»</b>: нет связи со стримером. Проверь, что Hudini у стримера запущен, что вы в одной сети (VPN или проброс порта), что код свежий (если адреса менялись, нужен новый) и что Windows не блокирует программу. Подробнее в разделе «Как подключиться».</li>
 <li><b>«Отпечаток не совпал: код устарел»</b>: у Hudini стримера другой сертификат (например, программу поставили заново без папки data). Попроси у него новый код.</li>
 <li><b>«Неверный пароль»</b>: стример выдал новый код или пересоздал комнату. Попроси новый код.</li>
-<li><b>«Стример поставил управление на паузу»</b>: стример нажал паузу или отключил тебя на 10 минут. Пульт вернётся сам, когда пустят. Если стример выключил «Пускать модераторов», зайти получится, когда он включит его обратно.</li>
+<li><b>«Стример поставил управление на паузу»</b>: стример нажал паузу или отключил тебя на 10 минут. Пульт вернётся сам, когда пустят.</li>
 <li><b>«OBS: не видно»</b>: источник «Браузер» выключен, не в текущей сцене или в нём старая ссылка. В свойствах источника нажми «Обновить кэш текущей страницы».</li>
 <li><b>«OBS: ⚠ не 16:9»</b>: в источнике стоит не тот размер (по умолчанию 800×600). Поставь 1920×1080 и нажми <kbd>Ctrl+F</kbd>.</li>
 <li><b>Не грузится файл</b>: проверь место (под кнопкой «Из файла») и лимит на один файл.</li>
@@ -326,7 +326,7 @@ en: {
 <li><b>The capsule at the top says “server not responding” or “Waiting for Hudini Host”</b>: there is no connection to the streamer. Check that Hudini runs on the streamer's side, that you are on one network (VPN or a forwarded port), that the code is fresh (if the addresses changed you need a new one) and that Windows is not blocking the program. See “How do we connect?”.</li>
 <li><b>“Fingerprint mismatch: the code is outdated”</b>: the streamer's Hudini has another certificate (for example, it was installed anew without the data folder). Ask for a new code.</li>
 <li><b>“Wrong password”</b>: the streamer issued a new code or re-created the room. Ask for a new code.</li>
-<li><b>“The streamer paused control”</b>: the streamer pressed pause or disconnected you for 10 minutes. The panel comes back by itself once you are let in. If the streamer switched off “Let moderators in”, you can get in after they switch it back on.</li>
+<li><b>“The streamer paused control”</b>: the streamer pressed pause or disconnected you for 10 minutes. The panel comes back by itself once you are let in.</li>
 <li><b>“OBS: not visible”</b>: the Browser source is off, not in the current scene or has an old link. In the source properties press “Refresh cache of current page”.</li>
 <li><b>“OBS: ⚠ not 16:9”</b>: the source has the wrong size (800×600 by default). Set 1920×1080 and press <kbd>Ctrl+F</kbd>.</li>
 <li><b>A file does not upload</b>: check the free space (under the “From file” button) and the single-file limit.</li>
@@ -498,7 +498,7 @@ uk: {
 <li><b>Капсула вгорі пише «сервер не відповідає» або «Чекаємо Hudini Host»</b>: немає зв'язку зі стрімером. Перевір, що Hudini у стрімера запущений, що ви в одній мережі (VPN або прокинутий порт), що код свіжий (якщо адреси змінилися, потрібен новий) і що Windows не блокує програму. Докладніше в розділі «Як підключитися».</li>
 <li><b>«Відбиток не збігся: код застарів»</b>: у Hudini стрімера інший сертифікат (наприклад, програму поставили заново без теки data). Попроси в нього новий код.</li>
 <li><b>«Невірний пароль»</b>: стрімер видав новий код або перестворив кімнату. Попроси новий код.</li>
-<li><b>«Стрімер поставив керування на паузу»</b>: стрімер натиснув паузу або відключив тебе на 10 хвилин. Пульт повернеться сам, коли пустять. Якщо стрімер вимкнув «Пускати модераторів», зайти вийде, коли він увімкне його назад.</li>
+<li><b>«Стрімер поставив керування на паузу»</b>: стрімер натиснув паузу або відключив тебе на 10 хвилин. Пульт повернеться сам, коли пустять.</li>
 <li><b>«OBS: не видно»</b>: джерело «Браузер» вимкнене, не в поточній сцені або в ньому старе посилання. У властивостях джерела натисни «Оновити кеш поточної сторінки».</li>
 <li><b>«OBS: ⚠ не 16:9»</b>: у джерела не той розмір (типово 800×600). Постав 1920×1080 і натисни <kbd>Ctrl+F</kbd>.</li>
 <li><b>Не вантажиться файл</b>: перевір місце (під кнопкою «З файлу») і ліміт на один файл.</li>
@@ -670,7 +670,7 @@ de: {
 <li><b>Die Kapsel oben sagt „Server antwortet nicht“ oder „Warte auf Hudini Host“</b>: keine Verbindung zum Streamer. Prüfe, ob Hudini beim Streamer läuft, ob ihr im selben Netzwerk seid (VPN oder Portweiterleitung), ob der Code aktuell ist (haben sich Adressen geändert, braucht ihr einen neuen) und ob Windows das Programm blockiert. Mehr unter „Wie verbinden wir uns?“.</li>
 <li><b>„Fingerabdruck stimmt nicht: Code veraltet“</b>: Hudini beim Streamer hat ein anderes Zertifikat (zum Beispiel neu installiert ohne den Ordner data). Bitte um einen neuen Code.</li>
 <li><b>„Falsches Passwort“</b>: Der Streamer hat einen neuen Code ausgegeben oder den Raum neu erstellt. Bitte um einen neuen Code.</li>
-<li><b>„Der Streamer hat die Steuerung pausiert“</b>: Der Streamer hat pausiert oder dich für 10 Minuten getrennt. Das Pult kommt von selbst zurück, sobald du wieder hineindarfst. Hat der Streamer „Moderatoren hereinlassen“ ausgeschaltet, kommst du hinein, wenn er es wieder einschaltet.</li>
+<li><b>„Der Streamer hat die Steuerung pausiert“</b>: Der Streamer hat pausiert oder dich für 10 Minuten getrennt. Das Pult kommt von selbst zurück, sobald du wieder hineindarfst.</li>
 <li><b>„OBS: unsichtbar“</b>: Die Browser-Quelle ist aus, nicht in der aktuellen Szene oder hat einen alten Link. Drücke in den Quelleneigenschaften „Cache der aktuellen Seite aktualisieren“.</li>
 <li><b>„OBS: ⚠ nicht 16:9“</b>: Die Quelle hat die falsche Größe (standardmäßig 800×600). Stelle 1920×1080 ein und drücke <kbd>Strg+F</kbd>.</li>
 <li><b>Eine Datei lädt nicht hoch</b>: Prüfe den freien Platz (unter dem Knopf „Aus Datei“) und das Limit pro Datei.</li>

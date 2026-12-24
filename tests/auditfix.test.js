@@ -191,14 +191,14 @@ const { step, check, eq, until, sleep } = T;
     await obs.goto((await host.api('/api/status')).obsLink);
     const ui = await T.newPage('ui', { app: false, w: 980, h: 760 });
     await ui.goto(`${host.admin}/auth?t=${host.token}`); await ui.waitForURL(u => new URL(u).pathname === '/');
-    const view = () => ui.evaluate(() => ({ hero: heroTitle.textContent, on: modsOn.checked, tag: modsClosed.hidden ? '' : modsClosed.textContent, bars: ['stHidden', 'stPaused', 'stMedia'].filter(id => !document.getElementById(id).hidden) }));
+    const view = () => ui.evaluate(() => ({ hero: heroTitle.textContent, pause: pauseMods.dataset.text, tag: modsClosed.hidden ? '' : modsClosed.textContent, bars: ['stHidden', 'stPaused', 'stMedia'].filter(id => !document.getElementById(id).hidden) }));
     check(await until(async () => (await view()).hero === 'Всё готово к стриму', 12000), 'ready at first', await view());
-    eq(await view(), { hero: 'Всё готово к стриму', on: true, tag: '', bars: [] }, 'no strips');
+    eq(await view(), { hero: 'Всё готово к стриму', pause: '⏸ Пауза модераторов', tag: '', bars: [] }, 'no strips');
     for(const [action, bar] of [['hide', 'stHidden'], ['pause', 'stPaused'], ['mediaoff', 'stMedia']]){
       await host.api('/api/control', { action });
       check(await until(async () => (await view()).bars.join() === bar), `${action}: its strip`, await view());
       eq((await view()).hero, 'Кое-что выключено', `${action}: no «ready to stream»`);
-      eq([(await view()).on, (await view()).tag], action === 'pause' ? [false, 'пауза'] : [true, ''], `${action}: the moderators switch tells the truth`);
+      eq([(await view()).pause, (await view()).tag], action === 'pause' ? ['▶ Снять паузу модераторов', 'пауза'] : ['⏸ Пауза модераторов', ''], `${action}: the pause button tells the truth`);
       await ui.click('#nav [data-go="mods"]'); check(await ui.isVisible('#' + bar), 'seen from another section too');
       eq(await ui.evaluate(() => perm_cam.closest('.k-tg').classList.contains('over')), action === 'mediaoff', 'the stream permissions are dimmed only while the streams are off');
       await ui.click(`#${bar} button`);
@@ -207,14 +207,10 @@ const { step, check, eq, until, sleep } = T;
       eq([c.hidden, c.paused, c.mediaOff], [false, false, false], 'in the program too');
       await ui.click('#nav [data-go="home"]');
     }
-    // the switch itself ends a pause, and opens a closed entrance with it
-    await host.api('/api/mods', { on: false }); await host.api('/api/control', { action: 'pause' });
-    check(await until(async () => (await view()).tag === 'пауза'), 'paused');
-    await ui.click('#codeCard label.k-tg');
-    check(await until(async () => { const s = await host.api('/api/status'); return s.modsOn && !s.ctl.paused; }), 'switching it on lets the moderators in');
-    check(await until(async () => (await view()).on && (await view()).tag === ''), 'and the window agrees', await view());
-    await ui.click('#codeCard label.k-tg');
-    check(await until(async () => (await view()).tag === 'вход закрыт' && /вход модераторам закрыт/.test(await ui.textContent('#heroSub'))), 'a closed entrance is named in the status line', await view());
+    await ui.click('#pauseMods');
+    check(await until(async () => (await view()).tag === 'пауза'), 'the button pauses', await view());
+    await ui.click('#pauseMods');
+    check(await until(async () => !(await host.api('/api/status')).ctl.paused && (await view()).tag === ''), 'and ends the pause', await view());
     await ui.context().close(); await obs.context().close();
   });
 

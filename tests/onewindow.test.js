@@ -29,16 +29,16 @@ const { step, check, eq, until, sleep } = T;
     eq((await ask('/api/status', { origin: web.url })).status, 403, 'the panel page without a session → 403');
     eq((await ask('/api/status', { ...own, authorization: 'Bearer ' + 'A'.repeat(43) })).status, 403, 'a made-up session → 403');
     eq((await ask('/api/status', { ...own, authorization: 'Bearer ' + code.pass })).status, 403, 'the moderators\' password → 403');
-    for(const p of ['/api/code', '/api/link', '/api/streamer/open', '/api/mods/kick']) eq((await ask(p, own, p === '/api/code' ? undefined : {})).status, 403, `${p} is not for the panel`);
+    for(const p of ['/api/code', '/api/link', '/api/streamer/open']) eq((await ask(p, own, p === '/api/code' ? undefined : {})).status, 403, `${p} is not for the panel`);
     for(const origin of ['https://evil.example', 'null', `http://localhost:${PORT}`]){
-      const r = await ask('/api/mods', { ...own, origin }, { on: false });
+      const r = await ask('/api/control', { ...own, origin }, { action: 'pause' });
       check(r.status === 403 && r.headers.get('access-control-allow-origin') === null, `${origin} with a stolen session → ${r.status}`);
     }
     const widget = await (await ask('/api/status', own, null, `http://localhost:${PORT}`)).json();
     check(!widget.obsLink && !widget.code, 'the address of the OBS widget shows no secrets even with a session');
     const outside = await ask('/api/status', own, null, host.tunnel);
     check(outside.status === 404 && !(await outside.text()).includes('obsLink'), 'the moderators\' port has no API: ' + outside.status);
-    check((await status()).modsOn, 'nothing was changed by the refused requests');
+    check(!(await status()).ctl.paused, 'nothing was changed by the refused requests');
   });
 
   const sp = await T.newPage('streamer', { app: false });
@@ -87,11 +87,7 @@ const { step, check, eq, until, sleep } = T;
     check(await until(async () => /Вернуть оверлей/.test(await sp.textContent('#liveHide'))), 'the same button takes it back');
     await sp.click('#liveHide'); check(await until(async () => !(await status()).ctl.hidden), 'and it is back');
     await sp.click('#livePause'); check(await until(async () => (await status()).ctl.paused), 'moderators are paused');
-    eq((await status()).modsOn, true, '«Пускать модераторов» is another switch and stays on');
     await sp.click('#livePause'); check(await until(async () => !(await status()).ctl.paused), 'the pause is over');
-    await tab('host'); await sp.click('text=Пускать модераторов');
-    check(await until(async () => { const s = await status(); return s.modsOn === false && !s.ctl.paused; }), 'the entrance is closed without a pause');
-    await sp.click('text=Пускать модераторов'); check(await until(async () => (await status()).modsOn), 'and open again');
     check(await until(async () => (await status()).mods === 1, 30000), 'the moderator is back');
     await sp.click('#live >> text=Рисунки'); check(await until(async () => (await status()).ctl.off.draw), 'a quick switch works');
     await sp.click('#live >> text=Рисунки'); await until(async () => !(await status()).ctl.off.draw);

@@ -75,7 +75,6 @@ const HUDINI_DICT = {
     "Скопировать код": "Copy code",
     "Новый код": "New code",
     "Пересоздать комнату": "Recreate room",
-    "Пускать модераторов": "Let moderators in",
     "👥 На связи": "👥 Online",
     "🌐 Адреса, по которым тебя можно найти": "🌐 Addresses where you can be found",
     "Что нужно": "What is needed",
@@ -1651,7 +1650,6 @@ const HUDINI_DICT = {
     "OBS подключён": "OBS connected",
     "модераторов: {n}": "moderators: {n}",
     "CS2: данные идут": "CS2: data coming in",
-    "вход закрыт": "entrance closed",
     "Данных из игры пока нет.": "No data from the game yet.",
     "с {t}": "since {t}",
     "Пока не ответишь, модератор ждёт. То же самое есть в панели OBS.": "The moderator waits for your answer. The same is in the OBS dock.",
@@ -1847,7 +1845,6 @@ const HUDINI_DICT = {
     "Скопировать код": "Скопіювати код",
     "Новый код": "Новий код",
     "Пересоздать комнату": "Перестворити кімнату",
-    "Пускать модераторов": "Пускати модераторів",
     "👥 На связи": "👥 На зв’язку",
     "🌐 Адреса, по которым тебя можно найти": "🌐 Адреси, за якими тебе можна знайти",
     "Что нужно": "Що потрібно",
@@ -3423,7 +3420,6 @@ const HUDINI_DICT = {
     "OBS подключён": "OBS підключено",
     "модераторов: {n}": "модераторів: {n}",
     "CS2: данные идут": "CS2: дані надходять",
-    "вход закрыт": "вхід закрито",
     "Данных из игры пока нет.": "Даних із гри поки немає.",
     "с {t}": "з {t}",
     "Пока не ответишь, модератор ждёт. То же самое есть в панели OBS.": "Поки не відповіси, модератор чекає. Те саме є в панелі OBS.",
@@ -3619,7 +3615,6 @@ const HUDINI_DICT = {
     "Скопировать код": "Code kopieren",
     "Новый код": "Neuer Code",
     "Пересоздать комнату": "Raum neu erstellen",
-    "Пускать модераторов": "Moderatoren hereinlassen",
     "👥 На связи": "👥 Online",
     "🌐 Адреса, по которым тебя можно найти": "🌐 Adressen, unter denen man dich findet",
     "Что нужно": "Was nötig ist",
@@ -5195,7 +5190,6 @@ const HUDINI_DICT = {
     "OBS подключён": "OBS verbunden",
     "модераторов: {n}": "Moderatoren: {n}",
     "CS2: данные идут": "CS2: Daten kommen an",
-    "вход закрыт": "Zugang geschlossen",
     "Данных из игры пока нет.": "Noch keine Daten aus dem Spiel.",
     "с {t}": "seit {t}",
     "Пока не ответишь, модератор ждёт. То же самое есть в панели OBS.": "Der Moderator wartet auf deine Antwort. Dasselbe gibt es im OBS-Dock.",
@@ -5561,7 +5555,6 @@ Object.assign(HUDINI_DICT.en, {
     "Кое-что выключено": "Something is switched off",
     "модераторы на паузе": "moderators paused",
     "трансляции модераторов выключены": "moderator streams off",
-    "вход модераторам закрыт": "moderators can’t join",
 });
 Object.assign(HUDINI_DICT.uk, {
     "Рамка, пароль, имя, очистка": "Рамка, пароль, ім'я, очищення",
@@ -5590,7 +5583,6 @@ Object.assign(HUDINI_DICT.uk, {
     "Кое-что выключено": "Дещо вимкнено",
     "модераторы на паузе": "модератори на паузі",
     "трансляции модераторов выключены": "трансляції модераторів вимкнено",
-    "вход модераторам закрыт": "вхід модераторам закрито",
 });
 Object.assign(HUDINI_DICT.de, {
     "Рамка, пароль, имя, очистка": "Rahmen, Passwort, Name, Leeren",
@@ -5619,7 +5611,6 @@ Object.assign(HUDINI_DICT.de, {
     "Кое-что выключено": "Etwas ist ausgeschaltet",
     "модераторы на паузе": "Moderatoren pausiert",
     "трансляции модераторов выключены": "Moderator-Übertragungen aus",
-    "вход модераторам закрыт": "Zugang für Moderatoren geschlossen",
 });
 // ---------- /rc2 audit fixes ----------
 // ---------- rc2-host: Host window, OBS dock, app screens ----------

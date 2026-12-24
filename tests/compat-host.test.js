@@ -63,7 +63,7 @@ async function route(tag){
     eq([c.data.room, c.data.k, c.data.p, c.data.s, c.data.pass, c.data.fp], [code.room, code.k, code.p, code.s, code.pass, code.fp], who + ': the same moderator code (room, keys, password, certificate)');
     eq(st.obsLink, link, who + ': the same OBS link');
     eq(st.limits, { fileMB: 55, totalMB: 777, files: 44 }, who + ': file limits');
-    eq([st.extAddr, st.modsOn, st.perms.web, st.perms.cam, st.ctl.off, st.ctl.hideIds], [before.extAddr, true, false, true, before.ctl.off, ['el1']], who + ': address, permissions, switches, hidden elements');
+    eq([st.extAddr, st.perms.web, st.perms.cam, st.ctl.off, st.ctl.hideIds], [before.extAddr, false, true, before.ctl.off, ['el1']], who + ': address, permissions, switches, hidden elements');
     eq([f.gsiToken, f.autoUpdate, f.name], [before.cfg.gsiToken, false, before.cfg.name], who + ': CS2 token, automatic updates off, name');
     eq([!!st.roomNotice, !!st.cfNotice], [false, false], who + ': no notice about a new room');
     eq(st.storage.roomFiles, 2, who + ': two moderator files');

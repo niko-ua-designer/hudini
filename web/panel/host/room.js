@@ -7,7 +7,7 @@ window.HudiniRoom = (() => {
   const NET = { tailscale:'Tailscale', radmin:'Radmin VPN', hamachi:'Hamachi', zerotier:'ZeroTier', lan:'Локальная сеть', inet:'Интернет', ext:'Свой адрес' };
   const NEED = { tailscale:'Tailscale у обоих', radmin:'Radmin VPN у обоих', hamachi:'Hamachi у обоих', zerotier:'ZeroTier у обоих', lan:'одна сеть с модератором', inet:'порт 7778 открыт из интернета', ext:'проброс порта на роутере' };
   const LIMITS = [['fileMB', 'Один файл до', 'МБ'], ['totalMB', 'Всего места', 'МБ'], ['files', 'Файлов не больше', '']];
-  const entrance = el('div'), perms = el('div', 'k-togs'), limits = el('div', 'k-col'), addrs = el('div', 'k-col');
+  const perms = el('div', 'k-togs'), limits = el('div', 'k-col'), addrs = el('div', 'k-col');
   const hint = text => el('p', 'k-hint', text), more = (title, ...body) => el('details', 'k-more', el('summary', '', el('span', '', el('b', '', title))), el('div', 'k-more-body', ...body));
   const steps = list => el('ol', 'steps', ...list.map(t => el('li', '', t)));
 
@@ -32,7 +32,7 @@ window.HudiniRoom = (() => {
   function build(){
     const dock = () => `${HostApi.base().replace('127.0.0.1', 'localhost')}/dock?lang=${window.HudiniI18n?.lang || 'en'}`;   // the dock has no language switch
     document.querySelector('[data-pane="host"]').replaceChildren(el('div', 'phead', el('h2', 'k-title', 'Комната')),
-      fold('host.code', 'Код для модератора', true, [secret('roomCopyCode', () => HostApi.get()?.code, 'Код скопирован ✓'), entrance,
+      fold('host.code', 'Код для модератора', true, [secret('roomCopyCode', () => HostApi.get()?.code, 'Код скопирован ✓'),
         more('Если код утёк', danger('roomNewCode', '↻ Новый код', newCode), hint('Все модераторы отключатся, старый код перестанет работать. Ссылка для OBS не меняется.'),
           danger('roomNewRoom', '♻ Пересоздать комнату', newRoom), hint('Новые ключи: ссылку в OBS придётся вставить заново, модераторам нужен новый код.'))],
         'Модератор вставляет код в Hudini (вкладка «Модератор» → вставь код → «Добавить»). Показывай его только модератору.'),
@@ -66,7 +66,6 @@ window.HudiniRoom = (() => {
   }
   function render(){
     const s = HostApi.get(); if(!s) return;
-    if(!same(entrance, s.modsOn)) entrance.replaceChildren(toggle('Пускать модераторов', s.modsOn, on => HostApi.send('/api/mods', { on })));
     if(!same(perms, s.perms)) perms.replaceChildren(...PERMS.map(([key, name]) => toggle(name, s.perms[key], on => HostApi.send('/api/perms', { perms:{ [key]:on } }))));
     drawLimits(s); drawAddresses(s);
   }

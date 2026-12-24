@@ -460,15 +460,6 @@ const subtle = globalThis.crypto.subtle;
     check(!/cloudflare|trycloudflare|emqx/i.test(log), 'no public servers');
   });
 
-  await step('no moderators in at all: nobody can log in to /media', async () => {
-    await host.api('/api/mods', { on: false });
-    const ws = new WebSocket(`wss://127.0.0.1:${MPORT}/media?sid=${sidn()}`, { rejectUnauthorized: false });
-    let ok = false; ws.on('open', () => { ok = true; }); ws.on('error', () => {});
-    await sleep(800);
-    check(!ok, 'the upgrade is refused while moderators are not allowed');
-    await host.api('/api/mods', { on: true });
-  });
-
   await step('a moderator cannot take over the clientId of a widget or the streamer panel', async () => {
     for(const id of ['widget-1', 'streamer-1']){
       const r = await connect(`wss://127.0.0.1:${MPORT}/mqtt`, { clientId: id, username: 'mod', password: pass }).then(c => { c.end(true); return 'in'; }, () => 'refused');

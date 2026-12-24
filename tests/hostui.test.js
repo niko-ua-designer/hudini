@@ -79,7 +79,7 @@ const EVIL = '<img src=x onerror="window.__pwned=1">';
 
   await step('every section opens; each card and its ids are in place', async () => {
     const p = await open();
-    for (const [v, ids] of [['home', ['codeBox', 'copyCode', 'modsOn', 'obs', 'copyObs', 'modBox']], ['obs', ['obs', 'copyObs', 'dockUrl', 'copyDock', 'gsiInstall', 'gsiDl']],
+    for (const [v, ids] of [['home', ['codeBox', 'copyCode', 'pauseMods', 'obs', 'copyObs', 'modBox']], ['obs', ['obs', 'copyObs', 'dockUrl', 'copyDock', 'gsiInstall', 'gsiDl']],
       ['mods', ['codeBox', 'copyCode', 'fpTxt', 'addrBody', 'extAddr', 'permCard', 'limCard', 'limSave']], ['app', ['updCard', 'aboutCard', 'reportLink']], ['log', ['sObs', 'sTun', 'logs', 'logCopy']]]) {
       await go(p, v);
       eq([await page(p), (await Promise.all(ids.map(async id => await p.$eval('#' + id, e => !!e.getClientRects().length) ? null : id))).filter(Boolean)], [v, []], 'section ' + v);

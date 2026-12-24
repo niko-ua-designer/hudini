@@ -33,6 +33,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - In the program on Windows 11 and Linux you choose whose sound goes with the shared screen: all, only the chosen programs, all but the chosen ones, or none. Hudini's own sound is not sent.
 - The Linux program cannot capture the screen on NVIDIA graphics until WebKitGTK 2.55.1. The panel says when the screen gives no picture.
 - "Add" opens the canvas: what you add is on screen at once, "Live" does not hide it.
+- One "Pause moderators" button instead of two switches: "Let moderators in" is gone. If the entrance was closed, it is a pause after the update.
 
 #### Fixes and security
 
@@ -77,6 +78,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - «Звук модераторов»: ползунок в доке OBS и в Hudini Host, насколько громко на стриме звучат экраны и микрофоны модераторов.
 - Программа на Linux не может захватить экран на видеокартах NVIDIA до WebKitGTK 2.55.1. Пульт говорит, когда экран не даёт картинку.
 - «Добавить» открывает холст: то, что добавляешь, сразу видно, «Эфир» его не закрывает.
+- Одна кнопка «Пауза модераторов» вместо двух переключателей: «Пускать модераторов» больше нет. Если вход был закрыт, после обновления стоит пауза.
 
 #### Исправления и безопасность
 
@@ -121,6 +123,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - «Звук модераторів»: повзунок у доку OBS і в Hudini Host, наскільки гучно на стрімі звучать екрани та мікрофони модераторів.
 - Програма на Linux не може захопити екран на відеокартах NVIDIA до WebKitGTK 2.55.1. Пульт каже, коли екран не дає картинку.
 - «Додати» відкриває полотно: те, що додаєш, одразу видно, «Ефір» його не закриває.
+- Одна кнопка «Пауза модераторів» замість двох перемикачів: «Пускати модераторів» більше немає. Якщо вхід був закритий, після оновлення стоїть пауза.
 
 #### Виправлення та безпека
 
@@ -165,6 +168,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - „Ton der Moderatoren“: ein Regler im OBS-Dock und in Hudini Host, wie laut Bildschirme und Mikrofone der Mods im Stream sind.
 - Das Programm unter Linux kann den Bildschirm mit NVIDIA-Grafik erst ab WebKitGTK 2.55.1 aufnehmen. Das Panel meldet, wenn der Bildschirm kein Bild liefert.
 - „Hinzufügen“ öffnet die Leinwand: Was du hinzufügst, ist sofort zu sehen, „Live“ verdeckt es nicht.
+- Ein Knopf „Mods pausieren“ statt zweier Schalter: „Moderatoren hereinlassen“ gibt es nicht mehr. War der Zugang geschlossen, ist nach dem Update pausiert.
 
 #### Fehlerbehebungen und Sicherheit
 

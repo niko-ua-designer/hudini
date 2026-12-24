@@ -244,13 +244,10 @@ const upstream = http.createServer((req, res) => {
     check(await until(() => widget.evaluate(() => !ThirdEmotes.mine)) && await until(() => panel.evaluate(() => !ThirdEmotes.mine)), 'deleted in the Host: both learn it at once');
   });
 
-  await step('the moderators\' door closed: no emotes for outsiders; a new code changes the token', async () => {
+  await step('a new code changes the token', async () => {
     const t = await token() || (await (async () => { await until(token); return token(); })());
     await host.api('/api/code/new', {});
     eq((await get(`${mod}/emotes/set/stv/g?t=${t}`)).code, 401, 'the old token stops working with the old password');
-    await host.api('/api/mods', { on:false });
-    eq((await get(`${mod}/emotes/set/stv/g?t=${t}`)).code, 503, 'closed entrance');
-    await host.api('/api/mods', { on:true });
   });
 
   await step('the moderators\' port: a flood of requests from one address is cut off', async () => {

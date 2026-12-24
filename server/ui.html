@@ -351,11 +351,10 @@ dialog.k-dialog>p:empty{display:none}
           <div class="hero" id="hero"><i class="big"></i><div class="txt"><b id="heroTitle">—</b><span id="heroSub"></span></div></div>
           <div class="slot" data-slot="codeCard" data-in="home">
             <section class="k-card k-accent short" id="codeCard">
-              <div class="k-ch"><span class="k-hic" aria-hidden="true">🔑</span><div class="k-chw"><h2 class="k-h">Код для модератора</h2><span class="k-tag k-warn" id="modsClosed" hidden>вход закрыт</span><span data-tip class="k-help"><b>Код для модератора</b><span>Модератор вставляет код в Hudini (вкладка «Модератор» → вставь код → «Добавить»). Показывай его только модератору.</span></span></div></div>
+              <div class="k-ch"><span class="k-hic" aria-hidden="true">🔑</span><div class="k-chw"><h2 class="k-h">Код для модератора</h2><span class="k-tag k-warn" id="modsClosed" hidden>пауза</span><span data-tip class="k-help"><b>Код для модератора</b><span>Модератор вставляет код в Hudini (вкладка «Модератор» → вставь код → «Добавить»). Показывай его только модератору.</span></span></div></div>
               <div class="k-cb">
                 <div class="k-codebox"><div id="codeBox" data-i18n-skip>—</div></div>
-                <label class="k-tg"><span class="k-tl">Пускать модераторов</span><input type="checkbox" class="k-sw" id="modsOn"></label>
-                <div class="k-row k-wrap"><button type="button" id="copyCode" class="k-btn k-primary">📋 Скопировать код</button></div>
+                <div class="k-row k-wrap"><button type="button" id="copyCode" class="k-btn k-primary">📋 Скопировать код</button><button type="button" id="pauseMods" class="k-btn"></button></div>
                 <p class="k-hint full">Отпечаток сертификата: <code id="fpTxt" data-i18n-skip>—</code></p>
                 <details class="k-more full" id="codeLeak"><summary><span><b>Если код утёк</b> новый код или новая комната</span></summary><div class="k-more-body">
                   <button type="button" class="k-btn k-danger k-multi" id="newPass">↻ Новый код</button>
@@ -776,7 +775,7 @@ function renderHero(s){
   if(!s.obsOnline) return hero('warn', 'OBS не подключён', ['Вставь ссылку для OBS в источник «Браузер»']);
   const c=s.ctl||{}, off=[c.hidden && 'оверлей спрятан', c.paused && 'модераторы на паузе', c.mediaOff && 'трансляции модераторов выключены'].filter(Boolean);
   if(off.length) return hero('warn', 'Кое-что выключено', ['OBS подключён', ...off]);
-  hero('ok', 'Всё готово к стриму', ['OBS подключён', s.modsOn===false ? 'вход модераторам закрыт' : ['модераторов: {n}', { n:s.mods||0 }], s.cs2Online?'CS2: данные идут':'CS2: нет данных']);
+  hero('ok', 'Всё готово к стриму', ['OBS подключён', ['модераторов: {n}', { n:s.mods||0 }], s.cs2Online?'CS2: данные идут':'CS2: нет данных']);
 }
 // кнопки дока OBS в этом окне: плашки с «Вернуть» и приглушённые права трансляций
 function renderDockState(s){
@@ -813,7 +812,7 @@ async function refresh(){
   const csTxt=s.cs2Online?'данные идут':'нет данных';
   st('sObs', s.obsOnline?'ok':'bad', obsTxt);
   st('sTun', s.modErr?'bad':'ok', tunTxt);
-  const modsShut=s.ctl?.paused ? 'пауза' : s.modsOn===false ? 'вход закрыт' : '';
+  const modsShut=s.ctl?.paused ? 'пауза' : '';
   st('sMods', s.mods && !modsShut ? 'ok' : 'warn', modsShut || (s.mods?('онлайн: '+s.mods):'пока никого'));
   st('sRoom', s.room?'ok':'warn', s.room||'комната создаётся');
   light('lRoom', s.room?'ok':'bad', s.room?'Комната: '+s.room:'Комната создаётся', s.room||'создаётся', !!s.room);
@@ -1229,9 +1228,10 @@ function renderConnect(s){
   lastCode=s.code||''; setRaw($('mpTxt'), String(s.mport)); setRaw($('lpTxt'), location.port||'7777');
   if($('codeBox').textContent!==(lastCode||'—')) $('codeBox').textContent=lastCode||'—';
   setRaw($('fpTxt'), s.fp ? s.fp.slice(0,8)+'…'+s.fp.slice(-6) : '—');
-  // тумблер показывает, пускает ли программа модераторов сейчас: пауза из дока тоже закрывает вход
   const paused=!!s.ctl?.paused;
-  $('modsOn').checked=!!s.modsOn && !paused; $('modsClosed').hidden=s.modsOn!==false && !paused; setText($('modsClosed'), paused ? 'пауза' : 'вход закрыт');
+  $('modsClosed').hidden=!paused;
+  const pause=$('pauseMods'), text=paused ? '▶ Снять паузу модераторов' : '⏸ Пауза модераторов';
+  if(pause.dataset.text!==text) pause.textContent=pause.dataset.text=text;   // the icon replaces the emoji in the button
   $('panelCard').hidden=!s.panel; $('openPanel').disabled=!s.ownRoom;
   $('navRaffle').hidden=!s.panel; $('navRaffle').disabled=!s.ownRoom;
   $('tipPanel').hidden=!(s.panel && !s.ownRoom);
@@ -1330,13 +1330,7 @@ async function openPanel(tab){
 }
 $('openPanel').onclick=()=>openPanel();
 $('navRaffle').onclick=()=>openPanel('raffle');
-$('modsOn').onchange=async e=>{
-  const on=e.target.checked;
-  if(!on || !lastS?.ctl?.paused) return send('/api/mods', { on });
-  // включить во время паузы: открыть вход и снять паузу
-  try{ if(!lastS.modsOn) await api('/api/mods', { on:true }); await api('/api/control', { action:'resume' }); }catch(err){ toastErr(err); }
-  await refresh();
-};
+$('pauseMods').onclick=()=>send('/api/control', { action:lastS?.ctl?.paused ? 'resume' : 'pause' });
 $('newPass').onclick=async()=>{ if(!await kitConfirm('Все модераторы отключатся, старый код перестанет работать.', { title:'Выдать новый код?', ok:'Выдать новый код', danger:true })) return; try{ await api('/api/code/new', {}); toast('Новый код ✓'); refresh(); }catch(e){ toastErr(e); } };
 $('newRoom').onclick=async()=>{ if(!await kitConfirm('Появятся новые ключи и новая ссылка для OBS, модераторам нужен новый код.', { title:'Пересоздать комнату?', ok:'Пересоздать комнату', danger:true })) return; try{ await api('/api/room/new', {}); toast('Комната создана ✓ (обнови ссылку в OBS)'); refresh(); }catch(e){ toastErr(e); } };
 $('copyCode').onclick=()=>copy($('copyCode'), ()=>lastCode);

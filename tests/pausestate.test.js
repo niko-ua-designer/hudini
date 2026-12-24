@@ -102,6 +102,14 @@ const online = async p => (await p.getAttribute('#status', 'class')).includes('o
     eq(await state(h), [false, false], 'lifted stays lifted');
     eq(await login(h), 'in', 'moderators get in');
     await h.stop();
+    // before 1.2.0-rc.3 a second switch closed the entrance
+    const file = require('path').join(dir, 'overlay-host.json'), cfg = JSON.parse(require('fs').readFileSync(file, 'utf8'));
+    require('fs').writeFileSync(file, JSON.stringify({ ...cfg, modsOn: false }));
+    h = await start();
+    eq(await state(h), [false, true], 'a closed entrance of an older version is a pause now');
+    await h.api('/api/control', { action: 'resume' }); await h.stop(); h = await start();
+    eq(await state(h), [false, false], 'and only once');
+    await h.stop();
   });
 
   await host.stop(); await web.close(); await T.closeBrowser();

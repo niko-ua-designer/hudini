@@ -142,15 +142,15 @@ const dial = (url, password) => new Promise(res => {
     eq(codes, [401, 401, 401, 401, 401, 429, 429], 'rotating spoofed addresses does not reset the per-address lock');
   });
 
-  await step('pause and "let moderators in" switch', async () => {
+  await step('the pause', async () => {
     const { pass } = await host.api('/api/code');
-    await host.api('/api/mods', { on: false });
+    await host.api('/api/control', { action: 'pause' });
     const off = await dial(`wss://127.0.0.1:${MPORT}/mqtt`, pass);
-    check(!off.ok, 'moderators refused while the switch is off: ' + off.err);
-    eq((await fetch(`https://127.0.0.1:${MPORT}/files`, { headers: { authorization: 'Bearer ' + pass } })).status, 503, 'files API also closed');
-    await host.api('/api/mods', { on: true });
+    check(!off.ok, 'moderators are refused: ' + off.err);
+    eq((await fetch(`https://127.0.0.1:${MPORT}/files`, { method: 'POST', headers: { authorization: 'Bearer ' + pass } })).status, 423, 'and cannot change files');
+    await host.api('/api/control', { action: 'resume' });
     const on = await dial(`wss://127.0.0.1:${MPORT}/mqtt`, pass);
-    check(on.ok, 'moderators come back when it is on'); on.c.end(true);
+    check(on.ok, 'moderators come back after it'); on.c.end(true);
     const before = (await host.api('/api/code')).pass;
     const joined = await dial(`wss://127.0.0.1:${MPORT}/mqtt`, before);
     let dropped = false; joined.c.on('close', () => { dropped = true; });
@@ -260,22 +260,14 @@ const dial = (url, password) => new Promise(res => {
       provider: { steamid: '1' }, map: { name: 'de_dust2', mode: 'competitive', round: 0, phase: 'live', team_ct: { score: 0 }, team_t: { score: 0 } }, round: { phase: 'live' },
       player: { steamid: '1', name: 'me', team: 'CT', state: { health: 100 }, match_stats: {} }, auth: { token: gsiToken } }) });
     const cs2At = Date.now();
-    // the "let moderators in" line is written only when the switch changes; polling the status never writes it
-    const sw = () => count(/(Letting|Not letting) moderators in/g);
-    await host.api('/api/mods', { on: true }); await host.api('/api/status'); await host.api('/api/status');
-    const n0 = sw();
-    await host.api('/api/mods', { on: true });
-    eq(sw(), n0, 'the same value again writes nothing');
-    await host.api('/api/mods', { on: false });
-    eq(sw(), n0 + 1, 'switching off writes one line');
+    await host.api('/api/control', { action: 'pause' });
     const refused = await dial(`wss://127.0.0.1:${MPORT}/mqtt`, pass);
-    check(!refused.ok, 'refused while the switch is off');
+    check(!refused.ok, 'refused during the pause');
     const refused2 = await dial(`wss://127.0.0.1:${MPORT}/mqtt`, pass);
     check(!refused2.ok, 'refused again');
     await sleep(300);
-    eq(count(/Login refused: 127\.x\.x\.1 \(Porthole\) — entrance closed/g), 1, 'the refusal is logged once with the reason, the address masked, even when repeated at once');
-    await host.api('/api/mods', { on: true });
-    eq(sw(), n0 + 2, 'switching on writes one more line');
+    eq(count(/Login refused: 127\.x\.x\.1 \(Porthole\) — moderators paused/g), 1, 'the refusal is logged once with the reason, the address masked, even when repeated at once');
+    await host.api('/api/control', { action: 'resume' });
     // a moderator: connect and disconnect with the way of connecting and the time on line
     const m = await dial(`wss://127.0.0.1:${MPORT}/mqtt`, pass); check(m.ok, 'moderator connects');
     await sleep(300); m.c.end(true);

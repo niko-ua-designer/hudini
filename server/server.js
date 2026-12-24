@@ -121,8 +121,11 @@ const cfgLost = !!cfgDamage && !cfg;
 cfg ||= {};
 const hadCfg = Object.keys(cfg).length > 0;   // настройки уже были: это не первый запуск на этом компьютере
 const hadCloudflare = !!cfg.link && !cfg.direct;   // настройки от версии с туннелем Cloudflare
-cfg = { port:7777, link:'', modPass:rnd(18), gsiToken:rnd(18), extAddr:'', modsOn:true, name:'Hudini', ...cfg };
+cfg = { port:7777, link:'', modPass:rnd(18), gsiToken:rnd(18), extAddr:'', name:'Hudini', ...cfg };
 delete cfg.fixedUrl;
+// «Пускать модераторов» and the pause were two switches until 1.2.0-rc.3: a closed entrance becomes a pause
+if(cfg.modsOn===false) cfg.ctlPaused = true;
+delete cfg.modsOn;
 if(!cfg.direct){ cfg.direct = 1; if(hadCloudflare) cfg.cfNotice = true; }
 // cloudflared больше не нужен: убираем скачанный файл
 for(const f of ['cloudflared.exe', 'cloudflared']) try{ fs.rmSync(path.join(BASE, f), { force:true }); }catch{}
@@ -644,7 +647,6 @@ aedes.authenticate = (client, user, pass, cb) => {
     return cb(null, true);   // виджет OBS без пароля: порт слушает только этот ПК, писать он может только пульс
   }
   if(ctl.paused){ refuse(client.conn._ip, 'moderators paused'); return cb(Object.assign(new Error('пауза'), { returnCode:5 }), false); }   // стример поставил модераторов на паузу
-  if(!cfg.modsOn){ refuse(client.conn._ip, 'entrance closed'); return cb(Object.assign(new Error('off'), { returnCode:3 }), false); }   // 3: сервер не принимает
   const out = kickedOut(client);
   if(out){ refuse(client.conn._ip, 'disconnected by the streamer'); return cb(Object.assign(new Error('kick'), { returnCode:out.code }), false); }
   const ok = user==='mod' && passOk(client.conn._ip, pass);
@@ -848,7 +850,7 @@ function wsUpgrade(mod){
     if(mod){
       let pending = 0, mine = 0;
       for(const w of wss.clients) if(!w._stream?._authed){ pending++; if(w._stream?._ip===ip) mine++; }
-      const why = !cfg.modsOn ? 'entrance closed' : wss.clients.size >= MOD_CONNS ? 'limit: too many connections' : pending >= PENDING ? 'limit: too many waiting to log in'
+      const why = wss.clients.size >= MOD_CONNS ? 'limit: too many connections' : pending >= PENDING ? 'limit: too many waiting to log in'
         : !isLoop(ip) && (perIp.get(ip)||0) >= IP_CONNS ? 'limit: too many connections from one address'
         : !isLoop(ip) && mine >= IP_PENDING ? 'limit: too many waiting to log in from one address' : '';
       if(why){ refuse(ip, why); socket.destroy(); return; }
@@ -1177,7 +1179,6 @@ function mediaUpgrade(mod, req, socket, head){
   const panel = !mod && PANEL_ORIGINS.has(req.headers.origin || '');
   if(!SID_RE.test(sid) || (!mod && (!okHost(req.headers.host) || (req.headers.origin && !okOrigin(req.headers.origin) && !panel)))){ socket.destroy(); return; }
   const ip = ipOf(req), loop = isLoop(ip);
-  if(mod && !cfg.modsOn){ socket.destroy(); return; }
   if(mediaWss.clients.size >= MEDIA_SOCKS || mediaPendingSocks >= MEDIA_PENDING_SOCKS || (!loop && (mediaPerIp.get(ip)||0) >= MEDIA_PER_IP)){ refuse(ip, 'limit: too many media connections'); socket.destroy(); return; }
   mediaPendingSocks++;
   let done = false;
@@ -2622,7 +2623,6 @@ async function filesApi(req, res, url, mod){
   const j = (code, obj) => send(res, code, JSON.stringify(obj), 'application/json', extra);
   if(req.method==='OPTIONS') return send(res, 204, '', 'text/plain', extra);
   if(!ROOM) return j(503, { ok:false, error:'комната ещё не создана' });
-  if(mod && !cfg.modsOn) return j(503, { ok:false, error:'стример не пускает модераторов' });
   if(mod && kickedIp(ipOf(req))) return j(403, { ok:false, error:'стример тебя отключил' });
   if(mod && ctl.paused && req.method!=='GET') return j(423, { ok:false, error:'пауза модераторов' });   // на паузе модератор только читает файлы (картинки на холсте), менять нельзя
   const id = p.startsWith('/files/') ? p.slice(7) : '';
@@ -2690,7 +2690,6 @@ async function emotesApi(req, res, url, mod){
   if(req.method==='OPTIONS') return send(res, 204, '', 'text/plain', extra);
   if(req.method!=='GET') return j(405, { ok:false, error:'нельзя' });
   if(!ROOM) return j(503, { ok:false, error:'комната ещё не создана' });
-  if(mod && !cfg.modsOn) return j(503, { ok:false, error:'стример не пускает модераторов' });
   if(mod && kickedIp(ipOf(req))) return j(403, { ok:false, error:'стример тебя отключил' });
   const token = tokenOk(url.searchParams.get('t') || '');
   const own = !mod && okHost(req.headers.host) && (!origin || okOrigin(origin)) && [undefined, 'same-origin', 'none'].includes(req.headers['sec-fetch-site']);
@@ -2847,14 +2846,6 @@ const local = http.createServer(async (req, res) => {
         cfg.extAddr = v; saveCfg(); log(v ? 'Custom external address: '+maskAddr(v) : 'Custom external address removed');
         return send(res, 200, JSON.stringify({ ok:true, code:modCode() }), 'application/json');
       }
-      if(req.method==='POST' && p==='/api/mods'){   // «Пускать модераторов»
-        const { on } = JSON.parse(await readBody(req, 1024));
-        const was = cfg.modsOn;
-        cfg.modsOn = !!on; keepCfg();
-        if(cfg.modsOn!==was) logc(cfg.modsOn ? '▶ Letting moderators in' : '⏸ Not letting moderators in');   // повторный запрос с тем же значением ничего не меняет
-        if(!cfg.modsOn) kickMods('streamer closed the entrance');
-        return send(res, 200, JSON.stringify({ ok:true, modsOn:cfg.modsOn }), 'application/json');
-      }
       if(req.method==='POST' && p==='/api/perms'){   // права модераторов
         const { perms } = JSON.parse(await readBody(req, 1024));
         const next = cleanPerms({ ...cfg.perms, ...(perms && typeof perms==='object' ? perms : {}) });
@@ -2928,7 +2919,7 @@ const local = http.createServer(async (req, res) => {
       if(req.method==='GET' && p==='/api/sounds') return soundFeed(res);
       const names = shownNames();
       if(p==='/api/status') return send(res, 200, JSON.stringify({ version:VERSION, upd:updStatus(req.headers['x-hudini-lang']), app:APP, standalone:compiled && !APP, ui:uiState(), notify:notifyState(), room:ROOM?.room||null, obsLink:obsLink(),
-        storage:storage(ROOM?.room), limits:cfg.limits, mport:MPORT, code:modCode(), ctl, perms:cfg.perms, fp:TLS.fp, addrs:addresses(), extAddr:cfg.extAddr, modsOn:cfg.modsOn, name:cfg.name, cfNotice:!!cfg.cfNotice, roomNotice:!!cfg.roomNotice, ownRoom:!!cfg.room?.s,
+        storage:storage(ROOM?.room), limits:cfg.limits, mport:MPORT, code:modCode(), ctl, perms:cfg.perms, fp:TLS.fp, addrs:addresses(), extAddr:cfg.extAddr, name:cfg.name, cfNotice:!!cfg.cfNotice, roomNotice:!!cfg.roomNotice, ownRoom:!!cfg.room?.s,
         channel:cfg.twitch || '', emotes:emotes.list().length, beta:betaBar(), media:mediaInfo(),
         modList:[...modList].map(([id, m]) => ({ id, ip:m.ip, net:m.net, since:m.since, rtt:m.rtt, me:m.me, name:names.get(id), ver:m.ver || '', old:isOld(m) })), kicked:kickList(), role:ROLE_MOD ? 'mod' : 'streamer', panel:APP || !!panelUrl(),
         ...status, obsOnline: Date.now()-status.obsSeen < 9000, cs2Online: Date.now()-status.cs2Seen < 15000, live:liveState(), fight:fightNow(), logs:logs.slice(-40), connLogs:connLogs.slice(-40) }), 'application/json');
