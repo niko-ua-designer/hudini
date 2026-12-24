@@ -107,7 +107,7 @@ function release(ver, server){
     check(!fs.existsSync(path.join(data, 'update')) && !fs.readdirSync(inst).some(n => n.endsWith('.old')), 'nothing left over', fs.readdirSync(inst));
     check(fs.readFileSync(path.join(inst, 'README.txt'), 'utf8') !== 'old', 'the other files are new');
     check(await until(() => /Updated to version/.test(fs.readFileSync(path.join(data, 'server.out'), 'utf8')) || now.logs.some(l => /Updated to version/.test(JSON.stringify(l))), 3000), 'and it says so');
-    const lost = Object.keys(before).filter(k => !(k in cfg)); eq(lost, [], 'no setting was dropped');
+    const lost = Object.keys(before).filter(k => !(k in cfg) && k !== 'modsOn'); eq(lost, [], 'no setting was dropped');   // «Пускать модераторов» became the pause
     try{ execFileSync('pkill', ['-f', path.join(inst, 'hudini-server')]); }catch{} window_.kill(); await until(async () => !(await status()), 8000);
   }
   await step(`1.1.3 is not offered ${NOW}`, () => update('1.1.3', '1.1.3', [NOW]));
