@@ -81,7 +81,7 @@ const toastText = p => p.evaluate(() => $('toast').classList.contains('show') ? 
 
   // the streamer's panel window of the program
   const newStreamer = async (lang = 'ru', program = true, kept = null) => {
-    const p = await T.newPage('streamer', { lang, app: program });
+    const p = await T.newPage('streamer', { lang, app: program, view: 'live' });
     if(kept) await p.addInitScript(v => { const s = JSON.parse(localStorage.getItem('fake.store') || '{}'); s['overlay.shareSound'] = v; localStorage.setItem('fake.store', JSON.stringify(s)); }, kept);
     const k = await host.api('/api/streamer/open', {});
     if(program){
@@ -89,7 +89,7 @@ const toastText = p => p.evaluate(() => $('toast').classList.contains('show') ? 
       await p.addInitScript(key => { window.__snd.key = key; }, { key: k.key, port: k.port });
       await p.goto(`${k.url}?streamer=1`);
     }else await p.goto(`${k.url}?streamer=1#hk=${k.key}&port=${k.port}`);
-    check(await online(p), 'the streamer panel is online');
+    check(await online(p), 'the streamer panel is online'); await p.evaluate(() => HudiniUI.openPage(true));   // «Добавить» beside «Эфир»
     await p.waitForFunction(() => !!window.hudiniBroadcast);
     if(program) await p.waitForFunction(() => HudiniAppSound.available() === __snd.support);
     return p;
@@ -302,13 +302,13 @@ const toastText = p => p.evaluate(() => $('toast').classList.contains('show') ? 
     await b.click('#bcScreen'); await sleep(300);
     eq([await b.evaluate(() => HudiniAppSound.available()), await dialog(b).count(), await b.evaluate(() => __opts)], [false, 0, [TODAY]], 'the browser');
     await b.context().close();
-    const s = await T.newPage('streamer', { app: true });
+    const s = await T.newPage('streamer', { app: true, view: 'live' });
     const k = await host.api('/api/streamer/open', {});
     await s.addInitScript(() => sessionStorage.setItem('fake.nosupport', '1'));
     await s.addInitScript(fakeProgram);
     await s.addInitScript(key => { window.__snd.key = key; }, { key: k.key, port: k.port });
     await s.goto(`${k.url}?streamer=1`);
-    check(await online(s), 'the program is online');
+    check(await online(s), 'the program is online'); await s.evaluate(() => HudiniUI.openPage(true));   // «Добавить» beside «Эфир»
     await s.evaluate(() => { __snd.deny = true; });
     await s.click('#bcScreen'); await sleep(300);
     eq([await dialog(s).count(), await screens(s)], [0, [TODAY]], 'appsound:false');

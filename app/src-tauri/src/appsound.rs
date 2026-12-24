@@ -10,7 +10,7 @@ use hudini_appsound::{App, Capture, Event, Mode};
 use tauri::ipc::{Channel, InvokeResponseBody};
 use tauri::{AppHandle, Manager};
 
-use crate::{applog, is_panel_page, MAIN, PANEL};
+use crate::{applog, is_panel_page, MAIN};
 
 const BEAT_TIMEOUT: Duration = Duration::from_secs(10);
 // слой экрана и отдельно запущенный фон
@@ -54,7 +54,7 @@ impl Sessions {
 }
 
 fn allowed(webview: &tauri::Webview) -> Result<(), String> {
-    let label = webview.label() == MAIN || webview.label() == PANEL;
+    let label = webview.label() == MAIN;
     if label && webview.url().map(|u| is_panel_page(&u)).unwrap_or(false) {
         Ok(())
     } else {

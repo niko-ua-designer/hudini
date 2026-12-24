@@ -6,9 +6,9 @@
   const KEY = 'hudini.ui', BAK = 'hudini.ui.bak';
   const HELP_URL = '../help.html';
   const reportUrl = () => 'https://niko-ua-designer.github.io/hudini/report.html?lang=' + (window.HudiniI18n?.lang || 'en');
-  const TABS = ['add', 'scenes', 'chat', 'auto', 'raffle', 'cs2', 'sound', 'room'];
-  const TOUR_VER = 2;   // ui.tour keeps the version of the tour already seen: a newer tour runs once more after an update
-  const DEF = { v:1, lw:300, rw:310, bw:360, swap:false, compact:false, fs:14, motion:'auto', free:false, win:{}, tabs:TABS.slice(), fold:{}, tour:0, hideL:false, hideR:false };
+  const TABS = ['add', 'scenes', 'chat', 'auto', 'raffle', 'cs2', 'sound', 'host', 'room'];
+  const TOUR_VER = 3;   // ui.tour keeps the version of the tour already seen: a newer tour runs once more after an update
+  const DEF = { v:1, lw:300, rw:310, bw:360, swap:false, compact:false, fs:14, motion:'auto', free:false, win:{}, tabs:TABS.slice(), fold:{}, tour:0, hideL:false, hideR:false, view:'live' };
   // Ready layouts: one click, then everything can still be tuned by hand
   const PRESETS = {
     classic:{ name:'Классика', lw:300, rw:310, compact:false, fs:14, free:false },
@@ -38,7 +38,7 @@
     for(const k of ['left', 'right']){ const w = o.win?.[k]; if(w && typeof w === 'object') win[k] = { x:n(w.x, 0, 8000, 0), y:n(w.y, 0, 8000, 0), w:n(w.w, 220, 1400, 300), h:n(w.h, 200, 3000, 600) }; }
     return { v:1, lw:n(o.lw, 220, 560, DEF.lw), rw:n(o.rw, 240, 600, DEF.rw), bw:n(o.bw, 260, 720, DEF.bw), swap:o.swap === true, compact:o.compact === true,
       fs:n(o.fs, 12, 17, DEF.fs), motion:['auto', 'bright', 'soft', 'min'].includes(o.motion) ? o.motion : 'auto', free:o.free === true, win, tabs:[...new Set(tabs)], fold,
-      tour:n(o.tour, 0, 99, 0), hideL:o.hideL === true, hideR:o.hideR === true };
+      tour:n(o.tour, 0, 99, 0), hideL:o.hideL === true, hideR:o.hideR === true, view:o.view === 'canvas' ? 'canvas' : 'live' };
   }
   const read = k => { const raw = localStorage.getItem(k); return raw == null ? null : clean(JSON.parse(raw)); };
   let ui = { ...DEF }, loadNote = '';
@@ -68,15 +68,31 @@
     b.classList.toggle('nomotion', m === 'min'); b.classList.toggle('motion', m !== 'min'); b.classList.toggle('bright', m === 'bright');
   }
   REDUCE.addEventListener('change', applyMotion);
+  // ---------- «Эфир | Холст»: only the streamer has the choice, a moderator always works on the canvas ----------
+  // The page beside the rail is remembered apart for the two: in «Эфир» it starts closed, a rail tab opens it and the canvas stays away.
+  let livePage = false;
+  const isLive = () => ui.view === 'live' && document.body.classList.contains('streamer-panel');
+  const pageKey = () => ui.swap ? 'hideR' : 'hideL';   // the setting that stands for the #left element
+  const pageClosed = () => isLive() ? !livePage : ui[pageKey()];
+  function openPage(on){ if(isLive()) livePage = on; else ui[pageKey()] = !on; apply(); save(); }
+  function setView(v){ ui.view = v; if(v === 'live') livePage = false; apply(); save(); dispatchEvent(new Event('hudini:view')); }
+  // a tab opens its page; in «Эфир», where the page covers a part of it, a click on the open tab closes the page
+  function railClicks(){
+    let was = null;
+    const nav = $('tabs');
+    nav.addEventListener('click', e => { was = pageClosed() ? null : nav.querySelector('[data-tab].on')?.dataset.tab; }, true);
+    nav.addEventListener('click', e => { const t = e.target.closest('[data-tab]')?.dataset.tab; if(t) openPage(!isLive() || t !== was); });
+  }
   function apply(){
     const b = document.body;
     b.style.setProperty('--lw', ui.lw + 'px'); b.style.setProperty('--rw', ui.rw + 'px'); b.style.setProperty('--bw', ui.bw + 'px'); b.style.setProperty('--fs', ui.fs + 'px');
     b.classList.toggle('swap', ui.swap); b.classList.toggle('compact', ui.compact);
     // the header buttons mean the physical sides; with swapped columns the left side is the #right panel
-    b.classList.toggle('hide-left', ui.swap ? ui.hideR : ui.hideL); b.classList.toggle('hide-right', ui.swap ? ui.hideL : ui.hideR);
+    b.classList.toggle('view-live', isLive()); b.classList.toggle('page-closed', pageClosed()); b.classList.toggle('hide-right', ui.swap ? ui.hideL : ui.hideR);
+    for(const t of document.querySelectorAll('#tabs [data-tab]')) if(t.classList.contains('on') && !pageClosed()) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
     panelState();
     applyMotion();
-    b.classList.toggle('free', ui.free);
+    b.classList.toggle('free', ui.free && !isLive());   // free windows float over the canvas; over «Эфир» they would cover its buttons
     placeWindows();
     const nav = $('tabs');
     for(const t of ui.tabs){ const btn = nav.querySelector(`[data-tab="${t}"]`); if(btn) nav.appendChild(btn); }
@@ -96,7 +112,7 @@
   function placeWindows(){
     for(const k of ['left', 'right']){
       const el = $(k); if(!el) continue;
-      if(!ui.free){ el.style.cssText = ''; continue; }
+      if(!ui.free || isLive()){ el.style.cssText = ''; continue; }
       const w = ui.win[k] || defWin(k);
       const W = Math.min(w.w, innerWidth - 16), H = Math.min(w.h, innerHeight - 16);
       Object.assign(el.style, { left:Math.max(0, Math.min(innerWidth - 80, w.x)) + 'px', top:Math.max(0, Math.min(innerHeight - 40, w.y)) + 'px', width:W + 'px', height:H + 'px' });
@@ -170,15 +186,17 @@
   // for the right panel (body.web-auto, ui.css). The panel's own button brings it back until the column is closed.
   const NARROW = matchMedia('(max-width:1700px)');
   const sideBtn = () => ui.swap ? 'hideLBtn' : 'hideRBtn';   // the button that stands for the #right element
+  const pageBtn = () => ui.swap ? 'hideRBtn' : 'hideLBtn';
   const covered = () => NARROW.matches && !ui.free && document.body.classList.contains('web') && document.body.classList.contains('web-auto');
   function panelState(){
     for(const [id, hidden] of [['hideLBtn', ui.hideL], ['hideRBtn', ui.hideR]]){
-      const btn = $(id), on = !hidden && !(id === sideBtn() && covered()); if(!btn) continue;
+      const btn = $(id), on = !(id === pageBtn() ? pageClosed() : hidden) && !(id === sideBtn() && covered()); if(!btn) continue;
       btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', String(on));
     }
   }
   function panelButtons(){
     for(const [id, key] of [['hideLBtn', 'hideL'], ['hideRBtn', 'hideR']]) $(id).onclick = () => {
+      if(id === pageBtn()) return openPage(pageClosed());
       if(id === sideBtn() && covered()){ document.body.classList.remove('web-auto'); ui[key] = false; } else ui[key] = !ui[key];
       apply(); save();
     };
@@ -254,7 +272,7 @@
     $('uiCompact').onchange = e => { ui.compact = e.target.checked; apply(); save(); sync(); };
     $('uiSounds').onchange = e => window.HudiniSounds?.setOn(e.target.checked);
     $('uiTour').onclick = () => tour(0);
-    // only in the app's moderator role: its updates have no other page
+    // the moderator role of the app and the streamer's panel
     const showUpd = () => { $('uiUpdates').hidden = !window.HudiniUpdates?.active(); };
     showUpd(); addEventListener('hudini:modupdates', showUpd);
     $('uiUpdates').onclick = () => window.HudiniUpdates.open();
@@ -315,7 +333,7 @@
   let helpLoad = null;
   const loadScript = src => new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
   async function openHelp(id){
-    if(!window.HUDINI_HELP) await (helpLoad ||= loadScript('../shared/connect-guides.js?v=4').catch(() => {}).then(() => loadScript('../shared/help-content.js?v=22'))).catch(() => {});
+    if(!window.HUDINI_HELP) await (helpLoad ||= loadScript('../shared/connect-guides.js?v=5').catch(() => {}).then(() => loadScript('../shared/help-content.js?v=23'))).catch(() => {});
     const lang = window.HudiniI18n?.lang || 'ru', H = window.HUDINI_HELP?.[lang] || window.HUDINI_HELP?.en;
     if(!H){ window.open(HELP_URL, '_blank', 'noopener'); return; }
     $('helpDrawer')?.remove();
@@ -340,32 +358,36 @@
   addEventListener('keydown', e => { if(e.key === 'Escape' && $('helpDrawer') && !$('tour')) $('helpDrawer').remove(); });
 
   // ---------- guided tour ----------
-  // `own` replaces texts in the streamer's panel window, `mod` steps are for moderators only
+  // `own` replaces texts in the streamer's panel window, `mod` steps are for moderators only, `streamer` steps for the streamer
   const STEPS = [
     { sel:null, title:'👋 Привет! Это Hudini', text:'Отсюда ты показываешь на экране стримера текст, картинки, таймеры и эффекты. Покажу главное за минуту.',
       own:{ text:'Отсюда ты показываешь на своём стриме текст, картинки, таймеры и эффекты. Покажу главное за минуту.' } },
+    { sel:'#viewSeg', streamer:true, title:'Эфир и холст', text:'«Эфир»: всё нужное во время стрима. «Холст»: экран стрима, где двигают элементы. Переключай, когда хочешь.' },
     { sel:'#left', tab:'add', title:'Добавляй здесь', text:'Текст, картинки, GIF, видео, таймеры и счётчики. Картинку можно просто перетащить на холст или вставить через Ctrl+V.', sample:true },
-    { sel:'#stage', title:'Это экран стримера', text:'Всё, что здесь, видно на стриме. Тащи элемент мышкой, меняй размер за уголок, крути за кружок. Ctrl+Z отменяет.',
+    { sel:'#stage', view:'canvas', title:'Это экран стримера', text:'Всё, что здесь, видно на стриме. Тащи элемент мышкой, меняй размер за уголок, крути за кружок. Ctrl+Z отменяет.',
       own:{ title:'Это экран твоего стрима' } },
     { sel:'#right', title:'Слои и настройки', text:'Кликни по элементу, и здесь появятся цвет, шрифт и анимации. Глазик 👁 прячет элемент со стрима, не удаляя его.' },
     { sel:'#toSessions', mod:true, title:'Связь со стримером', text:'Стример присылает тебе код из Hudini Host. Вставь его на экране «Сессии» и нажми «Войти»: пульт подключится сам.' },
     { sel:'#conn', title:'Всё ли на связи', text:'Полоски и миллисекунды: связь с программой стримера и её задержка. Рядом видно, работает ли виджет в OBS. Если что-то не так, нажми на плашку.',
       own:{ text:'Здесь видно связь пульта с Hudini Host на этом компьютере и работает ли виджет в OBS. Если что-то не так, нажми на плашку.' } },
+    { sel:'#peopleBtn', title:'Кто на связи', text:'Здесь видно, кто сейчас в комнате и кто что показывает.', own:{ text:'Здесь видно, кто сейчас в комнате и кто что показывает. Отсюда можно отключить модератора.' } },
+    { sel:'#tabs', tab:'host', streamer:true, title:'Комната', text:'Код для модератора, ссылка для OBS и права модераторов.' },
     { sel:'#tabs', tab:'add', title:'Где что', text:'Сцены, чат, сценарии, розыгрыш, CS2 и звук: у каждого своя вкладка. Внизу «Настройки»: вид пульта, бэкап и клавиши.' },
     { sel:'#helpBtn', title:'Гайд всегда здесь', text:'Кнопка ❓ покажет обучение ещё раз и откроет справку прямо в пульте.' },
     { sel:null, title:'🔊 Звуки программы', text:'Короткие тихие сигналы: связь со стримером, ответ на запрос показа и новая версия. На стриме их не слышно. Включить? Поменять можно потом: Настройки → Вид пульта.', sound:true },
     { sel:null, title:'🎛 Настроим под тебя', text:'Выбери, как пульт будет выглядеть. Всё это можно поменять потом: Настройки → Вид пульта.', setup:true },
   ];
-  // The question about sounds is asked while it has no answer; the streamer's panel window has no sounds of its own
-  let steps = STEPS, skipped = false;
+  // The question about sounds is asked while it has no answer
+  let steps = STEPS, skipped = false, viewBefore = '';   // the canvas is opened only for its step
   const ownPanel = () => document.body.classList.contains('streamer-panel');   // known after login, so asked when needed
-  const soundsOpen = () => !!window.HudiniSounds && window.HudiniSounds.answer() === null && !ownPanel();
-  const tourSteps = () => STEPS.filter(s => (!s.sound || soundsOpen()) && !(s.mod && ownPanel())).map(s => ownPanel() && s.own ? { ...s, ...s.own } : s);
+  const soundsOpen = () => !!window.HudiniSounds && window.HudiniSounds.answer() === null && (!ownPanel() || !!window.HostApi?.get());   // the streamer's answer is kept by the program
+  const tourSteps = () => STEPS.filter(s => (!s.sound || soundsOpen()) && !(ownPanel() ? s.mod : s.streamer)).map(s => ownPanel() && s.own ? { ...s, ...s.own } : s);
   function tour(i){
     $('tour')?.remove(); $('helpMenu')?.remove();
-    if(i === 0){ steps = tourSteps(); skipped = false; }
+    if(i === 0){ steps = tourSteps(); skipped = false; viewBefore ||= ui.view; }
     const s = steps[i]; if(!s){ endTour(); return; }
-    if(s.tab) showTab(s.tab);
+    if(s.view && isLive()) setView(s.view); else if(!s.view && ui.view !== viewBefore) setView(viewBefore);
+    if(s.tab){ showTab(s.tab); if(pageClosed()) openPage(true); }
     const t = document.createElement('div'); t.id = 'tour';
     t.className = 'k-tour';
     t.innerHTML = '<div id="tourHole" class="k-tour-hole"></div><div id="tourBox" class="k-tour-box k-dialog" role="dialog" aria-modal="true"><small id="tourCount" class="k-tour-n" data-i18n-skip></small><h3 class="k-title"></h3><p></p><div class="extra"></div><div class="k-row k-wrap" id="tourSound" hidden></div><div class="k-row k-wrap k-end k-tour-nav"><button type="button" id="tourSkip" class="k-btn k-tour-skip">Пропустить тур</button><button type="button" id="tourBack" class="k-btn">Назад</button><button type="button" id="tourNext" class="k-btn k-primary"></button></div></div>';
@@ -426,9 +448,9 @@
     if(!$('tour')) return;
     if(e.key === 'Escape'){ e.stopPropagation(); endTour(); }
   }, true);
-  function endTour(){ $('tour')?.remove(); ui.tour = TOUR_VER; save(); if(window.hudiniAskedTab) showTab(window.hudiniAskedTab); dispatchEvent(new Event('hudini:tourend')) }
+  function endTour(){ $('tour')?.remove(); ui.tour = TOUR_VER; save(); if(viewBefore) setView(viewBefore); viewBefore = ''; if(window.hudiniAskedTab){ showTab(window.hudiniAskedTab); revealTabs(); } dispatchEvent(new Event('hudini:tourend')) }
   // a tab asked for from outside (?tab= / #tab=): its panel must be on screen
-  function revealTabs(){ const side = ui.swap ? 'hideR' : 'hideL'; if(ui[side]){ ui[side] = false; apply(); save(); } }
+  function revealTabs(){ if(pageClosed()) openPage(true); }
   addEventListener('hudini:asktab', revealTabs);
   const tourDue = () => ui.tour < TOUR_VER && !new URLSearchParams(location.search).has('notour');
 
@@ -504,5 +526,7 @@
   whenReady();
   // the "instructions for the streamer" link in the connection dialog opens the right help section
   document.querySelector('#hostTipNoHost .guide-link')?.addEventListener('click', e => { e.preventDefault(); $('hostTip').hidden = true; openHelp('streamer'); });
-  window.HudiniUI = { tour, tourPending:() => !!$('tour') || tourDue(), openHelp, reset:() => $('uiReset').click(), settings:() => ({ ...ui }) };
+  railClicks();
+  addEventListener('hudini:streamer', apply);   // the login came after this file
+  window.HudiniUI = { isLive, setView, apply, openPage, tour, tourPending:() => !!$('tour') || tourDue(), openHelp, reset:() => $('uiReset').click(), settings:() => ({ ...ui }) };
 })();

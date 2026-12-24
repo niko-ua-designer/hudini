@@ -515,24 +515,29 @@ const DEV_PANEL = String(process.env.OVERLAY_PANEL_ORIGIN || '').split(',').map(
 const PANEL_ORIGINS = new Set(['tauri://localhost', 'https://tauri.localhost', 'http://tauri.localhost', ...DEV_PANEL]);
 const PANEL_KEY_MS = Math.min(60000, Math.max(200, Number(process.env.OVERLAY_PANEL_KEY_MS) || 60000));   // меньше — только в тестах
 const sha256 = s => nodeCrypto.createHash('sha256').update(String(s)).digest();
-const panelKeys = [];   // { h: sha256(ключа), exp, used }
-function newPanelKey(){
-  const now = Date.now();
-  for(let i = panelKeys.length-1; i>=0; i--) if(now - panelKeys[i].exp > 600000) panelKeys.splice(i, 1);
-  if(panelKeys.length >= 20) panelKeys.splice(0, panelKeys.length-19);
-  const key = rnd(32);
-  panelKeys.push({ h:sha256(key), exp:now + PANEL_KEY_MS, used:false });
-  return key;
+function oneTimeKeys(){
+  const keys = [];   // { h: sha256(ключа), exp, used }
+  return {
+    make(){
+      const now = Date.now();
+      for(let i = keys.length-1; i>=0; i--) if(now - keys[i].exp > 600000) keys.splice(i, 1);
+      if(keys.length >= 20) keys.splice(0, keys.length-19);
+      const key = rnd(32);
+      keys.push({ h:sha256(key), exp:now + PANEL_KEY_MS, used:false });
+      return key;
+    },
+    // '' — ключ годен (и уже сгорел), иначе причина отказа для журнала
+    take(key){
+      if(typeof key!=='string' || !/^[A-Za-z0-9_-]{43}$/.test(key)) return 'no key';
+      const h = sha256(key), k = keys.find(x => nodeCrypto.timingSafeEqual(x.h, h));
+      if(!k) return 'unknown key';
+      if(k.used) return 'key already used';
+      k.used = true;
+      return Date.now() > k.exp ? 'key expired' : '';
+    } };
 }
-// '' — ключ годен (и уже сгорел), иначе причина отказа для журнала
-function takePanelKey(key){
-  if(typeof key!=='string' || !/^[A-Za-z0-9_-]{43}$/.test(key)) return 'no key';
-  const h = sha256(key), k = panelKeys.find(x => nodeCrypto.timingSafeEqual(x.h, h));
-  if(!k) return 'unknown key';
-  if(k.used) return 'key already used';
-  k.used = true;
-  return Date.now() > k.exp ? 'key expired' : '';
-}
+// Ключи пульта стримера и ключи старого окна Host (/auth, запасной путь): одни другими не заменяются
+const panelKeys = oneTimeKeys(), hostKeys = oneTimeKeys();
 const panelSessions = new Map();   // hex sha256(пароля сессии) → { since, room }
 function newPanelSession(){
   const pass = rnd(32);
@@ -720,7 +725,7 @@ aedes.on('clientDisconnect', c => {
 // ---------- пульты на связи: имя модератора, версии и тема info ----------
 // Тема me: { name, ver, chan? }, подписана ключом модератора. Имя принимаем только от вошедшего пульта, хранится, пока он на связи.
 // Тема info (публикует только программа, шифрована ключом комнаты): версия Host, канал Twitch, пропуск к /emotes,
-// номер набора ручных эмоутов и модераторы на связи. Пульт шлёт me только после info: старый Host за эту тему рвёт соединение.
+// номер набора ручных эмоутов, модераторы на связи (id соединения, имя, что показывают) и что показывает сам стример. Пульт шлёт me только после info: старый Host за эту тему рвёт соединение.
 const ME_MAX = 1024, NAME_MAX = 24, VER_RE = /^\d{1,3}\.\d{1,3}\.\d{1,3}(-[a-z]{1,8}(\.\d{1,3})?)?$/;
 const OLD_MS = Number(process.env.HUDINI_TEST_OLD_MS) || 8000;
 // Имя для сравнения: регистр, пробелы и латинские буквы, неотличимые на вид от кириллических, не различают
@@ -761,12 +766,14 @@ function publishInfo(){
   if(infoT) return;
   infoT = setTimeout(() => { infoT = null; sendInfo().catch(e => log('⚠ Panel info:', e?.message || e)); }, 100);
 }
+const liveKinds = pred => [...new Set([...sessions.values()].filter(pred).map(s => s.kind))];   // что сейчас показывают: cam, screen, mic
 async function sendInfo(){
   if(!ROOM || !AES) return;
   const room = ROOM.room, topic = T('info');
   const names = shownNames();
   const box = await sealAES({ v:1, ver:VERSION, channel:cfg.twitch || '', chset:cfg.twitch!==undefined, et:emoteToken(), emy:emotes.rev(),
-    mods:[...modList].filter(([, m]) => !m.me).map(([id, m]) => ({ name:names.get(id), ver:m.ver || '', old:isOld(m) })), t:Date.now() });
+    mods:[...modList].filter(([, m]) => !m.me).map(([id, m]) => ({ id, name:names.get(id), ver:m.ver || '', old:isOld(m), live:liveKinds(s => s.ownerType==='mod' && s.ownerClient===id) })),
+    host:{ name:names.get([...modList].find(([, m]) => m.me)?.[0]) || '', live:liveKinds(s => s.ownerType==='streamer') }, t:Date.now() });
   if(ROOM.room!==room) return publishInfo();   // комнату сменили, пока шифровали
   aedes.publish({ cmd:'publish', topic, payload:box, qos:1, retain:true, dup:false }, ()=>{});
 }
@@ -981,7 +988,7 @@ async function hostBye(s, why){
 }
 function endSession(s, why){
   if(sessions.get(s.sid)!==s) return;
-  sessions.delete(s.sid);
+  sessions.delete(s.sid); publishInfo();
   for(const w of [...s.recv, s.sender]) if(w){ try{ w.close(1008, 'end'); }catch{} setTimeout(() => { try{ w.terminate(); }catch{} }, 500).unref?.(); }
   s.recv.clear(); s.sender = null;
   hostBye(s, why).catch(()=>{});
@@ -1071,7 +1078,7 @@ function rtcGate(client, packet){
       const mods = [...sessions.values()].filter(x => x.ownerType==='mod');
       if(sessions.size >= MEDIA_TOTAL || (isMod && (mods.length >= MEDIA_MOD_TOTAL || mods.filter(x => x.ownerClient===client.id).length >= MEDIA_PER_MOD))){ refuse(isMod ? client.conn._ip : 'local', 'rtc: too many streams'); return null; }
       s = { sid:h.sid, kind:h.kind, owner:id, ownerType:isMod ? 'mod' : 'streamer', ownerClient:client.id, ip:isMod ? client.conn._ip : 'local', since:Date.now(), peers:new Set(), peerAt:new Map(), tix:new Map(), recv:new Set(), sender:null, init:null };
-      sessions.set(h.sid, s);
+      sessions.set(h.sid, s); publishInfo();
       logc('🎥 Stream:', isMod ? who(s.ip) : 'streamer', '—', PERM_NAMES[h.kind]);
     }
     if(!s.peers.has(h.to)){ if(s.peers.size >= MEDIA_PEERS) return null; s.peers.add(h.to); }
@@ -1127,9 +1134,10 @@ aedes.on('clientDisconnect', c => {
 });
 function mediaInfo(){
   grantsSweep();
+  const names = shownNames();
   return { off:!!ctl.mediaOff,
-    pending:[...grants.values()].filter(g => g.st==='pending').map(g => ({ key:g.kind+'|'+g.cid, kind:g.kind, ip:maskHost(g.ip) })),
-    live:[...sessions.values()].map(s => ({ sid:s.sid, kind:s.kind, own:s.ownerType, ip:s.ownerType==='mod' ? maskHost(s.ip) : '', since:s.since, viewers:s.recv.size })) };
+    pending:[...grants.values()].filter(g => g.st==='pending').map(g => ({ key:g.kind+'|'+g.cid, kind:g.kind, name:names.get(g.cid) || '', ip:maskHost(g.ip) })),
+    live:[...sessions.values()].map(s => ({ sid:s.sid, kind:s.kind, own:s.ownerType, name:s.ownerType==='mod' ? names.get(s.ownerClient) || '' : '', ip:s.ownerType==='mod' ? maskHost(s.ip) : '', since:s.since, viewers:s.recv.size })) };
 }
 // Кнопки дока: ответ на запрос, «Выключить» у трансляции, общий выключатель
 function mediaAction(action, key){
@@ -2595,7 +2603,13 @@ const CORS = { 'access-control-allow-origin':'*', 'access-control-allow-methods'
   'access-control-allow-headers':'authorization, content-type', 'access-control-max-age':'600' };
 // Пульт стримера ходит за файлами со своей страницы (окно приложения): ответы только этому origin, с паролем его сессии
 const panelCors = origin => ({ 'access-control-allow-origin':origin, vary:'origin', 'access-control-allow-methods':CORS['access-control-allow-methods'],
-  'access-control-allow-headers':'authorization, content-type', 'access-control-max-age':'600' });
+  'access-control-allow-headers':'authorization, content-type, x-hudini-lang', 'access-control-max-age':'600' });
+// Пульт стримера управляет программой прямо из своего окна: с паролем сессии (Bearer), только со своей страницы (Origin) и только по этому
+// списку. Сессию даёт одноразовый ключ, поэтому виджет OBS и чужие страницы на localhost её не получат; на порту модераторов /api нет вовсе.
+const PANEL_API = new Set(['status', 'control', 'perms', 'mods', 'mods/allow', 'limits', 'extaddr', 'code/new', 'room/new', 'channel', 'notify', 'notice', 'ui', 'sounds',
+  'changelog', 'update/check', 'update/apply', 'update/auto', 'update/channel', 'update/rollback', 'gsi/install', 'gsi/cfg', 'emotes', 'emotes/upload', 'emotes/delete'].map(p => '/api/'+p));
+const fromPanel = req => isLocalAdminHost(req) && PANEL_ORIGINS.has(req.headers.origin || '');
+const isPanelStreamer = (req, p) => fromPanel(req) && PANEL_API.has(p) && panelSessionOk(bearer(req));
 async function filesApi(req, res, url, mod){
   const panel = !mod && PANEL_ORIGINS.has(req.headers.origin || '');
   const p = url.pathname, extra = mod ? CORS : panel ? panelCors(req.headers.origin) : {};
@@ -2719,7 +2733,7 @@ async function streamerSession(req, res){
   if(req.method!=='POST') return j(405, { ok:false, error:'нельзя' });
   if(!PANEL_ORIGINS.has(origin)){ refuse('local', 'streamer panel: foreign site'); return j(403, { ok:false, error:'чужой сайт' }); }
   let key = ''; try{ key = JSON.parse(await readBody(req, 1024))?.key; }catch{}
-  const why = takePanelKey(key);
+  const why = panelKeys.take(key);
   if(why){ refuse('local', 'streamer panel: '+why); return j(403, { ok:false, error:'Ключ входа недействителен: нажми «Открыть пульт» в Hudini Host ещё раз' }); }
   if(!ownRoom()) return j(409, { ok:false, error:'Пульт на этом компьютере работает с комнатой, которую создал Hudini Host' });
   const pass = newPanelSession();
@@ -2748,8 +2762,10 @@ const local = http.createServer(async (req, res) => {
     if(p==='/auth' && isLocalAdminHost(req)){
       const t = url.searchParams.get('t') || '';
       // в приложении токен одноразовый (окно открывается один раз); из консоли браузера ссылкой можно пользоваться повторно
-      if(!sameStr(t, ADMIN_TOKEN) || (APP_TOKEN && adminTokenUsed)) return send(res, 403, 'ссылка недействительна: открой управление из приложения Hudini или по ссылке из консоли');
-      adminTokenUsed = true;
+      // запасной путь из пульта и трея: каждый раз новый ключ (строка HOST)
+      const byKey = !hostKeys.take(t);
+      if(!byKey && (!sameStr(t, ADMIN_TOKEN) || (APP_TOKEN && adminTokenUsed))) return send(res, 403, 'ссылка недействительна: открой управление из приложения Hudini или по ссылке из консоли');
+      if(!byKey) adminTokenUsed = true;
       const lq = url.searchParams.get('lang'), langQ = ['ru','en','uk','de'].includes(lq) ? '?lang='+lq : '';
       // не 302: WebKitGTK (Linux) не отправляет cookie SameSite=Strict после перенаправления, если переход начался со страницы
       // приложения (tauri://localhost). Переход со своей же страницы считается своим, и cookie уходит в любом движке
@@ -2758,7 +2774,13 @@ const local = http.createServer(async (req, res) => {
           'x-frame-options':'DENY', 'content-security-policy':"default-src 'none'; frame-ancestors 'none'", 'referrer-policy':'no-referrer' });
     }
     if(p==='/api/streamer/session') return await streamerSession(req, res);   // пульт стримера меняет одноразовый ключ на сессию
-    if(p.startsWith('/api/') && !isAdmin(req)){
+    const byPanel = isPanelStreamer(req, p);
+    if(p.startsWith('/api/') && fromPanel(req)){
+      for(const [k, v] of Object.entries(panelCors(req.headers.origin))) res.setHeader(k, v);
+      if(req.method==='OPTIONS') return send(res, 204, '');
+      if(!byPanel) return send(res, 403, JSON.stringify({ ok:false, error:'Вход устарел: нажми «Открыть пульт» в Hudini Host ещё раз', code:'session' }), 'application/json');
+    }
+    if(p.startsWith('/api/') && !byPanel && !isAdmin(req)){
       // без входа: «живой» (проверка приложения); со стороны виджета (localhost) — краткий статус и кнопки стримера для дока в OBS
       if(req.method==='GET' && p==='/api/status'){
         if(isLocalAdminHost(req)) return send(res, 200, JSON.stringify({ alive:true, version:VERSION }), 'application/json');
@@ -2770,7 +2792,7 @@ const local = http.createServer(async (req, res) => {
       if(!(req.method==='POST' && p==='/api/control' && req.headers.origin===`http://localhost:${PORT}`)) return send(res, 403, 'open the management page from the Hudini app');
     }
     if(p.startsWith('/api/')){
-      if(req.method==='POST' && !okOrigin(req.headers.origin)) return send(res, 403, 'bad origin');   // защита от чужих сайтов
+      if(req.method==='POST' && !byPanel && !okOrigin(req.headers.origin)) return send(res, 403, 'bad origin');   // защита от чужих сайтов
       const updReply = () => send(res, 200, JSON.stringify({ ok:true, upd:updStatus(req.headers['x-hudini-lang']) }), 'application/json');
       if(req.method==='POST' && p==='/api/update/check'){ await checkUpdate(); return updReply(); }
       // перезапуск во время стрима: без confirm отвечаем 409 с code «confirm», окно задаёт вопрос и повторяет запрос
@@ -2841,7 +2863,7 @@ const local = http.createServer(async (req, res) => {
         let tab = ''; try{ tab = JSON.parse(await readBody(req, 1024))?.tab; }catch{}
         tab = typeof tab==='string' && /^[a-z]{1,16}$/.test(tab) ? tab : '';
         if(!ownRoom()) throw new HttpErr(409, 'пульт на этом компьютере работает с комнатой, которую создал Hudini Host');
-        const key = newPanelKey();
+        const key = panelKeys.make();
         if(APP && APP_TOKEN){ appSay(`PANEL ${key} ${PORT}${tab ? ' ' + tab : ''}`); return send(res, 200, JSON.stringify({ ok:true, app:true }), 'application/json'); }   // окно приложения откроет программа
         if(!panelUrl()) throw new HttpErr(409, 'пульт открывается из приложения Hudini');
         return send(res, 200, JSON.stringify({ ok:true, key, port:PORT, url:panelUrl(), tab }), 'application/json', { 'referrer-policy':'no-referrer' });
@@ -2894,7 +2916,8 @@ const local = http.createServer(async (req, res) => {
       if(req.method==='POST' && p==='/api/room/new'){   // новая комната: новые ключи, пароль и код
         const { name } = JSON.parse(await readBody(req, 1024));
         await createRoom(name); log('🆕 Room recreated'); notifyApp('roomNew', {}, '', 10000);
-        return send(res, 200, JSON.stringify({ ok:true, obsLink:obsLink(), code:modCode() }), 'application/json');
+        // сессия пульта кончилась вместе с комнатой: ему сразу новый ключ, чтобы он вошёл в новую
+        return send(res, 200, JSON.stringify({ ok:true, obsLink:obsLink(), code:modCode(), ...(byPanel ? { key:panelKeys.make(), port:PORT } : {}) }), 'application/json');
       }
       if(req.method==='GET' && p==='/api/sounds') return soundFeed(res);
       const names = shownNames();
@@ -2975,10 +2998,11 @@ async function shutdown(){
 process.on('SIGINT', shutdown); process.on('SIGTERM', shutdown);
 
 // ---------- связь с программой с окном (app/) ----------
-// stdout: строки «READY <порт>», «UPDATE <состояние> <версия>», «RESTART», «FAIL <причина>», «PANEL <ключ> <порт> [вкладка]», «NOTIFY <вид> <json>», «INFO <json>»,
+// stdout: строки «READY <порт>», «UPDATE <состояние> <версия>», «RESTART», «FAIL <причина>», «PANEL <ключ> <порт> [вкладка]», «HOST <ключ> <порт>», «NOTIFY <вид> <json>», «INFO <json>»,
 // «CONFIRM <json>» (перезапуск нужно подтвердить, тогда программа шлёт «APPLY confirm» или откат с confirm).
-// stdin: «VISIBLE 0/1» (0 — окно свёрнуто или в трее), «TRAY 0/1» (1 — спрятано в трей), «APPLY», «APPLY confirm», «QUIT», «PANEL», «UI <json>».
-// PANEL: одноразовый ключ пульта стримера идёт только окну программы; эти строки с префиксом программа в журнал не пишет.
+// stdin: «VISIBLE 0/1» (0 — окно свёрнуто или в трее), «TRAY 0/1» (1 — спрятано в трей), «APPLY», «APPLY confirm», «QUIT», «PANEL», «HOST», «UI <json>».
+// PANEL: одноразовый ключ пульта стримера, HOST: ключ старого окна Host (запасной путь). Идут только окну программы; эти строки с префиксом
+// программа в журнал не пишет.
 // Программа закрылась или упала → stdin закрывается → выключаемся сами (без брошенного процесса в Windows).
 // Служебные строки для программы с окном идут с её случайным префиксом: строка журнала их не подделает
 function appSay(line){ if(APP) try{ process.stdout.write((APP_TOKEN ? APP_TOKEN+' ' : '')+line+'\n'); }catch{} }
@@ -3014,7 +3038,8 @@ if(APP){
         if(ask) appSay('CONFIRM '+JSON.stringify(ask));
       }
       else if(l.startsWith('UI ')) appUi(l.slice(3));
-      else if(l==='PANEL' && APP_TOKEN) appSay(ROOM && ownRoom() ? `PANEL ${newPanelKey()} ${PORT}` : 'PANEL - 0');   // «Открыть пульт» в меню трея
+      else if(l==='PANEL' && APP_TOKEN) appSay(ROOM && ownRoom() ? `PANEL ${panelKeys.make()} ${PORT}` : 'PANEL - 0');   // окно открывается сразу на пульте
+      else if(l==='HOST' && APP_TOKEN) appSay(`HOST ${hostKeys.make()} ${PORT}`);
     }
   });
   process.stdin.on('end', shutdown); process.stdin.on('close', shutdown); process.stdin.on('error', shutdown);

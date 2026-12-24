@@ -138,7 +138,7 @@ const { step, check, eq, until, sleep } = T;
     eq(await p.evaluate(() => /дважды/.test(document.body.textContent)), false, 'no «counted twice» warning');
     await p.evaluate(() => HudiniUI.openHelp('perms')); await p.waitForSelector('#hd-perms p');
     const help = await p.evaluate(() => Object.entries(HUDINI_HELP).map(([l, h]) => [l, h.sections.map(s => s[2]).join(' ')]));
-    for(const [l, t] of help) check(/Семь переключателей|Seven switches|Сім перемикачів|Sieben Schalter/.test(t) && !/дважды|counted twice|двічі\.|doppelt gezählt|ползунками в Hudini|sliders in Hudini|повзунками в Hudini|Reglern in Hudini/.test(t), `help (${l}) is up to date`);
+    for(const [l, t] of help) check(/Семь переключателей|Seven switches|Сім перемикачів|Sieben Schalter/i.test(t) && !/дважды|counted twice|двічі\.|doppelt gezählt|ползунками в Hudini|sliders in Hudini|повзунками в Hudini|Reglern in Hudini/.test(t), `help (${l}) is up to date`);
   });
 
   // ---------- a Host with its own room: its streamer panel and its window ----------
@@ -163,9 +163,10 @@ const { step, check, eq, until, sleep } = T;
     await own.evaluate(() => { vaultPass = null; renderLockBtns(); });
   });
 
-  await step('the streamer sees OBS and the moderators in the connection details', async () => {
+  await step('the streamer sees OBS in the connection details, the moderators in the menu beside it', async () => {
     await own.click('#status');
-    eq(await popup(), ['OBS', 'не видно', 'Модераторы', 'пока никого'], 'nobody yet');
+    eq(await popup(), ['OBS', 'не видно'], 'only OBS');
+    eq(await own.textContent('#peopleCnt'), '1', 'nobody but the streamer');
     const obs = await T.newPage('widget2', { w: 1920, h: 1080 });
     await obs.goto((await host.api('/api/status')).obsLink);
     check(await until(async () => (await popup())[1] === 'виден · 1920×1080', 10000), 'OBS appears while the popup is open', await popup());
@@ -174,9 +175,10 @@ const { step, check, eq, until, sleep } = T;
     await mod.addInitScript(s => { localStorage.setItem('hudini.modName', 'x'); const st = JSON.parse(localStorage.getItem('fake.store') || '{}'); st['app.sessions'] = [s]; st['overlay.modName'] = 'Вася'; localStorage.setItem('fake.store', JSON.stringify(st)); localStorage.setItem('overlay.modName', 'Вася'); },
       { id: code.room, name: 'streamer', pass: code.pass, fp: code.fp, addrs: [{ h: '127.0.0.1', port: host.modPort, net: 'lan' }], k: code.k, p: code.p, s: code.s, pinned: false, added: Date.now(), last: 0, lastNet: '' });
     await mod.goto(`${web.url}/panel/moderator.html?session=${code.room}`);
-    check(await until(async () => (await popup())[3] === 'Вася', 15000), 'the moderator appears by name', await popup());
+    check(await until(async () => await own.textContent('#peopleCnt') === '2', 15000), 'the moderator is counted');
+    await own.click('#peopleBtn'); check(await until(async () => /Вася/.test(await own.textContent('#peopleMenu'))), 'and appears by name', await own.textContent('#peopleMenu')); await own.click('#peopleBtn');
     await host.api('/api/control', { action: 'pause' });
-    check(await until(async () => /пауз/.test((await popup()).join(' ')), 8000), 'a pause is shown', await popup());
+    check(await until(async () => /на паузе/.test(await own.textContent('#notices')), 8000), 'a pause is shown', await own.textContent('#notices'));
     await host.api('/api/control', { action: 'resume' });
     await until(async () => (await mod.getAttribute('#status', 'class')).includes('ok'), 15000);
     await mod.click('#status'); await sleep(200);

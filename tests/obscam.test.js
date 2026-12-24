@@ -29,7 +29,7 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
   await mod.goto(`${web.url}/panel/moderator.html?session=${code.room}`);
   await online(mod);
 
-  const sp = await T.newPage('streamer', { app: false, lang: LANG });
+  const sp = await T.newPage('streamer', { app: false, lang: LANG, view: 'live' });
   // the third fake camera is called "OBS Virtual Camera" while test.obs is set
   await sp.addInitScript(() => {
     const md = navigator.mediaDevices; if(!md) return;   // about:blank
@@ -41,7 +41,7 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
     const k = await host.api('/api/streamer/open', {});
     await sp.goto('about:blank');
     await sp.goto(`${k.url}?streamer=1#hk=${k.key}&port=${k.port}`);
-    check(await online(sp), 'the streamer panel is online');
+    check(await online(sp), 'the streamer panel is online'); await sp.evaluate(() => HudiniUI.openPage(true));   // «Добавить» beside «Эфир»
     await sp.waitForFunction(() => !!window.hudiniBroadcast);
   };
   const tr = (p, s) => p.evaluate(s => HudiniI18n.t(s), s);

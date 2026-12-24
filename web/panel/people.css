@@ -1,0 +1,12 @@
+/* The menu «Кто на связи» in the header (people.js) */
+#peopleBtn{flex:none;gap:6px;padding:0 10px}
+#peopleMenu{position:fixed;z-index:100010;display:flex;flex-direction:column;gap:2px;width:330px;max-width:calc(100vw - 16px);max-height:min(70vh,520px);padding:8px;overflow-y:auto;box-shadow:0 14px 50px #000c}
+#peopleMenu[hidden]{display:none}
+#peopleMenu>.k-hint{margin:4px 6px}
+.person{display:flex;align-items:center;gap:8px;min-width:0;min-height:36px;padding:4px 6px}
+.person+.person{border-top:1px solid var(--line)}
+.person .info{flex:1;min-width:0}
+.person .who{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;min-width:0}
+.person .nm{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.person .onair{display:flex;align-items:center;gap:6px;margin-top:2px;color:var(--k-acc2);font-size:12px}
+.person .k-hint{margin:2px 0 0}

@@ -7,8 +7,8 @@ body.swap{grid-template-columns:var(--cR) 1fr var(--cL);grid-template-areas:"top
 body.web{grid-template-columns:var(--cL) 1fr var(--cR) max(240px,min(var(--bw,360px),22vw));grid-template-areas:"top top top top" "left main right web"}
 body.web.swap{grid-template-columns:var(--cR) 1fr var(--cL) max(240px,min(var(--bw,360px),22vw));grid-template-areas:"top top top top" "right main left web"}
 /* side panels hidden by the header buttons: the column collapses and the canvas takes the room */
-body.hide-left{--cL:0px}body.hide-right{--cR:0px}
-body.hide-left #left,body.hide-right #right,body.hide-left #rzL,body.hide-right #rzR{display:none}
+body.page-closed{--cL:var(--rail,100px)}body.hide-right{--cR:0px}
+body.page-closed #panes,body.hide-right #right,body.page-closed #rzL,body.hide-right #rzR{display:none}
 /* a window too narrow for both: the browser column takes the place of the right panel until its button asks it back */
 @media (max-width:1700px){
   body.web.web-auto{--cR:0px;grid-template-columns:var(--cL) 1fr 0px max(280px,min(var(--bw,360px),30vw))}

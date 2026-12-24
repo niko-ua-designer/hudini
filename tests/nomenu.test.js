@@ -10,9 +10,9 @@ const SCRIPT = fs.readFileSync(path.join(__dirname, '../app/src-tauri/src/no-men
   const web = await T.webServer();
   const main = fs.readFileSync(path.join(__dirname, '../app/src-tauri/src/main.rs'), 'utf8');
 
-  await step('main.rs puts the script into both windows (Host / moderator and the streamer panel)', async () => {
+  await step('main.rs puts the script into its window', async () => {
     check(main.includes('include_str!("no-menu.js")'), 'the script is part of the app');
-    eq([(main.match(/WebviewWindowBuilder::new\(app, /g) || []).length, (main.match(/\.initialization_script\(NO_MENU_JS\)/g) || []).length], [2, 2], 'every window the app makes gets it');
+    eq([(main.match(/WebviewWindowBuilder::new\(app, /g) || []).length, (main.match(/\.initialization_script\(NO_MENU_JS\)/g) || []).length], [1, 1], 'every window the app makes gets it');
   });
 
   for(const [name, url] of [['moderator', '/panel/moderator.html'], ['start', '/app/start.html']]){

@@ -1,0 +1,52 @@
+/* The streamer's part of the panel: «Эфир», the notices, «Комната». Colours and controls come from kit.css, here is only the placement. */
+body:not(.streamer-panel) .own-only{display:none!important}
+
+/* ---------- «Эфир» instead of the canvas ---------- */
+#live{display:none;flex:1;flex-direction:column;gap:8px;min-height:0;overflow-y:auto;padding:12px}
+body.view-live #live{display:flex}
+body.view-live #stageBox,body.view-live #drawBar,body.view-live #viewBtn,body.view-live #toolbar .tgrp,body.view-live #selInfo,body.view-live #toolbar>.spacer,body:not(.view-live) .live-status{display:none}
+#viewSeg{flex:none;width:170px}
+.live-status{display:flex;flex:1;align-items:center;gap:12px;min-width:0}
+.live-status>.k-title{white-space:nowrap}
+.lights{display:flex;gap:6px}
+.live-acts{display:grid;flex:none;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+:root .live-acts>.k-btn{width:100%;min-height:52px}
+.live-cards{display:grid;flex:none;grid-template-columns:repeat(auto-fit,minmax(max(290px,50% - 4px),1fr));align-items:start;gap:8px}
+.live-cards>:last-child:nth-child(odd){grid-column:1/-1}
+.live-rows{display:flex;flex-direction:column;gap:4px}
+.cs2facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cs2facts .fact{min-width:0;padding:6px 10px;border-radius:var(--k-r);background:var(--k-panel2)}
+.cs2facts b{display:block;overflow:hidden;font-size:15px;font-variant-numeric:tabular-nums;text-overflow:ellipsis;white-space:nowrap}
+/* nothing is selected: without the canvas there is nothing to pick here */
+body.view-live #right:has(>#insp[hidden]) :is(.ititle,#inspActs,#insp-empty){display:none}
+
+/* ---------- notices ---------- */
+.notices{display:flex;flex:none;flex-direction:column;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line)}
+.notices:empty{display:none}
+.notices>.k-btn.k-sm{align-self:flex-start}
+.notices .k-banner .k-hic{margin:0;color:inherit}
+
+/* ---------- «Комната», «Настройки» ---------- */
+[data-pane="host"]{display:flex;flex-direction:column;gap:var(--gap)}
+[data-pane="host"][hidden]{display:none}
+.steps{margin:0;padding-left:18px}
+.clip{overflow:hidden;white-space:nowrap}
+.kinds{padding-left:14px}
+.loglines{max-height:260px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.emybox{width:min(560px,calc(100vw - 24px))}
+.emylist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;max-height:34vh;overflow-y:auto}
+.emylist .emy{display:flex;align-items:center;gap:8px;min-width:0}
+.emylist img{width:28px;height:28px;object-fit:contain}
+.emylist span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.emybox .skipped[hidden]{display:none}
+
+@media (max-width:1100px){
+  .lights{display:none}
+  #toolbar>.live-status{flex:1 1 0}
+  .live-status>.k-title{overflow:hidden;text-overflow:ellipsis}
+  #toolbar #viewBtn{position:static;box-shadow:none}
+  #toolbar #viewSeg{position:sticky;right:0;width:140px;background:#13161c}
+}
+/* free windows: with its page closed the left window is as wide as the rail */
+body.free.page-closed #left{width:var(--rail,100px)!important;min-width:0;resize:none}
+body.free.page-closed #left .winbar>span{display:none}

@@ -10,7 +10,7 @@ function stub(initial){
   const read = () => { try{ return JSON.parse(sessionStorage.getItem(KEY)) || initial; }catch{ return initial; } };
   let v = read(); const subs = [];
   const H = {
-    ready:() => !!v.ready, channel:() => v.channel || '', hostVersion:() => v.host || '', appVersion:() => v.app || '', outdatedMods:() => v.mods || [],
+    ready:() => !!v.ready, channel:() => v.channel || '', hostVersion:() => v.host || '', appVersion:() => v.app || '', outdatedMods:() => v.mods || [], mods:() => null, host:() => ({ name:'', live:[] }),
     getName:() => localStorage.getItem('overlay.modName') || '',
     setName:n => { localStorage.setItem('overlay.modName', n); (window.__sent ||= []).push(n); subs.forEach(f => f()); },
     onChange:f => subs.push(f),
@@ -150,7 +150,7 @@ function stub(initial){
     check(await until(async () => (await chat(p)).chan === 'hostchan'), 'the chat connects');
     eq(await chat(p), { chan:'hostchan', field:'hostchan', ro:true, room:'hostchan', off:false }, 'shown read only');
     await p.click('[data-tab=chat]');
-    eq((await p.textContent('#chatChanNote')).trim(), 'Меняется в Hudini Host', 'the note');
+    eq((await p.textContent('#chatChanNote')).trim(), 'Канал задаёт стример', 'the note');
     await p.click('[data-tab=add]'); await p.click('#addChatFeed');
     await p.evaluate(() => select(state.els[0].id));
     eq(await p.evaluate(() => [state.els[0].chan, iChChan.value, iChChan.readOnly, webChan.value, webChan.readOnly, webChatUrl().includes('/hostchan/')]), ['hostchan', 'hostchan', true, 'hostchan', true, true], 'the layer and the browser column');
@@ -173,7 +173,7 @@ function stub(initial){
     eq(await p.evaluate(() => [bgInput.value, !!document.querySelector('#bgLayer iframe')]), ['', false], 'a cleared preview stays empty');
     // the channel is gone: the fields can be typed in again
     await p.evaluate(() => window.__host({ channel:'' }));
-    eq(await p.evaluate(() => [chatChan.readOnly, iChChan.readOnly, chatChanNote.hidden]), [false, false, false], 'editable, with a hint about the Host');
+    eq(await p.evaluate(() => [chatChan.readOnly, iChChan.readOnly, chatChanNote.hidden]), [false, false, true], 'editable, no note without a channel');
     await p.context().close();
   });
 

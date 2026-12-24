@@ -212,14 +212,13 @@ function hostStatus(){
   if(m.strip){ $('csHead').textContent=m.strip.head; $('csWhy').textContent=m.strip.why; $('csWhy').style.whiteSpace=m.strip.multiline ? 'pre-line' : ''; $('csSess').hidden=!TAURI; $('csRetry').hidden=!session; }
   if(!$('connPop').hidden) renderConnPop();
 }
-// Пульт стримера говорит с Host на этом же ПК: сети и задержки у такой связи нет, стримеру важны OBS и модераторы.
-// Значения уже переведены (в них имена модераторов), поэтому второй раз не переводятся.
+// Пульт стримера говорит с Host на этом же ПК: сети и задержки у такой связи нет, стримеру важен OBS. Кто на связи, показывает
+// меню людей рядом (people.js). Значения уже переведены, поэтому второй раз не переводятся.
 function streamerRows(){
-  if(!client?.connected) return [['OBS', gT('нет связи с Hudini Host')], ['Модераторы', gT('нет связи с Hudini Host')]];
-  const h=[...widgets.values()].find(x=>Date.now()-x.at<=9000), mods=window.HostInfo?.mods?.();
+  if(!client?.connected) return [['OBS', gT('нет связи с Hudini Host')]];
+  const h=[...widgets.values()].find(x=>Date.now()-x.at<=9000);
   const obs=!h ? gT('не видно') : hostCtl?.hidden ? gT('оверлей спрятан') : `${gT('виден')} · ${h.w}×${h.h}`;
-  const who=!mods ? '…' : !mods.length ? gT('пока никого') : mods.map(m=>m.name || gT('Модератор')).join(', ');
-  return [['OBS', obs], ['Модераторы', hostCtl?.paused ? gT('на паузе') : who]];
+  return [['OBS', obs]];
 }
 // Подробности по клику на таблетку
 function renderConnPop(){
@@ -658,7 +657,8 @@ function beginChange(){
   changeOpen=true; openChange={ before:JSON.stringify(state), acc:null };
 }
 function changed(){ renderAll(); scheduleSend(); }
-function commit(){ giveNormalize(state); closeChange(); renderAll(); publishNow(1); }
+// язык подписей раньше отрисовки: новое голосование на холсте сразу подписано так же, как на стриме
+function commit(){ giveNormalize(state); closeChange(); STREAM_LANG=streamLang(); renderAll(); publishNow(1); }
 // копия want, но голоса и счёт из чата остаются текущими, если сама правка их не меняла
 function keepVolatile(want, expect, cur){
   const v=cloneJ(want);
@@ -1504,6 +1504,7 @@ function syncSel(){
 const stageBox=$('stageBox');
 function fit(){
   const W=stageBox.clientWidth-30, H=stageBox.clientHeight-40;
+  if(W<=0 || H<=0) return;   // the canvas is hidden («Эфир»): keep the last size, the observer calls again when it is back
   let w=W, h=w*9/16; if(h>H){ h=H; w=h*16/9; }
   stage.style.width=w+'px'; stage.style.height=h+'px';
   stage.style.setProperty('--u', (h/100)+'px');
@@ -2180,7 +2181,10 @@ $('chatBtn').onclick=()=>{
   if(hostChannel()) r.chatOff=true; else delete r.chat;   // канал из Host остаётся, пульт только перестаёт читать чат
   saveRooms(); window.__webChatRefresh?.();
 };
-$('chatChan').addEventListener('keydown', e=>{ if(e.key==='Enter') $('chatBtn').click(); });
+// у стримера это и есть настройка канала: программа хранит его и раздаёт пультам модераторов
+const setsChannel=()=>!!window.HostApi?.on();
+$('chatChan').addEventListener('keydown', e=>{ if(e.key!=='Enter') return; if(setsChannel()) $('chatChan').blur(); else $('chatBtn').click(); });
+$('chatChan').addEventListener('change', e=>{ if(setsChannel()) window.HostApi.send('/api/channel', { channel:e.target.value }, 'Канал сохранён ✓'); });
 // Чат читает каждый пульт сам. Голос и засчитанное сообщение лежат в самом элементе (el.vk, el.cids), поэтому
 // одно сообщение, пришедшее в два пульта, засчитывается один раз. chatPend: что этот пульт добавил недавно
 // и другие ещё могли не увидеть (id элемента → ключ → время); при приёме чужого экрана это добавляется в него.
@@ -2941,6 +2945,8 @@ $('bDup').onclick=duplicate;
 
 // ================== КЛАВИАТУРА / ВСТАВКА ==================
 function typing(t){ return t && (t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable); }
+// «Эфир»: the canvas is not on screen
+const canvasHidden=()=>document.body.classList.contains('view-live');
 document.addEventListener('keydown', e=>{
   const ctrl=e.ctrlKey||e.metaKey;
   if(typing(e.target)) return;
@@ -2948,6 +2954,7 @@ document.addEventListener('keydown', e=>{
   if(ctrl && (e.code==='KeyY' || e.code==='KeyZ' && e.shiftKey)){ e.preventDefault(); redo(); return; }
   if(ctrl && e.code==='KeyZ'){ e.preventDefault(); undo(); return; }
   if(e.key==='Escape'){ setBgInteract(false); select(null); return; }
+  if(canvasHidden()) return;   // the rest of the keys change what is on the canvas: not blindly
   if(/^Digit[1-9]$/.test(e.code) && !ctrl && !e.altKey){
     const t=layerEls().reverse()[+e.code.slice(5)-1]; if(t){ e.preventDefault(); flash(t); toast(`⚡ ${elName(t).slice(0,30)}`); } return;
   }
@@ -2977,7 +2984,7 @@ function htmlMediaUrl(html){
 const CLIP_MARK='hudini-elements:';
 let pasteSeq={ key:'', n:0 };
 function copySel(e, cut){
-  if(typing(e.target) || String(window.getSelection?.()||'')) return;
+  if(canvasHidden() || typing(e.target) || String(window.getSelection?.()||'')) return;
   const list=selList().filter(x=>x.type!=='raffle'); if(!list.length) return;   // лента одна на экран и не копируется
   e.preventDefault();
   e.clipboardData.setData('text/plain', CLIP_MARK+JSON.stringify({ v:1, room, els:list }));
@@ -3026,7 +3033,7 @@ async function pasteEls(text){
   toast(`📋 Вставлено: ${ids.length}`);
 }
 document.addEventListener('paste', e=>{
-  if(typing(e.target)) return;
+  if(canvasHidden() || typing(e.target)) return;
   const clipText=e.clipboardData?.getData('text/plain')||'';
   if(clipText.startsWith(CLIP_MARK)){ e.preventDefault(); pasteEls(clipText); return; }
   const orig=htmlMediaUrl(e.clipboardData?.getData('text/html'));
@@ -3871,9 +3878,10 @@ function hostChannel(){ const H=window.HostInfo; return H?.ready?.() ? cleanChan
 // поля канала: пока канал задан в Host, они только показывают его
 function renderChannelFields(ch){
   const set=(id, text)=>{ const n=$(id); n.hidden=!text; if(n.dataset.src!==text){ n.dataset.src=text; n.textContent=text; } };   // сравниваем исходный текст: на экране он уже переведён
-  const note=ch ? 'Меняется в Hudini Host' : window.HostInfo?.ready?.() ? 'Канал можно указать в Hudini Host: тогда он подставится сам.' : '';
-  for(const id of ['chatChan', 'iChChan', 'webChan']){ $(id).readOnly=!!ch; set(id+'Note', note); if(ch && $(id).value!==ch) $(id).value=ch; }
-  set('bgInputNote', ch ? 'Канал берётся из Hudini Host. Сюда можно вставить ссылку на картинку.' : '');
+  const own=document.body.classList.contains('streamer-panel');   // the streamer sets the channel here, there is no other window
+  const note=own ? 'Этот канал получат пульты всех модераторов.' : ch ? 'Канал задаёт стример' : '';
+  for(const id of ['chatChan', 'iChChan', 'webChan']){ $(id).readOnly=!!ch && !(own && id==='chatChan'); set(id+'Note', note); if(ch && $(id).value!==ch && document.activeElement!==$(id)) $(id).value=ch; }
+  set('bgInputNote', ch ? 'Канал задаёт стример. Сюда можно вставить ссылку на картинку.' : '');
 }
 // слой «Чат на стриме» показывает тот же канал; ждём, пока после подключения придёт экран, чтобы не вернуть старый
 function syncChatElements(ch){
@@ -3997,7 +4005,14 @@ function sessionProblem(text){
   box.style.cssText='text-align:center;max-width:420px;line-height:1.5';
   box.append(text, document.createElement('br'));
   a.href='../app/start.html'; a.textContent='← Сессии'; a.style.color='#a78bfa';
-  box.appendChild(a); f.appendChild(box);
+  if(qs.has('streamer')) box.append(...streamerWays()); else box.appendChild(a);
+  f.appendChild(box);
+}
+// The streamer's panel did not open: try again, or the old window of Hudini Host
+function streamerWays(){
+  const again=kitBtn('🔄 Попробовать ещё раз', 'k-primary'), old=kitBtn('🗔 Старое окно Hudini Host');
+  again.onclick=()=>location.reload(); old.onclick=()=>TAURI.core.invoke('host_window').catch(()=>{});
+  const row=document.createElement('div'); row.className='k-row k-wrap'; row.style.cssText='justify-content:center;margin-top:12px'; row.append(...(TAURI ? [again, old] : [])); return [row];
 }
 async function boot(){
   if(!window.crypto?.subtle){ $('fatal').style.display='flex'; $('fatal').textContent='Пульт работает только по https:// (GitHub Pages) или с localhost: браузеру нужен модуль шифрования.'; return; }

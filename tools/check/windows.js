@@ -33,12 +33,16 @@ const WINDOWS = [
   ...['add', 'scenes', 'chat', 'auto', 'raffle', 'cs2', 'sound', 'room'].map(name => ({ name: 'panel-' + name, page: 'mod', go: tab(name) })),
   { name: 'panel-selected', page: 'mod', go: async p => { await tab('add')(p); await p.evaluate(() => select('check0')); }, after: p => p.evaluate(() => select(null)) },
   { name: 'panel-menu', page: 'mod', shows: '#moreMenu', go: p => p.click('#moreBtn'), after: p => p.keyboard.press('Escape') },
+  { name: 'panel-people', page: 'mod', shows: '#peopleMenu', go: p => p.click('#peopleBtn'), after: p => p.keyboard.press('Escape') },
   { name: 'panel-name', page: 'mod', shows: '#nameDlg', go: p => p.evaluate(() => { document.getElementById('nameDlg').hidden = false; }), after: p => p.evaluate(() => { document.getElementById('nameDlg').hidden = true; }) },
   ...['reel', 'case', 'wheel', 'capsule'].map(view => ({ name: 'giveaway-' + view, page: 'mod', go: giveaway(view), after: p => p.evaluate(prepareStage) })),
   { name: 'panel-help', page: 'mod', shows: '#hd-giveaway', go: async p => { await tab('add')(p); await p.evaluate(() => HudiniUI.openHelp()); } },
   // the streamer's panel, OBS
   { name: 'streamer-add', page: 'streamer', go: tab('add') },
   { name: 'streamer-room', page: 'streamer', go: tab('room') },
+  { name: 'streamer-host', page: 'streamer', go: tab('host') },
+  { name: 'streamer-live', page: 'streamer', shows: '#liveHide', go: p => p.click('#viewSeg [data-view=live]') },
+  { name: 'streamer-people', page: 'streamer', shows: '#peopleMenu', go: p => p.click('#peopleBtn'), after: async p => { await p.keyboard.press('Escape'); await p.click('#viewSeg [data-view=canvas]'); } },
   { name: 'widget', page: 'widget' },
   { name: 'dock', page: 'dock' },
   // Hudini Host

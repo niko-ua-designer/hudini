@@ -13,7 +13,8 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 
 - Drawing: a melting line now disappears from where it was started, not all at once.
 - "Add new elements hidden" is on by default.
-- Hudini Host: code, addresses, permissions and files are on one "Moderators" page.
+- One window: the streamer's program opens the panel at once. "Live" holds everything for the stream (hide the overlay, stop sounds, pause, quick switches, requests), "Canvas" is there when you want it, and the code, the OBS link and permissions are in the "Room" tab. The old window is under "More" and in the tray.
+- "Who is online": a button at the top shows how many people are in the room, who they are and who is showing what. The streamer also sees the network and delay and can disconnect a moderator.
 - Giveaway: winners are written to winners.txt in the data folder.
 - Giveaway: "One prize" or "Several prizes" in all four views. With several prizes the reel picks the viewer first, then their prize is spun.
 - Giveaway: a won prize can drop out, and "Next spin" goes on by the button, with the prize right after the viewer, or by itself until the last prize.
@@ -43,6 +44,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - Stricter limits for connections that are waiting for login; unfinished uploads are removed at start.
 - The panel loads on older WebKit (before 16.4).
 - Giveaway: a series and entries do not go on by themselves after a long break or without a connection, two panels do not spin twice, and one of two prizes with the same name drops out correctly.
+- A new poll in the panel is captioned in your language at once, not in the language of the moderator who changed the screen last.
 - With two panels open, a scenario started by a CS2 event, a timer or a counter goal runs once.
 - The canvas in the panel shows the same effects and CS2 tab as the stream; poll, "show for" and mute settings, the chosen camera and microphone and the log filter survive a restart.
 - Before updating, save the screen as a scene. After the update, refresh the OBS browser source once. If a panel stays open during the update, wait a minute before changing anything.
@@ -53,7 +55,8 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 
 - Рисование: тающая линия пропадает с того места, где её начали, а не вся разом.
 - «Новые элементы скрытыми» включено по умолчанию.
-- Hudini Host: код, адреса, права и файлы теперь на одной странице «Модераторы».
+- Одно окно: программа стримера сразу открывает пульт. В «Эфире» всё для стрима (спрятать оверлей, остановить звуки, пауза, быстрые выключатели, запросы), «Холст» открывается, когда он нужен, а код, ссылка для OBS и права лежат на вкладке «Комната». Старое окно есть в «Ещё» и в трее.
+- «Кто на связи»: кнопка вверху показывает, сколько людей в комнате, кто они и кто что показывает. Стример видит ещё сеть и задержку и может отключить модератора.
 - Розыгрыш: победители записываются в файл winners.txt в папке с данными.
 - Розыгрыш: «Один приз» или «Несколько призов» во всех четырёх видах. Если призов несколько, сначала лента выбирает зрителя, потом крутится его приз.
 - Розыгрыш: выигранный приз может выбывать, а «Дальше крутить» продолжает по кнопке, крутит приз сразу после зрителя или идёт само до последнего приза.
@@ -83,6 +86,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - Строже ограничены соединения, ожидающие входа; незаконченные загрузки удаляются при запуске.
 - Пульт открывается на старом WebKit (до 16.4).
 - Розыгрыш: серия и сбор не продолжаются сами после долгого перерыва или без связи, два пульта не крутят дважды, а из двух призов с одним названием выбывает тот, что выиграли.
+- Новый опрос в пульте сразу подписан на твоём языке, а не на языке модератора, который менял экран последним.
 - При двух открытых пультах сценарий по событию CS2, таймеру или цели счётчика запускается один раз.
 - Холст пульта показывает те же эффекты и CS2-таб, что и стрим; время опроса и «показать на», громкость до заглушения, выбранные камера и микрофон и фильтр журнала переживают перезапуск.
 - Перед обновлением сохрани экран как сцену. После обновления один раз обнови источник «Браузер» в OBS. Если пульт оставался открыт во время обновления, подожди минуту, прежде чем что-то менять.
@@ -93,7 +97,8 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 
 - Малювання: лінія, що тане, зникає з того місця, де її почали, а не вся разом.
 - «Нові елементи прихованими» увімкнено за замовчуванням.
-- Hudini Host: код, адреси, права та файли тепер на одній сторінці «Модератори».
+- Одне вікно: програма стримера одразу відкриває пульт. В «Ефірі» все для стріму (сховати оверлей, зупинити звуки, пауза, швидкі вимикачі, запити), «Полотно» відкривається, коли воно потрібне, а код, посилання для OBS і права лежать на вкладці «Кімната». Старе вікно є в «Ще» і в треї.
+- «Хто на зв'язку»: кнопка вгорі показує, скільки людей у кімнаті, хто вони й хто що показує. Стример бачить ще мережу й затримку та може відключити модератора.
 - Розіграш: переможці записуються у файл winners.txt у папці з даними.
 - Розіграш: «Один приз» або «Кілька призів» в усіх чотирьох видах. Якщо призів кілька, спочатку стрічка обирає глядача, потім крутиться його приз.
 - Розіграш: виграний приз може вибувати, а «Далі крутити» продовжує за кнопкою, крутить приз одразу після глядача або йде саме до останнього призу.
@@ -123,6 +128,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - Суворіше обмежено з’єднання, що чекають на вхід; незавершені завантаження видаляються під час запуску.
 - Пульт відкривається на старому WebKit (до 16.4).
 - Розіграш: серія та збір не продовжуються самі після довгої перерви або без зв’язку, два пульти не крутять двічі, а з двох призів з однаковою назвою вибуває той, що виграли.
+- Нове опитування в пульті одразу підписане твоєю мовою, а не мовою модератора, який змінював екран останнім.
 - Із двома відкритими пультами сценарій за подією CS2, таймером чи ціллю лічильника запускається один раз.
 - Полотно пульта показує ті самі ефекти та CS2-таб, що й стрім; час опитування й «показати на», гучність до заглушення, вибрані камера та мікрофон і фільтр журналу переживають перезапуск.
 - Перед оновленням збережи екран як сцену. Після оновлення один раз онови джерело «Браузер» в OBS. Якщо пульт лишався відкритим під час оновлення, зачекай хвилину, перш ніж щось змінювати.
@@ -133,7 +139,8 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 
 - Zeichnen: Eine schmelzende Linie verschwindet von ihrem Anfang her, nicht auf einmal.
 - „Neue Elemente versteckt“ ist standardmäßig an.
-- Hudini Host: Code, Adressen, Rechte und Dateien stehen auf einer Seite „Mods“.
+- Ein Fenster: Das Programm des Streamers öffnet gleich das Panel. „Live“ enthält alles für den Stream (Overlay verstecken, Sounds stoppen, Pause, Schnellschalter, Anfragen), die „Leinwand“ gibt es, wenn du sie brauchst, und Code, OBS-Link und Rechte stehen im Tab „Raum“. Das alte Fenster ist unter „Mehr“ und im Tray.
+- „Wer ist online“: Ein Knopf oben zeigt, wie viele im Raum sind, wer sie sind und wer was zeigt. Der Streamer sieht auch Netzwerk und Verzögerung und kann einen Mod trennen.
 - Verlosung: Gewinner werden in die Datei winners.txt im Datenordner geschrieben.
 - Verlosung: „Ein Preis“ oder „Mehrere Preise“ in allen vier Ansichten. Bei mehreren Preisen wählt zuerst die Leiste einen Zuschauer, dann wird sein Preis gedreht.
 - Verlosung: Ein gewonnener Preis kann ausscheiden, und „Weiter drehen“ geht per Knopf, mit dem Preis gleich nach dem Zuschauer oder von selbst bis zum letzten Preis.
@@ -163,6 +170,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - Strengere Grenzen für Verbindungen, die auf die Anmeldung warten; unfertige Uploads werden beim Start gelöscht.
 - Das Panel lädt auch in älterem WebKit (vor 16.4).
 - Verlosung: Eine Serie und die Teilnahme laufen nach einer langen Pause oder ohne Verbindung nicht von selbst weiter, zwei Panels drehen nicht doppelt, und von zwei gleichnamigen Preisen scheidet der gewonnene aus.
+- Eine neue Umfrage im Panel ist sofort in deiner Sprache beschriftet, nicht in der des Mods, der den Bildschirm zuletzt geändert hat.
 - Sind zwei Panels offen, läuft ein Szenario zu einem CS2-Ereignis, Timer oder Zählerziel nur einmal.
 - Die Leinwand im Panel zeigt dieselben Effekte und den CS2-Tab wie der Stream; Umfragezeit, „zeigen für“, Lautstärke vor dem Stummschalten, gewählte Kamera und Mikrofon und der Log-Filter bleiben nach einem Neustart erhalten.
 - Speichere vor dem Update den Bildschirm als Szene. Aktualisiere nach dem Update einmal die Browser-Quelle in OBS. Blieb ein Panel während des Updates offen, warte eine Minute, bevor du etwas änderst.

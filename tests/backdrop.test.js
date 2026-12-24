@@ -37,7 +37,7 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
     return p;
   };
   const newStreamer = async (rtc = true) => {
-    const p = await T.newPage('streamer', { app: false });
+    const p = await T.newPage('streamer', { app: false, view: 'live' });
     if(!rtc) await noRtc(p);
     // the third fake camera is called "OBS Virtual Camera"
     await p.addInitScript(() => {
@@ -47,7 +47,7 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
     });
     const k = await host.api('/api/streamer/open', {});
     await p.goto(`${k.url}?streamer=1#hk=${k.key}&port=${k.port}`);
-    check(await online(p), 'the streamer panel is online');
+    check(await online(p), 'the streamer panel is online'); await p.evaluate(() => HudiniUI.openPage(true));   // «Добавить» beside «Эфир»
     await p.waitForFunction(() => !!window.hudiniBroadcast);
     return p;
   };

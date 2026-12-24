@@ -17,19 +17,21 @@
 <script src="../shared/vendor/mqtt.min.js"></script>
 <script src="../app/store.js?v=1"></script>
 <script src="../app/sessions.js?v=1"></script>
-<script src="../app/updates.js?v=2"></script>
-<script src="../shared/i18n.js?v=27"></script>
+<script src="../app/updates.js?v=3"></script>
+<script src="../shared/i18n.js?v=28"></script>
 <script src="../shared/icons.js?v=4"></script>
 <script src="../shared/kit.js?v=5"></script>
-<script src="../shared/sounds.js?v=1"></script>
+<script src="../shared/sounds.js?v=2"></script>
 <script src="../shared/core.js?v=30"></script>
 <script src="../shared/media.js?v=8"></script>
 <script src="../shared/case3d.js?v=5"></script>
 <script src="../shared/cs2-maps.js?v=5"></script>
 <script src="../shared/presets/animations.js?v=1"></script>
 <link rel="stylesheet" href="panel.css?v=14">
-<link rel="stylesheet" href="ui.css?v=11">
+<link rel="stylesheet" href="ui.css?v=12">
 <link rel="stylesheet" href="raffle.css?v=6">
+<link rel="stylesheet" href="people.css?v=1">
+<link rel="stylesheet" href="host/host.css?v=1">
 </head>
 <body>
 
@@ -38,6 +40,7 @@
   <h1><svg class="logo" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#7c5cff"/><g transform="translate(256 256) scale(1.16) translate(-256 -250.5)"><path d="M175 113h162a16 16 0 0 1 16 16v211H159V129a16 16 0 0 1 16-16z" fill="#fff"/><rect x="159" y="282" width="194" height="34" fill="#0f1115"/><rect x="93" y="338" width="326" height="50" rx="25" fill="#fff"/></g></svg><b>Hudini</b><span data-i18n-switch></span></h1>
   <a id="toSessions" class="k-btn" href="../app/start.html" hidden title="Вернуться к списку стримеров">← <span class="lb">Сессии</span></a>
   <div id="conn" class="conn"><span id="status" class="k-tag k-dot">подключение…</span><span id="obsStatus" class="k-tag k-bad" title="Есть ли связь с виджетом в OBS стримера">OBS: не видно</span></div>
+  <button type="button" id="peopleBtn" class="k-btn" aria-haspopup="true" aria-expanded="false" title="Кто на связи" hidden><span class="k-ti">👥</span><b id="peopleCnt" data-i18n-skip></b></button>
   <button type="button" id="updBanner" class="k-btn k-primary" hidden title="На GitHub вышла новая версия пульта">🆕 <span class="lb">Обновить пульт</span></button>
   <span class="spacer"></span>
   <div class="hvol k-sl" title="Общая громкость"><button type="button" id="hdrMute" class="k-btn k-icon">🔊</button><input id="hdrVol" class="k-rng" type="range" min="0" max="100" step="1" value="100" aria-label="Общая громкость"><em class="k-val" id="hdrVolV">100%</em></div>
@@ -48,11 +51,14 @@
   <button type="button" id="globalEye" class="k-btn" title="Скрыть все элементы со стрима или вернуть их"><span class="k-ti">🙈</span><span class="lb">Скрыть всё</span></button>
   <button type="button" id="moreBtn" class="k-btn" title="Рамка, пароль, имя, очистка" aria-haspopup="true">⋯ <span class="lb">Ещё</span></button>
   <button type="button" id="hideRBtn" class="k-btn k-icon pbtn" title="Правая панель: скрыть / показать" aria-pressed="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect class="pn" x="15" y="3" width="6" height="18"/><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/></svg></button>
+  <div id="peopleMenu" class="k-card" role="dialog" aria-label="Кто на связи" hidden></div>
   <div id="moreMenu" class="k-card" hidden>
     <button type="button" id="calibBtn" class="k-item" title="Показать у стримера рамку по краям экрана на 10 секунд">📐 Проверить края (10 с)</button>
     <button type="button" id="passBtn" class="k-item" title="Пароль на пульт: ключи комнат хранятся зашифрованными">🔒 Защитить паролем…</button>
     <button type="button" id="lockBtn" class="k-item" title="Спрятать пульт за паролем" hidden>🔐 Заблокировать</button>
     <button type="button" id="nameBtn" class="k-item" title="Имя, которое видят стример и другие модераторы"><span>👤 Моё имя</span><span id="nameNow" data-i18n-skip></span></button>
+    <button type="button" id="oldHostBtn" class="k-item own-only" title="Запасной путь, если в этом окне что-то не работает" hidden>🗔 Старое окно Hudini Host</button>
+    <button type="button" id="roleBtn" class="k-item own-only" title="Остановить Hudini и вернуться к выбору роли" hidden>🚪 Сменить роль</button>
     <hr>
     <button type="button" id="clearAll" class="k-item danger">🗑 Очистить всё</button>
   </div>
@@ -70,6 +76,7 @@
     <button type="button" data-tab="raffle" class="k-item" title="Розыгрыш: лента, кейс, колесо, капсулы">🎁<span>Розыгрыш</span></button>
     <button type="button" data-tab="cs2" class="k-item" title="CS2: авто-таб и серия карт">🎯<span>CS2</span></button>
     <button type="button" data-tab="sound" class="k-item" title="Громкость оверлея и каждого звука">🔊<span>Звук</span></button>
+    <button type="button" data-tab="host" class="k-item own-only" title="Комната: код для модератора, ссылка для OBS, права">🔑<span>Комната</span></button>
     <button type="button" data-tab="room" class="k-item" title="Настройки пульта и стрима">⚙<span>Настройки</span></button>
   </nav>
 
@@ -459,6 +466,8 @@
     <input type="file" id="gFile" hidden>
   </section>
 
+  <section data-pane="host" class="pane" hidden></section>
+
   <section data-pane="room" class="pane" hidden>
     <div class="phead"><h2 class="k-title">Настройки</h2></div>
     <!-- комнаты и ключи — в Hudini Host, список стримеров — на экране «Сессии»; выбор виден, только если есть комнаты вне этого списка -->
@@ -485,10 +494,10 @@
         <div class="k-togs">
           <label class="k-tg"><span class="k-tl">Поменять колонки местами</span><input type="checkbox" id="uiSwap" class="k-sw"></label>
           <label class="k-tg"><span class="k-tl">Компактный режим (меньше отступов)</span><input type="checkbox" id="uiCompact" class="k-sw"></label>
-          <label class="k-tg mod-only"><span class="k-tl">Звуки программы</span><input type="checkbox" id="uiSounds" class="k-sw"></label>
+          <label class="k-tg"><span class="k-tl">Звуки программы</span><input type="checkbox" id="uiSounds" class="k-sw"></label>
         </div>
         <button type="button" id="uiTour" class="k-btn k-multi">🎓 Показать обучение ещё раз</button>
-        <button type="button" id="uiUpdates" class="k-btn k-multi mod-only" hidden>🔄 Обновления приложения</button>
+        <button type="button" id="uiUpdates" class="k-btn k-multi" hidden>🔄 Обновления приложения</button>
         <details class="k-more"><summary><span><b>Ещё</b> <span>сохранить, загрузить, сбросить вид</span></span></summary><div class="k-more-body">
           <button type="button" id="uiExport" class="k-btn k-multi" title="Файл с видом пульта: можно перенести в другой браузер">⬇ Сохранить вид</button>
           <button type="button" id="uiImport" class="k-btn k-multi">⬆ Загрузить вид</button>
@@ -558,7 +567,9 @@
     <span class="tgrp"><button type="button" id="tEye" class="k-btn k-icon" title="Скрыть / показать выбранное (H)">👁</button><button type="button" id="tDup" class="k-btn k-icon" title="Копия (Ctrl+D)">🗐</button><button type="button" id="tDel" class="k-btn k-icon k-danger" title="Удалить (Del)">🗑</button></span>
     <span class="spacer"></span>
     <button type="button" id="viewBtn" class="k-btn" aria-haspopup="true" aria-expanded="false" title="Сетка и курсоры модераторов"><span class="k-ti">🎛</span><span class="lb">Вид</span></button>
+    <div class="k-seg own-only" id="viewSeg" role="group" aria-label="Что показывать посередине"><button type="button" data-view="live">Эфир</button><button type="button" data-view="canvas">Холст</button></div>
   </div>
+  <div id="notices" class="notices"></div>
   <div id="viewMenu" class="k-card" hidden>
     <label class="k-tg" title="Показать сетку и примагничивать к ней"><span class="k-tl">Сетка</span><input type="checkbox" id="gridOn" class="k-sw"></label>
     <div class="k-fld k-num"><div class="k-fl"><span>Шаг сетки</span></div><div class="k-fc"><select id="gridStep" class="k-inp" aria-label="Шаг сетки"><option value="2.5">2.5%</option><option value="5" selected>5%</option><option value="10">10%</option><option value="12.5">⅛</option><option value="25">¼</option></select></div></div>
@@ -598,6 +609,7 @@
     </div>
     <input type="file" id="dFile" accept="image/*" hidden>
   </div>
+  <div id="live" class="own-only" role="region" aria-label="Эфир"></div>
   <div id="stageBox">
     <div id="fightBar" hidden title="Бой в CS2: номер — клавиша наблюдателя. На стрим не идёт"><b>⚔ Файт</b> <span id="fightA" data-i18n-skip></span> <i>↔</i> <span id="fightB" data-i18n-skip></span></div>
     <div id="bgStrip" class="k-banner k-info" role="status" hidden><span class="k-txt" id="bgStripText" data-i18n-skip></span><button type="button" id="bgStripShow" class="k-btn k-sm">Показать</button></div>
@@ -1020,7 +1032,7 @@
 <div id="toast" class="k-toast" role="status"></div>
 <div id="fatal"></div>
 
-<script src="hostinfo.js?v=2"></script>
-<script src="boot.js?v=25"></script>
+<script src="hostinfo.js?v=3"></script>
+<script src="boot.js?v=26"></script>
 </body>
 </html>

@@ -26,14 +26,15 @@
     next = name;
     timer ||= setTimeout(() => { const n = next; timer = 0; next = ''; start(n); }, Math.max(0, wait));
   }
-  // The moderator side keeps its own switch (HudiniStore, null until asked). The streamer's panel window on the Host's
-  // computer stays silent: the Host window already plays the sounds there.
+  // The moderator side keeps its own switch (HudiniStore, null until asked). In the streamer's panel the switch and the sounds
+  // belong to the program (useProgram): it says itself when to play, so the panel's own events stay silent there.
   const KEY = 'hudini.sounds', LOST_MS = 2500;
-  const answer = () => { const v = window.HudiniStore?.get(KEY); return typeof v === 'boolean' ? v : null; };
+  let program = null;   // { answer(), set(on) }
+  const answer = () => { if(program) return program.answer(); const v = window.HudiniStore?.get(KEY); return typeof v === 'boolean' ? v : null; };
   const muted = () => answer() !== true || !!document.body?.classList.contains('streamer-panel');
   const event = name => { if(!muted()) play(name); };
   function setOn(on){
-    window.HudiniStore?.set(KEY, !!on);
+    if(program) program.set(!!on); else window.HudiniStore?.set(KEY, !!on);
     if(on) play('ok');   // switching sounds on plays one as a preview
   }
   // Connection to the streamer: «ok» when it comes up, «error» when it stays lost for a moment (a quick reconnect is silent)
@@ -44,5 +45,5 @@
       if(!up){ up = true; event('ok'); }
     } else if(up && !lost) lost = setTimeout(() => { up = false; lost = 0; event('error'); }, LOST_MS);
   }
-  window.HudiniSounds = { play, event, link, answer, setOn, NAMES };
+  window.HudiniSounds = { play, event, link, answer, setOn, useProgram:p => { program = p; }, NAMES };
 })();

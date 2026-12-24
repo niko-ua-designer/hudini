@@ -1,8 +1,8 @@
 // Hudini: окно, иконка в трее и автозапуск поверх сервера оверлея (server/server.js).
 // Сервер собран Bun в один файл и лежит рядом с программой (hudini-server, sidecar).
-// Связь: сервер пишет в stdout «READY <порт>», «UPDATE <состояние> <версия>», «RESTART», «FAIL …», «PANEL <ключ> <порт> [вкладка]», «NOTIFY <вид> <json>»,
-// «INFO <json>», «CONFIRM <json>»; программа пишет в его stdin «VISIBLE 0/1», «TRAY 0/1», «APPLY», «APPLY confirm», «PANEL», «UI <json>».
-// Две роли: «стример» (сервер оверлея с окном управления) и «модератор» (сервер без портов, только обновления;
+// Связь: сервер пишет в stdout «READY <порт>», «UPDATE <состояние> <версия>», «RESTART», «FAIL …», «PANEL <ключ> <порт> [вкладка]», «HOST <ключ> <порт>», «NOTIFY <вид> <json>»,
+// «INFO <json>», «CONFIRM <json>»; программа пишет в его stdin «VISIBLE 0/1», «TRAY 0/1», «APPLY», «APPLY confirm», «PANEL», «HOST», «UI <json>».
+// Две роли: «стример» (сервер оверлея, в окне пульт стримера) и «модератор» (сервер без портов, только обновления;
 // окно показывает экран сессий из пакета приложения). Роль выбирает первый экран (web/app/start.html).
 // Программа закрылась или упала → stdin сервера закрывается → сервер выключается сам.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
@@ -33,8 +33,6 @@ use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_opener::OpenerExt;
 
 const MAIN: &str = "main";
-// окно «пульт стримера» (кнопка «Открыть пульт»): тот же пульт из пакета приложения, вход по одноразовому ключу сервера
-const PANEL: &str = "panel";
 const MINIMIZED_ARG: &str = "--minimized";
 #[cfg(windows)]
 const SERVER_BIN: &str = "hudini-server.exe";
@@ -48,6 +46,11 @@ const LOADING_URL: &str = "tauri://localhost/app/index.html";
 const START_URL: &str = "https://tauri.localhost/app/start.html";
 #[cfg(not(windows))]
 const START_URL: &str = "tauri://localhost/app/start.html";
+// пульт стримера: тот же пульт из пакета приложения, вход по одноразовому ключу сервера
+#[cfg(windows)]
+const PANEL_URL: &str = "https://tauri.localhost/panel/moderator.html?streamer=1";
+#[cfg(not(windows))]
+const PANEL_URL: &str = "tauri://localhost/panel/moderator.html?streamer=1";
 const ROLE_STREAMER: &str = "streamer";
 const ROLE_MOD: &str = "mod";
 
@@ -67,9 +70,7 @@ struct Texts {
     port_busy: &'static str,
     no_server: &'static str,
     saved: &'static str,
-    open_panel: &'static str,
-    panel_title: &'static str,
-    panel_no_room: &'static str,
+    old_window: &'static str,
     // уведомления о событиях сервера: {who} адрес в маске, {ver} версия, {port} порт
     n_join: &'static str,
     n_leave: &'static str,
@@ -102,9 +103,7 @@ static RU: Texts = Texts {
     port_busy: "Порт {port} занят: наверное, запущена старая версия Hudini Host (чёрное окно). Закрой её, программа подключится сама.",
     no_server: "Не нашёл файл сервера рядом с программой:",
     saved: "Файл сохранён в «Загрузки»",
-    open_panel: "Открыть пульт",
-    panel_title: "Hudini · пульт стримера",
-    panel_no_room: "Пульт на этом компьютере работает с комнатой, которую создал Hudini Host.",
+    old_window: "Старое окно Hudini Host",
     n_join: "Подключился модератор: {who}",
     n_leave: "Модератор отключился: {who}",
     n_cam: "Модератор {who} просит показать камеру",
@@ -135,9 +134,7 @@ static UK: Texts = Texts {
     port_busy: "Порт {port} зайнятий: мабуть, запущена стара версія Hudini Host (чорне вікно). Закрий її, програма підключиться сама.",
     no_server: "Не знайшов файл сервера поруч із програмою:",
     saved: "Файл збережено в «Завантаження»",
-    open_panel: "Відкрити пульт",
-    panel_title: "Hudini · пульт стримера",
-    panel_no_room: "Пульт на цьому комп'ютері працює з кімнатою, яку створив Hudini Host.",
+    old_window: "Старе вікно Hudini Host",
     n_join: "Підключився модератор: {who}",
     n_leave: "Модератор відключився: {who}",
     n_cam: "Модератор {who} просить показати камеру",
@@ -168,9 +165,7 @@ static DE: Texts = Texts {
     port_busy: "Port {port} ist belegt: vermutlich läuft noch die alte Version von Hudini Host (schwarzes Fenster). Schließ sie, das Programm verbindet sich dann selbst.",
     no_server: "Server-Datei neben dem Programm nicht gefunden:",
     saved: "Datei in „Downloads“ gespeichert",
-    open_panel: "Panel öffnen",
-    panel_title: "Hudini · Streamer-Panel",
-    panel_no_room: "Das Panel auf diesem Computer arbeitet mit dem Raum, den Hudini Host erstellt hat.",
+    old_window: "Altes Hudini-Host-Fenster",
     n_join: "Moderator verbunden: {who}",
     n_leave: "Moderator getrennt: {who}",
     n_cam: "Moderator {who} möchte die Kamera zeigen",
@@ -201,9 +196,7 @@ static EN: Texts = Texts {
     port_busy: "Port {port} is busy: probably the old Hudini Host (black window) is still running. Close it and the app will connect by itself.",
     no_server: "Server file not found next to the app:",
     saved: "File saved to Downloads",
-    open_panel: "Open the panel",
-    panel_title: "Hudini · streamer panel",
-    panel_no_room: "The panel on this computer works with the room Hudini Host created.",
+    old_window: "Old Hudini Host window",
     n_join: "Moderator connected: {who}",
     n_leave: "Moderator disconnected: {who}",
     n_cam: "Moderator {who} asks to show the camera",
@@ -614,9 +607,14 @@ fn read_server(app: AppHandle, out: ChildStdout, gen: u32, role: String) {
             let key = it.next().unwrap_or("").to_string();
             let port = it.next().and_then(|x| x.parse::<u16>().ok()).unwrap_or(0);
             if key == "-" || port == 0 {
-                notify(&app, texts().panel_no_room);
+                say(&app, "HOST"); // комната по ссылке модератора: пульта для неё нет, остаётся старое окно
             } else {
                 open_streamer_panel(&app, key, port, it.next().and_then(panel_tab));
+            }
+        } else if let Some(p) = line.strip_prefix("HOST ") {
+            let mut it = p.split_whitespace();
+            if let (Some(key), Some(port)) = (it.next(), it.next().and_then(|x| x.parse::<u16>().ok())) {
+                open_host_page(&app, key, port);
             }
         } else if let Some(n) = line.strip_prefix("NOTIFY ") {
             if let Some(body) = notify_text(texts(), n) {
@@ -762,12 +760,7 @@ fn on_ready(app: &AppHandle, port: u16, role: &str) {
     if role != ROLE_STREAMER {
         return; // роль модератора: порта нет, окно остаётся на экране сессий
     }
-    let lang = app.state::<Mutex<AppCfg>>().lock().unwrap().lang.clone();
-    let lang_q = if lang.is_empty() { String::new() } else { format!("&lang={lang}") };
-    if let (Some(w), Ok(url)) = (app.get_webview(MAIN), Url::parse(&format!("http://127.0.0.1:{port}/auth?t={}{lang_q}", server.token.lock().unwrap()))) {
-        // одноразовый вход: сервер выдаёт окну cookie hudini_admin и перенаправляет на страницу управления
-        let _ = w.navigate(url);
-    }
+    say(app, "PANEL"); // окно сразу открывает пульт
 }
 
 // Закрыть stdin → сервер снимает объявление для пульта и выходит сам; если не вышел за 2 с, убиваем
@@ -823,11 +816,7 @@ fn to_start_page(app: &AppHandle) {
         stop_child(app);
         server.port.store(0, Ordering::SeqCst);
     }
-    // пульт стримера без сервера не нужен: закрываем его окно и забываем ключ
-    app.state::<PanelKey>().0.lock().unwrap_or_else(|e| e.into_inner()).take();
-    if let Some(w) = app.get_webview_window(PANEL) {
-        let _ = w.close();
-    }
+    app.state::<PanelKey>().key.lock().unwrap_or_else(|e| e.into_inner()).take();
     if let (Some(w), Ok(url)) = (app.get_webview(MAIN), Url::parse(START_URL)) {
         let _ = w.navigate(url);
     }
@@ -897,87 +886,106 @@ async fn media_support() -> serde_json::Value {
 // Без меню веб-просмотрщика (Back, Forward, Stop, Reload) по правой кнопке в окнах программы: скрипт идёт в каждую их страницу
 const NO_MENU_JS: &str = include_str!("no-menu.js");
 
-// ---------- пульт стримера в своём окне («Открыть пульт») ----------
-// Сервер выдаёт одноразовый ключ (строка PANEL со своим префиксом), программа кладёт его в память и открывает окно пульта.
-// Окно забирает ключ командой panel_key один раз и меняет его у сервера на сессию. Локальный адрес сам доступа не даёт.
+// ---------- пульт стримера ----------
+// Сервер выдаёт одноразовый ключ (строка PANEL со своим префиксом), программа кладёт его в память и открывает в окне пульт.
+// Пульт забирает ключ командой panel_key один раз и меняет его у сервера на сессию. Локальный адрес сам доступа не даёт.
 #[derive(Default)]
-struct PanelKey(Mutex<Option<(String, u16)>>);
+struct PanelKey {
+    key: Mutex<Option<(String, u16)>>,
+    // пульт уже открыт и ждёт ключ (страницу перезагрузили): открывать его заново не нужно
+    wanted: AtomicBool,
+}
 
-// Вкладка пульта из строки PANEL: только строчные латинские буквы (она идёт в адрес окна и в скрипт)
+// Вкладка пульта из строки PANEL: только строчные латинские буквы (она идёт в адрес окна)
 fn panel_tab(t: &str) -> Option<&str> {
     (!t.is_empty() && t.len() <= 16 && t.bytes().all(|c| c.is_ascii_lowercase())).then_some(t)
 }
 
 fn open_streamer_panel(app: &AppHandle, key: String, port: u16, tab: Option<&str>) {
-    *app.state::<PanelKey>().0.lock().unwrap_or_else(|e| e.into_inner()) = Some((key, port));
-    if let Some(w) = app.get_webview_window(PANEL) {
-        // окно уже открыто: перезагружаем, оно возьмёт свежий ключ. Просят вкладку: подключённому пульту только
-        // переключаем её (hashchange с #tab=…), иначе перезагружаем сразу на ней
-        let script = match tab {
-            Some(t) => format!("(() => {{ if (document.body.classList.contains('streamer-panel') && document.getElementById('status')?.classList.contains('ok')) {{ history.replaceState(null, '', location.pathname + location.search); location.hash = 'tab={t}'; }} else {{ const u = new URL(location.href); u.searchParams.set('tab', '{t}'); u.hash = ''; location.replace(u); }} }})()"),
-            None => "location.reload()".to_string(),
-        };
-        let _ = w.eval(&script);
-        let _ = w.unminimize();
-        let _ = w.show();
-        let _ = w.set_focus();
+    let state = app.state::<PanelKey>();
+    *state.key.lock().unwrap_or_else(|e| e.into_inner()) = Some((key, port));
+    if state.wanted.swap(false, Ordering::SeqCst) {
         return;
     }
-    let nav = app.clone();
-    let popup = app.clone();
-    // streamer.html только перенаправляет на пульт и параметры не передаёт: с вкладкой открываем пульт сразу
-    let page = match tab {
-        Some(t) => format!("panel/moderator.html?streamer=1&tab={t}"),
-        None => "panel/streamer.html".to_string(),
-    };
-    let built = WebviewWindowBuilder::new(app, PANEL, WebviewUrl::App(page.into()))
-        .use_https_scheme(true)
-        .disable_drag_drop_handler()
-        .title(texts().panel_title)
-        .inner_size(1440.0, 880.0)
-        .min_inner_size(900.0, 600.0)
-        .center()
-        .background_color(Color(0x0f, 0x11, 0x15, 0xff))
-        // в окне только страницы приложения; остальные ссылки — в обычном браузере
-        .on_navigation(move |url| {
-            if is_app_url(url) || url.as_str() == "about:blank" {
-                return true;
-            }
-            open_external(&nav, url);
-            false
-        })
-        .on_new_window(move |url, _features| {
-            open_external(&popup, &url);
-            NewWindowResponse::Deny
-        })
-        .initialization_script(NO_MENU_JS)
-        .on_permission_request(media_permission)
-        .build();
-    match built {
-        Ok(w) => enable_media_capture(&w),
-        Err(e) => applog(&format!("panel window: {e}")),
+    let page = tab.map(|t| format!("{PANEL_URL}&tab={t}")).unwrap_or_else(|| PANEL_URL.to_string());
+    if let (Some(w), Ok(url)) = (app.get_webview(MAIN), Url::parse(&page)) {
+        let _ = w.navigate(url);
+        grow_window(app);
     }
 }
 
-// Окно пульта стримера забирает ключ один раз; другим окнам и страницам он не отдаётся
-#[tauri::command]
-fn panel_key(webview: tauri::Webview, app: AppHandle) -> Result<serde_json::Value, String> {
-    let from_panel = webview.label() == PANEL && webview.url().map(|u| is_panel_page(&u)).unwrap_or(false);
-    if !from_panel {
-        return Err("not the streamer panel window".into());
+// Пульту нужно больше места, чем экрану роли: один раз за запуск увеличиваем окно, если оно меньше и влезает на экран
+fn grow_window(app: &AppHandle) {
+    static DONE: AtomicBool = AtomicBool::new(false);
+    let Some(w) = app.get_window(MAIN) else { return };
+    if DONE.swap(true, Ordering::SeqCst) || w.is_maximized().unwrap_or(false) {
+        return;
     }
-    let (key, port) = app.state::<PanelKey>().0.lock().unwrap_or_else(|e| e.into_inner()).take().ok_or("no key")?;
-    Ok(serde_json::json!({ "key": key, "port": port }))
+    let (Ok(Some(screen)), Ok(now)) = (w.current_monitor(), w.inner_size()) else { return };
+    let (scale, room) = (screen.scale_factor(), screen.size());
+    let want = PhysicalSize::new(((1440.0 * scale) as u32).min(room.width * 95 / 100), ((880.0 * scale) as u32).min(room.height * 88 / 100));
+    if now.width < want.width || now.height < want.height {
+        let _ = w.set_size(PhysicalSize::new(now.width.max(want.width), now.height.max(want.height)));
+        let _ = w.center();
+    }
 }
 
-// Меню трея и страница управления: попросить у сервера ключ (ответит строкой PANEL)
-fn ask_panel(app: &AppHandle) {
+fn streamer_ready(app: &AppHandle) -> bool {
     let server = app.state::<Server>();
     let streamer = *server.role.lock().unwrap() == ROLE_STREAMER;
-    if !streamer || server.port.load(Ordering::SeqCst) == 0 {
+    streamer && server.port.load(Ordering::SeqCst) != 0
+}
+
+// Пульт стримера забирает ключ один раз; другим страницам он не отдаётся. Ключ уже потрачен (страницу перезагрузили): просим новый
+#[tauri::command]
+async fn panel_key(webview: tauri::Webview, app: AppHandle) -> Result<serde_json::Value, String> {
+    let from_panel = webview.label() == MAIN && webview.url().map(|u| is_panel_page(&u)).unwrap_or(false);
+    if !from_panel || !streamer_ready(&app) {
+        return Err("not the streamer panel".into());
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<PanelKey>();
+        let take = || state.key.lock().unwrap_or_else(|e| e.into_inner()).take();
+        let mut found = take();
+        if found.is_none() {
+            state.wanted.store(true, Ordering::SeqCst);
+            say(&app, "PANEL");
+            for _ in 0..50 {
+                thread::sleep(Duration::from_millis(100));
+                found = take();
+                if found.is_some() {
+                    break;
+                }
+            }
+            state.wanted.store(false, Ordering::SeqCst);
+        }
+        found.map(|(key, port)| serde_json::json!({ "key": key, "port": port })).ok_or_else(|| "no key".to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+// ---------- старое окно Hudini Host: запасной путь, если в пульте что-то не работает ----------
+fn ask_host(app: &AppHandle) {
+    if !streamer_ready(app) {
         return notify(app, texts().not_ready);
     }
-    say(app, "PANEL");
+    say(app, "HOST");
+    show_main(app);
+}
+
+#[tauri::command]
+fn host_window(app: AppHandle) {
+    ask_host(&app);
+}
+
+// одноразовый вход: сервер выдаёт окну cookie hudini_admin и перенаправляет на страницу управления
+fn open_host_page(app: &AppHandle, key: &str, port: u16) {
+    let lang = app.state::<Mutex<AppCfg>>().lock().unwrap().lang.clone();
+    let lang_q = if lang.is_empty() { String::new() } else { format!("&lang={lang}") };
+    if let (Some(w), Ok(url)) = (app.get_webview(MAIN), Url::parse(&format!("http://127.0.0.1:{port}/auth?t={key}{lang_q}"))) {
+        let _ = w.navigate(url);
+    }
 }
 
 // ---------- ссылка для OBS из /api/status ----------
@@ -1591,7 +1599,7 @@ fn main() {
         .manage(Browser::default())
         .manage(PanelKey::default())
         .manage(appsound::Sessions::default())
-        .invoke_handler(tauri::generate_handler![app_state, start_role, set_remember, set_lang, apply_update, app_ui, store_load, store_save, relay_open, relay_close, relay_status, app_log, open_logs, open_data, crash_dismiss, browser_open, browser_place, browser_visible, browser_close, browser_nav, panel_key, media_support, appsound::appsound_list, appsound::appsound_start, appsound::appsound_beat, appsound::appsound_stop])
+        .invoke_handler(tauri::generate_handler![app_state, start_role, set_remember, set_lang, apply_update, app_ui, store_load, store_save, relay_open, relay_close, relay_status, app_log, open_logs, open_data, crash_dismiss, browser_open, browser_place, browser_visible, browser_close, browser_nav, panel_key, host_window, media_support, appsound::appsound_list, appsound::appsound_start, appsound::appsound_beat, appsound::appsound_stop])
         .setup(move |app| {
             let handle = app.handle().clone();
             let exe = std::env::current_exe()?;
@@ -1649,12 +1657,13 @@ fn main() {
                     NewWindowResponse::Deny
                 })
                 // «Скачать файл вручную» (файл для CS2) → в папку «Загрузки»
-                .on_download(move |_webview, event| {
+                .on_download(move |webview, event| {
                     match event {
                         DownloadEvent::Requested { url, destination } => {
-                            // скачивать можно только с нашего сервера (файл для CS2)
+                            // скачивать можно только с нашего сервера (файл для CS2) и то, что сделал сам пульт (бэкап, вид пульта)
                             let port = dl.state::<Server>().port.load(Ordering::SeqCst);
-                            if !is_server_url(&url, port) {
+                            let own_file = url.scheme() == "blob" && webview.url().map(|u| is_app_url(&u)).unwrap_or(false);
+                            if !own_file && !is_server_url(&url, port) {
                                 return false;
                             }
                             if let Ok(dir) = dl.path().download_dir() {
@@ -1724,14 +1733,14 @@ fn main() {
             // ---- трей ----
             let open = MenuItem::with_id(app, "open", t.open, true, None::<&str>)?;
             let copy = MenuItem::with_id(app, "copy_obs", t.copy_obs, true, None::<&str>)?;
-            let panel = MenuItem::with_id(app, "open_panel", t.open_panel, true, None::<&str>)?;
+            let old = MenuItem::with_id(app, "old_window", t.old_window, true, None::<&str>)?;
             let switch = MenuItem::with_id(app, "switch_role", t.switch_role, true, None::<&str>)?;
             let auto_on = handle.autolaunch().is_enabled().unwrap_or(false);
             let auto = CheckMenuItem::with_id(app, "autostart", t.autostart, true, auto_on, None::<&str>)?;
             let quit_item = MenuItem::with_id(app, "quit", t.quit, true, None::<&str>)?;
             let sep1 = PredefinedMenuItem::separator(app)?;
             let sep2 = PredefinedMenuItem::separator(app)?;
-            let menu = Menu::with_items(app, &[&open, &panel, &copy, &switch, &sep1, &auto, &sep2, &quit_item])?;
+            let menu = Menu::with_items(app, &[&open, &copy, &switch, &old, &sep1, &auto, &sep2, &quit_item])?;
             app.manage(TrayItems { autostart: auto });
 
             TrayIconBuilder::with_id("main")
@@ -1742,7 +1751,7 @@ fn main() {
                 .on_menu_event(|app, event| match event.id().0.as_str() {
                     "open" => show_main(app),
                     "copy_obs" => copy_obs_link(app),
-                    "open_panel" => ask_panel(app),
+                    "old_window" => ask_host(app),
                     "switch_role" => {
                         let app = app.clone();
                         thread::spawn(move || to_start_page(&app));

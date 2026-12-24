@@ -92,7 +92,7 @@
   // Ключ одноразовый и живёт минуту. В приложении его отдаёт окну сама программа (команда panel_key), без приложения
   // (разработка, тесты) он приходит во фрагменте адреса #hk=…&port=…: фрагмент не уходит на сервер и в Referer,
   // а boot() сразу стирает его из адреса. Ключ меняется на сессию «стример-пульт» и ключи комнаты.
-  let link = null;   // { room, url, pass }
+  let link = null;   // { room, url, base, pass }
   const okPort = v => { const n = Number(v); return Number.isInteger(n) && n >= 1024 && n <= 65534 ? n : 0; };
   window.hudiniStreamer = {
     // до того, как boot() сотрёт адрес
@@ -115,13 +115,16 @@
       if(!r.ok || !j.ok) return fail(tr(j.error || 'Ключ входа недействителен: нажми «Открыть пульт» в Hudini Host ещё раз'));
       const room = typeof cleanRoom === 'function' ? cleanRoom(j.room) : null;
       if(!room || !await roomKeysOk(room)) return fail(tr('Hudini Host прислал повреждённые ключи комнаты.'));
-      link = { room:room.code, url:`ws://127.0.0.1:${sk.port}/mqtt`, pass:String(j.pass || '') };
+      link = { room:room.code, url:`ws://127.0.0.1:${sk.port}/mqtt`, base:`http://127.0.0.1:${sk.port}`, pass:String(j.pass || '') };
       // окно стримера: списка сессий модератора здесь нет
       document.body.classList.add('streamer-panel');
       document.title = 'Hudini · ' + tr('пульт стримера');
       document.getElementById('moreBtn').title = tr('Рамка, имя, очистка');   // the password is not offered here: this window gets its keys from the Host
+      dispatchEvent(new Event('hudini:streamer'));
       return { room };
     },
+    // the program's own address and the password of this session (host/api.js)
+    api:() => link && { base:link.base, pass:link.pass },
     // комната самого Hudini Host (пусто: это пульт модератора)
     hostRoom:() => link?.room || '',
     // reopenHome(): своя комната — прямо к Hudini Host на этом ПК с логином стримера

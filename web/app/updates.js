@@ -4,6 +4,7 @@
 // Nothing here restarts the app by itself: only the buttons do. Used by the start screen and the moderator panel,
 // and by the streamer panel for the update button. A restart is confirmed in a window of its own: always in the
 // moderator role, and in the streamer role when the program says the stream is (or may be) live.
+// In the streamer's panel the same windows talk to the program directly: start({ program }), see panel/host/program.js.
 (function(){
   'use strict';
   const tauri = window.__TAURI__;
@@ -18,6 +19,7 @@
   const KINDS = { hotfix:['хотфикс', 'Вышло исправление'], version:['новая версия', 'Вышла новая версия'], beta:['бета', 'Вышла новая бета-версия'] };
   const LATER = 'hudini.upd.later', HEARD = 'hudini.upd.heard', WAIT = 'hudini.upd.rbWait';
   let on = false, popups = false, listening = false, info = null, entries = null, view = null, poll = 0, retry = 0;
+  let program = null;   // the streamer's panel: { ask(request) → the same answer, run(action, confirmed), live() → '', 'on' or 'unknown' }
 
   // ---------- the program ----------
   function ask(op = 'info', value, more){
@@ -26,7 +28,8 @@
     const request = { op, value, lang:lang(), log:!entries, ...more };
     // right after the role is chosen the program may still be starting: ask again until it has answered once
     const again = () => { clearTimeout(retry); if(on && !info) retry = setTimeout(() => ask(), 1500); };
-    tauri.core.invoke('app_ui', { request }).then(again, again);
+    if(program) program.ask(request).then(got, e => say(tr(e.message))).then(again);
+    else tauri.core.invoke('app_ui', { request }).then(again, again);
   }
   function got(i){
     if(!on || !i?.upd) return;
@@ -35,7 +38,7 @@
     if(i.error) say(tr(i.error));
     clearTimeout(poll);
     if(i.upd.state === 'checking' || i.upd.state === 'downloading') poll = setTimeout(() => ask(), 1000);
-    announce();
+    announce(); heldBack();
     if(view === 'settings') render();
     if(popups) popup();
   }
@@ -50,9 +53,10 @@
   // what to show by itself (start screen): first what is new, then a downloaded update
   function popup(){
     if(view === 'settings') return;
+    if(program && window.HudiniUI?.tourPending()) return;   // the panel's tour comes first
     if(info.ui?.whatsNew){ if(view !== 'news' && entries) news(); return; }
     const u = info.upd;
-    if(u.state === 'ready' && session(LATER) !== String(u.latest)){ if(view !== 'offer') offer(); }
+    if(popups !== 'news' && u.state === 'ready' && session(LATER) !== String(u.latest)){ if(view !== 'offer') offer(); }
     else if(view === 'news') close();
   }
 
@@ -63,13 +67,28 @@
   // ui: busy(true/false) switches the buttons that started the request, error(text) shows why it failed
   function run(action, confirmed, ui){
     pending = { action, ui };
+    if(program) return runHere(action, confirmed, ui);
     if(action === 'rollback') return ask('rollback', undefined, { confirm:confirmed });
     ui.busy(true);
     tauri.core.invoke('apply_update', { confirmed }).catch(e => { ui.busy(false); ui.error(String(e?.message || e)); });
   }
-  // The moderator role asks first: its program cannot see the stream, the panel may know it from the streamer's widget
-  function modRestart(action, ver, download, ui){
-    confirmBox({ action, mod:true, live:window.hudiniStreamLive?.() || null, ver, download }, () => run(action, true, ui));
+  async function runHere(action, confirmed, ui){
+    ui.busy(true);
+    const held = info?.upd?.held?.n;
+    try{ await program.run(action, confirmed); waiting = confirmed ? null : { action, ui, held }; ui.busy(false); ask(); }
+    catch(e){ ui.busy(false); e.ask ? onConfirm(e.ask) : ui.error(tr(e.message)); }
+  }
+  // downloaded, but not restarted: the stream began meanwhile
+  let waiting = null;
+  function heldBack(){
+    const held = info.upd.held;
+    if(!waiting || !held || held.n === waiting.held) return;
+    pending = waiting; waiting = null; onConfirm(held);
+  }
+  // Every restart is confirmed. The moderator's program cannot see the stream, the panel may know it from the streamer's widget
+  function restart(action, ver, download, ui){
+    const live = program ? program.live() : window.hudiniStreamLive?.() || null;
+    confirmBox({ action, mod:!program, live, ver, download }, () => run(action, !program || !!live, ui));
   }
   function onConfirm(q){
     if(!pending || q?.action !== pending.action) return;
@@ -139,7 +158,7 @@
   }
   // the buttons of the windows of this file
   const windowUi = { busy:b => { for(const id of ['auApply', 'auNow']) if($(id)) $(id).disabled = b; }, error:t => say(t) };
-  const apply = () => modRestart('apply', found(), info?.upd?.state === 'available', windowUi);
+  const apply = () => restart('apply', found(), info?.upd?.state === 'available', windowUi);
 
   function news(){
     const w = info.ui.whatsNew, e = entries?.find(x => x.ver === w.ver), beta = !!w.beta;
@@ -159,7 +178,7 @@
     const row = el('div', null, 'k-row k-wrap k-end');
     row.append(button('auLater', 'Позже', () => { session(LATER, ver); close(); }),
       button('auNow', u.state === 'ready' ? '🔄 Обновить и перезапустить' : '⬇ Скачать и перезапустить', apply, 'k-primary k-multi'));
-    box.append(vers, body, el('p', 'Приложение перезапустится, соединение со стримером прервётся на пару секунд.'), err, row); $('auLater').focus();
+    box.append(vers, body, el('p', program ? 'Оверлей пропадёт со стрима на пару секунд.' : 'Приложение перезапустится, соединение со стримером прервётся на пару секунд.'), err, row); $('auLater').focus();
   }
 
   function settings(){
@@ -170,11 +189,11 @@
     const when = el('div', null, 'k-hint'); when.id = 'auWhen';
     const err = el('div', null, 'k-banner k-bad'); err.id = 'auErr'; err.hidden = true;
     const row = el('div', null, 'k-row k-wrap');
-    row.append(button('auCheck', '🔄 Проверить', () => ask('check')), button('auApply', '', apply, 'k-primary k-grow k-multi'));
+    row.append(button('auCheck', '🔄 Проверить', () => { raw($('auStateTxt'), tr('Проверяю…')); ask('check'); }), button('auApply', '', apply, 'k-primary k-grow k-multi'));
     const roll = el('div', null, 'k-banner k-warn uproll'); roll.id = 'auRoll';
     const rollTxt = el('span'); rollTxt.id = 'auRollTxt';
     const rollRow = el('div', null, 'k-row k-wrap');
-    rollRow.append(button('auRollNow', '', () => { const v = info?.upd?.rollback?.ver; if(v) modRestart('rollback', String(v), true, windowUi); }, 'k-multi'),
+    rollRow.append(button('auRollNow', '', () => { const v = info?.upd?.rollback?.ver; if(v) restart('rollback', String(v), true, windowUi); }, 'k-multi'),
       button('auRollWait', 'Ждать новую стабильную', () => { try{ localStorage.setItem(WAIT, String(info?.upd?.rollback?.ver)); }catch{} render(); }, 'k-multi'));
     roll.append(el('b', 'Твоя версия новее последней стабильной'), rollTxt, rollRow);
     const chan = el('div', null, 'k-fld'); chan.id = 'auChan';
@@ -251,27 +270,28 @@
     if($('auCss')) return;
     const css = document.createElement('link'); css.id = 'auCss'; css.rel = 'stylesheet'; css.href = new URL('updates.css?v=2', SRC).href; document.head.append(css);
   }
+  addEventListener('hudini:tourend', () => { if(program && popups && info) popup(); });
   tauri?.event?.listen('hudini-confirm', e => onConfirm(e.payload));
 
   window.HudiniUpdates = {
-    // the moderator's Host is running: start asking it. popups: show «what is new» and a downloaded update by itself
+    // the program is running: start asking it. popups: show «what is new» and a downloaded update by itself ('news': only the first)
     start(opts = {}){
-      if(!tauri) return;
-      popups = !!opts.popups;
+      if(!tauri && !opts.program) return;
+      popups = opts.popups || false; program = opts.program || null;
       if(on) return;
       on = true;
       styles();
-      if(!listening && tauri.event){ listening = true; tauri.event.listen('hudini-info', e => got(e.payload)); tauri.event.listen('hudini-update', () => ask()); }
+      if(!listening && tauri?.event){ listening = true; tauri.event.listen('hudini-info', e => got(e.payload)); tauri.event.listen('hudini-update', () => ask()); }
       ask();
     },
-    stop(){ on = false; info = null; entries = null; pending = null; clearTimeout(poll); clearTimeout(retry); close(); closeConfirm(); },
+    stop(){ on = false; info = null; entries = null; pending = waiting = program = null; clearTimeout(poll); clearTimeout(retry); close(); closeConfirm(); },
     active:() => on,
     open:() => { if(on) settings(); },
     offer:() => { if(on) offer(); },
     // a one-click update button: the moderator role asks first, the streamer's program asks back while the stream is live
     install(ui){
-      if(!tauri) return;
-      if(on) modRestart('apply', found(), info?.upd?.state === 'available', ui); else run('apply', false, ui);
+      if(!tauri && !on) return;
+      if(on) restart('apply', found(), info?.upd?.state === 'available', ui); else run('apply', false, ui);
     },
   };
   const SRC = document.currentScript.src;

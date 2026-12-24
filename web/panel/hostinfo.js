@@ -37,16 +37,18 @@
     return n;
   }
   function fire(always){
-    const sig = JSON.stringify([ready(), ready() ? [data.channel, data.ver, data.mods] : null, curCode(), appVer]);
+    const sig = JSON.stringify([ready(), ready() ? [data.channel, data.ver, data.mods, data.host] : null, curCode(), appVer]);
     if(!always && sig === lastSig) return;
     lastSig = sig;
     for(const fn of [...subs]) try{ fn(); }catch(e){ console.error(e); }
   }
+  const kinds = v => (Array.isArray(v) ? v : []).filter(k => ['cam', 'screen', 'mic'].includes(k));
   function clean(d){
     const str = (v, max) => typeof v === 'string' ? v.slice(0, max) : '';
     return { ver:str(d.ver, 30), channel:/^[a-z0-9_]{3,25}$/.test(d.channel) ? d.channel : '', chset:d.chset === true,
       et:/^[A-Za-z0-9_-]{16,64}$/.test(d.et) ? d.et : '', emy:Number(d.emy) || 0,
-      mods:(Array.isArray(d.mods) ? d.mods : []).slice(0, 100).map(m => ({ name:cleanName(m?.name), ver:str(m?.ver, 30), old:m?.old === true })) };
+      mods:(Array.isArray(d.mods) ? d.mods : []).slice(0, 100).map(m => ({ name:cleanName(m?.name), ver:str(m?.ver, 30), old:m?.old === true, id:str(m?.id, 64), live:kinds(m?.live) })),
+      host:{ name:cleanName(d.host?.name), live:kinds(d.host?.live) } };
   }
   // имя и версия пульта; из пульта стримера, пока в Host канал не задавали, ещё и канал этой комнаты (перенос со старой версии)
   async function send(){
@@ -124,7 +126,8 @@
     ready,
     channel:() => ready() ? data.channel : '',
     hostVersion:() => ready() ? data.ver : '',
-    mods:() => ready() ? data.mods.map(({ name, ver, old }) => ({ name, ver, old })) : null,   // модераторы на связи; null: Host ещё не сказал
+    mods:() => ready() ? data.mods.map(m => ({ ...m })) : null,   // модераторы на связи; null: Host ещё не сказал
+    host:() => ready() ? data.host : null,   // имя стримера и что он показывает
     appVersion:() => appVer,
     outdatedMods:() => ready() && document.body.classList.contains('streamer-panel') ? data.mods.filter(m => m.old).map(({ name, ver }) => ({ name, ver })) : [],
     getName, setName,

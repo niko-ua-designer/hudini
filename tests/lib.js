@@ -143,7 +143,8 @@ const pageErrors = [];
 async function spin(page){ await page.click('#gSpin'); await sleep(700); }
 // Delete the giveaway the way a moderator does: it is selected and the Delete key is pressed
 async function deleteGiveaway(page){ await page.evaluate(() => { document.activeElement?.blur(); select(stageOf(giveCurrent()).id); }); await page.keyboard.press('Delete'); }
-async function newPage(name, { w = 1600, h = 900, lang = 'ru', irc = false, tour = false, askName = false, addHidden = false, app = !name.startsWith('widget') } = {}){
+async function newPage(name, { w = 1600, h = 900, lang = 'ru', irc = false, tour = false, view = 'canvas', askName = false, addHidden = false, app = !name.startsWith('widget') } = {}){
+  // view: what the streamer's panel shows in the middle, 'canvas' or 'live' («Эфир»)
   // addHidden: the saved choice «new elements hidden» (tests show what they add); null: never chosen
   // HUDINI_TEST_GPU=1: real GPU (Vulkan) instead of software GL: smooth 3D and animations in screen recordings
   browser ||= await chromium.launch({ args: [...extraArgs, ...(process.env.HUDINI_TEST_GPU ? ['--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=vulkan', '--enable-features=Vulkan', '--disable-vulkan-surface'] : [])] });
@@ -156,14 +157,14 @@ async function newPage(name, { w = 1600, h = 900, lang = 'ru', irc = false, tour
     await ctx.exposeFunction('__relayOpen', port => relayFor(port));
     await ctx.addInitScript(fakeTauri);
   }
-  await ctx.addInitScript(([l, tour, app, askName]) => { try{
+  await ctx.addInitScript(([l, tour, app, askName, view]) => { try{
     localStorage.setItem('hudini.lang', l);
     if(!askName) localStorage.setItem('overlay.nameAsked', '1');   // the moderator's name question is covered by its own test
     const snooze = Date.now() + 864e5;
     if(app){ const s = JSON.parse(localStorage.getItem('fake.store') || '{}'); if(!s['overlay.vaultWarn']){ s['overlay.vaultWarn'] = snooze; localStorage.setItem('fake.store', JSON.stringify(s)); } }
     else if(!localStorage.getItem('store:overlay.vaultWarn')) localStorage.setItem('store:overlay.vaultWarn', String(snooze));
-    if(!tour && !localStorage.getItem('hudini.ui')) localStorage.setItem('hudini.ui', JSON.stringify({ v:1, tour:2 }));
-  }catch{} }, [lang, tour, app, askName]);
+    if(!tour && !localStorage.getItem('hudini.ui')) localStorage.setItem('hudini.ui', JSON.stringify({ v:1, tour:3, view }));
+  }catch{} }, [lang, tour, app, askName, view]);
   if(addHidden !== null) await ctx.addInitScript(([v, app]) => { try{
     if(app){ const s = JSON.parse(localStorage.getItem('fake.store') || '{}'); if(!('overlay.addHidden' in s)){ s['overlay.addHidden'] = v; localStorage.setItem('fake.store', JSON.stringify(s)); } }
     else if(localStorage.getItem('store:overlay.addHidden') == null) localStorage.setItem('store:overlay.addHidden', JSON.stringify(v));

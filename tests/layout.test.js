@@ -39,14 +39,14 @@ const { step, check, eq } = T;
     }
     await p.click('#webBtn'); await p.waitForTimeout(250);
     eq(await covered(), [true, 'true'], 'without the browser column the panel is there');
-    // two header buttons hide the left and the right panel; the canvas takes the room; the choice is remembered
+    // two header buttons hide the page of the left panel (its tabs stay) and the right panel; the canvas takes the room; the choice is remembered
     const hb = await p.evaluate(() => ['hideLBtn', 'hideRBtn'].map(id => { const b = document.getElementById(id), r = b?.getBoundingClientRect(), h = document.querySelector('header').getBoundingClientRect(); return !!b && b.offsetParent !== null && r.width > 8 && r.left >= h.left && r.right <= h.right + 1 && r.right <= innerWidth && /\S/.test(b.title); }));
     check(hb[0] && hb[1], 'both panel buttons are in the header, fit, and have a title', hb);
-    const geo = () => p.evaluate(() => ({ l: document.getElementById('left').offsetParent !== null, r: document.getElementById('right').offsetParent !== null, stage: document.getElementById('stageBox').clientWidth, fit: document.getElementById('stage').getBoundingClientRect().width }));
+    const geo = () => p.evaluate(() => ({ l: !document.body.classList.contains('page-closed'), tabs: document.querySelector('[data-tab=add]').offsetParent !== null, r: document.getElementById('right').offsetParent !== null, stage: document.getElementById('stageBox').clientWidth, fit: document.getElementById('stage').getBoundingClientRect().width }));
     const g0 = await geo();
     await p.click('#hideLBtn'); await p.waitForTimeout(250);
     const g1 = await geo();
-    check(!g1.l && g1.r && g1.stage > g0.stage + 200 && g1.fit > g0.fit, 'the left button hides the left panel and the canvas grows', [g0, g1]);
+    check(!g1.l && g1.tabs && g1.r && g1.stage > g0.stage + 200 && g1.fit > g0.fit, 'the left button hides the left page, the tabs stay, and the canvas grows', [g0, g1]);
     await p.click('#hideRBtn'); await p.waitForTimeout(250);
     const g2 = await geo();
     check(!g2.l && !g2.r && g2.stage > g1.stage + 200, 'the right button hides the right panel too', [g1, g2]);
