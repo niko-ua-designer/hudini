@@ -36,7 +36,7 @@ const { step, check, eq, until, sleep } = T;
   // where a cursor stands, in percent of the canvas (it is moved by transform only)
   const curs = p => p.evaluate(() => [...document.querySelectorAll('#curLayer .cur')].map(c => { const m = /translate3d\((-?[\d.]+)px, (-?[\d.]+)px/.exec(c.style.transform) || [];
     return { x: m[1] / stage.clientWidth * 100, y: m[2] / stage.clientHeight * 100, left: c.style.left + c.style.top, n: c.lastChild.textContent, col: c.style.getPropertyValue('--c') }; }));
-  const shots = process.env.HUDINI_SHOT_DIR || '/tmp/claude-1000/-mnt-2606f0bd-2791-4916-a6ac-8604ac4ba5a0-Documents-Projects-hudini/e92e809b-8c6c-4984-99c4-a74beeaa7e55/scratchpad/cursors';
+  const shots = process.env.HUDINI_SHOT_DIR;
 
   await step('the first panel\'s cursor shows on the second at the same place', async () => {
     check(await mod.evaluate(() => document.getElementById('curOn').checked), 'on by default');

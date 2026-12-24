@@ -13,8 +13,7 @@ const FILES = ['widget/widget.html', 'shared/core.js', 'shared/core.css', 'share
 const ORIG = Object.fromEntries(FILES.map(f => [f, fs.readFileSync(path.join(T.ROOT, 'web', f), 'utf8')]));
 const VER = Number(/const WIDGET_VER\s*=\s*(\d+)/.exec(ORIG['widget/widget.html'])[1]);
 const SEQ = 1_780_000_000;
-const OFF = Number(process.env.HUDINI_TEST_PORT_OFFSET || 0);
-const HPORT = T.PORTS.host + 60, SPORT = 19400 + OFF;
+const HPORT = T.PORTS.host + 60, SPORT = T.PORTS.web + 30;
 const TEST_SERVER = path.join(HOST, '.sitesig-test.js'), NOKEY_SERVER = path.join(HOST, '.sitesig-nokey-test.js');
 const cleanUp = () => { for(const f of [TEST_SERVER, NOKEY_SERVER]) fs.rmSync(f, { force: true }); };
 

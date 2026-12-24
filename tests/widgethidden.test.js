@@ -51,6 +51,20 @@ const { step, check, eq, until, sleep } = T;
     check(await until(async () => !(await paused())), 'the video plays');
   });
 
+  await step('frames of the motion animation run only while something moves', async () => {
+    const left = () => wid.evaluate(() => document.querySelector('.el[data-id="txt"]').style.left);
+    const moves = async () => { const before = await left(); await sleep(300); return await left() !== before; };
+    const rests = () => until(() => wid.evaluate(() => !animRunning));
+    check(await rests(), 'nothing moves: no frames');
+    await edit(`by('txt').kf = sanitizeKf({ f: [{ x: 10, y: 50, d: 2000, e: 'linear' }, { x: 90, y: 50, d: 2000, e: 'linear' }], mode: 'pingpong', playing: true, start: Date.now() });`);
+    check(await until(moves), 'the text moves');
+    await show('txt', false); check(await rests(), 'hidden: no frames');
+    await show('txt', true); check(await until(moves), 'shown again: it moves');
+    await edit(`by('txt').kf.playing = false;`);
+    check(await rests(), 'stopped: no frames');
+    eq(await left(), await wid.evaluate(() => lastState.els.find(e => e.id === 'txt').x + '%'), 'the text is back in its place');
+  });
+
   await step('the streamer hides the whole overlay', async () => {
     await host.api('/api/control', { action: 'hide' });
     check(await until(async () => (await look('txt')).join() === 'hidden,paused'), 'nothing is rendered', await look('txt'));

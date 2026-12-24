@@ -55,7 +55,7 @@ const upstream = http.createServer((req, res) => {
 });
 
 (async () => {
-  const UP = 18390 + Number(process.env.HUDINI_TEST_PORT_OFFSET || 0);
+  const UP = T.PORTS.web + 30;
   await new Promise(r => upstream.listen(UP, '127.0.0.1', r));
   const S = await T.stack({ irc: true, hostEnv: { OVERLAY_SITE: 'off', HUDINI_TEST_EMOTES: `http://127.0.0.1:${UP}` } });
   const { panel, widget, host } = S;

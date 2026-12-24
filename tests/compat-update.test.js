@@ -7,7 +7,7 @@ const { execFileSync, spawn } = require('child_process');
 const T = require('./lib');
 const { step, check, eq, until } = T;
 const WORK = path.join(T.ROOT, 'temp', 'compat', 'update');
-const OFF = Number(process.env.HUDINI_TEST_PORT_OFFSET || 0), HPORT = 17830 + OFF, WEB = 19300 + OFF;
+const HPORT = T.PORTS.host + 40, WEB = T.PORTS.web + 30;
 const NOW = /^const VERSION = '([^']+)'/m.exec(fs.readFileSync(path.join(T.ROOT, 'server/server.js'), 'utf8'))[1], FINAL = NOW.split('-')[0];
 const keys = crypto.generateKeyPairSync('ed25519'), pub = keys.publicKey.export({ format: 'der', type: 'spki' }).toString('base64');
 const sha = b => crypto.createHash('sha256').update(b).digest('hex');

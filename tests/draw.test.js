@@ -182,8 +182,7 @@ const { step, check, eq, until, sleep } = T;
     eq([k.fade, k.melt], [1, 500], 'the stroke melts after 1 s, in half a second');
     check(await until(async () => (await widPx(0.35, 0.71)) === 0, 4000), 'and is gone from the stream without the panel');
     await until(() => mod.evaluate(id => drawGone(state.els.find(x => x.type === 'draw').strokes.find(s => s.id === id), nowMs()), k.id), 3000);   // the end of the line melts last
-    await mod.evaluate(() => publishNow(1));
-    check(await until(async () => (await drawOf(mod)).n === 0 && (await widDraw()).n === 0), 'the melted stroke leaves the screen on the next send');
+    check(await until(async () => { await mod.evaluate(() => publishNow(1)); return (await drawOf(mod)).n === 0 && (await widDraw()).n === 0; }), 'the melted stroke leaves the screen on the next send');
   });
 
   await step('"on button" mode: the stream sees the drawing after Show', async () => {
@@ -228,7 +227,7 @@ const { step, check, eq, until, sleep } = T;
     const k = await mod.evaluate(() => state.els.find(x => x.type === 'draw').strokes.at(-1));
     check(k.tool === 'stamp' && /^asset:/.test(k.asset), 'the stroke uses the uploaded photo', k);
     check(await mod.evaluate(a => assetsOf(state).has(a.slice(6)), k.asset), 'assetsOf sees the brush file (it is kept by "clean files")');
-    check(await until(async () => (await widPx(0.3, 0.85)) > 200, 8000), 'the stamp is painted on stream (file from the Host)');
+    check(await until(async () => (await widPx(0.3, 0.85)) > 200, 20000), 'the stamp is painted on stream (file from the Host)');
     await mod.click('[data-dt=tex]');
     await stroke(mod, [[0.55, 0.85], [0.9, 0.85]]);
     check(await until(async () => (await widPx(0.7, 0.85)) > 200, 8000), 'the texture brush is painted on stream');

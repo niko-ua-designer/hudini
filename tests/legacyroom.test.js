@@ -2,9 +2,9 @@
 // without keys, and the moderator cannot join. On start the Host makes its own room once and asks to update OBS.
 'use strict';
 const fs = require('fs'), os = require('os'), path = require('path'), crypto = require('crypto');
-const { check, step, eq, finish, startHost } = require('./lib.js');
+const { check, step, eq, finish, startHost, PORTS } = require('./lib.js');
 
-const PORT = '27900';
+const PORT = String(PORTS.host);
 function legacyDir(extra = {}){
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hudini-legacy-'));
   const k = crypto.randomBytes(32).toString('base64url');

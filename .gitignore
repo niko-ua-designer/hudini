@@ -7,3 +7,6 @@ hudini-signing.*
 hudini-site-signing.*
 data/
 _site/
+
+# Temporary files of a test run (removed when it ends)
+tests/.tmp-*/
