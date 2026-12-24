@@ -17,6 +17,8 @@ window.HudiniNotices = (() => {
     s.modErr && { cls:'bad', icon:'⚠', text:'Порт модераторов не открылся: они не смогут подключиться.', acts:[] },
     s.roomNotice && { cls:'warn', icon:'🔑', text:'Комната обновлена: старая не пускала модераторов. Вставь в OBS новую ссылку и отправь модераторам новый код.', acts:[
       ['📋 Ссылка для OBS', () => copy(HostApi.get().obsLink, 'Скопировано: вставь в OBS')], ['📋 Код для модератора', () => copy(HostApi.get().code, 'Код скопирован ✓')], ['Готово', () => HostApi.send('/api/notice', { id:'room' }), true]] },
+    s.cfNotice && !s.roomNotice && { cls:'warn', icon:'🔑', text:'Модераторы подключаются напрямую. Скопируй новый код и отправь его модератору: старые ссылки перестали работать.', acts:[
+      ['📋 Код для модератора', () => copy(HostApi.get().code, 'Код скопирован ✓')], ['Готово', () => HostApi.send('/api/notice', { id:'cf' }), true]] },
     s.room && !s.obsOnline && { cls:'warn', icon:'📺', text:'OBS не видит оверлей.', acts:[['📋 Ссылка для OBS', () => copy(HostApi.get().obsLink, 'Скопировано: вставь в OBS'), true]] },
   ];
   // in «Эфир» the button of the switch is right below, so there the notice has none of its own

@@ -56,7 +56,7 @@
   $('oldHostBtn').onclick = () => TAURI.invoke('host_window').catch(e => toast('⚠ ' + (e?.message || e), 5000));
   // stops the server; the program itself returns the window to its first screen
   $('roleBtn').onclick = async () => {
-    if(await kitConfirm('Программа остановит сервер: оверлей пропадёт со стрима, модераторы отключатся.', { title:'Сменить роль?', ok:'Сменить роль', danger:true })) location.href = HostApi.base() + '/__role';
+    if(await kitConfirm('Программа остановит сервер: оверлей пропадёт со стрима, модераторы отключатся.', { title:'Сменить роль?', ok:'Сменить роль', danger:true })) TAURI.invoke('change_role').catch(e => toast('⚠ ' + (e?.message || e), 5000));
   };
 
   if(HostApi.on()) start(); else addEventListener('hudini:streamer', start, { once:true });

@@ -2874,7 +2874,7 @@ const local = http.createServer(async (req, res) => {
         return send(res, 200, JSON.stringify({ ok:true }), 'application/json');
       }
       if(req.method==='POST' && p==='/api/mods/kick'){ kickMods('streamer disconnected everyone'); return send(res, 200, JSON.stringify({ ok:true }), 'application/json'); }
-      if(req.method==='POST' && p==='/api/notice'){ const { id } = JSON.parse(await readBody(req, 1024)); if(id==='cf'){ delete cfg.cfNotice; saveCfg(); } if(id==='room'){ delete cfg.roomNotice; saveCfg(); } return send(res, 200, JSON.stringify({ ok:true }), 'application/json'); }
+      if(req.method==='POST' && p==='/api/notice'){ const { id } = JSON.parse(await readBody(req, 1024)); if(id==='cf'){ delete cfg.cfNotice; saveCfg(); } if(id==='room'){ delete cfg.roomNotice; delete cfg.cfNotice; saveCfg(); } return send(res, 200, JSON.stringify({ ok:true }), 'application/json'); }
       if(req.method==='POST' && p==='/api/control'){
         const { action, key, on, value } = JSON.parse(await readBody(req, 1024));
         if(['mediaallow', 'mediadeny', 'mediastop', 'mediaoff', 'mediaon'].includes(action)) mediaAction(action, key);

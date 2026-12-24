@@ -267,6 +267,8 @@ struct Server {
     tray: AtomicBool,
     // баннер о прошлом падении на странице управления уже показан в этом запуске
     crash_shown: AtomicBool,
+    // в окне сейчас страница управления сервера (старое окно): только с неё работает ссылка /__role
+    host_page: AtomicBool,
     // запуск и остановка сервера по очереди: перезапуск после падения, смена роли и «Сменить роль» не должны
     // запустить два сервера сразу (лишний остался бы без хозяина)
     spawning: Mutex<()>,
@@ -508,6 +510,17 @@ fn on_panel(app: &AppHandle) -> bool {
 // Только наш сервер: http://localhost:<порт сервера>/ (другие программы на localhost в окно не пускаем)
 fn is_server_url(u: &Url, port: u16) -> bool {
     port != 0 && u.scheme() == "http" && matches!(u.host_str(), Some("localhost") | Some("127.0.0.1")) && u.port() == Some(port)
+}
+
+// Ссылка «Сменить роль» старого окна. Сайт на холсте пульта тоже может перейти по этому адресу внутри своей рамки
+// (на macOS и Linux переходы рамок приходят сюда же), поэтому верим ей, только когда открыто само старое окно
+fn is_role_link(u: &Url, port: u16, host_page: bool) -> bool {
+    host_page && is_server_url(u, port) && u.path() == "/__role"
+}
+
+// Файл, который сделала сама страница приложения (бэкап, вид пульта), а не сайт в рамке внутри неё
+fn is_own_file(u: &Url) -> bool {
+    u.scheme() == "blob" && Url::parse(u.path()).is_ok_and(|inner| is_app_url(&inner))
 }
 
 // Наружу открываем только https-ссылки (никаких file:, javascript:, smb: и прочих схем)
@@ -821,6 +834,12 @@ fn to_start_page(app: &AppHandle) {
         let _ = w.navigate(url);
     }
     show_main(app);
+}
+
+// «Сменить роль»: в пульте, в старом окне и в трее
+#[tauri::command]
+fn change_role(app: AppHandle) {
+    thread::spawn(move || to_start_page(&app));
 }
 
 fn quit(app: &AppHandle) {
@@ -1599,7 +1618,7 @@ fn main() {
         .manage(Browser::default())
         .manage(PanelKey::default())
         .manage(appsound::Sessions::default())
-        .invoke_handler(tauri::generate_handler![app_state, start_role, set_remember, set_lang, apply_update, app_ui, store_load, store_save, relay_open, relay_close, relay_status, app_log, open_logs, open_data, crash_dismiss, browser_open, browser_place, browser_visible, browser_close, browser_nav, panel_key, host_window, media_support, appsound::appsound_list, appsound::appsound_start, appsound::appsound_beat, appsound::appsound_stop])
+        .invoke_handler(tauri::generate_handler![app_state, start_role, set_remember, set_lang, apply_update, app_ui, store_load, store_save, relay_open, relay_close, relay_status, app_log, open_logs, open_data, crash_dismiss, browser_open, browser_place, browser_visible, browser_close, browser_nav, panel_key, host_window, change_role, media_support, appsound::appsound_list, appsound::appsound_start, appsound::appsound_beat, appsound::appsound_stop])
         .setup(move |app| {
             let handle = app.handle().clone();
             let exe = std::env::current_exe()?;
@@ -1640,10 +1659,8 @@ fn main() {
                 // в окне только страницы приложения и страница управления; остальные ссылки — в обычном браузере
                 .on_navigation(move |url| {
                     let port = nav.state::<Server>().port.load(Ordering::SeqCst);
-                    // ссылка «Сменить роль» на странице управления: сервер останавливаем, окно возвращаем на первый экран
-                    if is_server_url(url, port) && url.path() == "/__role" {
-                        let app = nav.clone();
-                        thread::spawn(move || to_start_page(&app));
+                    if is_role_link(url, port, nav.state::<Server>().host_page.load(Ordering::SeqCst)) {
+                        change_role(nav.clone());
                         return false;
                     }
                     if is_app_url(url) || is_server_url(url, port) || url.as_str() == "about:blank" {
@@ -1657,13 +1674,12 @@ fn main() {
                     NewWindowResponse::Deny
                 })
                 // «Скачать файл вручную» (файл для CS2) → в папку «Загрузки»
-                .on_download(move |webview, event| {
+                .on_download(move |_webview, event| {
                     match event {
                         DownloadEvent::Requested { url, destination } => {
                             // скачивать можно только с нашего сервера (файл для CS2) и то, что сделал сам пульт (бэкап, вид пульта)
                             let port = dl.state::<Server>().port.load(Ordering::SeqCst);
-                            let own_file = url.scheme() == "blob" && webview.url().map(|u| is_app_url(&u)).unwrap_or(false);
-                            if !own_file && !is_server_url(&url, port) {
+                            if !is_own_file(&url) && !is_server_url(&url, port) {
                                 return false;
                             }
                             if let Ok(dir) = dl.path().download_dir() {
@@ -1681,6 +1697,10 @@ fn main() {
                     true
                 })
                 .on_page_load(|w, payload| {
+                    if payload.event() == PageLoadEvent::Started {
+                        let server = w.app_handle().state::<Server>();
+                        server.host_page.store(is_server_url(payload.url(), server.port.load(Ordering::SeqCst)), Ordering::SeqCst);
+                    }
                     // любая страница, кроме пульта: закрываем вкладки браузера и ретранслятор (в отдельной задаче:
                     // обработчик идёт в главном потоке, а закрытие ждёт очереди browser_open)
                     if payload.event() == PageLoadEvent::Started && !is_panel_page(payload.url()) {
@@ -1753,8 +1773,7 @@ fn main() {
                     "copy_obs" => copy_obs_link(app),
                     "old_window" => ask_host(app),
                     "switch_role" => {
-                        let app = app.clone();
-                        thread::spawn(move || to_start_page(&app));
+                        change_role(app.clone());
                     }
                     "autostart" => {
                         let al = app.autolaunch();
@@ -1806,8 +1825,27 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
-    use super::{browser_url, crash_number};
+    use super::{browser_url, crash_number, is_own_file, is_role_link};
     use std::time::Duration;
+    use tauri::Url;
+
+    #[test]
+    fn a_site_inside_the_panel_cannot_stop_the_server() {
+        let link = Url::parse("http://127.0.0.1:7777/__role").unwrap();
+        assert!(is_role_link(&link, 7777, true), "the link of the old window works");
+        assert!(!is_role_link(&link, 7777, false), "the same address asked for while the panel is open");
+        assert!(!is_role_link(&Url::parse("https://example.com/__role").unwrap(), 7777, true));
+    }
+
+    #[test]
+    fn only_files_made_by_the_app_are_saved() {
+        for own in ["blob:https://tauri.localhost/1b2c", "blob:tauri://localhost/1b2c"] {
+            assert!(is_own_file(&Url::parse(own).unwrap()), "{own}");
+        }
+        for foreign in ["blob:https://example.com/1b2c", "blob:null/1b2c", "https://tauri.localhost/a.exe", "data:text/plain,x"] {
+            assert!(!is_own_file(&Url::parse(foreign).unwrap()), "{foreign}");
+        }
+    }
 
     #[test]
     fn a_server_that_dies_soon_after_ready_keeps_counting() {

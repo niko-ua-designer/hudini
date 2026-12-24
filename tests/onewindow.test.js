@@ -1,5 +1,6 @@
 // One window: the streamer's panel controls Hudini Host itself («Эфир», «Комната», the menu «Кто на связи»), and nobody else can.
 'use strict';
+const fs = require('fs'), os = require('os'), path = require('path');
 const T = require('./lib');
 const { step, check, eq, until, sleep } = T;
 
@@ -50,7 +51,7 @@ const { step, check, eq, until, sleep } = T;
     check(await until(() => sp.isVisible('#liveHide')), '«Эфир» is on screen');
     eq([await sp.isVisible('#stage'), await sp.isVisible('#panes')], [false, false], 'no canvas and no open page');
     await sp.click('#viewSeg [data-view=canvas]');
-    check(await sp.isVisible('#stage'), 'the canvas opens');
+    check(await until(() => sp.isVisible('#stage')), 'the canvas opens');   // it gets its size on the next frame
     const size = await sp.evaluate(() => $('stage').getBoundingClientRect().width);
     check(size > 300, 'the canvas has its size: ' + size);
     await sleep(600); await open();
@@ -141,6 +142,18 @@ const { step, check, eq, until, sleep } = T;
     check(await until(() => sp.evaluate(() => !!HostApi.get()?.obsLink)), 'and it controls the program');
   });
 
+  await step('«Сменить роль» asks and then tells the program itself', async () => {
+    const p = await T.newPage('streamer in the program', { view: 'live' }), k = await newKey();
+    await p.goto(`${k.url}?streamer=1#hk=${k.key}&port=${k.port}`); check(await online(p), 'the panel is online');
+    const at = p.url(), asked = () => p.evaluate(() => __calls.some(([cmd]) => cmd === 'change_role'));
+    await p.click('#moreBtn'); await p.click('#roleBtn'); await p.waitForSelector('dialog[open] .k-danger');
+    eq(await asked(), false, 'not before the answer');
+    await p.click('dialog[open] .k-danger');
+    check(await until(asked), 'a command of the program, not an address that a site on the canvas could open too');
+    eq(p.url(), at, 'the page stays until the program takes it away');
+    await p.context().close();
+  });
+
   await step('a new poll is signed in the language of this panel at once', async () => {
     const foot = await sp.evaluate(() => { STREAM_LANG = 'en'; addPoll(); return state.els.find(e => e.type === 'poll') && nodes.get(state.els.find(e => e.type === 'poll').id).textContent; });
     check(/голос/i.test(foot) && !/vote/i.test(foot), 'the caption is Russian, not of the last moderator: ' + foot);
@@ -162,6 +175,33 @@ const { step, check, eq, until, sleep } = T;
       const r = await enter(key);
       check(/hudini_admin=/.test(r.headers.get('set-cookie') || ''), 'the key opens it: ' + r.status);
       eq((await enter(key)).status, 403, 'only once');
+    }finally{ await h.stop(); }
+  });
+
+  await step('settings of a version with Cloudflare: the panel asks once to send the new code', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hudini-old-')), file = path.join(dir, 'overlay-host.json');
+    const start = () => T.startHost({ OVERLAY_HOST_DIR: dir, OVERLAY_PORT: String(PORT + 20), OVERLAY_SITE: 'off', OVERLAY_PANEL_ORIGIN: web.url });
+    // opens the panel, presses «Готово» in the notice with this text; returns what the program still wants to say
+    const answer = async (h, text) => {
+      await h.ready(); await until(async () => (await h.api('/api/status')).ownRoom);
+      await h.api('/api/ui', { seenWhatsNew: true });   // the window «Что нового» after an update is not the subject here
+      const p = await T.newPage('streamer after an update', { app: false, view: 'live' }), k = await h.api('/api/streamer/open', {});
+      await p.goto(`${k.url}?streamer=1#hk=${k.key}&port=${k.port}`);
+      const notice = p.locator('#notices .k-banner', { has: p.getByRole('button', { name: 'Готово' }) });
+      check(await until(async () => await notice.count() === 1 && (await notice.textContent()).includes(text), 15000), 'one notice: ' + text);
+      await notice.getByRole('button', { name: 'Готово' }).click();
+      check(await until(async () => await notice.count() === 0), 'and it goes away');
+      await p.context().close();
+      const s = await h.api('/api/status'); return [s.cfNotice, s.roomNotice];
+    };
+    fs.writeFileSync(file, JSON.stringify({ link: 'https://old.trycloudflare.com/widget' }));
+    let h = start();
+    try{
+      eq(await answer(h, 'Комната обновлена'), [false, false], 'a room without moderator keys: its notice says it all');
+      await h.stop();
+      const cfg = JSON.parse(fs.readFileSync(file, 'utf8')); delete cfg.direct; fs.writeFileSync(file, JSON.stringify(cfg));
+      h = start();
+      eq(await answer(h, 'старые ссылки перестали работать'), [false, false], 'a room with keys: only the address of the moderators has changed');
     }finally{ await h.stop(); }
   });
 

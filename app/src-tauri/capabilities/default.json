@@ -27,6 +27,7 @@
     "allow-browser-nav",
     "allow-panel-key",
     "allow-host-window",
+    "allow-change-role",
     "allow-media-support",
     "allow-appsound-list",
     "allow-appsound-start",
