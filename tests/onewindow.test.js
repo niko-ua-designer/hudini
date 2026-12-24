@@ -70,6 +70,17 @@ const { step, check, eq, until, sleep } = T;
     await sp.click('#viewSeg [data-view=live]');
   });
 
+  await step('«Добавить» goes from «Эфир» to the canvas', async () => {
+    const seen = () => sp.evaluate(() => [HudiniUI.isLive(), !!$('stage').offsetParent, !!$('newText').offsetParent]);
+    await tab('chat'); eq((await seen())[0], true, 'another tab opens over «Эфир»');
+    await sp.click('[data-tab=add]'); eq(await seen(), [false, true, true], 'the canvas with the page «Добавить» beside it');
+    await sp.click('#viewSeg [data-view=live]'); await sp.click('#hideLBtn');
+    eq(await seen(), [false, true, true], 'the same by the button of the left panel');
+    await sp.click('#viewSeg [data-view=live]'); await tab('chat');
+    await sp.evaluate(() => addText('FROM LIVE')); eq((await seen()).slice(0, 2), [false, true], 'anything added from another tab is shown on the canvas');
+    await sp.evaluate(() => removeIds([state.els.at(-1).id], true)); await sp.click('#viewSeg [data-view=live]');
+  });
+
   await step('the buttons of «Эфир» control the program', async () => {
     await sp.click('#liveHide');
     check(await until(async () => (await status()).ctl.hidden), 'the overlay is hidden');

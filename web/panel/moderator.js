@@ -842,6 +842,7 @@ function addEl(el){
   const clean=sanitizeEl(el); if(!clean){ toast('Некорректный элемент'); return null; }
   beginChange();
   state.els.push(clean); selectedId=clean.id; commit();
+  if(canvasHidden() && clean.type!=='stream') HudiniUI.toCanvas();   // a camera or a screen is switched on in «Эфир» and stays there
   if(clean.hidden) toast('Добавлено скрытым: покажи кнопкой 👁 или ⚡');
   return clean;
 }

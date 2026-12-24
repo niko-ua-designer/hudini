@@ -74,8 +74,14 @@
   const isLive = () => ui.view === 'live' && document.body.classList.contains('streamer-panel');
   const pageKey = () => ui.swap ? 'hideR' : 'hideL';   // the setting that stands for the #left element
   const pageClosed = () => isLive() ? !livePage : ui[pageKey()];
-  function openPage(on){ if(isLive()) livePage = on; else ui[pageKey()] = !on; apply(); save(); }
+  function openPage(on){
+    if(on && isLive() && $('tabs').querySelector('[data-tab="add"].on')) return toCanvas();   // what is added is placed on the canvas
+    if(isLive()) livePage = on; else ui[pageKey()] = !on;
+    apply(); save();
+  }
   function setView(v){ ui.view = v; if(v === 'live') livePage = false; apply(); save(); dispatchEvent(new Event('hudini:view')); }
+  // the canvas with the page of the open tab beside it
+  function toCanvas(){ ui[pageKey()] = false; setView('canvas'); }
   // a tab opens its page; in «Эфир», where the page covers a part of it, a click on the open tab closes the page
   function railClicks(){
     let was = null;
@@ -363,7 +369,7 @@
     { sel:null, title:'👋 Привет! Это Hudini', text:'Отсюда ты показываешь на экране стримера текст, картинки, таймеры и эффекты. Покажу главное за минуту.',
       own:{ text:'Отсюда ты показываешь на своём стриме текст, картинки, таймеры и эффекты. Покажу главное за минуту.' } },
     { sel:'#viewSeg', streamer:true, title:'Эфир и холст', text:'«Эфир»: всё нужное во время стрима. «Холст»: экран стрима, где двигают элементы. Переключай, когда хочешь.' },
-    { sel:'#left', tab:'add', title:'Добавляй здесь', text:'Текст, картинки, GIF, видео, таймеры и счётчики. Картинку можно просто перетащить на холст или вставить через Ctrl+V.', sample:true },
+    { sel:'#left', tab:'add', view:'canvas', title:'Добавляй здесь', text:'Текст, картинки, GIF, видео, таймеры и счётчики. Картинку можно просто перетащить на холст или вставить через Ctrl+V.', sample:true },
     { sel:'#stage', view:'canvas', title:'Это экран стримера', text:'Всё, что здесь, видно на стриме. Тащи элемент мышкой, меняй размер за уголок, крути за кружок. Ctrl+Z отменяет.',
       own:{ title:'Это экран твоего стрима' } },
     { sel:'#right', title:'Слои и настройки', text:'Кликни по элементу, и здесь появятся цвет, шрифт и анимации. Глазик 👁 прячет элемент со стрима, не удаляя его.' },
@@ -372,7 +378,7 @@
       own:{ text:'Здесь видно связь пульта с Hudini Host на этом компьютере и работает ли виджет в OBS. Если что-то не так, нажми на плашку.' } },
     { sel:'#peopleBtn', title:'Кто на связи', text:'Здесь видно, кто сейчас в комнате и кто что показывает.', own:{ text:'Здесь видно, кто сейчас в комнате и кто что показывает. Отсюда можно отключить модератора.' } },
     { sel:'#tabs', tab:'host', streamer:true, title:'Комната', text:'Код для модератора, ссылка для OBS и права модераторов.' },
-    { sel:'#tabs', tab:'add', title:'Где что', text:'Сцены, чат, сценарии, розыгрыш, CS2 и звук: у каждого своя вкладка. Внизу «Настройки»: вид пульта, бэкап и клавиши.' },
+    { sel:'#tabs', title:'Где что', text:'Сцены, чат, сценарии, розыгрыш, CS2 и звук: у каждого своя вкладка. Внизу «Настройки»: вид пульта, бэкап и клавиши.' },
     { sel:'#helpBtn', title:'Гайд всегда здесь', text:'Кнопка ❓ покажет обучение ещё раз и откроет справку прямо в пульте.' },
     { sel:null, title:'🔊 Звуки программы', text:'Короткие тихие сигналы: связь со стримером, ответ на запрос показа и новая версия. На стриме их не слышно. Включить? Поменять можно потом: Настройки → Вид пульта.', sound:true },
     { sel:null, title:'🎛 Настроим под тебя', text:'Выбери, как пульт будет выглядеть. Всё это можно поменять потом: Настройки → Вид пульта.', setup:true },
@@ -528,5 +534,5 @@
   document.querySelector('#hostTipNoHost .guide-link')?.addEventListener('click', e => { e.preventDefault(); $('hostTip').hidden = true; openHelp('streamer'); });
   railClicks();
   addEventListener('hudini:streamer', apply);   // the login came after this file
-  window.HudiniUI = { isLive, setView, apply, openPage, tour, tourPending:() => !!$('tour') || tourDue(), openHelp, reset:() => $('uiReset').click(), settings:() => ({ ...ui }) };
+  window.HudiniUI = { isLive, setView, toCanvas, apply, openPage, tour, tourPending:() => !!$('tour') || tourDue(), openHelp, reset:() => $('uiReset').click(), settings:() => ({ ...ui }) };
 })();

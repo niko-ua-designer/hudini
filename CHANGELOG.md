@@ -32,6 +32,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - A shared screen can carry sound: "Sound on stream" and volume on the layer, and a "Sound from the streamer" switch for moderators. Off until turned on; tick sound sharing in the system window.
 - In the program on Windows 11 and Linux you choose whose sound goes with the shared screen: all, only the chosen programs, all but the chosen ones, or none. Hudini's own sound is not sent.
 - The Linux program cannot capture the screen on NVIDIA graphics until WebKitGTK 2.55.1. The panel says when the screen gives no picture.
+- "Add" opens the canvas: what you add is on screen at once, "Live" does not hide it.
 
 #### Fixes and security
 
@@ -75,6 +76,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - У «Звука от стримера» есть своя строка громкости на вкладке «Звук» у модератора.
 - «Звук модераторов»: ползунок в доке OBS и в Hudini Host, насколько громко на стриме звучат экраны и микрофоны модераторов.
 - Программа на Linux не может захватить экран на видеокартах NVIDIA до WebKitGTK 2.55.1. Пульт говорит, когда экран не даёт картинку.
+- «Добавить» открывает холст: то, что добавляешь, сразу видно, «Эфир» его не закрывает.
 
 #### Исправления и безопасность
 
@@ -118,6 +120,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - У «Звуку від стрімера» є свій рядок гучності на вкладці «Звук» у модератора.
 - «Звук модераторів»: повзунок у доку OBS і в Hudini Host, наскільки гучно на стрімі звучать екрани та мікрофони модераторів.
 - Програма на Linux не може захопити екран на відеокартах NVIDIA до WebKitGTK 2.55.1. Пульт каже, коли екран не дає картинку.
+- «Додати» відкриває полотно: те, що додаєш, одразу видно, «Ефір» його не закриває.
 
 #### Виправлення та безпека
 
@@ -161,6 +164,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - „Ton vom Streamer“ hat für Moderatoren eine eigene Lautstärkezeile im Tab „Ton“.
 - „Ton der Moderatoren“: ein Regler im OBS-Dock und in Hudini Host, wie laut Bildschirme und Mikrofone der Mods im Stream sind.
 - Das Programm unter Linux kann den Bildschirm mit NVIDIA-Grafik erst ab WebKitGTK 2.55.1 aufnehmen. Das Panel meldet, wenn der Bildschirm kein Bild liefert.
+- „Hinzufügen“ öffnet die Leinwand: Was du hinzufügst, ist sofort zu sehen, „Live“ verdeckt es nicht.
 
 #### Fehlerbehebungen und Sicherheit
 

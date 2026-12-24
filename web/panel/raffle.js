@@ -120,6 +120,7 @@ function addRaffle(){
   const el=makeRaffle();
   el.hidden=$('addHidden').checked;
   beginChange(); state.raffle=el; commit();
+  if(canvasHidden()) HudiniUI.toCanvas();
   if(!chatWs) toast('Для розыгрыша подключи чат Twitch слева', 4000);
   else if(el.hidden) toast('Добавлено скрытым: покажи кнопкой 👁 или ⚡');
   return state.raffle;
