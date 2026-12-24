@@ -75,8 +75,7 @@ const zipOne = (file, name) => zipMany([{ name, data: fs.readFileSync(file) }]);
   let sums = sha(zip) + '  ' + ASSET + '.zip\n' + sha(appZip) + '  ' + APP_ZIP + '\n';
   let slowZip = 0;   // ms before a zip is sent
   let list = [], sigVer = '1.0.0', sigMode = 'ok';   // sigMode: ok | bad (signed by another key) | site (by the key of the site files) | none
-  const OFF = Number(process.env.HUDINI_TEST_PORT_OFFSET || 0), HPORT = 17830 + OFF;
-  const port = 19300 + OFF, url = f => `http://localhost:${port}/${f}`;
+  const HPORT = T.PORTS.host + 40, port = T.PORTS.web + 30, url = f => `http://localhost:${port}/${f}`;
   const assets = [{ name: APP_ZIP, browser_download_url: url(APP_ZIP) }, { name: ASSET + '.zip', browser_download_url: url(ASSET + '.zip') }, { name: 'SHA256SUMS.txt', browser_download_url: url('SHA256SUMS.txt') }, { name: 'SHA256SUMS.txt.sig', browser_download_url: url('SHA256SUMS.txt.sig') }];
   // the app-mode install starts from the same rc build
   const inst = path.join(dir, 'Hudini'); fs.mkdirSync(path.join(inst, 'data'), { recursive: true });
@@ -536,8 +535,11 @@ const zipOne = (file, name) => zipMany([{ name, data: fs.readFileSync(file) }]);
     // every release is a new version, so nothing downloaded before is reused
     const tryOne = async (what, handler, ms = 20000) => {
       list = [release('1.0.' + ++n, '', file)]; serve = handler;
-      post('/api/update/check').catch(() => {});
-      const s = await until(async () => { const x = await status(); return x && x.upd.latest === '1.0.' + n && /ready|error/.test(x.upd.state) && x; }, ms);
+      const s = await until(async () => {
+        const x = await status(); if(!x) return false;
+        if(x.upd.latest !== '1.0.' + n){ post('/api/update/check').catch(() => {}); return false; }   // asked again: the check before this one may still be ending
+        return /ready|error/.test(x.upd.state) && x;
+      }, ms);
       serve = null;
       return s ? [s.upd.state, s.upd.err] : [what + ': still ' + (await status())?.upd.state, ''];
     };

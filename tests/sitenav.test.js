@@ -4,7 +4,7 @@
 const http = require('http'), fs = require('fs'), path = require('path');
 const { execFileSync } = require('child_process');
 const T = require('./lib.js');
-const { check, step, eq, newPage, closeBrowser, finish } = T;
+const { check, step, eq, until, newPage, closeBrowser, finish } = T;
 const ROOT = T.ROOT, SITE = path.join(ROOT, '_site'), PORT = T.PORTS.web + 4;
 const TYPES = { '.html':'text/html; charset=utf-8', '.js':'application/javascript', '.css':'text/css', '.json':'application/json', '.png':'image/png', '.webp':'image/webp', '.woff2':'font/woff2' };
 const VER = JSON.parse(fs.readFileSync(path.join(ROOT, 'server/package.json'), 'utf8')).version;
@@ -121,6 +121,7 @@ const REL = 'https://github.com/niko-ua-designer/hudini/releases/latest';
       const p = await newPage('sn7', { app: false, lang, w, h });
       await p.goto(`${base}/help.html?lang=${lang}`); await p.waitForSelector('#toc a');
       const on = () => p.$$eval('#toc a.on', a => a.map(x => x.dataset.id));
+      const onlyActive = async (id, what) => { await until(async () => (await on()).join() === id); await p.waitForTimeout(150); eq(await on(), [id], `${lang} ${w}: ${what}`); };   // and it stays so
       const ids = await p.$$eval('#content section', s => s.map(x => x.id));
       // the shortest section (not the first) that can still be brought under the header by scrolling
       const pick = await p.evaluate(() => {
@@ -129,15 +130,15 @@ const REL = 'https://github.com/niko-ua-designer/hudini/releases/latest';
         c.sort((a, b) => a.h - b.h); return c[0];
       });
       check(!!pick, `${lang} ${w}: a short section exists`);
-      await p.evaluate(y => scrollTo(0, y), pick.y); await p.waitForTimeout(150);
-      eq(await on(), [pick.id], `${lang} ${w}: the short section at the top is the only active item (${pick.id})`);
+      await p.evaluate(y => scrollTo(0, y), pick.y);
+      await onlyActive(pick.id, `the short section at the top is the only active item (${pick.id})`);
       await p.screenshot({ path: path.join(ROOT, 'temp', `pkgd-help-${lang}-${w}-short.png`) });
       const other = ids.find(i => i !== pick.id && i !== ids[0]);
-      await p.click(`#toc a[data-id="${other}"]`); await p.waitForTimeout(150);
-      eq(await on(), [other], `${lang} ${w}: a click makes the clicked item active`);
+      await p.click(`#toc a[data-id="${other}"]`);
+      await onlyActive(other, 'a click makes the clicked item active');
       await p.evaluate(() => scrollTo(0, document.body.scrollHeight)); await p.waitForTimeout(300);
-      await p.mouse.wheel(0, 10); await p.waitForTimeout(150);
-      eq(await on(), [ids[ids.length - 1]], `${lang} ${w}: at the bottom the last section is active`);
+      await p.mouse.wheel(0, 10);
+      await onlyActive(ids[ids.length - 1], 'at the bottom the last section is active');
       await p.screenshot({ path: path.join(ROOT, 'temp', `pkgd-help-${lang}-${w}-bottom.png`) });
       await p.fill('#q', ids.length ? (await p.$eval(`#content section:last-of-type h2`, e => e.textContent)).slice(0, 8) : '');
       await p.waitForTimeout(150);

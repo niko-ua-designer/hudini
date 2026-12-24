@@ -2,6 +2,9 @@
 // a real Hudini Host started from source with Bun, and Chromium pages for the panel and the OBS widget.
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
+// All temporary files of a suite (Hosts, browser, downloads, screenshots) go to one folder, removed when the suite ends
+const TMP = process.env.TMPDIR = fs.mkdtempSync(path.join(os.tmpdir(), 'hudini-test-'));
+process.on('exit', () => fs.rmSync(TMP, { recursive: true, force: true, maxRetries: 5 }));
 const net = require('net'), tls = require('tls');
 const { spawn } = require('child_process');
 const { chromium } = require('playwright');
