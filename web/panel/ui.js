@@ -340,7 +340,7 @@
   let helpLoad = null;
   const loadScript = src => new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
   async function openHelp(id){
-    if(!window.HUDINI_HELP) await (helpLoad ||= loadScript('../shared/connect-guides.js?v=5').catch(() => {}).then(() => loadScript('../shared/help-content.js?v=23'))).catch(() => {});
+    if(!window.HUDINI_HELP) await (helpLoad ||= loadScript('../shared/connect-guides.js?v=5').catch(() => {}).then(() => loadScript('../shared/help-content.js?v=24'))).catch(() => {});
     const lang = window.HudiniI18n?.lang || 'ru', H = window.HUDINI_HELP?.[lang] || window.HUDINI_HELP?.en;
     if(!H){ window.open(HELP_URL, '_blank', 'noopener'); return; }
     $('helpDrawer')?.remove();
@@ -367,31 +367,42 @@
   // ---------- guided tour ----------
   // `own` replaces texts in the streamer's panel window, `mod` steps are for moderators only, `streamer` steps for the streamer
   const STEPS = [
-    { sel:null, title:'👋 Привет! Это Hudini', text:'Отсюда ты показываешь на экране стримера текст, картинки, таймеры и эффекты. Покажу главное за минуту.',
-      own:{ text:'Отсюда ты показываешь на своём стриме текст, картинки, таймеры и эффекты. Покажу главное за минуту.' } },
-    { sel:'#viewSeg', streamer:true, title:'Эфир и холст', text:'«Эфир»: всё нужное во время стрима. «Холст»: экран стрима, где двигают элементы. Переключай, когда хочешь.' },
+    { sel:null, title:'👋 Привет! Это Hudini', text:'Отсюда ты показываешь на экране стримера текст, картинки, таймеры и эффекты. Пройдём по всей программе по порядку.',
+      own:{ text:'Отсюда ты показываешь на своём стриме текст, картинки, таймеры и эффекты. Пройдём по всей программе по порядку.' } },
+    { sel:'#viewSeg', streamer:true, title:'Эфир и холст', text:'«Эфир»: спрятать оверлей, остановить звуки, поставить модераторов на паузу. «Холст»: экран стрима, где двигают элементы.' },
     { sel:'#left', tab:'add', view:'canvas', title:'Добавляй здесь', text:'Текст, картинки, GIF, видео, таймеры и счётчики. Картинку можно просто перетащить на холст или вставить через Ctrl+V.', sample:true },
     { sel:'#stage', view:'canvas', title:'Это экран стримера', text:'Всё, что здесь, видно на стриме. Тащи элемент мышкой, меняй размер за уголок, крути за кружок. Ctrl+Z отменяет.',
       own:{ title:'Это экран твоего стрима' } },
-    { sel:'#right', title:'Слои и настройки', text:'Кликни по элементу, и здесь появятся цвет, шрифт и анимации. Глазик 👁 прячет элемент со стрима, не удаляя его.' },
+    { sel:'#right', view:'canvas', title:'Слои и настройки', text:'Кликни по элементу, и здесь появятся цвет, шрифт и анимации. Глазик 👁 прячет элемент со стрима, не удаляя его.' },
     { sel:'#toSessions', mod:true, title:'Связь со стримером', text:'Стример присылает тебе код из Hudini Host. Вставь его на экране «Сессии» и нажми «Войти»: пульт подключится сам.' },
     { sel:'#conn', title:'Всё ли на связи', text:'Полоски и миллисекунды: связь с программой стримера и её задержка. Рядом видно, работает ли виджет в OBS. Если что-то не так, нажми на плашку.',
       own:{ text:'Здесь видно связь пульта с Hudini Host на этом компьютере и работает ли виджет в OBS. Если что-то не так, нажми на плашку.' } },
     { sel:'#peopleBtn', title:'Кто на связи', text:'Здесь видно, кто сейчас в комнате и кто что показывает.', own:{ text:'Здесь видно, кто сейчас в комнате и кто что показывает. Отсюда можно отключить модератора.' } },
-    { sel:'#tabs', tab:'host', streamer:true, title:'Комната', text:'Код для модератора, ссылка для OBS и права модераторов.' },
-    { sel:'#tabs', title:'Где что', text:'Сцены, чат, сценарии, розыгрыш, CS2 и звук: у каждого своя вкладка. Внизу «Настройки»: вид пульта, бэкап и клавиши.' },
+    { sel:'[data-fold="host.code"]', tab:'host', streamer:true, title:'Это отдай модератору', text:'Нажми «Скопировать» и отправь код модератору в личные сообщения. Он вставит его в Hudini и войдёт. Больше ему ничего не нужно.' },
+    { sel:'[data-fold="host.obs"]', tab:'host', streamer:true, title:'А это только тебе', text:'Ссылку вставь в свой OBS как источник «Браузер». Модератору её не давай. Код и ссылку не показывай на стриме.' },
+    { sel:'[data-fold="host.perms"]', tab:'host', streamer:true, title:'Что можно модераторам', text:'Здесь ты решаешь, что им доступно. Камера, экран и микрофон выключены, пока ты их не включишь.' },
+    { sel:'#left', tab:'scenes', title:'Сцены', text:'Запомни весь экран как сцену и возвращай его одной кнопкой: заставка, перерыв, конец стрима. В библиотеке лежат отдельные элементы.' },
+    { sel:'#left', tab:'chat', title:'Чат Twitch', text:'Подключи канал и нажми на сообщение: оно появится на стриме. Здесь же лента чата для экрана и смайлы 7TV, BTTV и FFZ.' },
+    { sel:'#left', tab:'auto', title:'Сценарии', text:'Если случилось одно, пульт сам сделает другое: команда в чате запускает конфетти, конец таймера меняет сцену.' },
+    { sel:'#left', tab:'raffle', title:'Розыгрыш', text:'Зрители пишут слово в чат и попадают в список. Победителя выбирает лента, кейс, колесо или капсулы.' },
+    { sel:'#left', tab:'cs2', title:'CS2', text:'Счёт, игроки и карты прямо из игры. Таблица сама выезжает в паузах, а серия карт считается сама.' },
+    { sel:'#left', tab:'sound', title:'Звук', text:'Громкость всего оверлея и каждого звука на стриме. «Звуки оверлея» меняют только то, что слышишь ты.',
+      own:{ text:'Громкость всего оверлея и каждого звука на стриме. Сам оверлей ты слышишь из OBS.' } },
+    { sel:'#left', tab:'room', title:'Настройки', text:'Вид пульта, бэкап и клавиши. Внизу «О программе»: версия и ссылка, чтобы сообщить о проблеме.' },
     { sel:'#helpBtn', title:'Гайд всегда здесь', text:'Кнопка ❓ покажет обучение ещё раз и откроет справку прямо в пульте.' },
     { sel:null, title:'🔊 Звуки программы', text:'Короткие тихие сигналы: связь со стримером, ответ на запрос показа и новая версия. На стриме их не слышно. Включить? Поменять можно потом: Настройки → Вид пульта.', sound:true },
     { sel:null, title:'🎛 Настроим под тебя', text:'Выбери, как пульт будет выглядеть. Всё это можно поменять потом: Настройки → Вид пульта.', setup:true },
   ];
   // The question about sounds is asked while it has no answer
-  let steps = STEPS, skipped = false, viewBefore = '';   // the canvas is opened only for its step
+  let steps = STEPS, skipped = false, viewBefore = '', tabBefore = '';   // where the tour started: it ends there
   const ownPanel = () => document.body.classList.contains('streamer-panel');   // known after login, so asked when needed
   const soundsOpen = () => !!window.HudiniSounds && window.HudiniSounds.answer() === null && (!ownPanel() || !!window.HostApi?.get());   // the streamer's answer is kept by the program
-  const tourSteps = () => STEPS.filter(s => (!s.sound || soundsOpen()) && !(ownPanel() ? s.mod : s.streamer)).map(s => ownPanel() && s.own ? { ...s, ...s.own } : s);
+  const tabOf = name => $('tabs').querySelector(`[data-tab="${name}"]`);
+  const tourSteps = () => STEPS.filter(s => (!s.sound || soundsOpen()) && !(ownPanel() ? s.mod : s.streamer) && (!s.tab || tabOf(s.tab).offsetParent))   // a tab the streamer took away is not explained
+    .map(s => ownPanel() && s.own ? { ...s, ...s.own } : s);
   function tour(i){
     $('tour')?.remove(); $('helpMenu')?.remove();
-    if(i === 0){ steps = tourSteps(); skipped = false; viewBefore ||= ui.view; }
+    if(i === 0){ steps = tourSteps(); skipped = false; viewBefore ||= ui.view; tabBefore ||= $('tabs').querySelector('[data-tab].on')?.dataset.tab || 'add'; }
     const s = steps[i]; if(!s){ endTour(); return; }
     if(s.view && isLive()) setView(s.view); else if(!s.view && ui.view !== viewBefore) setView(viewBefore);
     if(s.tab){ showTab(s.tab); if(pageClosed()) openPage(true); }
@@ -433,6 +444,7 @@
       b.onclick = () => { addText(window.HudiniI18n?.t('Привет, чат! 👋') || 'Привет, чат! 👋'); b.disabled = true; b.textContent = '✓ Добавлено на холст'; };
       t.querySelector('.extra').appendChild(b);
     }
+    if(s.tab === 'host') document.querySelector(s.sel)?.scrollIntoView({ block:'nearest' });
     const target = s.sel && [...document.querySelectorAll(s.sel)].find(n => n.offsetParent);
     const hole = $('tourHole'), box = $('tourBox');
     const place = () => {
@@ -447,7 +459,7 @@
       if(y + bh > innerHeight - 8) y = Math.max(8, r.top - bh - 14);
       box.style.left = x + 'px'; box.style.top = Math.max(8, Math.min(innerHeight - bh - 8, y)) + 'px';
     };
-    requestAnimationFrame(place);
+    requestAnimationFrame(place); setTimeout(place, 350);   // again when the page of the tab has slid in
     t._place = place;
   }
   addEventListener('resize', () => $('tour')?._place?.());
@@ -455,7 +467,7 @@
     if(!$('tour')) return;
     if(e.key === 'Escape'){ e.stopPropagation(); endTour(); }
   }, true);
-  function endTour(){ $('tour')?.remove(); ui.tour = TOUR_VER; save(); if(viewBefore) setView(viewBefore); viewBefore = ''; if(window.hudiniAskedTab){ showTab(window.hudiniAskedTab); revealTabs(); } dispatchEvent(new Event('hudini:tourend')) }
+  function endTour(){ $('tour')?.remove(); ui.tour = TOUR_VER; save(); if(tabBefore) showTab(tabBefore); if(viewBefore) setView(viewBefore); viewBefore = tabBefore = ''; if(window.hudiniAskedTab){ showTab(window.hudiniAskedTab); revealTabs(); } dispatchEvent(new Event('hudini:tourend')) }
   // a tab asked for from outside (?tab= / #tab=): its panel must be on screen
   function revealTabs(){ if(pageClosed()) openPage(true); }
   addEventListener('hudini:asktab', revealTabs);

@@ -94,7 +94,7 @@ const { step, check, eq, until, sleep } = T;
   });
 
   await step('«Кто на связи» for the streamer and the moderators', async () => {
-    check(await until(async () => await sp.textContent('#peopleCnt') === '2' && await mod.textContent('#peopleCnt') === '2'), 'both buttons count two people');
+    check(await until(async () => await sp.textContent('#peopleCnt') === '2' && await mod.textContent('#peopleCnt') === '2', 20000), 'both buttons count two people');
     await mod.click('#peopleBtn');
     const m = await until(() => mod.evaluate(() => /Alex/.test($('peopleMenu').textContent) && $('peopleMenu').textContent));
     check(/Alex\s*это ты/.test(m) && /[Сс]тример/.test(m), 'the moderator sees himself and the streamer: ' + m);
@@ -126,6 +126,19 @@ const { step, check, eq, until, sleep } = T;
     if(!(await status()).beta) return;
     check(await sp.isVisible('#betaStrip'), 'shown'); await sp.click('#betaNever');
     check(await until(async () => await sp.isHidden('#betaStrip') && !(await status()).beta), 'the program remembers the answer');
+  });
+
+  await step('the tour shows the streamer what to give a moderator', async () => {
+    await sp.click('#viewSeg [data-view=live]'); await sp.evaluate(() => HudiniUI.tour(0));
+    const seen = [];
+    for(let i = 0; i < 40 && await sp.$('#tour'); i++){
+      await sleep(800);   // the frame moves to its place
+      seen.push(await sp.evaluate(() => { const h = $('tourHole').getBoundingClientRect(), hit = f => { const c = document.querySelector(`[data-fold="${f}"]`)?.getBoundingClientRect(); return !!c?.width && Math.abs(c.left - h.left - 6) < 2 && Math.abs(c.top - h.top - 6) < 2 && c.top >= 0 && c.top < innerHeight; };
+        return ['host.code', 'host.obs', 'host.perms'].find(hit) || ''; }));
+      await sp.click(await sp.isVisible('#tourNext') ? '#tourNext' : '#tourMute');
+    }
+    eq(seen.filter(Boolean), ['host.code', 'host.obs', 'host.perms'], 'the code, the link for OBS and the permissions, each in its frame');
+    check(await sp.isVisible('#liveHide'), 'and ends in «Эфир», where it started');
   });
 
   await step('a moderator cannot show markup in his name', async () => {

@@ -39,6 +39,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - Drawing: a slider for how fast a line melts, from at once to 15 seconds.
 - A chat message has two sliders side by side, "Size" and "Width": the text wraps at the width, the same as dragging the side of the frame.
 - A moderator hears the sounds of the overlay too: effects, giveaways, timers, videos and shared screens, except his own. The volume is in the "Sound" tab and changes nothing on stream.
+- The tour goes through the whole program, tab by tab, and shows the streamer what to give a moderator: the code, and what to keep: the OBS link.
 
 #### Fixes and security
 
@@ -89,6 +90,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - Рисование: ползунок, за сколько тает линия: от сразу до 15 секунд.
 - У сообщения из чата два ползунка рядом, «Размер» и «Ширина»: текст переносится по ширине, так же, как если тянуть за край рамки.
 - Модератор тоже слышит звуки оверлея: эффекты, розыгрыши, таймеры, видео и трансляции, кроме своей. Громкость во вкладке «Звук», на стрим она не влияет.
+- Обучение идёт по всей программе, вкладка за вкладкой, и показывает стримеру, что отдать модератору (код) и что оставить себе (ссылку для OBS).
 
 #### Исправления и безопасность
 
@@ -139,6 +141,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - Малювання: повзунок, за скільки тане лінія: від одразу до 15 секунд.
 - У повідомлення з чату два повзунки поруч, «Розмір» і «Ширина»: текст переноситься за шириною, так само, як якщо тягнути за край рамки.
 - Модератор теж чує звуки оверлею: ефекти, розіграші, таймери, відео й трансляції, крім своєї. Гучність у вкладці «Звук», на стрим вона не впливає.
+- Навчання йде по всій програмі, вкладка за вкладкою, і показує стримеру, що віддати модератору (код) і що залишити собі (посилання для OBS).
 
 #### Виправлення та безпека
 
@@ -189,6 +192,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - Zeichnen: ein Regler, wie schnell eine Linie verblasst, von sofort bis 15 Sekunden.
 - Eine Chat-Nachricht hat zwei Regler nebeneinander, „Größe“ und „Breite“: Der Text bricht an der Breite um, genau wie beim Ziehen am Rahmenrand.
 - Moderatoren hören die Töne des Overlays auch: Effekte, Gewinnspiele, Timer, Videos und Übertragungen, außer der eigenen. Die Lautstärke ist im Tab „Ton“ und ändert auf dem Stream nichts.
+- Die Tour geht durch das ganze Programm, Tab für Tab, und zeigt dem Streamer, was er dem Moderator gibt (den Code) und was er behält (den OBS-Link).
 
 #### Fehlerbehebungen und Sicherheit
 

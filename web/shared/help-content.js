@@ -69,7 +69,7 @@ ru: {
 <li><b>Кисть из фото</b>: выбери картинку и один из двух режимов. «Штамп» ставит копии картинки вдоль линии, «текстура» заливает линию фотографией.</li>
 <li><b>Пипетка</b> берёт цвет с холста или из фото. <b>Палитра из фото</b> показывает 6–8 главных цветов картинки.</li>
 <li><b>«Вживую»</b>: штрих виден на стриме сразу. <b>«По кнопке»</b>: стрим увидит рисунок после «Показать».</li>
-<li><b>Штрихи тают</b>: по умолчанию выключено, линии остаются. Если включить переключатель, они прячутся через заданное время (ползунок от 1 до 60 с).</li>
+<li><b>Штрихи тают</b>: по умолчанию выключено, линии остаются. Если включить переключатель, через заданное время (от 1 до 60 с) они начнут таять, а второй ползунок решает, за сколько растают: от сразу до 15 с.</li>
 <li>Рисовать могут все модераторы сразу, штрихи не теряются. Готовый рисунок сохраняется в библиотеку, как любой элемент.</li>
 </ul>`],
 ['files', 'Файлы и место', `
@@ -103,7 +103,8 @@ ru: {
 </ul>`],
 ['sound', 'Звук', `
 <p>Вкладка <b>🔊 Звук</b>: общая громкость (та же, что в шапке), громкость эффектов и отдельный ползунок на каждый звук.</p>
-<p>У видео, сайтов, кейса, таймера и розыгрыша своя громкость, на стриме она умножается на общую. Значок 🔇 выключает звук элемента (у видео и сайтов это их собственный звук).</p>`],
+<p>У видео, сайтов, кейса, таймера и розыгрыша своя громкость, на стриме она умножается на общую. Значок 🔇 выключает звук элемента (у видео и сайтов это их собственный звук).</p>
+<p><b>Что слышит модератор.</b> То же, что стрим: эффекты, розыгрыши, таймеры, видео и трансляции, кроме своей. Громкость и 🔇 только для себя: вкладка «Звук», строка «Звуки оверлея». Стример слышит оверлей из OBS.</p>`],
 ['cs2', 'CS2', `
 <p>В пульте стримера на вкладке «CS2» нажми <b>🎯 Подключить CS2</b> и перезапусти игру. Это официальная функция Valve (Game State Integration): игра сама отправляет данные программе. Ничего не внедряется в игру, бана за это нет.</p>
 <p>В пульте добавь виджет 🎯 CS2 и выбери вид: карточка игрока, K/D/A, HP, деньги, оружие, всплывашка DOUBLE / TRIPLE / ACE. Виды «наблюдатель» (α) работают, когда стример смотрит игру зрителем.</p>
@@ -124,7 +125,7 @@ ru: {
 <p><b>Док OBS</b>: вкладки «Статус», «Элементы» (кнопка 📺 прячет элемент только на стриме), «Люди» (кто на связи, пинг, способ связи, кнопка «Отключить», трансляции) и «CS2» (счёт и наблюдаемый игрок). Крупная подсказка «файт» всплывает поверх любой вкладки.</p>
 <p><b>Отключить модератора.</b> «Отключить» в доке или в меню «Кто на связи» вверху пульта не пускает его 10 минут, «Пустить снова» там же отменяет запрет. Если модератор подключён через туннель на своём ПК (адрес 127.0.0.1), запрет снимается и после перезапуска пульта. Чтобы убрать насовсем, выдай новый код. Переключатель «Пускать модераторов» в карточке кода закрывает вход всем.</p>
 <p><b>Одно окно стримера.</b> Программа сразу открывает пульт на этом же ПК без кода и пароля. <b>«Эфир»</b>: всё нужное во время стрима, <b>«Холст»</b>: экран стрима, где двигают элементы. Модераторы могут работать параллельно. Если что-то в этом окне не работает, старое окно Hudini Host открывается через «Ещё» или значок в трее.</p>
-<p><b>Журнал и «О программе».</b> На вкладке «Настройки» есть журнал подключений (адреса модераторов записаны частично, например <code>100.x.x.12 (Tailscale)</code>), а в старом окне Hudini Host в разделе «Запуск и обновления» карточка «О программе» с версией и благодарностями тестерам.</p>`],
+<p><b>Журнал и «О программе».</b> На вкладке «Настройки» есть журнал подключений (адреса модераторов записаны частично, например <code>100.x.x.12 (Tailscale)</code>) и карточка «О программе» с версией и благодарностями тестерам.</p>`],
 ['updates', 'Обновления и уведомления', `
 <ul>
 <li><b>Обновления</b> (у стримера: раздел «Запуск и обновления»; у модератора: кнопка «Обновления» на первом экране или ⚙ Настройки → Вид пульта → «Обновления приложения»). Программа сама не перезапускается никогда: новую версию ставит только твой клик по кнопке обновления. Если в это время идёт стрим, отдельное окно переспросит.</li>
@@ -241,7 +242,7 @@ en: {
 <li><b>Photo brush</b>: pick a picture and one of two modes. “Stamp” puts copies of the picture along the line, “texture” fills the line with the photo.</li>
 <li><b>Eyedropper</b> picks a colour from the canvas or from a photo. <b>Palette from a photo</b> shows the 6-8 main colours of the picture.</li>
 <li><b>“Live”</b>: a stroke shows on stream at once. <b>“On button”</b>: the stream sees the drawing after you press Show.</li>
-<li><b>Fading strokes</b>: off by default, lines stay. With the switch on they hide after a set time (slider from 1 to 60 s).</li>
+<li><b>Fading strokes</b>: off by default, lines stay. With the switch on they start to fade after a set time (1 to 60 s), and the second slider sets how long the fading takes: from at once to 15 s.</li>
 <li>All moderators can draw at the same time and no strokes get lost. A finished drawing goes to the library like any element.</li>
 </ul>`],
 ['files', 'Files and storage', `
@@ -275,7 +276,8 @@ en: {
 </ul>`],
 ['sound', 'Sound', `
 <p>The <b>🔊 Sound</b> tab: the overall volume (the same as in the header), the effects volume and a separate slider for every sound.</p>
-<p>Videos, websites, the case, the timer and the giveaway have their own volume, which is multiplied by the overall one on stream. The 🔇 icon mutes an element (for videos and websites that is their own sound).</p>`],
+<p>Videos, websites, the case, the timer and the giveaway have their own volume, which is multiplied by the overall one on stream. The 🔇 icon mutes an element (for videos and websites that is their own sound).</p>
+<p><b>What a moderator hears.</b> The same as the stream: effects, giveaways, timers, videos and shared screens, except their own. Volume and 🔇 just for yourself: the “Sound” tab, the row “Overlay sounds”. The streamer hears the overlay from OBS.</p>`],
 ['cs2', 'CS2', `
 <p>In the streamer's panel, on the “CS2” tab, press <b>🎯 Connect CS2</b> and restart the game. This is an official Valve feature (Game State Integration): the game itself sends data to the app. Nothing is injected into the game, so there's no ban risk.</p>
 <p>In the panel add the 🎯 CS2 widget and pick a view: player card, K/D/A, HP, money, weapon, DOUBLE / TRIPLE / ACE popup. The “Spectator” views (α) work when the streamer watches a match as a spectator.</p>
@@ -296,7 +298,7 @@ en: {
 <p><b>The OBS dock</b> has the tabs “Status”, “Elements” (the 📺 button hides an element on stream only), “People” (who is online, ping, connection method, the “Disconnect” button, broadcasts) and “CS2” (the score and the watched player). A big “fight” hint pops up over any tab.</p>
 <p><b>Disconnecting a moderator.</b> “Disconnect” in the dock or in the “Who is online” menu at the top of the panel keeps them out for 10 minutes, and “Let back in” in the same menu undoes it. If they connect through a tunnel on their own PC (address 127.0.0.1), restarting their panel also lifts the block. To remove someone for good, issue a new code. The “Let moderators in” switch in the code card closes the entrance to everyone.</p>
 <p><b>The streamer's one window.</b> The program opens the panel on the same PC at once, with no code and no password. <b>“Live”</b>: everything you need during a stream, <b>“Canvas”</b>: the stream screen where elements are moved. Moderators can work at the same time. If something in this window does not work, the old Hudini Host window opens from “More” or the tray icon.</p>
-<p><b>Log and “About”.</b> The “Settings” tab has a connection log (moderator addresses are partly hidden, for example <code>100.x.x.12 (Tailscale)</code>), and in the old Hudini Host window “Startup &amp; updates” has the “About” card with the version and thanks to the testers.</p>`],
+<p><b>Log and “About”.</b> The “Settings” tab has a connection log (moderator addresses are partly hidden, for example <code>100.x.x.12 (Tailscale)</code>) and the “About” card with the version and thanks to the testers.</p>`],
 ['updates', 'Updates and notifications', `
 <ul>
 <li><b>Updates</b> (for the streamer: the “Startup & updates” section; for a moderator: the “Updates” button on the first screen or ⚙ Settings → Panel look → “App updates”). The app never restarts by itself: a new version is installed only when you click the update button. If a stream is running, a separate window asks again.</li>
@@ -413,7 +415,7 @@ uk: {
 <li><b>Пензель із фото</b>: вибери картинку й один із двох режимів. «Штамп» ставить копії картинки вздовж лінії, «текстура» заливає лінію фотографією.</li>
 <li><b>Піпетка</b> бере колір з полотна або з фото. <b>Палітра з фото</b> показує 6–8 головних кольорів картинки.</li>
 <li><b>«Наживо»</b>: штрих видно на стрімі одразу. <b>«За кнопкою»</b>: стрім побачить малюнок після «Показати».</li>
-<li><b>Штрихи тануть</b>: за замовчуванням вимкнено, лінії залишаються. Якщо увімкнути перемикач, вони ховаються через заданий час (повзунок від 1 до 60 с).</li>
+<li><b>Штрихи тануть</b>: за замовчуванням вимкнено, лінії залишаються. Якщо увімкнути перемикач, через заданий час (від 1 до 60 с) вони почнуть танути, а другий повзунок вирішує, за скільки розтануть: від одразу до 15 с.</li>
 <li>Малювати можуть усі модератори одразу, штрихи не губляться. Готовий малюнок зберігається в бібліотеку, як будь-який елемент.</li>
 </ul>`],
 ['files', 'Файли й місце', `
@@ -447,7 +449,8 @@ uk: {
 </ul>`],
 ['sound', 'Звук', `
 <p>Вкладка <b>🔊 Звук</b>: загальна гучність (та сама, що в шапці), гучність ефектів і окремий повзунок на кожен звук.</p>
-<p>Відео, сайти, кейс, таймер і розіграш мають власну гучність, на стрімі вона множиться на загальну. Значок 🔇 вимикає звук елемента (у відео й сайтів це їхній власний звук).</p>`],
+<p>Відео, сайти, кейс, таймер і розіграш мають власну гучність, на стрімі вона множиться на загальну. Значок 🔇 вимикає звук елемента (у відео й сайтів це їхній власний звук).</p>
+<p><b>Що чує модератор.</b> Те саме, що стрим: ефекти, розіграші, таймери, відео й трансляції, крім своєї. Гучність і 🔇 тільки для себе: вкладка «Звук», рядок «Звуки оверлею». Стример чує оверлей з OBS.</p>`],
 ['cs2', 'CS2', `
 <p>У пульті стрімера на вкладці «CS2» натисни <b>🎯 Підключити CS2</b> і перезапусти гру. Це офіційна функція Valve (Game State Integration): гра сама надсилає дані програмі. Нічого не впроваджується в гру, бану за це немає.</p>
 <p>У пульті додай віджет 🎯 CS2 і вибери вигляд: картка гравця, K/D/A, HP, гроші, зброя, спливашка DOUBLE / TRIPLE / ACE. Вигляди «спостерігач» (α) працюють, коли стрімер дивиться гру глядачем.</p>
@@ -468,7 +471,7 @@ uk: {
 <p><b>Док OBS</b>: вкладки «Статус», «Елементи» (кнопка 📺 ховає елемент лише на стрімі), «Люди» (хто на зв'язку, пінг, спосіб зв'язку, кнопка «Відключити», трансляції) і «CS2» (рахунок і гравець, за яким стежать). Велика підказка «файт» спливає поверх будь-якої вкладки.</p>
 <p><b>Відключити модератора.</b> «Відключити» в доку або в меню «Хто на зв'язку» вгорі пульта не пускає його 10 хвилин, «Пустити знову» там само скасовує заборону. Якщо модератор підключений через тунель на своєму ПК (адреса 127.0.0.1), заборона знімається і після перезапуску пульта. Щоб прибрати назовсім, видай новий код. Перемикач «Пускати модераторів» у картці коду закриває вхід усім.</p>
 <p><b>Одне вікно стрімера.</b> Програма одразу відкриває пульт на цьому ж ПК без коду й пароля. <b>«Ефір»</b>: усе потрібне під час стріму, <b>«Полотно»</b>: екран стріму, де рухають елементи. Модератори можуть працювати паралельно. Якщо щось у цьому вікні не працює, старе вікно Hudini Host відкривається через «Ще» або значок у треї.</p>
-<p><b>Журнал і «Про програму».</b> На вкладці «Налаштування» є журнал підключень (адреси модераторів записано частково, наприклад <code>100.x.x.12 (Tailscale)</code>), а в старому вікні Hudini Host у розділі «Запуск і оновлення» картка «Про програму» з версією та подяками тестерам.</p>`],
+<p><b>Журнал і «Про програму».</b> На вкладці «Налаштування» є журнал підключень (адреси модераторів записано частково, наприклад <code>100.x.x.12 (Tailscale)</code>) і картка «Про програму» з версією та подяками тестерам.</p>`],
 ['updates', 'Оновлення та сповіщення', `
 <ul>
 <li><b>Оновлення</b> (у стрімера: розділ «Запуск і оновлення»; у модератора: кнопка «Оновлення» на першому екрані або ⚙ Налаштування → Вигляд пульта → «Оновлення застосунку»). Програма ніколи не перезапускається сама: нову версію ставить лише твій клік по кнопці оновлення. Якщо в цей час іде стрим, окреме вікно перепитає.</li>
@@ -585,7 +588,7 @@ de: {
 <li><b>Fotopinsel</b>: Wähle ein Bild und einen von zwei Modi. „Stempel“ setzt Kopien des Bildes entlang der Linie, „Textur“ füllt die Linie mit dem Foto.</li>
 <li><b>Pipette</b> nimmt eine Farbe von der Fläche oder aus einem Foto. Die <b>Palette aus einem Foto</b> zeigt die 6–8 Hauptfarben des Bildes.</li>
 <li><b>„Live“</b>: Ein Strich ist sofort im Stream zu sehen. <b>„Per Button“</b>: Der Stream sieht die Zeichnung nach „Zeigen“.</li>
-<li><b>Striche verblassen</b>: standardmäßig aus, Linien bleiben. Mit eingeschaltetem Schalter werden sie nach einer festen Zeit ausgeblendet (Regler von 1 bis 60 s).</li>
+<li><b>Striche verblassen</b>: standardmäßig aus, Linien bleiben. Mit eingeschaltetem Schalter beginnen sie nach einer festen Zeit (1 bis 60 s) zu verblassen, und der zweite Regler bestimmt, wie lange das dauert: von sofort bis 15 s.</li>
 <li>Alle Moderatoren können gleichzeitig zeichnen, Striche gehen nicht verloren. Eine fertige Zeichnung kommt wie jedes Element in die Bibliothek.</li>
 </ul>`],
 ['files', 'Dateien und Speicherplatz', `
@@ -619,7 +622,8 @@ de: {
 </ul>`],
 ['sound', 'Ton', `
 <p>Der Tab <b>🔊 Ton</b>: Gesamtlautstärke (dieselbe wie in der Kopfzeile), Effektlautstärke und ein eigener Regler für jeden Ton.</p>
-<p>Videos, Websites, Case, Timer und Gewinnspiel haben eine eigene Lautstärke, die im Stream mit der Gesamtlautstärke multipliziert wird. Das Symbol 🔇 schaltet ein Element stumm (bei Videos und Websites ist das ihr eigener Ton).</p>`],
+<p>Videos, Websites, Case, Timer und Gewinnspiel haben eine eigene Lautstärke, die im Stream mit der Gesamtlautstärke multipliziert wird. Das Symbol 🔇 schaltet ein Element stumm (bei Videos und Websites ist das ihr eigener Ton).</p>
+<p><b>Was Moderatoren hören.</b> Dasselbe wie der Stream: Effekte, Gewinnspiele, Timer, Videos und Übertragungen, außer der eigenen. Lautstärke und 🔇 nur für dich: Tab „Ton“, Zeile „Töne des Overlays“. Der Streamer hört das Overlay aus OBS.</p>`],
 ['cs2', 'CS2', `
 <p>Klicke im Panel des Streamers im Tab „CS2“ auf <b>🎯 CS2 verbinden</b> und starte das Spiel neu. Das ist eine offizielle Valve-Funktion (Game State Integration): Das Spiel schickt die Daten selbst an das Programm. Es wird nichts ins Spiel eingeschleust, also kein Bann-Risiko.</p>
 <p>Füge im Pult das Widget 🎯 CS2 hinzu und wähle eine Ansicht: Spielerkarte, K/D/A, HP, Geld, Waffe, DOUBLE / TRIPLE / ACE-Popup. Die „Zuschauer“-Ansichten (α) funktionieren, wenn der Streamer ein Match als Zuschauer verfolgt.</p>
@@ -640,7 +644,7 @@ de: {
 <p><b>Das OBS-Dock</b> hat die Tabs „Status“, „Elemente“ (der Knopf 📺 versteckt ein Element nur im Stream), „Leute“ (wer ist online, Ping, Verbindungsart, Knopf „Trennen“, Übertragungen) und „CS2“ (Spielstand und beobachteter Spieler). Ein großer „Fight“-Hinweis erscheint über jedem Tab.</p>
 <p><b>Moderator trennen.</b> „Trennen“ im Dock oder im Menü „Wer ist online“ oben im Panel sperrt die Person für 10 Minuten, „Wieder zulassen“ im selben Menü hebt das auf. Verbindet sich die Person über einen Tunnel auf ihrem eigenen PC (Adresse 127.0.0.1), hebt auch ein Neustart ihres Pults die Sperre auf. Zum dauerhaften Aussperren gib einen neuen Code aus. Der Schalter „Moderatoren hereinlassen“ in der Code-Karte schließt den Zugang für alle.</p>
 <p><b>Ein Fenster für den Streamer.</b> Das Programm öffnet das Panel auf demselben PC sofort, ohne Code und Passwort. <b>„Live“</b>: alles, was du im Stream brauchst, <b>„Leinwand“</b>: das Streambild, auf dem man Elemente bewegt. Moderatoren können gleichzeitig arbeiten. Geht in diesem Fenster etwas nicht, öffnest du das alte Hudini-Host-Fenster über „Mehr“ oder das Tray-Symbol.</p>
-<p><b>Protokoll und „Über das Programm“.</b> Im Tab „Einstellungen“ steht ein Verbindungsprotokoll (Moderator-Adressen sind teilweise verdeckt, zum Beispiel <code>100.x.x.12 (Tailscale)</code>) und im alten Hudini-Host-Fenster unter „Start &amp; Updates“ die Karte „Über das Programm“ mit Version und Dank an die Tester.</p>`],
+<p><b>Protokoll und „Über das Programm“.</b> Im Tab „Einstellungen“ steht ein Verbindungsprotokoll (Moderator-Adressen sind teilweise verdeckt, zum Beispiel <code>100.x.x.12 (Tailscale)</code>) und die Karte „Über das Programm“ mit Version und Dank an die Tester.</p>`],
 ['updates', 'Updates und Mitteilungen', `
 <ul>
 <li><b>Updates</b> (beim Streamer: Bereich „Start & Updates“; beim Mod: Knopf „Updates“ auf dem ersten Bildschirm oder ⚙ Einstellungen → Aussehen des Pults → „App-Updates“). Die App startet nie von selbst neu: Eine neue Version wird erst installiert, wenn du auf den Update-Knopf klickst. Läuft gerade ein Stream, fragt ein eigenes Fenster noch einmal nach.</li>

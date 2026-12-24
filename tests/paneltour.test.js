@@ -18,7 +18,7 @@ const { step, check, eq, until, sleep } = T;
   const seen = p => p.evaluate(() => JSON.parse(localStorage.getItem('hudini.ui') || '{}').tour);
   const gone = async p => { await sleep(1500); return !(await p.$('#tour')); };
   async function walk(p){   // to the question about sounds
-    for(let i = 0; i < 20 && !(await p.$('#tourSoundOn')); i++) await p.click('#tourNext');
+    for(let i = 0; i < 30 && !(await p.$('#tourSoundOn')); i++) await p.click('#tourNext');
   }
 
   await step('first start: the tour, with the question about sounds before the last step', async () => {
@@ -39,7 +39,7 @@ const { step, check, eq, until, sleep } = T;
     await p.click('#uiSounds'); eq(await answer(p), false, 'and changes it');
     await p.click('#uiTour');
     check(await until(() => p.isVisible('#tour')), 'replayed from the settings');
-    let asked = false; for(let i = 0; i < 20 && await p.$('#tour'); i++){ asked ||= !!(await p.$('#tourSoundOn')); await p.click('#tourNext'); }
+    let asked = false; for(let i = 0; i < 30 && await p.$('#tour'); i++){ asked ||= !!(await p.$('#tourSoundOn')); await p.click('#tourNext'); }
     check(!asked, 'no question once it is answered');
     await p.context().close();
   });
@@ -55,6 +55,18 @@ const { step, check, eq, until, sleep } = T;
     check(await until(async () => await seen(p) === 3), 'remembered');
     await p.reload(); await p.waitForFunction(() => window.hudiniReady && window.HudiniUI);
     check(await gone(p), 'only once');
+    await p.context().close();
+  });
+
+  await step('the guide goes through every tab and returns to where it started', async () => {
+    const p = await open({ v: 1, tour: 3 }); await p.click('[data-tab=chat]'); await p.evaluate(() => { HudiniSounds.setOn(false); HudiniUI.tour(0); });
+    const tabs = new Set(), empty = [];
+    for(let i = 0; i < 30 && await p.$('#tour'); i++){
+      tabs.add(await p.getAttribute('#tabs [data-tab].on', 'data-tab')); if(await p.evaluate(() => !document.querySelector('#tourBox p').textContent)) empty.push(i);
+      await p.click('#tourNext');
+    }
+    eq(['add', 'scenes', 'chat', 'auto', 'raffle', 'cs2', 'sound', 'room'].filter(t => !tabs.has(t)), [], 'all tabs'); eq([empty, tabs.has('host')], [[], false], 'nothing about the streamer\'s room');
+    eq(await p.getAttribute('#tabs [data-tab].on', 'data-tab'), 'chat', 'the tab opened before');
     await p.context().close();
   });
 
