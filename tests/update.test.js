@@ -307,9 +307,10 @@ const zipOne = (file, name) => zipMany([{ name, data: fs.readFileSync(file) }]);
     if(process.platform !== 'win32') eq(fs.statSync(copy).mode & 0o777, 0o600, 'the copy is readable by the owner only');
     eq(s && s.ui.whatsNew, null, 'a rollback is not announced as a new version');
     eq([cfg().modPass, cfg().room?.k], [before.modPass, before.room?.k], 'the room keys stay');
-    // the old version does not know these two and would keep them: the next update must not hide the stream
-    eq([cfg().ctlHidden, cfg().ctlPaused], [undefined, undefined], 'no leftover hidden overlay or pause');
-    eq(cfg().modsOn, false, 'its own switch keeps the moderators out instead of the pause');
+    // An old version does not know these two and would keep them, so they are taken out and the pause is handed over as a closed
+    // entrance (modsOn). The «old» Host here is built from today's code: it reads the closed entrance as a pause again
+    await until(async () => cfg().ctlPaused);
+    eq([cfg().ctlHidden, cfg().ctlPaused], [undefined, true], 'no leftover hidden overlay; the moderators are still kept out');
     await stopAll();
   });
 

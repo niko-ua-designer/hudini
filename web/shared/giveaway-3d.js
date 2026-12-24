@@ -334,7 +334,7 @@
     constructor(canvas, name){ this.canvas = canvas; this.name = name; this.map = arts[name].map; this.ctx = canvas.getContext('2d'); this.version = 0; this.drawn = ''; }
     // s: { id, spin (начало прокрутки или 0), win (цвет выпавшего), title, who, slip, toy, picture, face, accent, paper } и своё у каждой машины
     show(s){
-      const key = JSON.stringify({ ...s, picture:s.picture?.src || '' }); if(key === this.shown && !s.again) return false; this.shown = key; this.s = s;
+      const key = JSON.stringify(s, (_, v) => v instanceof Image ? v.src : v); if(key === this.shown && !s.again) return false; this.shown = key; this.s = s;
       this.print = s.slip.big ? printSlip({ ...s.slip, color:s.win || s.accent || CARD }, s.face, s.paper || PAPER) : null; this.signs = this.pair = null; this.renew(); this.version++; return true;
     }
     // px: сколько точек экрана в пикселе снимка

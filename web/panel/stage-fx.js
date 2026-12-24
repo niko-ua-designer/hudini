@@ -27,8 +27,8 @@ const overlaySound = {
 };
 // до первого нажатия на странице браузер звук не пускает: до него всё остаётся без звука
 StageSnd.ok = () => overlaySound.shown() && !overlaySound.muted() && navigator.userActivation?.hasBeenActive !== false
-  && state.visible && !hostCtl?.hidden && !hostCtl?.off?.sound && window.hudiniSoundOk?.() !== false;
-const stageHears = el => StageSnd.ok() && stageShows(el);
+  && !hostCtl?.hidden && !hostCtl?.off?.sound && window.hudiniSoundOk?.() !== false;
+const stageHears = el => StageSnd.ok() && state.visible && stageShows(el);
 // звук запретили или выключили: замолчать сразу
 function stageSoundCheck(){ if(!StageSnd.ok()){ StageSnd.stop(); StageSnd.forget(); } }
 let hostStops = null;   // счётчик «Остановить звуки» у стримера
@@ -68,7 +68,7 @@ async function onStageFx(payload, packet){
 // конец таймера: звук и конфетти в тот же момент, что и в OBS
 function stageTimerEnd(node, el, s){
   if(el.type !== 'timer' || !s) return;
-  if(node._ended === false && s.ended && stageShows(el)){
+  if(node._ended === false && s.ended && state.visible && stageShows(el)){
     if(el.endSound) StageSnd.play(el.endSound, el.vol);
     if(el.endConfetti) stageConfetti();
   }
@@ -77,7 +77,7 @@ function stageTimerEnd(node, el, s){
 GiveFx.hears = stageHears;
 GiveFx.tick = el => { if(stageHears(el)) StageSnd.tick(el); };
 GiveFx.win = el => {
-  if(!stageShows(el)) return;
+  if(!state.visible || !stageShows(el)) return;
   if(StageSnd.ok()) StageSnd.win(el);
   if(el.fxc) stageConfetti();
   if(el.vfx) stageVfx(el);

@@ -1156,6 +1156,7 @@ function updGrp(){
 }
 function renderAll(){
   syncSel(); syncEmx();
+  setVolumes(state); if(!state.visible) window.Giveaway?.silence();   // the moderator hears the overlay as loud as the stream does
   stage.classList.toggle('all-hidden', allHiddenNow());
   const seen=new Set(), now=nowMs();
   shownList().forEach((el,i)=>{
