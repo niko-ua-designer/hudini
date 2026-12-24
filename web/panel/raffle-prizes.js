@@ -81,7 +81,7 @@ function initPrizes(){
     if(b.dataset.act==='del') actG(G=>{ listOf(G).splice(i,1); });
     else giveUpload({ k:'item', i }, 'image/*');
   });
-  const imageDrop=e=>giveCurrent() && giveCurrent().type!=='roulette' ? e.target.closest('.g-prize') : null;
+  const imageDrop=e=>giveCurrent() && (giveCurrent().type!=='roulette' || toysOn(giveCurrent())) ? e.target.closest('.g-prize') : null;
   $('gPrizes').addEventListener('dragover', e=>{ if(imageDrop(e)) e.preventDefault(); });
   $('gPrizes').addEventListener('drop', e=>{ const row=imageDrop(e), f=e.dataTransfer?.files?.[0], G=giveCurrent(); if(!row || !G || !f || !f.type.startsWith('image/')) return; e.preventDefault(); giveSetFile(f, { k:'item', i:+row.dataset.i, id:G.id }); });
   bindG('gKind', (el,f)=>{ el.kind=f.value; if(el.kind==='second') addRespin(el); }, 'change');

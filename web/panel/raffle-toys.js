@@ -6,6 +6,10 @@ let gToySheet=null;   // плитки; строка приза может пер
 let gToyFor='';   // у какого приза открыты плитки: '' закрыты, 'one' у «Одного приза», иначе номер в списке
 const toyPrize=(G, i)=>i==='one' ? { n:G.prize, m:G.pm, img:G.pimg } : G.prizes[i];
 
+// Своя картинка приза на стриме стоит в рамке. Плитка OWN её загружает, а если картинка уже есть, возвращает вместо модельки.
+const OWN='own';
+const toyPressed=p=>p.m || (p.img ? OWN : '');
+
 // картинка на кнопке: своя картинка приза, если модельку не выбрали, иначе моделька
 function paintToy(b, p){
   const key=window.Giveaway3D.toyOf(p.m, p.n), src=!p.m && p.img && resolveSrc(p.img) || Giveaway3D.toyPicture(key);
@@ -26,10 +30,20 @@ function renderToys(G){
   if(!open) gToyFor='';
   one.setAttribute('aria-expanded', String(!!open && gToyFor==='one')); rows.forEach((row, i)=>row.querySelector('.g-toy')?.setAttribute('aria-expanded', String(!!open && gToyFor===i)));
   sheet.hidden=!open; if(!open) return;
-  if(!sheet.children.length) sheet.append(toyTile('', 'По названию'), ...Object.entries(Giveaway3D.TOYS).map(([key, [name]])=>toyTile(key, name, Giveaway3D.toyPicture(key))));
-  for(const b of sheet.children) b.setAttribute('aria-pressed', String(b.dataset.m===(open.m||'')));
+  if(!sheet.children.length) sheet.append(toyTile('', 'По названию'), toyTile(OWN, 'Своя картинка', Giveaway3D.toyPicture('frame')), ...Object.entries(Giveaway3D.TOYS).map(([key, [name]])=>toyTile(key, name, Giveaway3D.toyPicture(key))));
+  for(const b of sheet.children) b.setAttribute('aria-pressed', String(b.dataset.m===toyPressed(open)));
   if(gToyFor!=='one'){ if(sheet.parentElement!==rows[gToyFor]) rows[gToyFor].append(sheet); }
   else if(one.parentElement.nextElementSibling!==sheet) one.parentElement.after(sheet);
+}
+function pickToy(i, key){
+  const G=giveCurrent(); if(!G) return;
+  if(key===OWN && !toyPrize(G, i).img) return giveUpload(i==='one' ? { k:'pimg' } : { k:'item', i }, 'image/*');
+  actG(G=>{
+    const m=key===OWN ? '' : key;
+    if(i==='one'){ G.pm=m; if(!key){ G.pimg=''; syncCard(G); } return; }
+    const p=G.prizes[i]; if(m) p.m=m; else delete p.m;
+    if(!key) delete p.img;
+  });
 }
 function initToys(){
   gToySheet=$('gToys');
@@ -38,7 +52,6 @@ function initToys(){
   $('gPrizes').addEventListener('click', e=>{ const b=e.target.closest('.g-toy'); if(b) toggle(+b.closest('.g-prize').dataset.i); });
   gToySheet.addEventListener('click', e=>{
     const b=e.target.closest('[data-m]'), i=gToyFor; if(!b || i==='') return;
-    actG(G=>{ if(i==='one') G.pm=b.dataset.m; else if(b.dataset.m) G.prizes[i].m=b.dataset.m; else delete G.prizes[i].m; });
-    toggle(i);
+    toggle(i); pickToy(i, b.dataset.m);
   });
 }

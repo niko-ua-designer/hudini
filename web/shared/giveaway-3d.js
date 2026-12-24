@@ -303,13 +303,22 @@
     rifle:['Винтовка', /ak-?47|m4a|винтов|гвинтів|автомат|rifle|gewehr|galil|famas|\baug\b/i], sniper:['Снайперка', /\bawp\b|авп|ssg|scout|снайпер|sniper|scharfsch/i],
     pistol:['Пистолет', /glock|\busp|deagle|desert|p250|пистол|пістол|глок|дигл|pistol|tec-9|five-?seven/i], karambit:['Керамбит', /керамбит|karambit|коготь|кіготь|claw/i],
     knife:['Нож', /нож|ніж|knife|messer|bayonet|штык|\bm9\b/i], gloves:['Перчатки', /перчат|рукавич|gloves|handschuh|wraps|обмотк/i], sticker:['Наклейка', /наклей|наліп|стикер|стікер|sticker|aufkleber|патч|граффити/i],
-    money:['Деньги', /деньг|грош|рубл|грив|доллар|долар|евро|євро|донат|donat|money|geld|cash|\$|€|₴|₽|баланс|steam/i], sub:['Подписка', /подпис|підпис|\bsub|\babo\b|premium|прем|nitro|vip|вип|віп/i],
+    money:['Деньги', /деньг|грош|рубл|грив|доллар|долар|евро|євро|донат|donat|money|geld|cash|\$|€|₴|₽|баланс|steam/i], sub:['Сабка', /подпис|підпис|\bsub|\babo\b|premium|прем|nitro|vip|вип|віп/i],
     box:['Сюрприз', /сюрприз|коробк|секрет|mystery|\bbox|подарок|подарун|кейс|\bcase|gift|geschenk/i], cup:['Кубок', /кубок|трофей|trophy|pokal|побед|перемог/i], headphones:['Наушники', /наушник|навушник|гарнитур|гарнітур|headphone|headset|kopfh/i],
     gamepad:['Геймпад', /геймпад|джойст|gamepad|controller|(^|\s)(игр|гра)|\bgame|spiel/i], key:['Ключ', /ключ|\bkey|schlüssel/i], ban:['Бан', /\bban\b|(^|\s)бан(\s|$)|таймаут|мут(\s|$)|timeout|mute/i], bubble:['Сообщение', /чат|привет|привіт|сообщ|повідом|chat|hello|hallo|nachricht|shout/i],
     mug:['Кружка', /кружк|чашк|горнят|\bmug|tasse|мерч|merch/i], note:['Песня', /песн|пісн|трек|музык|музик|song|music|musik|lied/i], star:['Звезда', /звезд|зірк|\bstar|stern|очк|балл|бал(и|ів)|point|punkt/i],
   };
   const guess = name => Object.keys(TOYS).find(k => TOYS[k][1].test(name || '')) || 'box';
   const toyOf = (key, name) => TOYS[key] ? key : guess(name);
+  // своя картинка приза стоит в рамке: [A, B, C] углы проёма (левый верхний, правый верхний, левый нижний)
+  function framed(x, image, [A, B, C]){
+    const S = 100, k = Math.min((S - 6) / image.naturalWidth, (S - 6) / image.naturalHeight), w = image.naturalWidth * k, h = image.naturalHeight * k;
+    x.save(); x.transform((B[0] - A[0]) / S, (B[1] - A[1]) / S, (C[0] - A[0]) / S, (C[1] - A[1]) / S, A[0], A[1]); x.beginPath(); x.rect(0, 0, S, S); x.clip(); x.imageSmoothingQuality = 'high';
+    x.drawImage(image, (S - w) / 2, (S - h) / 2, w, h);
+    // тень рамки и блик стекла
+    for(const g of [x.createLinearGradient(0, 0, 0, 9), x.createLinearGradient(0, 0, 7, 0)]){ g.addColorStop(0, 'rgba(20,10,30,.45)'); g.addColorStop(1, 'rgba(20,10,30,0)'); x.fillStyle = g; x.fillRect(0, 0, S, S); }
+    x.fillStyle = 'rgba(255,255,255,.13)'; x.beginPath(); [[52, 0], [80, 0], [30, S], [2, S]].forEach(p => x.lineTo(...p)); x.fill(); x.restore();
+  }
   const toyPicture = key => window.GiveawayArt.pictures['toy-' + key];
 
   // ================== МАШИНА ==================
@@ -446,10 +455,9 @@
       this.shadow(x, [STAND.x, TRAY, STAND.z], 0.42, 0.5);
       x.save(); x.beginPath(); x.rect(bx, 0, w, floor); x.clip(); x.drawImage(this.kit.layers.stand, bx, by + down, w, h); x.restore();
       x.save(); x.translate(px, top + down); x.scale(size, size);
-      if(picture) this.drawPicture(x, picture); else { const [tx, ty, tw, th] = map.toys[toy]; x.drawImage(art.pictures['toy-' + toy], tx - px, ty - top, tw, th); } x.restore();
+      const [tx, ty, tw, th] = map.toys[picture ? 'frame' : toy]; x.drawImage(art.pictures[picture ? 'toy-frame' : 'toy-' + toy], tx - px, ty - top, tw, th);
+      if(picture) framed(x, picture, map.frame.map(([a, b]) => [a - px, b - top])); x.restore();
     }
-    drawPicture(x, image){ const k = Math.min(200 / image.naturalWidth, 170 / image.naturalHeight), w = image.naturalWidth * k, h = image.naturalHeight * k; if(w && h) x.drawImage(image, -w / 2, -h, w, h); }
-
     pose(t){
       this.sim(t); if(!this.pileFor){ this.pileFor = true; this.drawCapsules(this.pileSheet, 1); } if(!this.signs) this.writeSigns();
       const { canvas, ctx:x } = this, { k } = this.kit, [ox, oy] = art.map.box, dim = smooth(span(t, AT.paper, 500)), camera = c => c.setTransform(k, 0, 0, k, -ox * k, -oy * k);

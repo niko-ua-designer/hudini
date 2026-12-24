@@ -173,8 +173,8 @@ async function giveSetFile(f, target){
       beginChange();
       if(target.k==='logo') el.logo=src;
       else if(target.k==='csnd') el.snd={ ...el.snd, [target.s]:src };
-      else if(target.k==='item'){ const list=el.type==='case' ? el.items : el.prizes; if(list[target.i]) list[target.i].img=src; }
-      else if(target.k==='pimg'){ unPrize(el); el.pimg=src; syncCard(el); }
+      else if(target.k==='item'){ const list=el.type==='case' ? el.items : el.prizes; if(list[target.i]){ list[target.i].img=src; delete list[target.i].m; } }
+      else if(target.k==='pimg'){ unPrize(el); el.pimg=src; el.pm=''; syncCard(el); }
       else if(target.k==='vfx') el.vfx=src;
       else setWinSound(el, src);
       commit();

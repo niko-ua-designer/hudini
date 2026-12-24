@@ -111,13 +111,23 @@ function checkWon(way, seed, bad){
     const pictures = () => mod.$$eval('#gPrizes .g-toy img', l => l.map(i => Object.keys(Giveaway3D.TOYS).find(k => Giveaway3D.toyPicture(k) === i.src)));
     check(await until(async () => (await pictures()).length === 3), 'a button with a picture at every prize'); eq(await pictures(), ['rifle', 'note', 'box'], 'the default follows the name');
     await mod.click('#gPrizes [data-i="2"] .g-toy');
-    eq(await mod.evaluate(() => [document.querySelectorAll('#gToys .k-tile').length === Object.keys(Giveaway3D.TOYS).length + 1, [...document.querySelectorAll('#gToys .k-tile[data-m]:not([data-m=""]) img')].every(i => i.complete && i.naturalWidth > 0)]), [true, true], 'a tile with a picture for every model');
+    eq(await mod.evaluate(() => [document.querySelectorAll('#gToys .k-tile').length === Object.keys(Giveaway3D.TOYS).length + 2, [...document.querySelectorAll('#gToys .k-tile[data-m]:not([data-m=""]) img')].every(i => i.complete && i.naturalWidth > 0)]), [true, true], 'a tile with a picture for every model');
     await mod.click('#gPrizes [data-i="0"] .g-toy'); eq([await pictures(), await mod.$eval('#gToys', n => n.closest('.g-prize').dataset.i)], [['rifle', 'note', 'box'], '0'], 'the tiles open at another prize, the rows stay in order');
     await edit('e.prizes.pop()'); await edit("e.prizes.push({ n: 'Что-то', w: 20, c: '#4b69ff' })"); eq(await pictures(), ['rifle', 'note', 'box'], 'a changed list with the tiles open');
     await mod.click('#gPrizes [data-i="0"] .g-toy'); check(!await mod.isVisible('#gToys'), 'the second click closes them'); await mod.click('#gPrizes [data-i="2"] .g-toy');
     await mod.click('#gToys [data-m=mug]'); eq([await mod.evaluate(() => giveCurrent().prizes.map(p => p.m || '')), await pictures(), await mod.isVisible('#gToys')], [['', '', 'mug'], ['rifle', 'note', 'mug'], false], 'the choice is kept at the prize, the tiles close');
     check(await until(() => wid.evaluate(() => lastState.els.find(e => e.type === 'roulette').prizes[2].m === 'mug')), 'and it reaches the stream');
     await mod.click('#gPrizes [data-i="2"] .g-toy'); await mod.click('#gToys [data-m=""]'); eq(await mod.evaluate(() => 'm' in giveCurrent().prizes[2]), false, '"By name" clears it');
+  });
+
+  await step('an own picture for a prize: the tile uploads it, a model and "By name" replace it', async () => {
+    const last = () => mod.evaluate(() => { const p = giveCurrent().prizes[2]; return [!!p.img, p.m || '', document.querySelector('#gToys [aria-pressed=true]')?.dataset.m]; });
+    const pick = async key => { await mod.click('#gPrizes [data-i="2"] .g-toy'); await mod.click(`#gToys [data-m="${key}"]`); }, look = async () => { await mod.click('#gPrizes [data-i="2"] .g-toy'); const r = await last(); await mod.click('#gPrizes [data-i="2"] .g-toy'); return r; };
+    await pick('mug'); const chosen = mod.waitForEvent('filechooser'); await pick('own');
+    await (await chosen).setFiles({ name: 'prize.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') });
+    check(await until(async () => (await last())[0]), 'the picture is at the prize'); eq(await look(), [true, '', 'own'], 'it takes the place of the model');
+    await pick('cup'); eq(await look(), [true, 'cup', 'cup'], 'a model instead of it'); await pick('own'); eq(await look(), [true, '', 'own'], 'and the same picture again, without a file');
+    await pick(''); eq(await look(), [false, '', ''], '"By name" takes the picture away');
   });
 
   await step('one draw: the result, the moment and the picture are the same on the panel and on stream', async () => {
@@ -138,7 +148,7 @@ function checkWon(way, seed, bad){
     check(await until(() => wid.evaluate(() => { const s = document.querySelector('.gm-host')._gm.play.scene.s; return s.win === '#c0c0c0' && s.balls.includes(s.win); })), 'its colour is in the bowl');
   });
 
-  await step('a picture the moderator gave to the prize stands on the stand instead of a model', async () => {
+  await step('a picture the moderator gave to the prize stands in a frame instead of a model', async () => {
     await wid.evaluate(() => { const show = Giveaway3D.Scene.prototype.show; Giveaway3D.Scene.prototype.show = function(s){ window.__shown = [s.toy, s.picture?.src || '', s.picture?.naturalWidth || 0]; return show.call(this, s); }; });
     const url = 'https://static-cdn.jtvnw.net/prize.png'; await edit(`e.segs[e.win].img = '${url}'; delete e.segs[e.win].m`);
     check(await until(() => wid.evaluate(u => window.__shown?.[1] === u && window.__shown[2] > 0, url)), 'the picture, once it has loaded', await wid.evaluate(() => window.__shown));
