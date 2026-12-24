@@ -195,7 +195,7 @@
     <button type="button" id="chatMore" class="k-btn k-primary k-sm" hidden>⬇ новые сообщения</button>
     <button type="button" id="chatAddFeed" class="k-btn k-multi" title="Лента всех сообщений чата канала на стриме, с темами оформления">➕ Добавить «Чат на стриме»</button>
     <details class="k-card" data-fold="chat.msg">
-      <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Сообщение по клику</h3><span class="k-sum" id="msgSum" data-i18n-skip></span></span></summary>
+      <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Сообщение по клику</h3><span class="k-sum" id="msgSum" data-i18n-skip></span><span data-tip class="k-help">Новые сообщения появляются в том же месте и с тем же видом, что и прошлое.</span></span></summary>
       <div class="k-cb">
         <div class="k-fld k-num"><div class="k-fl"><span>Держать</span><span data-tip class="k-help">0: пока не скроешь сам.</span></div><div class="k-fc"><label class="k-inp"><input type="number" id="msgSecs" min="0" max="600" value="8"><em class="k-suf">сек</em></label></div></div>
         <label class="k-tg"><span class="k-tl">Новое сообщение заменяет предыдущее</span><input type="checkbox" id="msgReplace" class="k-sw" checked></label>
@@ -741,13 +741,6 @@
       </div>
     </details>
 
-    <details class="k-card" data-for="msg" data-fold="insp.msg" open>
-      <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Сообщение из чата</h3><span data-tip class="k-help">Новые сообщения из вкладки «Чат» появляются в этом же месте и с этим же видом.</span></span></summary>
-      <div class="k-cb">
-        <div class="k-fld"><div class="k-fl"><span>Ширина сообщения</span><span data-tip class="k-help">Насколько широким может быть сообщение, прежде чем текст перенесётся на следующую строку.</span></div><div class="k-fc"><div class="k-sl k-grow"><input type="range" id="iMaxw" class="k-rng" min="15" max="90" step="1" aria-label="Ширина сообщения"><em class="k-val" id="vMaxw"></em></div></div></div>
-      </div>
-    </details>
-
     <details class="k-card" data-for="chat" data-fold="insp.chat" open>
       <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Чат на стриме</h3><span data-tip class="k-help">Лента всех сообщений канала. Размер меняют ручки на рамке на холсте. Сообщение по одному показывается кликом во вкладке «Чат».</span></span></summary>
       <div class="k-cb">
@@ -904,7 +897,8 @@
     <details class="k-card" id="sizeCard" data-fold="insp.size" open>
       <summary class="k-ch"><span class="k-chw"><h3 class="k-h">Размер и поворот</h3></span></summary>
       <div class="k-cb">
-        <div class="k-fld" id="sizeRow"><div class="k-fl"><span id="sizeName">Размер</span><span data-tip class="k-help">Насколько крупно это на стриме, в процентах от экрана. То же самое, что тянуть за угол на холсте.</span></div><div class="k-fc"><div class="k-sl k-grow"><input type="range" id="iSize" class="k-rng" aria-label="Размер"><em class="k-val" id="vSize"></em></div></div></div>
+        <div class="k-fld" id="sizeRow"><div class="k-fl"><span>Размер</span><span data-tip class="k-help">Насколько крупно это на стриме, в процентах от экрана. То же самое, что тянуть за угол на холсте.</span></div><div class="k-fc"><div class="k-sl k-grow"><input type="range" id="iSize" class="k-rng" aria-label="Размер"><em class="k-val" id="vSize"></em></div></div></div>
+        <div class="k-fld" data-for="msg"><div class="k-fl"><span>Ширина</span><span data-tip class="k-help">Сколько места занимает сообщение. Текст переносится по этой ширине. То же самое, что тянуть за край на холсте.</span></div><div class="k-fc"><div class="k-sl k-grow"><input type="range" id="iMsgW" class="k-rng" min="15" max="90" step="1" aria-label="Ширина"><em class="k-val" id="vMsgW"></em></div></div></div>
         <div class="k-col" data-for="image video stream">
           <div class="k-fld"><div class="k-fl"><span>Высота (растянуть)</span></div><div class="k-fc"><div class="k-sl k-grow"><input type="range" id="iHh" class="k-rng" min="0" max="150" step="0.5" aria-label="Высота (растянуть)"><em class="k-val" id="vHh"></em></div></div></div>
           <button type="button" id="bRatio" class="k-btn" title="Убрать растяжение">↺ Вернуть пропорции</button>

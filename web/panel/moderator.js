@@ -1414,13 +1414,11 @@ function renderInspector(){
     // у розыгрыша пределы те же, что принимает стрим
     Object.assign(I('iSize'), isGive(el) ? { min:1, max:Math.max(12, el.fs), step:0.1 } : { min:1, max:40, step:0.5 }); setField(I('iSize'), String(el.fs));
     $('vSize').textContent=num1(el.fs)+'%';
-    setText($('sizeName'), isGive(el) ? 'Размер' : 'Размер букв');
     fillFonts(); setField(I('iFont'), el.font); setField(I('iColor'), el.color);
     $('fontDel').hidden=!String(el.font).startsWith('u:');
   } else {
     Object.assign(I('iSize'), { min:2, max:150, step:1 }); setField(I('iSize'), String(el.w));
     $('vSize').textContent=Math.round(el.w)+'%';
-    setText($('sizeName'), 'Ширина на стриме');
   }
   if(el.type==='text'){
     setField(I('iText'), el.text); setField(I('iStroke'), el.stroke); setField(I('iSw'), String(el.sw));
@@ -1455,7 +1453,7 @@ function renderInspector(){
     setField(I('iChDir'), el.dir); setField(I('iChAlign'), el.align); setField(I('iChBadges'), el.badges, 'checked');
     setField(I('iChMax'), String(el.max)); $('vChMax').textContent=String(el.max);
   }
-  if(el.type==='msg'){ setField(I('iMaxw'), String(el.maxw)); $('vMaxw').textContent=Math.round(el.maxw)+'%'; setField(I('iMsgAccent'), el.accent); setField(I('iMsgCard'), el.card); }
+  if(el.type==='msg'){ const w=el.bw || el.maxw; setField(I('iMsgW'), String(w)); $('vMsgW').textContent=Math.round(w)+'%'; setField(I('iMsgAccent'), el.accent); setField(I('iMsgCard'), el.card); }
   if(el.type==='cs2'){ renderCsHud(el); $('csSideRow').hidden = el.view!=='teams'; $('csStreakRow').hidden = el.view!=='streak'; setField(I('iCsMinK'), String(el.minK)); setField(I('iCsSide'), el.side); setField(I('iCsView'), el.view); setField(I('iCsLabel'), el.label); setField(I('iCsAccent'), el.accent); setField(I('iCsCard'), el.card); renderCsStatus(); }
   if(el.type==='poll'){
     setField(I('iPTitle'), el.title); setField(I('iPOpts'), el.opts.join('\n'));
@@ -2703,7 +2701,7 @@ bindInput('iCsTnCT', (el,f)=>el.tnCT=f.value.slice(0,30));
 bindInput('iCsTnT', (el,f)=>el.tnT=f.value.slice(0,30));
 bindInput('iCsSeries', (el,f)=>el.series=f.value.slice(0,120));
 bindInput('iCsSide',   (el,f)=>el.side=f.value);
-bindInput('iMaxw',      (el,f)=>el.maxw=Number(f.value));
+bindInput('iMsgW',      (el,f)=>el.bw=Number(f.value));   // the same width as dragging the side of the frame
 bindInput('iChChan',    (el,f)=>el.chan=cleanChan(f.value), 'change');
 bindInput('iChTheme',   (el,f)=>el.theme=f.value, 'change');
 bindInput('iChCard',    (el,f)=>el.card=f.value);

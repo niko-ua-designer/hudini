@@ -37,6 +37,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - Giveaway: "Delete giveaway" is back at the end of the tab.
 - The streamer's panel has "Disconnect everyone" (for 10 minutes, under "Who is online"), "About" in the settings and the note that this is a beta.
 - Drawing: a slider for how fast a line melts, from at once to 15 seconds.
+- A chat message has two sliders side by side, "Size" and "Width": the text wraps at the width, the same as dragging the side of the frame.
 
 #### Fixes and security
 
@@ -85,6 +86,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - Розыгрыш: «Удалить розыгрыш» снова есть, в конце вкладки.
 - В пульте стримера есть «Отключить всех» (на 10 минут, в «Кто на связи»), «О программе» в настройках и плашка беты.
 - Рисование: ползунок, за сколько тает линия: от сразу до 15 секунд.
+- У сообщения из чата два ползунка рядом, «Размер» и «Ширина»: текст переносится по ширине, так же, как если тянуть за край рамки.
 
 #### Исправления и безопасность
 
@@ -133,6 +135,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - Розіграш: «Видалити розіграш» знову є, у кінці вкладки.
 - У пульті стримера є «Відключити всіх» (на 10 хвилин, у «Хто на зв'язку»), «Про програму» в налаштуваннях і плашка бети.
 - Малювання: повзунок, за скільки тане лінія: від одразу до 15 секунд.
+- У повідомлення з чату два повзунки поруч, «Розмір» і «Ширина»: текст переноситься за шириною, так само, як якщо тягнути за край рамки.
 
 #### Виправлення та безпека
 
@@ -181,6 +184,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - Gewinnspiel: „Gewinnspiel löschen“ ist wieder da, am Ende des Tabs.
 - Im Panel des Streamers gibt es „Alle trennen“ (für 10 Minuten, unter „Wer ist online“), „Über das Programm“ in den Einstellungen und den Hinweis auf die Beta.
 - Zeichnen: ein Regler, wie schnell eine Linie verblasst, von sofort bis 15 Sekunden.
+- Eine Chat-Nachricht hat zwei Regler nebeneinander, „Größe“ und „Breite“: Der Text bricht an der Breite um, genau wie beim Ziehen am Rahmenrand.
 
 #### Fehlerbehebungen und Sicherheit
 
