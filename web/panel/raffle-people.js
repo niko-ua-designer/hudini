@@ -100,6 +100,6 @@ function initPeople(){
   $('gPool').addEventListener('click', e=>{
     const row=e.target.closest('.g-who'), c=raf(); if(!row?.dataset.login || !c || !e.target.closest('button')) return;
     const m=rafEntries(c.id); m.delete(row.dataset.login); rafSave(c.id);
-    beginChange(); c.n=m.size; commit();
+    beginChange(); c.n=m.size; c.last=[...m.values()].slice(-RAFFLE_LAST).map(v=>v.user); commit();
   });
 }

@@ -70,20 +70,20 @@
   const whoSpins = (n, tag) => ({ label:st('крутит'), text:n, tag });
   function describeRaffle(el, live){
     const prize = live ? rafPrizeSpin(el) : el.mode === 'prize', d = { names:!prize, title:el.title };
-    if(!live) return { ...d, view:'entry', list:prize ? el.prizes.filter(x => !x.out) : [], paper:entryPaper(el, prize) };
+    if(!live) return { ...d, view:'entry', list:prize ? el.prizes.filter(x => !x.out) : [], paper:entryPaper(el, prize), slip:now => entrySlip(el, prize, now) };
     // Первый этап: выбрали только зрителя, приз разыгрывается следом
     if(el.st > 0 && el.st === el.spinAt){
       const win = nick(el.winner);
-      return { ...d, view:'strip', names:true, win, reels:[reel(el.reel.map(([n]) => nick(n)), RAFFLE_WIN, win)], paper:() => [headline(win.n), p(st('сейчас узнаем приз'), 'low')] };
+      return { ...d, view:'strip', names:true, win, reels:[reel(el.reel.map(([n]) => nick(n)), RAFFLE_WIN, win)], paper:() => [headline(win.n), p(st('сейчас узнаем приз'), 'low')], slip:() => ({ big:win.n, sub:st('сейчас узнаем приз') }) };
     }
     if(prize){
       const byName = new Map(el.segs.map(x => [x.n, x])), win = el.segs[el.win], who = el.who ? el.winner : '';
       return { ...d, view:'strip', line:who && whoSpins(who), win, reels:[reel(el.reel.map(([n]) => byName.get(n) || nick(n)), RAFFLE_WIN, win)],
-        paper:prizePaper({ who, win, chance:el.odds && chanceOf(el.segs, win) }) };
+        paper:prizePaper({ who, win, chance:el.odds && chanceOf(el.segs, win) }), slip:() => prizeSlip(el, who, win) };
     }
     const win = nick(el.winner);
     return { ...d, view:'strip', tag:el.subs && el.source === 'chat' && st('только подписчики'), win, reels:[reel(el.reel.map(([n]) => nick(n)), RAFFLE_WIN, win)],
-      paper:nickPaper(el, win, el.winners.filter(n => n !== el.winner)) };
+      paper:nickPaper(el, win, el.winners.filter(n => n !== el.winner)), slip:now => { const slip = nickSlip(el, win.n); return { ...slip, top:askText(el, now) || slip.top }; } };
   }
   function describeCase(el){
     const names = el.mode === 'names', raw = caseItems(el), list = raw.map(x => names ? nick(x.n, x.p) : caseItem(x)), win = list[caseWinIdx(el)] || nick('?');
@@ -134,6 +134,13 @@
   // то же коротко: билет объёмного автомата и приз на его подставке
   const nickSlip = (el, name) => ({ top:st('Победитель'), big:name, sub:el.prize && `${st('выигрывает')} ${el.prize}`, prize:el.prize || el.pm || el.pimg ? { n:el.prize, m:el.pm, img:el.pimg } : null });
   function prizeSlip(el, who, win){ const chance = el.odds && chanceOf(el.segs, win); return { top:who && `${who} ${st('получает')}`, big:win.n || st('Без названия'), sub:win.note, label:st('шанс'), num:chance > 0 ? percent(chance) : '', prize:win }; }
+  // сбор: как войти и сколько осталось
+  function entrySlip(el, prize, now){
+    const chat = el.source === 'chat', open = el.phase === 'collect', word = open && el.entry === 'word', left = open && el.closeAt ? mmss(el.closeAt - now) : '';
+    const who = el.phase === 'closed' ? '' : el.subs ? st('только подписчики') : el.subx2 && !prize ? st('У подписчиков шанс x2') : '', sub = chat ? [el.n > 0 && `${el.n} ${peopleWord(el.n)}`, who].filter(Boolean).join(' · ') : '';
+    return { top:word && st('Пиши в чат'), big:word ? el.kw : st(open ? 'Пиши в чат что угодно, чтобы участвовать' : el.phase === 'closed' ? 'Сбор закрыт, сейчас крутим!' : 'Розыгрыш скоро начнётся'), sub,
+      label:left && st('осталось'), num:left, prize:!prize && (el.prize || el.pm || el.pimg) ? { n:el.prize, m:el.pm, img:el.pimg } : null };
+  }
   const mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
   // Победитель ленты должен ответить в чат
   function askText(el, now){
@@ -373,38 +380,51 @@
     };
   }
 
-  // Те же капсулы в объёме (giveaway-3d.js). Вид рисует машину целиком, с вывеской и билетом
+  // Машины в объёме (giveaway-3d.js и файл машины). Вид рисует машину целиком, с вывеской и билетом
   const KINDS_3D = 8, SCALE_3D = 0.75;   // разных цветов в колбе; доля от снимка 1920×1080 при обычном размере
-  function caps3dView(g){
-    const cv = mk('', [], 'canvas'), [x, y, w, h] = Giveaway3D.box, scene = new Giveaway3D.Scene(cv); g.append(cv);
-    for(const [k, v] of Object.entries({ left:x - 940, top:y - 509, width:w, height:h })) cv.style[k] = Q(v * SCALE_3D);
-    return {
-      whole:true, scene,
-      update(el, d, again){
-        const colors = tankColors(d.list, Giveaway3D.COUNT, KINDS_3D), balls = Array.from({ length:Giveaway3D.COUNT }, (_, i) => colors[i % colors.length]), { prize, ...slip } = d.slip || {}, live = !!d.win, look = getComputedStyle(g), toy = prize?.m, line = d.line;
-        if(live && !balls.includes(d.win.c)) balls[0] = d.win.c;   // редкий цвет мог не попасть в колбу, а выпасть должен он
-        scene.show({ id:el.id, spin:live ? el.spinAt : 0, balls, win:d.win?.c || '', title:d.title, who:[line.label, line.text].filter(Boolean).join(' '), slip,
-          toy:prize && Giveaway3D.toyOf(toy, prize.n), picture:prize && !toy ? stored(prize.img, () => g.closest('.gm-host')?._gm.refresh(true)) : null,
-          face:look.fontFamily, accent:own(el.accent, '#a970ff'), paper:own(el.color, '#ffffff'), again });
-      },
-      frame({ t, live, q }){ scene.frame(live ? t : 0, q * SCALE_3D * devicePixelRatio); },
+  // data(el, d, now): что у этой машины своё, остальное одинаково
+  const view3d = (name, data) => g => {
+    const cv = mk('', [], 'canvas'), [x, y, w, h] = Giveaway3D.boxOf(name), scene = new Giveaway3D.scenes[name](cv); let shown = null; g.append(cv);
+    for(const [k, v] of Object.entries({ left:x - 940, top:y - 88, width:w, height:h })) cv.style[k] = Q(v * SCALE_3D);
+    const show = (el, d, again) => {
+      const look = getComputedStyle(g), line = d.line, { prize, ...own3d } = data(el, d), toy = prize?.m; shown = [el, d];
+      scene.show({ id:el.id, spin:d.win ? el.spinAt : 0, win:d.win?.c || '', title:d.title, who:[line.label, line.text].filter(Boolean).join(' '), ...own3d,
+        toy:prize && Giveaway3D.toyOf(toy, prize.n), picture:prize && !toy ? stored(prize.img, () => g.closest('.gm-host')?._gm.refresh(true)) : null,
+        face:look.fontFamily, accent:own(el.accent, el.type === 'raffle' ? '#7c5cff' : '#a970ff'), paper:own(el.color, '#ffffff'), again });
     };
-  }
+    return { whole:true, scene, update:show, frame({ t, live, q }){ if(shown[0].type === 'raffle') show(...shown); return scene.frame(live ? t : 0, q * SCALE_3D * devicePixelRatio); } };
+  };
+  const caps3dView = view3d('caps', (el, d) => {
+    const colors = tankColors(d.list, Giveaway3D.COUNT, KINDS_3D), balls = Array.from({ length:Giveaway3D.COUNT }, (_, i) => colors[i % colors.length]), { prize, ...slip } = d.slip || {};
+    if(d.win && !balls.includes(d.win.c)) balls[0] = d.win.c;   // редкий цвет мог не попасть в колбу, а выпасть должен он
+    return { balls, slip, prize };
+  });
+  const reel3dView = view3d('reel', (el, d) => {
+    const { prize, ...slip } = d.slip(nowMs()), [r] = d.reels || [], open = rafOpen(el), list = el.source === 'list' && el.people;
+    // до прокрутки на барабане участники, а если их никто не собирает, призы
+    const people = (list ? list.map(p => p.n) : el.last).map(n => nick(n)), last = d.names || !r && el.source === 'chat' ? people : d.list || [];
+    return { slip, prize, stands:d.names && !!prize, last:last.slice(-12), n:list ? list.length : el.n || (last !== people ? last.length : 0), wanted:el.source === 'chat' ? st('твой ник') : '',
+      ...(r && { at:r.at, item:r.item, pos:t => rafPos(el, t), open, stop:open + RAFFLE_SPIN }) };
+  });
   // картинка модератора для холста; пока не скачалась, на подставке стоит моделька
   function stored(src, ready){
     const url = src && resolveSrc(src); if(!url) return null; const im = pictures3d.get(url); if(im) return im.naturalWidth ? im : null;
     const next = new Image(); pictures3d.set(url, next); next.onload = ready; next.src = url; return null;
   }
   const pictures3d = new Map();
-  const VIEWS = { entry:entryView, strip:stripView, case:caseView, wheel:wheelView, caps:capsView, caps3d:caps3dView };
+  const VIEWS = { entry:entryView, strip:stripView, case:caseView, wheel:wheelView, caps:capsView, caps3d:caps3dView, reel3d:reel3dView };
+  const IN_3D = { caps:'caps', strip:'reel', entry:'reel' };   // вид → машина, которая рисует его в объёме
 
   // ================== ОБЪЁМНЫЙ ВИД ==================
   // Файлы берутся, только когда вид включили. Не пришли (старый Hudini Host их не отдаёт), сломались или ПК не успевает
   // рисовать: остаётся плоская машина
   const HERE = document.currentScript.src, SLOW_MS = 70;
-  const solid3d = { asked:null, ready:false, off:false, slow:false };
+  const solid3d = { asked:{}, ready:{}, off:false, slow:false };
   const addScript = name => new Promise((ok, bad) => { const s = document.createElement('script'); s.src = new URL(name, HERE); s.onload = ok; s.onerror = () => bad(new Error(name + ' not loaded')); document.head.append(s); });
-  const load3d = () => solid3d.asked ||= addScript('giveaway-3d-art.js?v=1').then(() => addScript('giveaway-3d.js?v=1')).then(() => Giveaway3D.open()).then(() => { solid3d.ready = true; redraw3d(); }, drop3d);
+  // файлы машины: сначала снимки. Автомат с капсулами лежит вместе с общим кодом, поэтому он всегда первый
+  const add3d = name => addScript(`${name}-art.js?v=1`).then(() => addScript(`${name}.js?v=1`));
+  const files3d = name => name === 'caps' ? add3d('giveaway-3d') : load3d('caps').then(() => add3d('giveaway-3d-' + name));
+  const load3d = name => solid3d.asked[name] ||= files3d(name).then(() => Giveaway3D.open(name)).then(() => { solid3d.ready[name] = true; redraw3d(); }, drop3d);
   const redraw3d = () => { for(const c of document.querySelectorAll('.gm-host')) if(c._gm.el?.d3) c._gm.refresh(); };
   function drop3d(e){ if(solid3d.off) return; solid3d.off = true; console.warn('[giveaway] 3D is off:', e?.message || e); redraw3d(); }
 
@@ -436,7 +456,7 @@
     // Описание изменилось: собрать вид, если он другой, и разложить тексты. again: пришёл шрифт, все надписи меряются заново
     refresh(again){
       const el = this.el, spin = spinOf(el), d = this.d = describe(el, spin);
-      if(d.view === 'caps' && el.d3 && this.solid(spin)) d.view = 'caps3d';
+      const solid = el.d3 && !el.to && IN_3D[d.view]; if(solid && this.solid(spin, solid)) d.view = solid + '3d';
       this.live = spin.live; this.spinAt = spin.live ? spin.at : 0;
       if(this.view !== d.view) this.build(d.view);
       if(this.play.whole){ try{ this.play.update(el, d, again); this.wake(); }catch(e){ drop3d(e); } return; }
@@ -449,17 +469,17 @@
       this.wake();
     }
     // Рисовать ли в объёме. Начатая прокрутка доигрывает в том виде, в каком началась: файлы могли прийти посреди неё
-    solid(spin){
-      if(solid3d.off) return false; if(!solid3d.ready) load3d();
-      if(spin.live && this.spinAt === spin.at && (solid3d.slow || spin.t < spin.fx)) return this.view === 'caps3d';
-      return solid3d.ready && !solid3d.slow;
+    solid(spin, name){
+      if(solid3d.off) return false; if(!solid3d.ready[name]) load3d(name);
+      if(spin.live && this.spinAt === spin.at && (solid3d.slow || spin.t < spin.fx)) return this.view === name + '3d';
+      return !!solid3d.ready[name] && !solid3d.slow;
     }
     // Прокрутка шла рывками (у OBS выключено ускорение или ПК слабый): следующая будет плоской
     watch(gaps){ gaps.sort((a, b) => a - b); if(gaps.length > 15 && gaps[gaps.length >> 1] > SLOW_MS && !document.hidden) solid3d.slow = true; }
     build(view){
       this.view = view; this.title = this.lineHtml = this.paperHtml = null;
       this.g = mk('gm v-' + view);
-      if(view === 'caps3d'){ this.c.replaceChildren(this.g); css(this.c, '--lift', '0px'); this.play = VIEWS[view](this.g); return; }
+      if(view.endsWith('3d')){ this.g.classList.add('v-solid'); this.c.replaceChildren(this.g); css(this.c, '--lift', '0px'); this.play = VIEWS[view](this.g); return; }
       this.play = VIEWS[view](this.g);
       this.paper = mk('gm-paper'); this.g.append(mk('gm-slot', this.paper));
       this.lamps = [...this.g.querySelectorAll('.gm-lamp')]; this.c.replaceChildren(this.g);
@@ -512,7 +532,7 @@
       const busy = spin.live && spin.t < spin.paper + SETTLE_MS && window[FREEZE[el.type]] == null;
       if(busy) this.g.classList.add('run');   // свои слои у движущихся деталей только на время движения
       this.heard = hear(el, spin, this.heard);
-      if(this.play.whole){ try{ this.play.frame({ t:spin.t, live:spin.live, q }); }catch(e){ drop3d(e); } return busy; }
+      if(this.play.whole){ let alive = false; try{ alive = this.play.frame({ t:spin.t, live:spin.live, q }); }catch(e){ drop3d(e); } return busy || alive; }
       const playing = this.play.frame({ el, d:this.d, t:spin.t, live:spin.live, now, q, dt });
       this.drawSign(el, spin, now); const sliding = this.drawPaper(el, spin, now, q);
       return busy || playing || sliding;
@@ -780,5 +800,5 @@
 
   const machine = c => c._gm ||= new Machine(c);
   window.Giveaway = { paint:(c, el) => machine(c).paint(el), tick:(c, el) => machine(c).tick(el), draw:c => machine(c).draw(), silence, renderWav,
-    loadToys:load3d, toysReady:() => solid3d.ready };   // модельки призов для пульта
+    loadToys:(name = 'caps') => load3d(name), toysReady:() => !!solid3d.ready.caps };   // модельки призов для пульта
 })();

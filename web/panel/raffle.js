@@ -275,7 +275,7 @@ function rafOnChat(user, text, msg){
     if(el.phase==='collect' && !(el.closeAt && Date.now()>=el.closeAt) && rafWanted(el, text, msg)){
       const m=rafEntries(el.id); if(m.has(user)) continue;
       m.set(user, { user:msg?.user||user, color:msg?.color||'#ffffff', sub:!!(msg?.sub || msg?.badge==='broadcaster') });
-      el.n=m.size; rafSave(el.id); any=true;
+      el.n=m.size; el.last=[...el.last, m.get(user).user].slice(-RAFFLE_LAST); rafSave(el.id); any=true;
     }
     // победитель отвечает в чат
     if(el.phase==='spin' && el.confirm && !el.ok && user===el.wlogin && nowMs() > el.spinAt+rafOpen(el)+RAFFLE_SPIN && Date.now() < el.cUntil){
@@ -565,7 +565,7 @@ function removeResult(G){
 }
 function rafReset(el){
   unPrize(el);
-  Object.assign(el, { phase:'idle', closeAt:0, n:0, reel:[], winner:'', wlogin:'', winners:[], ok:false, cUntil:0, spinAt:0, ro:0, pz:0, st:0, tst:0, segs:[], win:-1, to:'', run:false });
+  Object.assign(el, { phase:'idle', closeAt:0, n:0, last:[], reel:[], winner:'', wlogin:'', winners:[], ok:false, cUntil:0, spinAt:0, ro:0, pz:0, st:0, tst:0, segs:[], win:-1, to:'', run:false });
   delete el.ttl;
   clearTimeout(rafSaveT); rafSaveT=rafSaveFn=null;
   rafPool.set(el.id, new Map()); rafSkip.delete(el.id); HudiniStore.remove(rafKey(el.id));
@@ -746,7 +746,7 @@ function giveKeep(s, wv, mine){
       if(l.hideAfter===0 && r.hideAfter===3){ r.hideAfter=0; did=true; }
       for(const k of ['mode','prize','pimg',...(r.type==='case' ? ['names'] : [])]) if(l[k]!==undefined && canonJSON(l[k])!==canonJSON(r[k])){ r[k]=cloneJ(l[k]); did=true; }
     }
-    for(const k of ['flow','pOnce','run','d3','pm', ...(r.type==='raffle' ? ['st'] : [])]) if(l[k]!==undefined && canonJSON(l[k])!==canonJSON(r[k])){ r[k]=cloneJ(l[k]); did=true; }
+    for(const k of ['flow','pOnce','run','d3','pm', ...(r.type==='raffle' ? ['st','last'] : [])]) if(l[k]!==undefined && canonJSON(l[k])!==canonJSON(r[k])){ r[k]=cloneJ(l[k]); did=true; }
     for(const key of ['prizes','items', ...(r.spinAt===l.spinAt ? ['segs'] : [])]) if(r[key] && keepMarks(l[key]||[], r[key])) did=true;
     if(wv>=GIVE_WV) continue;
     for(const k of [...GIVE_NEW, ...GIVE_NEW_OF[r.type]]){

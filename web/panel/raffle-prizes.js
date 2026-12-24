@@ -15,8 +15,8 @@ function prizeRow(G, i){
   const box=gEl('label', 'k-inp g-pct'), w=gEl('input', '', { type:'number', min:0, max:isCase ? 100 : 1000, step:'any', 'data-f':'w', title:'Шанс, %' }), suf=gEl('em', 'k-suf'); suf.textContent='%'; box.append(w, suf);
   const del=gEl('button', 'k-x k-del', { type:'button', 'data-act':'del', title:'Убрать приз' }); del.textContent='✕';
   row.append(c, n, box);
-  if(G.type!=='roulette') row.appendChild(gEl('button', 'k-x g-img', { type:'button', 'data-act':'img', title:'Картинка приза' }));
-  else if(toysOn(G)) row.appendChild(gEl('button', 'k-x g-img g-toy', { type:'button', title:'Моделька приза' }));
+  if(toysOn(G)) row.appendChild(gEl('button', 'k-x g-img g-toy', { type:'button', title:'Моделька приза' }));
+  else if(G.type!=='roulette') row.appendChild(gEl('button', 'k-x g-img', { type:'button', 'data-act':'img', title:'Картинка приза' }));
   row.appendChild(del);
   if(isCase && !p.sp){
     const r=gEl('select', 'k-inp g-rar', { 'data-f':'r', title:'Редкость' });

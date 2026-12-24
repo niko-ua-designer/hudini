@@ -9,7 +9,7 @@ const { execFileSync, spawn } = require('child_process');
 const T = require('./lib');
 const { step, check, eq, until } = T;
 const HOST = path.join(T.ROOT, 'server');
-const FILES = ['widget/widget.html', 'shared/core.js', 'shared/core.css', 'shared/case3d.js', 'shared/giveaway-3d.js', 'shared/giveaway-3d-art.js', 'shared/media.js', 'shared/cs2-maps.js'];
+const FILES = ['widget/widget.html', 'shared/core.js', 'shared/core.css', 'shared/case3d.js', 'shared/giveaway-3d.js', 'shared/giveaway-3d-art.js', 'shared/giveaway-3d-reel.js', 'shared/giveaway-3d-reel-art.js', 'shared/media.js', 'shared/cs2-maps.js'];
 const ORIG = Object.fromEntries(FILES.map(f => [f, fs.readFileSync(path.join(T.ROOT, 'web', f), 'utf8')]));
 const VER = Number(/const WIDGET_VER\s*=\s*(\d+)/.exec(ORIG['widget/widget.html'])[1]);
 const SEQ = 1_780_000_000;
@@ -87,7 +87,7 @@ function withKeys(source, keys){
     let body;
     if(p === '/rel/site-manifest.json'){ hits++; body = pub?.manifest; }
     else if(p === '/rel/site-manifest.json.sig') body = pub?.sig;
-    else if(p.startsWith('/site/')){ if(p.endsWith('/giveaway-3d-art.js')) bigHits++; body = pub?.files[p.slice(6)]; }
+    else if(p.startsWith('/site/')){ if(p.endsWith('-art.js')) bigHits++; body = pub?.files[p.slice(6)]; }
     if(body == null){ s.statusCode = 404; return s.end(); }
     if(body === HUGE) return sendHuge(s);
     s.end(body);

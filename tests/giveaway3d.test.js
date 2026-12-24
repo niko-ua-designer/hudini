@@ -1,4 +1,4 @@
-// Capsules in 3D («3D (бета)»): nothing passes through anything in any frame, the switch is off by default and loads nothing,
+// Giveaway in 3D («3D (бета)»): nothing passes through anything in any frame, the switch is off by default and loads nothing,
 // the panel and the stream show one picture, and without the files (an older Host) the flat machine stays.
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -6,7 +6,10 @@ const T = require('./lib');
 const { step, check, eq, until, sleep } = T;
 
 // ---------- motion, without a browser ----------
-function motionOf(){ const window = {}; vm.runInNewContext(fs.readFileSync(path.join(T.ROOT, 'web/shared/giveaway-3d.js'), 'utf8'), { window }); return { ...window.Giveaway3D.motion, COUNT: window.Giveaway3D.COUNT }; }
+function motionOf(){
+  const window = {}, box = vm.createContext({ window }); for(const f of ['giveaway-3d', 'giveaway-3d-reel']){ vm.runInContext(fs.readFileSync(path.join(T.ROOT, `web/shared/${f}.js`), 'utf8'), box); box.Giveaway3D = window.Giveaway3D; }
+  return { ...window.Giveaway3D.motion, turn: window.Giveaway3D.parts.turn, COUNT: window.Giveaway3D.COUNT };
+}
 const M = motionOf(), { AT, R, HATCH, TRAY, STAND, STEP, COUNT } = M;
 const worst = () => { const seen = {}; return { seen, add(what, depth, ...where){ if(!(depth <= (seen[what]?.[0] ?? 0))) seen[what] = [depth, ...where]; }, over: limit => Object.entries(seen).filter(([, [d]]) => !(d <= limit)) }; };
 
@@ -61,6 +64,22 @@ function checkWon(way, seed, bad){
   }
 }
 
+// The tickets of the reel in the air: none goes through the cheeks, the drum, the pointers, the foot or the stand
+function checkTicket(place, bad, ...where){
+  const { W, H, A, CY, CZ } = M.reel;
+  for(let u = -1; u <= 1; u += 0.1) for(let v = -1; v <= 1; v += 0.25){
+    const [x, y, z] = M.turn([u * W / 2 * place.size, v * H / 2 * place.size, 0], ...place.turn).map((c, i) => c + place.at[i]); pointInReel([x, y, z], bad, ...where);
+    if(Math.abs(x) < 2.65) bad.add('drum', A * Math.cos(Math.PI / 12) - Math.hypot(y - CY, z - CZ), ...where);
+  }
+}
+function pointInReel([x, y, z], bad, ...where){
+  const { CY, CZ } = M.reel, ax = Math.abs(x), r = Math.hypot(y - CY, z - CZ);
+  bad.add('cheeks', Math.min(ax - 2.68, 3.28 - ax, 2.43 - r), ...where);
+  bad.add('pointers', Math.min(ax - 2.55, 2.96 - ax, 0.22 - Math.abs(y - CY), 0.08 - Math.abs(z - CZ - 2.5)), ...where);
+  if(y > TRAY && y < 3.27){ const [a, b] = foot(y); bad.add('foot', Math.min(a - ax, b - Math.abs(z)), ...where); }
+  if(y < STAND.y) bad.add('stand', 0.085 - Math.hypot(x - STAND.x, z - STAND.z), ...where);
+}
+
 (async () => {
   await step('nothing passes through anything: every step of the capsules in the bowl', async () => {
     const bad = worst(); let left = 0;
@@ -75,6 +94,14 @@ function checkWon(way, seed, bad){
     const bad = worst(); for(let n = 0; n < 200; n++) checkWon(M.wayOf(M.hash(1765000000000 + n * 7919)), n, bad);
     eq(bad.over(0.02), [], 'capsule, halves, door, foot, tray, ticket and stand');
   });
+  await step('nothing passes through anything: the tickets of the reel, flying to the drum and pulled off it', async () => {
+    const bad = worst(), { FLY, PULL, PAPER_AT } = M.reel;
+    for(let ms = 0; ms <= FLY; ms += 1000 / 60) for(const side of [-1, 1]) checkTicket(M.reel.flying(ms / FLY, side).place, bad, 'to the drum', side, Math.round(ms));
+    for(let ms = PULL; ms < PAPER_AT; ms += 1000 / 60) checkTicket(M.reel.pulled(ms).place, bad, 'pulled', Math.round(ms));
+    for(let ms = 0; ms <= 800; ms += 1000 / 60){ const point = M.slipShape(M.reel.paperAt(Math.min(1, ms / 780))); for(let i = 0; i <= M.NX; i += 2) for(let y = 0; y <= M.SH; y += 0.1) pointInReel(point(i, y), bad, 'paper', Math.round(ms)); }
+    eq(bad.over(0.03), [], 'cheeks, drum, pointers, foot, stand');
+    check(M.reel.LEAD - M.reel.STEP_MS >= 100 && M.reel.GAP >= M.reel.STEP_MS, 'the drum has stopped before a ticket lies down on it');
+  });
   await step('one start number gives one motion', async () => {
     const run = spin => checkPile('a1', spin, worst()).at; const a = run(1765000000001);
     check(JSON.stringify(a) === JSON.stringify(run(1765000000001)), 'the same draw twice'); check(JSON.stringify(a) !== JSON.stringify(run(1765000000002)), 'another draw is another motion');
@@ -84,7 +111,7 @@ function checkWon(way, seed, bad){
   const S = await T.stack({ hostEnv: { OVERLAY_SITE: 'off' } }), { panel: mod, widget: wid, host } = S;
   const asked = page => page.evaluate(() => performance.getEntriesByType('resource').map(r => r.name).filter(n => n.includes('giveaway-3d')).length);
   const edit = code => mod.evaluate(`(() => { const e = state.els.find(x => x.type === 'roulette'); beginChange(); ${code}; commit(); })()`);
-  const kind = page => page.evaluate(() => document.querySelector('.gm-host .gm')?.className.match(/v-(\w+)/)?.[1] || '');
+  const kind = page => page.evaluate(() => [...document.querySelectorAll('.gm-host .gm')].find(n => n.offsetWidth)?.className.match(/v-(\w+)/)?.[1] || '');
   const freeze = async ms => { for(const p of [mod, wid]) await p.evaluate(v => { window.__rouFreeze = v; }, ms); await sleep(600); };
   const openSteps = () => mod.evaluate(() => { for(const d of document.querySelectorAll('#gRoot details[data-step]')) d.open = true; });
 
@@ -149,7 +176,7 @@ function checkWon(way, seed, bad){
   });
 
   await step('a picture the moderator gave to the prize stands in a frame instead of a model', async () => {
-    await wid.evaluate(() => { const show = Giveaway3D.Scene.prototype.show; Giveaway3D.Scene.prototype.show = function(s){ window.__shown = [s.toy, s.picture?.src || '', s.picture?.naturalWidth || 0]; return show.call(this, s); }; });
+    await wid.evaluate(() => { const show = Giveaway3D.parts.Scene.prototype.show; Giveaway3D.parts.Scene.prototype.show = function(s){ window.__shown = [s.toy, s.picture?.src || '', s.picture?.naturalWidth || 0]; return show.call(this, s); }; });
     const url = 'https://static-cdn.jtvnw.net/prize.png'; await edit(`e.segs[e.win].img = '${url}'; delete e.segs[e.win].m`);
     check(await until(() => wid.evaluate(u => window.__shown?.[1] === u && window.__shown[2] > 0, url)), 'the picture, once it has loaded', await wid.evaluate(() => window.__shown));
     await edit("e.segs[e.win].m = 'cup'"); check(await until(() => wid.evaluate(() => window.__shown[0] === 'cup' && !window.__shown[1])), 'a model picked by hand wins');
@@ -171,6 +198,29 @@ function checkWon(way, seed, bad){
     eq(got, [true, 'cup', 'key', 'key'], 'the switch and the models');
   });
 
+  await step('the reel in 3D: every viewer who joins is a ticket that flies to the drum', async () => {
+    const reelKind = page => page.evaluate(() => document.querySelector('.gm-host.raf .gm')?.className.match(/v-(\w+)/)?.[1] || '');
+    await mod.click('#gViews [data-v=reel]'); await openSteps(); await mod.click('#gSrc [data-v=chat]'); if(!await mod.isChecked('#g3d')) await mod.click('#g3d');
+    await mod.evaluate(() => { const G = giveCurrent(); G.mode = 'names'; G.prize = 'AK-47 | Redline'; G.entry = 'any'; startCollect(G, 60000); });
+    check(await until(async () => await reelKind(wid) === 'reel3d' && await reelKind(mod) === 'reel3d', 20000), 'the reel on both');
+    const scene = page => page.evaluate(() => { const c = document.querySelector('.gm-host.raf')._gm.play.scene; return { n: c.n, last: c.s.last.map(x => x.n), flying: c.flights.length, slip: c.s.slip.big }; });
+    await wid.evaluate(() => { const P = Giveaway3D.scenes.reel.prototype, was = P.arrive; window.__flew = []; P.arrive = function(n){ was.call(this, n); window.__flew.push([n, this.flights.length]); }; });
+    const flew = () => wid.evaluate(() => window.__flew);
+    const join = names => mod.evaluate(l => { for(const n of l) rafOnChat(n, 'hi', { user: n }); commit(); }, names);
+    await join(['ann', 'bob', 'cat']); check(await until(async () => (await scene(wid)).n === 3), 'three viewers on stream'); 
+    eq((await scene(wid)).last, ['ann', 'bob', 'cat'], 'with their names'); eq(await flew(), [[3, 3]], 'their tickets took off');
+    check(await until(async () => (await scene(wid)).flying === 0), 'and land'); check(await until(() => wid.evaluate(() => !document.querySelector('.gm-host.raf')._loop)), 'then the page rests');
+    await join(Array.from({ length: 40 }, (_, i) => 'v' + i)); check(await until(async () => (await scene(wid)).n === 43), 'a crowd at once'); const crowd = await scene(wid);
+    eq([crowd.last.length, (await flew()).at(-1)], [12, [40, 8]], 'only the last ones fly');
+    await T.spin(mod); const el = await mod.evaluate(() => { const e = giveCurrent(); return { win: e.winner, at: e.spinAt, stop: rafOpen(e) + RAFFLE_SPIN }; });
+    check(await until(() => wid.evaluate(s => lastState.raffle.spinAt === s, el.at)), 'the draw is on stream');
+    for(const p of [mod, wid]) await p.evaluate(v => { window.__rafFreeze = v; }, el.stop + 2500); await sleep(600);
+    eq([await reelKind(wid), (await scene(wid)).slip], ['reel3d', el.win], 'the paper names the winner'); eq(await wid.evaluate(() => { const { s } = document.querySelector('.gm-host.raf')._gm.play.scene; return [s.item(s.at).n, s.pos(s.stop)]; }), [el.win, 62], 'whose ticket has stopped under the pointers');
+    for(const p of [mod, wid]) await p.evaluate(() => { window.__rafFreeze = null; });
+    const old = await mod.evaluate(() => { const s = cloneJ(state); s.raffle.d3 = false; delete s.raffle.last; giveKeep(s, 31); return [s.raffle.d3, s.raffle.last?.length]; }); eq(old, [true, 12], 'an older panel does not take the tickets away');
+    await mod.click('#gViews [data-v=capsule]'); await mod.click('#gSrc [data-v=one]'); await mod.fill('#gNick', 'etsuitoku'); await T.spin(mod); await mod.waitForFunction(() => nowMs() > giveCurrent().spinAt + 9000);
+  });
+
   await step('an older Host has no such files: the flat machine stays and works', async () => {
     const page = await T.newPage('widget-old', { w: 1920, h: 1080 }); await page.route(/giveaway-3d/, r => r.fulfill({ status: 404, body: '' })); await page.goto(S.obsLink);
     check(await until(async () => await kind(page) === 'caps'), 'flat capsules'); await sleep(800); eq([await kind(page), await asked(page) > 0], ['caps', true], 'asked for the files, not found, still flat');
@@ -184,7 +234,7 @@ function checkWon(way, seed, bad){
   });
 
   await step('an error while drawing: the flat machine takes over at once', async () => {
-    await wid.evaluate(() => { Giveaway3D.Scene.prototype.frame = () => { throw new Error('broken'); }; const e = document.querySelector('.gm-host'); e._gm.refresh(true); e._gm.draw(); });
+    await wid.evaluate(() => { Giveaway3D.parts.Scene.prototype.frame = () => { throw new Error('broken'); }; const e = document.querySelector('.gm-host'); e._gm.refresh(true); e._gm.draw(); });
     check(await until(async () => await kind(wid) === 'caps'), 'flat capsules'); check(await wid.evaluate(() => !!document.querySelector('.gm-paper')?.textContent), 'with the result on the ticket');
   });
 

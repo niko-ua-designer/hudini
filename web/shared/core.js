@@ -72,9 +72,9 @@ const STREAM_TXT = {
 };
 // Машина розыгрыша: тексты на стриме
 const GIVE_TXT = {
-  en:{ 'РОЗЫГРЫШ':'GIVEAWAY', 'КЕЙС':'CASE', 'крутит':'spin for', 'получает':'gets', 'шанс':'chance', 'Без названия':'Untitled', 'Добавь призы':'Add prizes', 'сейчас узнаем приз':'now let’s see the prize', 'Приз выберет случай':'Chance picks the prize', 'Кто выиграет?':'Who will win?' },
-  uk:{ 'РОЗЫГРЫШ':'РОЗІГРАШ', 'КЕЙС':'КЕЙС', 'крутит':'крутить', 'получает':'отримує', 'шанс':'шанс', 'Без названия':'Без назви', 'Добавь призы':'Додай призи', 'сейчас узнаем приз':'зараз дізнаємося приз', 'Приз выберет случай':'Приз обере випадок', 'Кто выиграет?':'Хто виграє?' },
-  de:{ 'РОЗЫГРЫШ':'GEWINNSPIEL', 'КЕЙС':'KISTE', 'крутит':'Dreh für', 'получает':'bekommt', 'шанс':'Chance', 'Без названия':'Ohne Namen', 'Добавь призы':'Preise hinzufügen', 'сейчас узнаем приз':'gleich sehen wir den Preis', 'Приз выберет случай':'Der Zufall wählt den Preis', 'Кто выиграет?':'Wer gewinnt?' },
+  en:{ 'РОЗЫГРЫШ':'GIVEAWAY', 'КЕЙС':'CASE', 'крутит':'spin for', 'получает':'gets', 'шанс':'chance', 'Без названия':'Untitled', 'Добавь призы':'Add prizes', 'сейчас узнаем приз':'now let’s see the prize', 'Приз выберет случай':'Chance picks the prize', 'Кто выиграет?':'Who will win?', 'твой ник':'your name' },
+  uk:{ 'РОЗЫГРЫШ':'РОЗІГРАШ', 'КЕЙС':'КЕЙС', 'крутит':'крутить', 'получает':'отримує', 'шанс':'шанс', 'Без названия':'Без назви', 'Добавь призы':'Додай призи', 'сейчас узнаем приз':'зараз дізнаємося приз', 'Приз выберет случай':'Приз обере випадок', 'Кто выиграет?':'Хто виграє?', 'твой ник':'твій нік' },
+  de:{ 'РОЗЫГРЫШ':'GEWINNSPIEL', 'КЕЙС':'KISTE', 'крутит':'Dreh für', 'получает':'bekommt', 'шанс':'Chance', 'Без названия':'Ohne Namen', 'Добавь призы':'Preise hinzufügen', 'сейчас узнаем приз':'gleich sehen wir den Preis', 'Приз выберет случай':'Der Zufall wählt den Preis', 'Кто выиграет?':'Wer gewinnt?', 'твой ник':'dein Name' },
 };
 for(const l of Object.keys(GIVE_TXT)) Object.assign(STREAM_TXT[l], GIVE_TXT[l]);
 // «участник» в нужной форме после числа
@@ -258,7 +258,7 @@ function rouChance(el){
   const t=el.segs.reduce((a,x)=>a+x.w,0), w=el.segs[el.win];
   return w && t>0 ? w.w/t : 0;
 }
-const RAFFLE_REEL = 72, RAFFLE_WIN = 62, RAFFLE_OPEN = 400, RAFFLE_OPEN_OLD = 1900, RAFFLE_SPIN = 7200;   // лента появляется, потом крутится
+const RAFFLE_LAST = 12, RAFFLE_REEL = 72, RAFFLE_WIN = 62, RAFFLE_OPEN = 400, RAFFLE_OPEN_OLD = 1900, RAFFLE_SPIN = 7200;   // лента появляется, потом крутится
 // Сколько лента стоит перед разгоном. ro равно spinAt прокрутки с коротким разгоном. У прокрутки пульта до 1.2.0-rc.2 такой
 // отметки нет: он, как и старый виджет, ждёт итог по долгому разгону
 const rafOpen = el => el.ro>0 && el.ro===el.spinAt ? RAFFLE_OPEN : RAFFLE_OPEN_OLD;
@@ -271,7 +271,7 @@ function giveSan(o, e){
   const oneOf=(v, list, d)=>list.includes(v) ? v : d, intIn=(v, d, lo, hi)=>Math.round(num(v, d, lo, hi));
   // Виды одного розыгрыша связаны общим gw. Все, кроме того, что на экране, отложены (parked): скрыты и не показываются в слоях
   o.gw=str(e.gw,12).replace(/[^a-z0-9]/gi,''); o.parked=!!(o.gw && e.parked);
-  o.d3=e.d3===true; o.pm=toyKey(e.pm);   // объёмный вид (пока только у капсул) и моделька «Одного приза»
+  o.d3=e.d3===true; o.pm=toyKey(e.pm);   // объёмный вид (лента и капсулы) и моделька «Одного приза»
   o.people=cleanPeople(e.people); o.used=cleanPeople(e.used); o.once=e.once!==false;
   // Запуск зрителями без входа в Twitch: чат-команда (c*) и награда за баллы с вводом текста (r*). Ник в списке всегда обычный текст.
   o.cOn=e.cOn===true; o.cWord=str(e.cWord,24).replace(/\s+/g,'') || cmdWord('!крутить'); o.cWho=oneOf(e.cWho, ['all','subs','mods'], 'mods');
@@ -387,6 +387,7 @@ function sanitizeEl(e){
     o.subs=!!e.subs; o.subx2=e.subx2!==false; o.auto=e.auto!==false;
     o.phase=RAFFLE_PHASES.includes(e.phase)?e.phase:'idle';
     o.closeAt=num(e.closeAt,0,0,1e15); o.n=Math.round(num(e.n,0,0,1e7));
+    o.last=(Array.isArray(e.last)?e.last:[]).slice(-RAFFLE_LAST).map(x=>str(x,40)).filter(Boolean);   // ники последних участников: их билеты на барабане объёмной ленты
     o.reel=(Array.isArray(e.reel)?e.reel:[]).slice(0,RAFFLE_REEL).map(x=>[str(x?.[0],40), Math.round(num(x?.[1],0,0,4))]);
     o.spinAt=num(e.spinAt,0,0,1e15); o.jit=num(e.jit,0,-0.45,0.45);
     o.winner=str(e.winner,40); o.wlogin=str(e.wlogin,40).toLowerCase();

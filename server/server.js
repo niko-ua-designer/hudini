@@ -31,6 +31,8 @@ import CS2_MAPS_JS from '../web/shared/cs2-maps.js' with { type: 'text' };
 import CASE3D_JS from '../web/shared/case3d.js' with { type: 'text' };
 import GIVE3D_JS from '../web/shared/giveaway-3d.js' with { type: 'text' };
 import GIVE3D_ART_JS from '../web/shared/giveaway-3d-art.js' with { type: 'text' };
+import REEL3D_JS from '../web/shared/giveaway-3d-reel.js' with { type: 'text' };
+import REEL3D_ART_JS from '../web/shared/giveaway-3d-reel-art.js' with { type: 'text' };
 import MEDIA_JS from '../web/shared/media.js' with { type: 'text' };
 import { createEmotes, LIMITS as EMOTE_LIMITS } from './emotes.js';
 import RADAR_EMBED from './radar-embed.js';
@@ -1890,7 +1892,7 @@ function sigOk(domain, ver, body, sigB64){
 // ---------- файлы виджета: свежие с сайта (только подписанные), запасные встроены в программу ----------
 const CACHE = path.join(BASE, 'cache'); fs.mkdirSync(CACHE, { recursive:true });
 // Ключ = путь файла на сайте и на этом сервере
-const EMBED = { 'widget/widget.html':WIDGET_HTML, 'shared/core.js':CORE_JS, 'shared/core.css':CORE_CSS, 'shared/case3d.js':CASE3D_JS, 'shared/giveaway-3d.js':GIVE3D_JS, 'shared/giveaway-3d-art.js':GIVE3D_ART_JS, 'shared/media.js':MEDIA_JS, 'shared/cs2-maps.js':CS2_MAPS_JS };
+const EMBED = { 'widget/widget.html':WIDGET_HTML, 'shared/core.js':CORE_JS, 'shared/core.css':CORE_CSS, 'shared/case3d.js':CASE3D_JS, 'shared/giveaway-3d.js':GIVE3D_JS, 'shared/giveaway-3d-art.js':GIVE3D_ART_JS, 'shared/giveaway-3d-reel.js':REEL3D_JS, 'shared/giveaway-3d-reel-art.js':REEL3D_ART_JS, 'shared/media.js':MEDIA_JS, 'shared/cs2-maps.js':CS2_MAPS_JS };
 const files = { ...EMBED };
 // Сайт получает файлы сразу после пуша в main, а OBS стримера — только подписанные: site-manifest.json
 // (seq, widgetVer, SHA-256 каждого файла из EMBED) и .sig лежат в релизе «site-manifest» (.github/workflows/site-sign.yml).
@@ -1924,7 +1926,7 @@ else try{
   useSite(m, got);
 }catch(e){ if(e.code!=='ENOENT') log('⚠ Saved widget files not used (' + e.message + '), using the built-in ones'); }
 // Пределы ответов сайта, проверяются по ходу чтения; для файла виджета тот же предел, что при подписи
-const MANIFEST_MAX = 16*1024, SIG_MAX = 1024, SITE_FILE_MAX = 8e6, GIVE3D_ART = 'shared/giveaway-3d-art.js';
+const MANIFEST_MAX = 16*1024, SIG_MAX = 1024, SITE_FILE_MAX = 8e6;
 let siteSaid = '';
 const siteSay = msg => { if(msg!==siteSaid) log(siteSaid = msg); };   // одну и ту же причину пишем один раз, а не каждые 10 минут
 async function fetchSite(){
@@ -1941,7 +1943,7 @@ async function fetchSite(){
     const m = openManifest(text, sig);
     const got = {};
     for(const f of Object.keys(EMBED)){
-      const big = f===GIVE3D_ART;   // полтора мегабайта: качаем, только если изменился, и ждём дольше
+      const big = f.endsWith('-art.js');   // снимки объёмных машин, до полутора мегабайт: качаем, только если изменились, и ждём дольше
       got[f] = big && fileHash(files[f]) === m.files?.[f] ? Buffer.from(files[f]) : await get(SITE_FILES+f+'?t='+Date.now(), SITE_FILE_MAX, big ? 30000 : 6000);
     }
     if(!matchesManifest(m, got)) return siteSay('⚠ Widget files on the site differ from the signed ones (newer files not signed yet?), keeping the current ones');
@@ -2943,7 +2945,7 @@ const local = http.createServer(async (req, res) => {
     if(p==='/shared/core.js') return send(res, 200, files['shared/core.js'], 'application/javascript; charset=utf-8');
     if(p==='/shared/core.css') return send(res, 200, files['shared/core.css'], 'text/css; charset=utf-8');
     if(p==='/shared/case3d.js') return send(res, 200, files['shared/case3d.js'], 'application/javascript; charset=utf-8');
-    if(p==='/shared/giveaway-3d.js' || p==='/shared/giveaway-3d-art.js') return send(res, 200, files[p.slice(1)], 'application/javascript; charset=utf-8');
+    if(p.startsWith('/shared/giveaway-3d') && files[p.slice(1)]) return send(res, 200, files[p.slice(1)], 'application/javascript; charset=utf-8');
     if(p==='/shared/media.js') return send(res, 200, files['shared/media.js'], 'application/javascript; charset=utf-8');
     if(p==='/shared/i18n.js') return send(res, 200, I18N_JS, 'application/javascript; charset=utf-8');
     if(p==='/shared/icons.js') return send(res, 200, ICONS_JS, 'application/javascript; charset=utf-8');

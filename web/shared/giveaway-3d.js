@@ -1,5 +1,6 @@
-// Капсулы в объёме («3D (бета)»): готовые снимки автомата, живые капсулы и живой текст на обычном 2D-холсте.
-// Грузится из case3d.js, только когда переключатель включён; снимки лежат рядом, в giveaway-3d-art.js.
+// Розыгрыш в объёме («3D (бета)»): готовые снимки машины, живые капсулы и живой текст на обычном 2D-холсте.
+// Здесь общее для всех машин (камера, билет, подставка с призом, снимки) и автомат с капсулами. Другие машины в своих файлах:
+// giveaway-3d-reel.js. Грузится из case3d.js, только когда переключатель включён; снимки лежат рядом, в файлах *-art.js.
 // Кадр зависит только от времени прокрутки и её начального числа, поэтому пульт и OBS показывают одно и то же.
 // Размеры сцены в условных единицах (капсула 1.12), размеры на снимке в пикселях 1920×1080.
 (function(){
@@ -166,12 +167,14 @@
   const flapAngle = t => clamp(span(t, AT.drop, 520) * 6) * 1.5 * (1 - smooth(span(t, AT.open + 140, 380))) + Math.max(0, Math.sin(t / 45)) * 0.1 * span(t, AT.open + 440, 80) * (1 - span(t, AT.open + 590, 350));
   // билет: место и поворот
   const LEAN = [-0.13, 0.1, 0], SLIP = 1.13;
-  function slipAt(t, way){
-    const p = span(t, AT.paper, 780), e = smooth(p);
-    return { p, open:1 - (1 - p) ** 2.4, at:[mix(way.x, 0.16, e), TRAY + 0.02 + Math.sin(clamp(p * 1.15) * Math.PI) * 0.5 + (1 - p) * 0.25, mix(3.4, 2.86, e)], lean:[LEAN[0] * e, LEAN[1], 0] };
+  const slipAt = (t, way) => unfold(span(t, AT.paper, 780), [way.x, 0, 3.4]);
+  // p 0…1: билет раскрывается и садится на поддон; from: откуда, высота от поддона
+  function unfold(p, from){
+    const e = smooth(p);
+    return { p, open:1 - (1 - p) ** 2.4, at:[mix(from[0], 0.16, e), TRAY + 0.02 + mix(from[1], 0, e) + Math.sin(clamp(p * 1.15) * Math.PI) * 0.5 + (1 - p) * 0.25, mix(from[2], 2.86, e)], lean:[LEAN[0] * e, LEAN[1], 0] };
   }
   // подставка: rise высота тарелки, size рост модельки
-  const standAt = t => { const rise = back(span(t, AT.paper + 120, 400), 1.2); return { shown:t > AT.paper + 120, y:mix(TRAY + 0.1, STAND.y, rise), size:mix(0.22, 1, back(span(t, AT.paper + 420, 440), 1.5)) }; };
+  const standAt = (t, paper = AT.paper) => { const rise = back(span(t, paper + 120, 400), 1.2); return { shown:t > paper + 120, y:mix(TRAY + 0.1, STAND.y, rise), size:mix(0.22, 1, back(span(t, paper + 420, 440), 1.5)) }; };
 
   // ================== ЦВЕТ КАПСУЛ ==================
   // Сняты капсулы из чёрного и из белого пластика: любой цвет лежит между ними. Смешиваем в линейном свете, как 3D
@@ -194,26 +197,27 @@
   }
 
   // ================== СНИМКИ ==================
-  let art = null;   // { map, pictures: имя → Image }
+  let art = null;   // общие снимки: { map, pictures: имя → Image }
+  const arts = {};   // то же у каждой машины: caps, reel…
   // Капсула снята 170 раз под разными углами: номер самого близкого снимка и остаток поворота на экране
   function snapshotOf(p, axis, { tilts, count }){
     const [tilt, spin] = facing(p, axis), row = Math.round(tilt / Math.PI * (tilts.length - 1)), from = tilts[row], n = (tilts[row + 1] ?? count) - from, step = spin / (2 * Math.PI) * n, near = Math.round(step);
     return { i:from + (near % n + n) % n, rest:n > 1 ? (step - near) / n * 2 * Math.PI : 0 };
   }
-  async function open(){
-    const { map, pictures } = window.GiveawayArt, out = {};
-    await Promise.all(Object.entries(pictures).map(async ([name, src]) => { const i = new Image(); i.src = src; await i.decode(); out[name] = i; }));
-    art = { map, pictures:out };
+  async function decoded({ map, pictures }){
+    const out = {}; await Promise.all(Object.entries(pictures).map(async ([name, src]) => { const i = new Image(); i.src = src; await i.decode(); out[name] = i; })); return { map, pictures:out };
   }
+  // name: машина, чьи снимки нужны; её файл уже загружен
+  async function open(name = 'caps'){ art ||= arts.caps = await decoded(window.GiveawayArt); arts[name] ||= await decoded(window.GiveawayArt[name]); }
   const SIZES = [0.25, 0.4, 0.55, 0.8];   // рабочие размеры: при небольшом изменении машины снимки не готовятся заново
-  const kits = new Map();   // размер → WeakRef: снимки живут, пока их держит хоть одна машина
-  // Снимки в одном рабочем размере, общие для всех машин на странице
+  const kits = new Map();   // машина и размер → WeakRef: снимки живут, пока их держит хоть одна машина
+  // Снимки одной машины в одном рабочем размере, общие для всех машин на странице
   class Kit{
-    constructor(k){
-      this.k = k; this.cell = Math.ceil(art.map.sprite * k); this.paints = new Map();
-      this.layers = Object.fromEntries(['back0', 'back1', 'front0', 'front1', 'handle', 'flap', 'slip', 'stand'].map(n => [n, this.small(art.pictures[n], art.map.scale)]));
+    constructor(name, k){ this.k = k; this.art = arts[name]; this.cell = Math.ceil(art.map.sprite * k); this.paints = new Map(); this.layers = new Map(); }
+    layer(name){
+      if(!this.layers.has(name)){ const i = this.art.pictures[name], c = sheet(i.width / art.map.scale * this.k, i.height / art.map.scale * this.k), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, c.width, c.height); this.layers.set(name, c); }
+      return this.layers.get(name);
     }
-    small(image, scale){ const c = sheet(image.width / scale * this.k, image.height / scale * this.k), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(image, 0, 0, c.width, c.height); return c; }
     // каждая клетка листа уменьшается отдельно, чтобы соседние не затекали друг в друга
     pixels(name, count){
       const { cols, cell:from } = art.map, to = this.cell, c = sheet(cols * to, Math.ceil(count / cols) * to), x = c.getContext('2d', { willReadFrequently:true }); x.imageSmoothingQuality = 'high';
@@ -230,7 +234,7 @@
       this.paints.set(key, made); return made;
     }
   }
-  function kitOf(k){ let kit = kits.get(k)?.deref(); if(!kit) kits.set(k, new WeakRef(kit = new Kit(k))); return kit; }
+  function kitOf(name, k){ const key = name + k; let kit = kits.get(key)?.deref(); if(!kit) kits.set(key, new WeakRef(kit = new Kit(name, k))); return kit; }
 
   // ================== БИЛЕТ ==================
   // Живой текст на бумаге, сложенной гармошкой из шести полос; рисуется полосками в перспективе автомата
@@ -322,39 +326,95 @@
   const toyPicture = key => window.GiveawayArt.pictures['toy-' + key];
 
   // ================== МАШИНА ==================
-  // Холст с автоматом. show() говорит, что показать, frame() рисует момент прокрутки
+  // Общее: холст, табличка, билет, подставка и гаснущий свет. show() говорит, что показать, frame() рисует момент прокрутки.
+  // Машина сама решает: renew() новые данные, resized() холст другого размера, end() когда всё встало,
+  // drawMachine(x, t, dim) то, что гаснет, и pose(t) весь кадр
   class Scene{
-    constructor(canvas){ this.canvas = canvas; this.ctx = canvas.getContext('2d'); this.version = 0; this.drawn = ''; }
-    // s: { id, spin (начало прокрутки или 0), balls (цвета капсул), win (цвет выпавшей), title, who, slip, toy, picture, face, accent, paper }
+    constructor(canvas, name){ this.canvas = canvas; this.name = name; this.map = arts[name].map; this.ctx = canvas.getContext('2d'); this.version = 0; this.drawn = ''; }
+    // s: { id, spin (начало прокрутки или 0), win (цвет выпавшего), title, who, slip, toy, picture, face, accent, paper } и своё у каждой машины
     show(s){
-      const key = JSON.stringify({ ...s, picture:s.picture?.src || '' }); if(key === this.shown && !s.again) return; this.shown = key; this.s = s;
-      this.colors = [...new Set(s.balls)]; this.fits = nearest(s.win || this.colors[0], this.colors);
-      const layout = hash(s.id); if(this.layout !== layout){ this.layout = layout; this.pile = new Pile(layout); }
-      if(this.seed !== s.spin){ this.seed = s.spin; this.rewind(); }
-      this.way = wayOf(hash(s.spin)); this.print = s.spin ? printSlip({ ...s.slip, color:s.win }, s.face, s.paper || PAPER) : null;
-      this.signs = null; this.pair = null; this.pileFor = null; this.dimmed = false; this.version++;
+      const key = JSON.stringify({ ...s, picture:s.picture?.src || '' }); if(key === this.shown && !s.again) return false; this.shown = key; this.s = s;
+      this.print = s.slip.big ? printSlip({ ...s.slip, color:s.win || s.accent || CARD }, s.face, s.paper || PAPER) : null; this.signs = this.pair = null; this.renew(); this.version++; return true;
     }
-    rewind(){ this.pile.spin(hash(this.seed)); this.simmed = 0; this.pileFor = null; this.dimmed = false; }
     // px: сколько точек экрана в пикселе снимка
     size(px){
       const k = SIZES.find(v => v >= px - 0.02) || SIZES.at(-1); if(this.kit?.k === k) return;
-      const [, , w, h] = art.map.box, [, , pw, ph] = art.map.bowl; this.kit = kitOf(k); this.canvas.width = Math.round(w * k); this.canvas.height = Math.round(h * k);
-      this.pileSheet = sheet(pw * k, ph * k); this.pileDim = sheet(pw * k, ph * k); this.signs = this.pair = this.pileFor = null; this.dimmed = false; this.version++;
+      const [, , w, h] = this.map.box; this.kit = kitOf(this.name, k); this.caps = kitOf('caps', k); this.canvas.width = Math.round(w * k); this.canvas.height = Math.round(h * k);
+      this.signs = this.pair = null; this.resized(k); this.version++;
     }
-    // t: мс от начала прокрутки. Ничего не делает, если этот момент уже на холсте
+    // t: мс от начала прокрутки. Ничего не делает, если этот момент уже на холсте. true: следующий кадр будет другим и без прокрутки
     frame(t, px){
-      this.size(px); t = this.s.spin ? Math.max(0, Math.min(t, AT.end)) : 0;
-      const key = this.version + '|' + t; if(this.drawn === key) return; this.drawn = key; this.pose(t);
+      this.size(px); t = this.s.spin ? Math.max(0, Math.min(t, this.end())) : 0;
+      const alive = this.alive?.(), key = this.version + '|' + t; if(this.drawn === key && !alive) return false; this.drawn = key; this.pose(t); return !!alive;
+    }
+    resized(){}
+    // свет гаснет: точная смесь двух готовых картинок. dim 0…1; still: момент, на котором машина встала
+    drawLights(t, dim, still){
+      const { canvas, ctx:x } = this, { k } = this.kit, [ox, oy] = this.map.box, camera = c => { c.setTransform(k, 0, 0, k, -ox * k, -oy * k); };
+      x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, canvas.width, canvas.height); x.imageSmoothingQuality = 'medium'; camera(x);
+      if(!dim) return this.drawMachine(x, t, 0);
+      this.pair ||= [0, 1].map(d => { const c = sheet(canvas.width, canvas.height), y = c.getContext('2d'); camera(y); this.drawMachine(y, still, d); return c; });
+      x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'lighter'; this.pair.forEach((c, d) => { x.globalAlpha = d ? dim : 1 - dim; if(x.globalAlpha) x.drawImage(c, 0, 0); }); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; camera(x);
     }
 
-    sim(t){
-      const until = Math.min(t, AT.still); if(until < this.simmed - STEP) this.rewind();
-      while(this.simmed < until){ advance(this.pile, this.simmed, i => this.s.balls[i] === this.fits); this.simmed += STEP; this.pileFor = null; }
+    // табличка: цвет и текст ложатся в копию снимка один раз. corners: левый верхний угол, правый верхний, левый нижний
+    writeSigns(name, box, [A, B, C]){
+      const w = 1640, h = 540, { face, title, who } = this.s, tint = this.s.accent || CARD;
+      this.signs = [0, 1].map(dim => {
+        const from = this.kit.layer(name + dim), c = sheet(from.width, from.height), x = c.getContext('2d'); x.drawImage(from, 0, 0); x.scale(this.kit.k, this.kit.k); x.translate(-box[0], -box[1]);
+        x.transform((B[0] - A[0]) / w, (B[1] - A[1]) / w, (C[0] - A[0]) / h, (C[1] - A[1]) / h, A[0], A[1]);
+        const [r, g, b] = channels(tint), grey = r * 0.3 + g * 0.6 + b * 0.1, soft = v => Math.round(255 * (dim ? v * 0.14 + grey * 0.86 : v));
+        x.fillStyle = `rgb(${soft(r)},${soft(g)},${soft(b)})`; x.globalCompositeOperation = 'multiply'; x.beginPath(); [[0, 0], [w + 5, 0], [w + 5, h + 5], [1522, h + 5], [1522, h - 74], [1318, h - 74], [1318, h + 5], [322, h + 5], [322, h - 74], [118, h - 74], [118, h + 5], [0, h + 5]].forEach(q => x.lineTo(...q)); x.fill();   // мимо двух зажимов
+        x.globalCompositeOperation = 'source-over'; x.fillStyle = isLight(tint) ? dim ? DIM_INK : INK : dim ? '#8b8590' : PAPER;
+        fitFont(x, title, face, 850, 260, 1420, 60); x.fillText(clip(x, title, 1420), 100, who ? 258 : 330); if(who){ fitFont(x, who, face, 600, 104, 1420, 60); x.fillText(clip(x, who, 1420), 108, 392); }
+        return c;
+      });
     }
+
+    // ---------- части кадра ----------
+    layer(x, canvas, [bx, by, w, h]){ x.drawImage(canvas, bx, by, w, h); }
+    // кадр i с листа, без крайнего пикселя: иначе по краю видна полоска соседнего кадра
+    strip(x, name, i, [bx, by, w, h]){ const s = this.kit.layer(name), cols = this.map[name + 'Cols'], sw = s.width / cols, sh = s.height / Math.ceil(this.map[name + 'Frames'] / cols), e = 1 / this.kit.k; x.drawImage(s, i % cols * sw + 1, (i / cols | 0) * sh + 1, sw - 2, sh - 2, bx + e, by + e, w - e * 2, h - e * 2); }
     capsule(x, sheetOf, p, axis, size = 1){
       const [px, py, s] = project(...p), { map } = art, { cols } = map, z = this.kit.cell, half = s * map.units / 2 * size, shot = snapshotOf(p, axis, map), i = sheetOf.at(shot.i), c = Math.cos(shot.rest), q = Math.sin(shot.rest);
       x.save(); x.transform(c, -q, q, c, px, py); x.drawImage(sheetOf.canvas, i % cols * z, (i / cols | 0) * z, z, z, -half, -half, half * 2, half * 2); x.restore();
       return [px, py, s * R];
+    }
+    shadow(x, [px, py, pz], size, alpha, deep = size){
+      const h = py - TRAY, a = [px + h * 0.5, TRAY, pz - h * 0.8], o = project(...a), u = project(a[0] + size, a[1], a[2]), v = project(a[0], a[1], a[2] + deep);
+      x.save(); x.globalAlpha *= alpha; x.transform(u[0] - o[0], u[1] - o[1], v[0] - o[0], v[1] - o[1], o[0], o[1]); x.drawImage(blob(), -1, -1, 2, 2); x.restore();
+    }
+    // билет с тенью; shape: см. unfold. Возвращает его левую треть
+    drawSlip(x, print, shape){ x.save(); x.globalAlpha = shape.p; this.shadow(x, [0.55, TRAY, 2.35], 3.5, 0.5, 0.8); x.restore(); return drawSlip(x, print, shape); }
+    // подставка поднимается из поддона, приз на ней вырастает
+    drawPrize(x, t, paper){
+      const { toy, picture } = this.s, { shown, y, size } = standAt(t, paper); if(!shown || !toy && !picture) return;
+      const { map } = art, [px, top] = project(STAND.x, STAND.y, STAND.z), down = project(STAND.x, y, STAND.z)[1] - top, floor = project(STAND.x, TRAY, STAND.z)[1] + 4, [bx, by, w, h] = map.stand;
+      this.shadow(x, [STAND.x, TRAY, STAND.z], 0.42, 0.5);
+      x.save(); x.beginPath(); x.rect(bx, 0, w, floor); x.clip(); x.drawImage(this.caps.layer('stand'), bx, by + down, w, h); x.restore();
+      x.save(); x.translate(px, top + down); x.scale(size, size); drawToy(x, picture ? 'frame' : toy, -px, -top);
+      if(picture) framed(x, picture, map.frame.map(([a, b]) => [a - px, b - top])); x.restore();
+    }
+  }
+  function drawToy(x, key, dx, dy){ const [tx, ty, w, h] = art.map.toys[key]; x.drawImage(art.pictures['toy-' + key], tx + dx, ty + dy, w, h); }
+
+  // ================== АВТОМАТ С КАПСУЛАМИ ==================
+  // s.balls: цвета капсул в колбе
+  class Caps extends Scene{
+    constructor(canvas){ super(canvas, 'caps'); }
+    end(){ return AT.end; }
+    renew(){
+      const { s } = this; this.colors = [...new Set(s.balls)]; this.fits = nearest(s.win || this.colors[0], this.colors);
+      const layout = hash(s.id); if(this.layout !== layout){ this.layout = layout; this.pile = new Pile(layout); this.seed = null; }
+      if(this.seed !== s.spin){ this.seed = s.spin; this.rewind(); }
+      this.way = wayOf(hash(s.spin)); this.pileFor = null; this.dimmed = false;
+    }
+    rewind(){ this.pile.spin(hash(this.seed)); this.simmed = 0; this.pileFor = null; this.dimmed = false; }
+    resized(k){ const [, , w, h] = this.map.bowl; this.pileSheet = sheet(w * k, h * k); this.pileDim = sheet(w * k, h * k); this.pileFor = null; this.dimmed = false; }
+
+    sim(t){
+      const until = Math.min(t, AT.still); if(until < this.simmed - STEP) this.rewind();
+      while(this.simmed < until){ advance(this.pile, this.simmed, i => this.s.balls[i] === this.fits); this.simmed += STEP; this.pileFor = null; }
     }
     // тень на капсуле: крышка сверху, передние капсулы и круглые тени соседей между ней и лампой
     shade(x, i, [px, py, r], power){
@@ -393,28 +453,10 @@
       x.putImageData(px, 0, 0);
     }
 
-    // табличка на крышке: цвет и текст ложатся в копию снимка один раз
-    writeSigns(){
-      const at = (x, y) => { const p = turn([x, y, 0.026], -0.05, 0, 0); return project(p[0], p[1] + 8.33, p[2] + 0.5); }, [A, B, C] = [at(-2.05, 0.675), at(2.05, 0.675), at(-2.05, -0.675)], w = 1640, h = 540, { face, title, who } = this.s, tint = this.s.accent || CARD, [ox, oy] = art.map.front;
-      this.signs = [0, 1].map(dim => {
-        const from = this.kit.layers['front' + dim], c = sheet(from.width, from.height), x = c.getContext('2d'); x.drawImage(from, 0, 0); x.scale(this.kit.k, this.kit.k); x.translate(-ox, -oy);
-        x.transform((B[0] - A[0]) / w, (B[1] - A[1]) / w, (C[0] - A[0]) / h, (C[1] - A[1]) / h, A[0], A[1]);
-        const [r, g, b] = channels(tint), grey = r * 0.3 + g * 0.6 + b * 0.1, soft = v => Math.round(255 * (dim ? v * 0.14 + grey * 0.86 : v));
-        x.fillStyle = `rgb(${soft(r)},${soft(g)},${soft(b)})`; x.globalCompositeOperation = 'multiply'; x.beginPath(); [[0, 0], [w + 5, 0], [w + 5, h + 5], [1522, h + 5], [1522, h - 74], [1318, h - 74], [1318, h + 5], [322, h + 5], [322, h - 74], [118, h - 74], [118, h + 5], [0, h + 5]].forEach(q => x.lineTo(...q)); x.fill();   // мимо двух зажимов
-        x.globalCompositeOperation = 'source-over'; x.fillStyle = isLight(tint) ? dim ? DIM_INK : INK : dim ? '#8b8590' : PAPER;
-        fitFont(x, title, face, 850, 260, 1420, 60); x.fillText(clip(x, title, 1420), 100, who ? 258 : 330); if(who){ fitFont(x, who, face, 600, 104, 1420, 60); x.fillText(clip(x, who, 1420), 108, 392); }
-        return c;
-      });
-    }
-
-    // ---------- части кадра ----------
-    layer(x, canvas, [bx, by, w, h]){ x.drawImage(canvas, bx, by, w, h); }
-    // кадр i с листа, без крайнего пикселя: иначе по краю видна полоска соседнего кадра
-    strip(x, name, i, [bx, by, w, h]){ const s = this.kit.layers[name], cols = art.map[name + 'Cols'], sw = s.width / cols, sh = s.height / Math.ceil(art.map[name + 'Frames'] / cols), e = 1 / this.kit.k; x.drawImage(s, i % cols * sw + 1, (i / cols | 0) * sh + 1, sw - 2, sh - 2, bx + e, by + e, w - e * 2, h - e * 2); }
     // то, что потом гаснет. dim: 0 свет горит, 1 погас
     drawMachine(x, t, dim){
-      const { map } = art, { layers } = this.kit, h = clamp((t - 200) / 4900) * 6, turned = Math.floor(h) + smooth(clamp(h % 1 / 0.8)), f = dim ? 0 : Math.round(turned * map.handleFrames) % map.handleFrames, { handle } = map;
-      this.layer(x, layers['back' + dim], map.back);
+      const { map } = this, h = clamp((t - 200) / 4900) * 6, turned = Math.floor(h) + smooth(clamp(h % 1 / 0.8)), f = dim ? 0 : Math.round(turned * map.handleFrames) % map.handleFrames, { handle } = map;
+      this.layer(x, this.kit.layer('back' + dim), map.back);
       if(f) this.strip(x, 'handle', f, handle);   // на снимке ручки есть и полоска дна колбы: капсулы лягут поверх неё
       x.drawImage(dim ? this.pileDim : this.pileSheet, ...map.bowl);
       const passing = this.inDoor(t); if(passing) this.drawInDoor(x, t);
@@ -427,49 +469,29 @@
       const p = [[-0.8, 1.42], [0.8, 1.42], [0.8, TRAY]].map(([a, b]) => project(a, b, 2.12)), left = project(-0.8, TRAY, 2.12);
       x.save(); x.beginPath(); p.forEach(q => x.lineTo(q[0], q[1])); x.lineTo(p[2][0] + 60, p[2][1] + 200); x.lineTo(left[0] - 60, left[1] + 200); x.lineTo(left[0], left[1]); x.clip(); this.drawWon(x, t); x.restore();
     }
-    shadow(x, [px, py, pz], size, alpha, deep = size){
-      const h = py - TRAY, a = [px + h * 0.5, TRAY, pz - h * 0.8], o = project(...a), u = project(a[0] + size, a[1], a[2]), v = project(a[0], a[1], a[2] + deep);
-      x.save(); x.globalAlpha *= alpha; x.transform(u[0] - o[0], u[1] - o[1], v[0] - o[0], v[1] - o[1], o[0], o[1]); x.drawImage(blob(), -1, -1, 2, 2); x.restore();
-    }
     drawWon(x, t){
       const { way, kit } = this, w = wonAt(t, way), color = this.s.win;
       if(t <= AT.open){ this.shadow(x, [w.x, w.y, w.z], R * 1.25, 0.55); this.capsule(x, kit.capsules('whole', color), [w.x, w.y, w.z], axisOf(way, 1, w.spin, 0, 0), w.size); return; }
       const h = halvesAt(t, way), { k } = h, glow = smooth(span(t, AT.paper, 500));
       this.shadow(x, h.dome, R * 1.2, 0.28); if(glow) this.warm(x, h.dome, glow); this.capsule(x, kit.capsules('dome', '#000000'), h.dome, h.domeAxis);
       if(glow){ x.globalAlpha = glow * 0.8; this.capsule(x, kit.capsules('dome', '#000000'), h.dome, h.domeAxis); x.globalAlpha = 1; }
-      if(t < AT.paper){ const [px, py, s] = project(w.x, w.y + 0.5 * k, w.z), r = s * art.map.units / 2; x.drawImage(kit.layers.slip, px - r, py - r, r * 2, r * 2); }
+      if(t < AT.paper){ const [px, py, s] = project(w.x, w.y + 0.5 * k, w.z), r = s * art.map.units / 2; x.drawImage(kit.layer('slip'), px - r, py - r, r * 2, r * 2); }
       this.shadow(x, h.cup, R * 1.25, 0.55); this.capsule(x, kit.capsules('cup', color), h.cup, h.cupAxis);
     }
     // узкая лампа светит на прозрачную половинку
     warm(x, at, glow){ const [px, py, s] = project(...at), r = s * R * 0.97, g = x.createRadialGradient(px - r * 0.25, py - r * 0.35, r * 0.1, px, py, r); [[0, 0.08], [0.6, 0.14], [0.88, 0.3], [1, 0.5]].forEach(([p, a]) => g.addColorStop(p, `rgba(205,194,180,${a * glow})`)); x.fillStyle = g; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill(); }
     drawPaper(x, t){
-      const shape = slipAt(t, this.way), { p } = shape; x.save(); x.globalAlpha = p; this.shadow(x, [0.55, TRAY, 2.35], 3.5, 0.5, 0.8); x.restore();
-      const edge = drawSlip(x, this.print, shape), [cx, cz] = this.way.cup, z = shape.at[2], far = (cz - z) / 16.1; if(far <= 0) return;
+      const shape = slipAt(t, this.way), { p } = shape, edge = this.drawSlip(x, this.print, shape), [cx, cz] = this.way.cup, z = shape.at[2], far = (cz - z) / 16.1; if(far <= 0) return;
       const [px, py, s] = project(cx + far * 10, TRAY + R - far * 12.4, z), r = s * R * 1.04, g = x.createRadialGradient(px, py, r * 0.88, px, py, r * 1.04); g.addColorStop(0, `rgba(40,30,34,${0.5 * span(p, 0.6, 0.4)})`); g.addColorStop(1, 'rgba(40,30,34,0)');
       x.save(); x.beginPath(); edge.forEach(q => x.lineTo(q[0], q[1])); x.clip(); x.fillStyle = g; x.fillRect(px - r * 1.1, py - r * 1.1, r * 2.2, r * 2.2); x.restore();
     }
-    // подставка поднимается из поддона, приз на ней вырастает
-    drawPrize(x, t){
-      const { toy, picture } = this.s, { shown, y, size } = standAt(t); if(!shown || !toy && !picture) return;
-      const { map } = art, [px, top] = project(STAND.x, STAND.y, STAND.z), down = project(STAND.x, y, STAND.z)[1] - top, floor = project(STAND.x, TRAY, STAND.z)[1] + 4, [bx, by, w, h] = map.stand;
-      this.shadow(x, [STAND.x, TRAY, STAND.z], 0.42, 0.5);
-      x.save(); x.beginPath(); x.rect(bx, 0, w, floor); x.clip(); x.drawImage(this.kit.layers.stand, bx, by + down, w, h); x.restore();
-      x.save(); x.translate(px, top + down); x.scale(size, size);
-      const [tx, ty, tw, th] = map.toys[picture ? 'frame' : toy]; x.drawImage(art.pictures[picture ? 'toy-frame' : 'toy-' + toy], tx - px, ty - top, tw, th);
-      if(picture) framed(x, picture, map.frame.map(([a, b]) => [a - px, b - top])); x.restore();
-    }
     pose(t){
-      this.sim(t); if(!this.pileFor){ this.pileFor = true; this.drawCapsules(this.pileSheet, 1); } if(!this.signs) this.writeSigns();
-      const { canvas, ctx:x } = this, { k } = this.kit, [ox, oy] = art.map.box, dim = smooth(span(t, AT.paper, 500)), camera = c => c.setTransform(k, 0, 0, k, -ox * k, -oy * k);
+      this.sim(t); if(!this.pileFor){ this.pileFor = true; this.drawCapsules(this.pileSheet, 1); }
+      if(!this.signs) this.writeSigns('front', this.map.front, [[-2.05, 0.675], [2.05, 0.675], [-2.05, -0.675]].map(([a, b]) => { const p = turn([a, b, 0.026], -0.05, 0, 0); return project(p[0], p[1] + 8.33, p[2] + 0.5); }));
       if(t >= AT.still) this.dimPile();   // чуть раньше, чем понадобится, отдельным кадром
-      x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, canvas.width, canvas.height); x.imageSmoothingQuality = 'medium'; camera(x);
-      if(!dim) this.drawMachine(x, t, 0);
-      else {   // свет гаснет: точная смесь двух готовых картинок
-        this.pair ||= [0, 1].map(d => { const c = sheet(canvas.width, canvas.height), y = c.getContext('2d'); camera(y); this.drawMachine(y, AT.paper, d); return c; });
-        x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'lighter'; this.pair.forEach((c, d) => { x.globalAlpha = d ? dim : 1 - dim; if(x.globalAlpha) x.drawImage(c, 0, 0); }); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; camera(x);
-      }
+      const x = this.ctx; this.drawLights(t, smooth(span(t, AT.paper, 500)), AT.paper);
       if(t >= AT.drop && !this.inDoor(t)) this.drawWon(x, t);
-      if(t >= AT.paper){ this.drawPaper(x, t); this.drawPrize(x, t); }
+      if(t >= AT.paper){ this.drawPaper(x, t); this.drawPrize(x, t, AT.paper); }
       if(t >= AT.end) this.pair = null;
     }
   }
@@ -479,7 +501,9 @@
     [[0, 1], [0.45, 0.85], [0.7, 0.45], [0.88, 0.1], [1, 0]].forEach(([p, a]) => g.addColorStop(p, `rgba(6,2,14,${a})`)); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return c;
   }
 
-  window.Giveaway3D = { open, Scene, COUNT, TOYS, toyOf, toyPicture, get box(){ return art.map.box; },
+  window.Giveaway3D = { open, scenes:{ caps:Caps }, COUNT, TOYS, toyOf, toyPicture, boxOf:name => arts[name].map.box,
+    // из чего собраны другие машины
+    parts:{ Scene, clamp, span, mix, smooth, easeOut, back, hump, sheet, seeded, hash, isLight, project, turn, unit, cross, lit, fitFont, clip, unfold, drawToy, PAPER, INK, TRAY, R },
     // для проверки «ничего не проходит насквозь» (tests/giveaway3d.test.js) и сборки снимков
     motion:{ AT, R, RIM, TRAY, HATCH, STAND, STEP, BOTTOM, TOP, Pile, advance, wayOf, wonAt, halvesAt, flapAngle, slipAt, slipShape, standAt, snapshotOf, hash, NX, SH } };
 })();
