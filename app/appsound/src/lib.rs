@@ -50,10 +50,13 @@ pub enum Mode {
     Except,
 }
 
-/// True when this system can capture by application (checked once)
+/// True when this system can capture by application. Only a yes is remembered: the sound system may start later than the program.
 pub fn supported() -> bool {
-    static S: OnceLock<bool> = OnceLock::new();
-    *S.get_or_init(os::supported)
+    static YES: OnceLock<()> = OnceLock::new();
+    if YES.get().is_none() && os::supported() {
+        let _ = YES.set(());
+    }
+    YES.get().is_some()
 }
 
 /// Applications that have a sound stream now: sorted, unique by id, without Hudini.
@@ -62,7 +65,7 @@ pub fn list(web: Option<u32>) -> Result<Vec<App>, String> {
     os::list(own(web))
 }
 
-/// Hudini's processes: this one first
+/// Hudini's processes: this one, then the browser process of its web view
 pub(crate) fn own(web: Option<u32>) -> Vec<u32> {
     std::iter::once(std::process::id()).chain(web).collect()
 }

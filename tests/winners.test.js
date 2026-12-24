@@ -33,7 +33,11 @@ const { step, check, eq, until, sleep } = T;
     let n = 0;
     for(const [view, type] of [['wheel', 'Wheel'], ['capsule', 'Capsules'], ['case', 'Case'], ['reel', 'Reel']]){
       await fresh(view, list);
-      await p.evaluate(one => { beginChange(); const g = giveCurrent(); if(g.type === 'case') g.items = [{ n: one[0].n, r: 3, p: 100, img: '', sp: 0 }]; else { g.prizes = one; if(g.type === 'raffle') g.mode = 'prize'; } commit(); }, one);
+      // two prizes: the reel picks the viewer first, then the view gives the prize
+      await p.evaluate(one => { beginChange(); const g = giveCurrent(), two = [...one, ...one]; g.mode = 'prize'; g.flow = 'hand'; if(g.type === 'case') g.items = two.map(x => ({ n: x.n, r: 3, p: 50, img: '', sp: 0 })); else g.prizes = two; commit(); }, one);
+      await spin(); check(await until(() => p.evaluate(() => prizePending(giveCurrent()))), type + ': the viewer is picked');
+      await sleep(SETTLE); eq(rows().length, n, type + ': no line before the prize');
+      await p.evaluate(() => { beginChange(); const c = state.raffle; c.spinAt -= 15000; c.ro = c.st = c.spinAt; commit(); });
       await spin(); const r = await added(++n, type + ': one line');
       eq(r.slice(1), [type, 'amy', 'AK-47'], type + ': what is in it');
       check(/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(r[0]) && Math.abs(new Date(r[0].replace(' ', 'T')) - Date.now()) < 60000, type + ': local date and time', r[0]);
@@ -49,6 +53,18 @@ const { step, check, eq, until, sleep } = T;
       await fresh(view, { ...list, mode: 'names', prize: 'Skin' });
       await spin(); eq((await added(n + 1, type + ': one line')).slice(1), [type, 'amy', 'Skin'], type + ': what is in it');
     }
+  });
+
+  await step('the last prize, named by the reel, is written with the view of the giveaway', async () => {
+    for(const [view, type] of [['wheel', 'Wheel'], ['capsule', 'Capsules'], ['case', 'Case'], ['reel', 'Reel']]){
+      const n = rows().length;
+      await fresh(view, { ...list, mode: 'prize', ...(view === 'case' ? { items: [{ n: 'Skin', r: 3, p: 100, img: '', sp: 0 }] } : { prizes: [{ n: 'Skin', w: 1 }] }) });
+      await spin(); eq((await added(n + 1, type + ': one line')).slice(1), [type, 'amy', 'Skin'], type + ': what is in it');
+    }
+    const n = rows().length;
+    await fresh('wheel', { ...list, mode: 'names', prize: 'Skin' }); await spin(); await added(n + 1, 'one line');
+    await p.evaluate(() => { beginChange(); giveCurrent().view = 'capsule'; commit(); });
+    await sleep(SETTLE); eq(rows().length, n + 1, 'another view of the same result adds nothing');
   });
 
   await step('a result replaced or removed at once is not written', async () => {
@@ -89,6 +105,13 @@ const { step, check, eq, until, sleep } = T;
     const r = await added(n + 1, 'one line');
     eq(r.slice(2), ["'=cmd \"a", "'+1;'=2, '@x"], 'control characters gone, formulas quoted');
     eq(read().split('\n').length, n + 3, 'header, lines and the last newline only');
+  });
+
+  await step('a result left on the screen from hours ago keeps its own time', async () => {
+    await fresh('wheel', list); const n = rows().length, at = Date.now() - 5 * 3600e3;
+    await p.evaluate(at => { beginChange(); Object.assign(giveCurrent(), { spinAt: at, win: 0, segs: [{ n: 'Old', w: 1 }], viewer: 'ann', hidden: false }); commit(); publishNow(1); }, at);
+    const r = await added(n + 1, 'one line');
+    check(Math.abs(new Date(r[0].replace(' ', 'T')) - at) < 2000, 'dated by the spin', r[0]);
   });
 
   await step('a restart of the Host does not write the same spin again', async () => {

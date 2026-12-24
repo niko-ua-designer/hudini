@@ -509,12 +509,14 @@ const { step, check, eq, until, sleep } = T;
     eq(await warned(), false, 'no old panel: no warning');
     await p.evaluate(() => { window.__mods = HostInfo.mods; HostInfo.mods = () => [{ name: 'Old', ver: '', old: true }]; });
     check(await until(warned), 'the Host names an old one: a wheel that collects from chat warns');
-    await p.click('#gSrc [data-v=list]'); check(await until(async () => !await warned()), 'a wheel with a list does not');
+    await p.click('#gSrc [data-v=one]'); check(await until(async () => !await warned()), 'a wheel for one name does not');
     await p.click('#gViews [data-v=reel]'); await p.click('#gSrc [data-v=chat]'); await p.click('#gMode [data-v=names]'); await sleep(700);
     eq(await warned(), false, 'a reel by names works with it');
     await p.click('#gMode [data-v=prize]'); check(await until(warned), 'a reel by prizes does not');
-    await p.evaluate(() => { HostInfo.mods = () => [{ name: 'New', ver: '1.2.0-rc.2', old: true }]; });
-    check(await until(async () => !await warned()), 'a panel that names its version knows the modes');
+    await p.evaluate(() => { HostInfo.mods = () => [{ name: 'New', ver: '1.2.0-rc.3', old: true }]; });
+    check(await until(async () => !await warned()), 'a panel of 1.2.0-rc.3 knows the modes');
+    await p.evaluate(() => { HostInfo.mods = () => [{ name: 'Beta', ver: '1.2.0-rc.2', old: true }]; });
+    check(await until(warned), 'a panel of 1.2.0-rc.2 does not');
     // an older Host sends no list: the screen such a panel sends tells
     await p.evaluate(() => { HostInfo.mods = () => null; });
     check(await until(warned), 'a screen of such a panel was seen in an earlier step: still remembered');
@@ -560,7 +562,13 @@ const { step, check, eq, until, sleep } = T;
         await q.evaluate(() => { for (const d of document.querySelectorAll('#gRoot details')) d.open = true; });
         for (const src of ['chat', 'list', 'one']) { await q.click(`#gSrc [data-v=${src}]`); await look(); }
       }
-      if (lang === 'uk') eq(await q.evaluate(() => [document.querySelector('#gRoot .k-title').textContent, $('gSpin').textContent.trim()]), ['Розіграш', 'Крутити'], 'uk: the tab speaks Ukrainian');
+      // several prizes: the viewer is picked, the button offers to spin their prize
+      const button = await q.evaluate(() => {
+        beginChange(); const g = giveCurrent(); Object.assign(g, { mode: 'prize', source: 'list', people: [{ n: 'amy', w: 1 }] }); giveSpin(g);
+        const c = raf(); c.spinAt -= 15000; c.ro = c.st = c.spinAt; commit(); renderGive(); return prizePending(g);
+      }) && (await sleep(700), await q.evaluate(() => [$('gSpin').textContent.trim(), $('gPrizes').querySelector('[data-f=n]').title === giveCurrent().prizes[0].n]));
+      eq(button, [{ en: 'Spin the prize', uk: 'Крутити приз', de: 'Preis drehen' }[lang], true], lang + ': the button of the prize step; a prize name is not translated');
+      if (lang === 'uk') eq(await q.evaluate(() => document.querySelector('#gRoot .k-title').textContent), 'Розіграш', 'uk: the tab speaks Ukrainian');
       else eq([...bad], [], lang + ': no Russian text in the tab');
       await q.context().close();
     }

@@ -296,7 +296,9 @@ const zipOne = (file, name) => zipMany([{ name, data: fs.readFileSync(file) }]);
     eq(cfg().ui.seenVer, '1.0.1', 'settings unchanged');
     sigVer = '1.0.0';
     await post('/api/update/check'); await stateIs('latest');
+    for(const action of ['hide', 'pause']) await post('/api/control', { action });
     const before = cfg(), copy = path.join(app, 'data', 'overlay-host.before-rollback-1.0.1.json');
+    eq([before.ctlHidden, before.ctlPaused], [true, true], 'hidden and paused are saved');
     fs.rmSync(copy, { force: true });
     eq((await post('/api/update/rollback')).status, 200, 'requested again');
     s = await until(async () => { const x = await status(); return x?.version === '1.0.0' && x; }, 30000);
@@ -305,6 +307,8 @@ const zipOne = (file, name) => zipMany([{ name, data: fs.readFileSync(file) }]);
     if(process.platform !== 'win32') eq(fs.statSync(copy).mode & 0o777, 0o600, 'the copy is readable by the owner only');
     eq(s && s.ui.whatsNew, null, 'a rollback is not announced as a new version');
     eq([cfg().modPass, cfg().room?.k], [before.modPass, before.room?.k], 'the room keys stay');
+    // the old version does not know these two and would keep them: the next update must not hide the stream
+    eq([cfg().ctlHidden, cfg().ctlPaused], [undefined, undefined], 'no leftover hidden overlay or pause');
     await stopAll();
   });
 

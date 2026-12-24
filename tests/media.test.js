@@ -12,7 +12,7 @@ const { step, check, eq, until, sleep } = T;
 const shot = n => require('path').join(process.env.HUDINI_TEST_SHOTS || require('os').tmpdir(), n + '.png');
 const WSS = WebSocketServer || Server;
 
-T.extraArgs.push('--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--auto-select-desktop-capture-source=Entire screen');
+T.extraArgs.push('--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream');
 
 // ---------- stand-in Host ----------
 async function stubHost(port){

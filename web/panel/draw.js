@@ -158,7 +158,7 @@ window.Draw = (function(){
     const k = { id:rid(10), by:clientId, tool:P.tool, color:P.color, size:P.size, pts:isShape(P.tool) ? [p[0], p[1], p[0], p[1]] : [p[0], p[1]], t:0 };
     if(asset) k.asset = asset;
     if(P.mode==='btn') k.hold = 1;
-    D.cur = { el:el.id, k, sent:0, a:p };
+    D.cur = { el:el.id, k, sent:0, a:p, from:nowMs() };
     live(); inkSoon();
   }, true);
   stage.addEventListener('pointermove', e => {
@@ -228,7 +228,7 @@ window.Draw = (function(){
     const el = byId(c.el);
     if(tiny || !el || el.type!=='draw'){ DrawFx.live.get(c.el)?.delete(k.id); DrawFx.dirty(c.el); return; }
     sendInk(c);   // последние точки и «готово»: стрим держит линию, пока не придёт экран с ней
-    const fin = sanitizeStroke({ ...k, pts:shape ? k.pts : drawSimplify(k.pts, 0.7), t:nowMs(), fade:P.fadeOn ? P.fade : 0 });
+    const fin = sanitizeStroke({ ...k, pts:shape ? k.pts : drawSimplify(k.pts, 0.7), t:nowMs(), fade:P.fadeOn ? P.fade : 0, d:nowMs()-c.from });
     if(!fin) return;
     beginChange();
     el.strokes = drawCap([...el.strokes, fin]);

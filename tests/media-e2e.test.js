@@ -12,7 +12,7 @@ if(!process.env.HUDINI_TEST_SERVER_DIR && !require('fs').readFileSync(require('p
   console.log('skipped: this Host has no media server yet (set HUDINI_TEST_SERVER_DIR to a build that has)');
   process.exit(0);
 }
-T.extraArgs.push('--use-fake-device-for-media-stream=device-count=2', '--use-fake-ui-for-media-stream', '--auto-select-desktop-capture-source=Entire screen');
+T.extraArgs.push('--use-fake-device-for-media-stream=device-count=2', '--use-fake-ui-for-media-stream');
 
 (async () => {
   const S = await T.stack({ hostEnv: { OVERLAY_SITE: 'off' } });

@@ -10,8 +10,8 @@ function prizeRow(G, i){
   const p=prizesOf(G)[i], isCase=G.type==='case';
   const row=gEl('div', 'g-prize'+(isCase ? ' g-case' : ''), { 'data-i':i });
   const c=isCase ? gEl('i', 'g-gem') : gEl('input', 'k-swatch', { type:'color', 'data-f':'c', title:'Цвет' });
-  const n=gEl('input', 'k-inp', { type:'text', maxlength:40, 'data-f':'n', placeholder:p.sp ? 'Перекрут' : 'Приз' });
-  if(p.sp) n.title='Карточка «Перекрут»: выпала — лента крутится ещё раз';
+  const n=gEl('input', 'k-inp', { type:'text', maxlength:40, 'data-f':'n', placeholder:trp(p.sp ? 'Перекрут' : 'Приз'), 'data-i18n-skip':'' });   // название пишет модератор: его не переводим
+  if(p.sp) n.title=trp('Карточка «Перекрут»: выпала — лента крутится ещё раз');
   const box=gEl('label', 'k-inp g-pct'), w=gEl('input', '', { type:'number', min:0, max:isCase ? 100 : 1000, step:'any', 'data-f':'w', title:'Шанс, %' }), suf=gEl('em', 'k-suf'); suf.textContent='%'; box.append(w, suf);
   const del=gEl('button', 'k-x k-del', { type:'button', 'data-act':'del', title:'Убрать приз' }); del.textContent='✕';
   row.append(c, n, box);
@@ -37,7 +37,8 @@ function renderPrizes(G){
     row.classList.toggle('unused', unused);
     const c=row.querySelector('.k-swatch'); if(c) setField(c, p.c);
     const gem=row.querySelector('.g-gem'); if(gem) gem.style.background=p.sp ? '#35d0ff' : RARITY7[p.r];
-    setField(row.querySelector('[data-f=n]'), p.n); setField(row.querySelector('[data-f=w]'), String(p.w));
+    const name=row.querySelector('[data-f=n]'); setField(name, p.n); if(!p.sp) name.title=p.n;   // длинное название в поле не помещается
+    setField(row.querySelector('[data-f=w]'), String(p.w));
     const r=row.querySelector('[data-f=r]'); if(r) setField(r, String(p.r));
     const img=row.querySelector('.g-img');
     if(img){

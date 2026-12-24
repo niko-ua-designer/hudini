@@ -1243,31 +1243,35 @@ const winWait = new Map();   // spin → timer until it counts as settled
 // A nickname or a prize may come from chat: one line, one cell, and nothing a spreadsheet would run as a formula
 const winCell = v => (typeof v==='string' ? v : '').replace(/[\p{Cc}\u2028\u2029\u202a-\u202e\u2066-\u2069]+/gu, ' ').trim().slice(0, 100)
   .replace(/(^|[;,])(\s*)(?=[=+\-@"])/g, "$1$2'");
-// Finished spins on a screen: [when spun, type, nickname, prize]. A test of a wheel or a case has no nickname
+const winView = e => e?.type==='roulette' ? (e.view==='capsule' ? 'Capsules' : 'Wheel') : e?.type==='case' ? 'Case' : 'Reel';
+// Finished spins on a screen: [when spun, element type, nickname, prize, view]. A test of a wheel or a case has no nickname.
+// The last prize is named by the reel that stands in for the view (r.to): the line says which view the giveaway uses
 function winnersOf(m){
-  const out = [], r = m.raffle;
+  const out = [], r = m.raffle, els = m.els.slice(0, 200);
   // a winner who has to answer in chat counts only after the answer
   if(r?.phase==='spin' && r.spinAt>0 && r.tst!==r.spinAt && !(r.st>0 && r.st===r.spinAt) && (!(r.cUntil>0) || r.ok))
-    out.push([r.spinAt, 'Reel', r.winner, r.pz===r.spinAt ? r.segs?.[r.win]?.n : r.prize]);
-  for(const e of m.els.slice(0, 200)){
-    if(e?.type==='roulette' && e.spinAt>0) out.push([e.spinAt, e.view==='capsule' ? 'Capsules' : 'Wheel', e.viewer, e.mode==='names' ? e.prize : e.segs?.[e.win]?.n]);
-    if(e?.type==='case' && e.openAt>0) out.push([e.openAt, 'Case', e.donor, e.mode==='names' ? e.prize : e.items?.[e.reel2?.length ? e.win2 : e.win]?.n]);
+    out.push([r.spinAt, 'raffle', r.winner, r.pz===r.spinAt ? r.segs?.[r.win]?.n : r.prize, winView(r.to && els.find(e => e?.id===r.to))]);
+  for(const e of els){
+    if(e?.type==='roulette' && e.spinAt>0) out.push([e.spinAt, e.type, e.viewer, e.mode==='names' ? e.prize : e.segs?.[e.win]?.n, winView(e)]);
+    if(e?.type==='case' && e.openAt>0) out.push([e.openAt, e.type, e.donor, e.mode==='names' ? e.prize : e.items?.[e.reel2?.length ? e.win2 : e.win]?.n, winView(e)]);
   }
-  return out.map(([at, type, nick, prize]) => [asNum(at)||0, type, winCell(nick), winCell(prize)]).filter(w => w[2] && Date.now()-w[0] < WIN_STALE);
+  return out.map(([at, type, nick, prize, view]) => [asNum(at)||0, type, winCell(nick), winCell(prize), view]).filter(w => w[2] && Date.now()-w[0] < WIN_STALE);
 }
 function noteWinners(m){
-  // the prize is not part of the key: its name may be edited after the spin
+  // the prize and the view are not part of the key: both may be changed after the spin
   const now = new Map(winnersOf(m).map(w => [JSON.stringify(w.slice(0, 3)), w]));
   for(const [k, t] of winWait) if(!now.has(k)){ clearTimeout(t); winWait.delete(k); }
   for(const [k, w] of now) if(!winWait.has(k) && !winSeen.includes(k))
     winWait.set(k, setTimeout(() => { winWait.delete(k); writeWinner(k, w); }, WIN_SETTLE));
 }
-function writeWinner(key, [, type, nick, prize]){
+function writeWinner(key, [at, , nick, prize, view]){
+  // итог, оставшийся на экране с прошлого раза, пишется своим временем; свежий — нашим: часы модератора могут врать
+  const now = Date.now(), when = now - at > 5*60e3 ? at : now;
   try{
     let size = 0; try{ size = fs.statSync(WIN_FILE).size; }catch{}
     if(size >= WIN_MAX){ fs.renameSync(WIN_FILE, WIN_OLD); size = 0; }
     const head = size ? '' : '\ufeffDate and time\tGiveaway\tNickname\tPrize\n';
-    fs.appendFileSync(WIN_FILE, head + [new Date().toLocaleString('sv-SE'), type, nick, prize].join('\t') + '\n', { mode:0o600 });
+    fs.appendFileSync(WIN_FILE, head + [new Date(when).toLocaleString('sv-SE'), view, nick, prize].join('\t') + '\n', { mode:0o600 });
   }catch(e){ return log('⚠ Could not write winners.txt:', e?.code || e?.message || e); }   // not remembered: the next screen tries again
   winSeen = [...winSeen, key].slice(-300);
   try{ writeWhole(WIN_SEEN_FILE, JSON.stringify(winSeen)); }catch(e){ log('⚠ Could not save winners-seen.json:', e?.code || e?.message || e); }
@@ -2284,9 +2288,12 @@ const rollbackNow = confirmed => installNow(confirmed, async () => {
   const staged=await download(pickRelease(list, 'stable'), ver);
   if(channel()!=='stable') throw new Error('канал обновлений сменили, откат отменён');
   if(holdRestart('rollback')){ upd.state='latest'; return; }
-  // старая версия не должна объявить себя новинкой
-  const seen=cfg.ui.seenVer; cfg.ui.seenVer=ver; saveCfg();
-  if(!await applyUpdate({ ...staged, rollback:true })){ cfg.ui.seenVer=seen; saveCfg(); }
+  // старая версия не должна объявить себя новинкой. Паузу и спрятанный оверлей версии до 1.2.0-rc.3 не знают, но сохранили бы в настройках,
+  // и после следующего обновления стрим вдруг оказался бы спрятан
+  const { ctlHidden, ctlPaused } = cfg, seen=cfg.ui.seenVer;
+  if(cmpVer(ver, '1.2.0-rc.3')<0){ delete cfg.ctlHidden; delete cfg.ctlPaused; }
+  cfg.ui.seenVer=ver; saveCfg();
+  if(!await applyUpdate({ ...staged, rollback:true })){ Object.assign(cfg, { ctlHidden, ctlPaused }); cfg.ui.seenVer=seen; saveCfg(); }
 });
 const kindOf = ver => { const a=parseVer(VERSION), b=parseVer(ver); return ver.includes('-') ? 'beta' : a[0]===b[0] && a[1]===b[1] && b[2]>a[2] ? 'hotfix' : 'version'; };
 function startRollback(confirmed){

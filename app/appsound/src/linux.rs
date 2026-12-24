@@ -107,7 +107,7 @@ fn processes() -> Processes {
         // "pid (name) state ppid …", the name may hold spaces and brackets
         let (Some(a), Some(b)) = (stat.find('('), stat.rfind(')')) else { continue };
         let parent = stat[b + 1..].split_whitespace().nth(1).and_then(|p| p.parse().ok()).unwrap_or(0);
-        out.insert(pid, Process { parent, name: stat[a + 1..b].to_string() });
+        out.insert(pid, Process { parent, name: stat[a + 1..b].to_string(), born: 0 });
     }
     out
 }

@@ -1,5 +1,5 @@
 // The screen with sound from the app on Linux (WebKitGTK). Two things of that engine once left the moderators and OBS without a picture:
-//  - its recorder writes sound and picture out of order, which Chromium refuses: media.js puts the blocks in order (webmOrder);
+//  - its recorder writes sound and picture out of order, which Chromium refuses: panel/recording.js puts the blocks in order (webmCutter);
 //  - a player that is muted before it gets a stream never starts and stops the capture: the page's own players get a
 //    picture without sound and stay unmuted.
 // fixtures/webkitgtk-sound.webm: 2.5 s recorded by WebKitGTK 2.54.3 from a canvas and an oscillator.
@@ -7,20 +7,20 @@
 const fs = require('fs'), path = require('path');
 const T = require('./lib');
 const { step, check, eq } = T;
-T.extraArgs.push('--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--auto-select-desktop-capture-source=Entire screen');
+T.extraArgs.push('--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream');
 
 (async () => {
   const web = await T.webServer();
   const p = await T.newPage('panel');
   await p.goto(`${web.url}/panel/moderator.html`);
-  await p.waitForFunction(() => !!window.HudiniMedia);
+  await p.waitForFunction(() => !!window.HudiniMedia && !!window.HudiniRecording);
   const file = fs.readFileSync(path.join(__dirname, 'fixtures/webkitgtk-sound.webm')).toString('base64');
 
   // Plays the pieces like the receiver does → the error of the player, the length and the size of the picture
   const play = pieceSize => p.evaluate(async ([b64, pieceSize]) => {
-    const d = Uint8Array.from(atob(b64), c => c.charCodeAt(0)), order = pieceSize && HudiniMedia.webmOrder(), pieces = [];
+    const d = Uint8Array.from(atob(b64), c => c.charCodeAt(0)), order = pieceSize && HudiniRecording.webmCutter(3000), pieces = [];
     if(!order) pieces.push(d);
-    else for(let i = 0; i < d.length; i += pieceSize){ const x = order(d.subarray(i, i + pieceSize), i + pieceSize >= d.length); if(x.length) pieces.push(x); }
+    else for(let i = 0; i < d.length; i += pieceSize)for(const x of order(d.subarray(i, i + pieceSize), i + pieceSize >= d.length)) pieces.push(x.data);
     const v = document.createElement('video'), ms = new MediaSource(); v.muted = true; v.src = URL.createObjectURL(ms);
     await new Promise(r => ms.onsourceopen = r);
     const sb = ms.addSourceBuffer('video/webm;codecs=vp8,opus'); sb.mode = 'sequence';
@@ -40,7 +40,7 @@ T.extraArgs.push('--use-fake-device-for-media-stream', '--use-fake-ui-for-media-
 
   await step('sound without a new picture is not held back for long', async () => {
     const wait = await p.evaluate(async b64 => {
-      const d = Uint8Array.from(atob(b64), c => c.charCodeAt(0)), order = HudiniMedia.webmOrder();
+      const d = Uint8Array.from(atob(b64), c => c.charCodeAt(0)), order = HudiniRecording.webmCutter(3000);
       const el = (id, body) => new Uint8Array([...id, 0x40 | body.length >> 8, body.length & 255, ...body]);
       const block = (track, ms) => el([0xa3], [0x80 | track, ms >> 8, ms & 255, 0x80, 1, 2, 3]);
       let at = 0; while(!(d[at] === 0x1f && d[at + 1] === 0x43 && d[at + 2] === 0xb6 && d[at + 3] === 0x75)) at++;
@@ -53,9 +53,11 @@ T.extraArgs.push('--use-fake-device-for-media-stream', '--use-fake-ui-for-media-
   });
 
   // The order function alone, without a browser
-  require('../web/shared/media.js');
+  require('../web/panel/recording.js');
+  // all the bytes the cutter gives for a piece
+  const cutter = () => { const cut = HudiniRecording.webmCutter(3000); return (d, end) => new Uint8Array(Buffer.concat(cut(d, end).map(x => x.data))); };
   const rec = new Uint8Array(fs.readFileSync(path.join(__dirname, 'fixtures/webkitgtk-sound.webm')));
-  // Whole elements only, or it throws → [[track, time, content], ...]
+  // Whole elements only, or it throws → [[track, time, content], ...]; the flags are left out: a frame with its length said has others
   const blocks = d => {
     const out = []; let time = 0;
     const head = at => {
@@ -70,9 +72,9 @@ T.extraArgs.push('--use-fake-device-for-media-stream', '--use-fake-ui-for-media-
       if(e.id === 0x18538067 || e.id === 0x1f43b675){ at = e.body; continue; }
       if(e.end > d.length) throw new Error('a torn element at ' + at);
       if(e.id === 0xe7){ time = 0; for(let i = e.body; i < e.end; i++) time = time * 256 + d[i]; }
-      let b = e.id === 0xa3 ? e.body : 0;
-      if(e.id === 0xa0) for(let x = head(e.body); ; x = head(x.end)) if(x.id === 0xa1){ b = x.body; break; }
-      if(b) out.push([d[b] & 0x7f, time + ((d[b + 1] << 8 | d[b + 2]) << 16 >> 16), Buffer.from(d.subarray(b + 3, e.end)).toString('base64')]);
+      let b = e.id === 0xa3 ? e.body : 0, end = e.end;
+      if(e.id === 0xa0) for(let x = head(e.body); ; x = head(x.end)) if(x.id === 0xa1){ b = x.body; end = x.end; break; }
+      if(b) out.push([d[b] & 0x7f, time + ((d[b + 1] << 8 | d[b + 2]) << 16 >> 16), Buffer.from(d.subarray(b + 4, end)).toString('base64')]);
       at = e.end;
     }
     return out;
@@ -81,7 +83,7 @@ T.extraArgs.push('--use-fake-device-for-media-stream', '--use-fake-ui-for-media-
   const track = (list, n) => list.filter(b => b[0] === n).map(b => b[2]);
   const begins = (all, part) => part.every((x, i) => x === all[i]);
   const ordered = (d, cuts) => {
-    const order = HudiniMedia.webmOrder(), out = []; let from = 0;
+    const order = cutter(), out = []; let from = 0;
     for(const to of [...cuts, d.length]){ out.push(order(d.subarray(from, to), to === d.length)); from = to; }
     return new Uint8Array(Buffer.concat(out));
   };
@@ -113,9 +115,9 @@ T.extraArgs.push('--use-fake-device-for-media-stream', '--use-fake-ui-for-media-
     eq(bad, '', '1500 damaged recordings');
     check(warned > 100, 'the damage was noticed: ' + warned);
     console.warn = () => {};
-    const order = HudiniMedia.webmOrder(), before = order(rec), hit = order(new Uint8Array(64)), after = order(rec, true);
+    const order = cutter(), before = order(rec), hit = order(new Uint8Array(64)), after = order(rec, true);
     console.warn = warn;
-    const got = blocks(before).concat(blocks(hit));
+    const got = blocks(new Uint8Array(Buffer.concat([before, hit])));
     check(got.length === blocks(rec).length && inOrder(got) && !after.length, 'what came before the damage goes out, nothing after it');
   });
 

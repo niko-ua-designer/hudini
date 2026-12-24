@@ -82,6 +82,9 @@
   // После каждой перерисовки пульта (renderAll)
   window.hudiniMarks = () => { applyUi(); marks(); };
   window.hudiniPermOff = permOff;
+  // для холста (stage-fx.js): видно ли это на стриме
+  window.hudiniShown = el => !whyOff(el);
+  window.hudiniFxOk = () => cur().fx !== false;
   window.hudiniMediaOk = mediaOk;
   applyUi();
 

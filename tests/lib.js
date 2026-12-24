@@ -114,6 +114,16 @@ function fakeTauri(){
   };
   window.__emit = emit;
 }
+// Tests never capture the real screen (it may ask, and it belongs to whoever sits at the computer): the choice gives a moving canvas
+function fakeScreen(){
+  if(!navigator.mediaDevices) return;
+  navigator.mediaDevices.getDisplayMedia = async () => {
+    const cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = 1280; cv.height = 720; let i = 0;
+    const stream = cv.captureStream(30), track = stream.getVideoTracks()[0];
+    const t = setInterval(() => { if(track.readyState === 'ended') return clearInterval(t); g.fillStyle = 'hsl(' + (i++ * 9 % 360) + ',80%,50%)'; g.fillRect(0, 0, 1280, 720); }, 40);
+    return stream;
+  };
+}
 // Shortcuts the tests call inside the panel; the panel itself has no use for them. inviteLink: a link as older panels made it
 // (the panel still accepts one). addCase, addRoulette: a case or a roulette on screen without clicking through the tab
 function testHelpers(){
@@ -159,6 +169,7 @@ async function newPage(name, { w = 1600, h = 900, lang = 'ru', irc = false, tour
     else if(localStorage.getItem('store:overlay.addHidden') == null) localStorage.setItem('store:overlay.addHidden', JSON.stringify(v));
   }catch{} }, [addHidden, app]);
   await ctx.addInitScript(testHelpers);
+  await ctx.addInitScript(fakeScreen);
   await ctx.route(/player\.twitch\.tv|embed\.twitch\.tv/, r => r.fulfill({ body: '<!DOCTYPE html>', contentType: 'text/html' }));
   await ctx.route(/jtvnw\.net/, r => r.fulfill({ body: fs.readFileSync(path.join(__dirname, 'fixtures/img.png')), contentType: 'image/png' }));
   // Twitch chat without the network: window.__irc(line) feeds a raw IRC line to the panel

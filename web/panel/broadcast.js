@@ -12,7 +12,9 @@
   // стример показывает своё без спроса, модератору нужно разрешение (streamer.js)
   const canShare = kind => isStreamer() || window.hudiniMediaOk?.(kind) === true;
   const pref = (k, d) => { const v = lsGet('overlay.' + k, d); return typeof v === 'boolean' ? v : d; };
-  let hub = null, hubRoom = null, devPick = {}, listSig = '';
+  let hub = null, hubRoom = null, listSig = '';
+  // выбранные камера и микрофон переживают перезапуск
+  const devPick = () => lsGet('overlay.devPick', {}) || {};
 
   function ensureHub(){
     if(!room || !KEYS) return null;
@@ -30,6 +32,7 @@
       mediaAuth:() => !homeInfo ? null : str ? { u:'streamer', p:String(homeInfo.pass || '') } : { u:'mod', p:String(homeInfo.pass || ''), c:client?.options?.clientId || '' },
       forceP2:() => window.__hudiniForceP2 === true || qs.has('p2'),
       desired, onChange:() => { repaint(); ui(); },
+      onSoundLost:() => toast('Звук экрана прервался. Чтобы вернуть его, покажи экран заново', 8000),
     });
     return hub;
   }
@@ -221,20 +224,33 @@
     return 'Не удалось начать трансляцию';
   }
   // In the program the person first chooses whose sound goes with the screen (appsound.js); null: cancelled
-  const shareScreen = () => window.HudiniAppSound?.available() ? window.HudiniAppSound.share(() => M.capture('screen', { sound:false })) : M.capture('screen');
+  async function shareScreen(){
+    const sound = window.HudiniAppSound;
+    if(sound?.available()) return sound.share(() => M.capture('screen', { sound:false }));
+    const stream = await M.capture('screen');
+    if(sound?.noTools() && !stream.getAudioTracks().length) toast('Экран идёт без звука: для звука установи пакет pulseaudio-utils', 8000);
+    return stream;
+  }
+  // сохранённое устройство могли отключить: тогда берём обычное
+  const captureDevice = (kind, deviceId) => M.capture(kind, { deviceId }).catch(e => {
+    if(!deviceId || (e?.name !== 'NotFoundError' && e?.name !== 'OverconstrainedError')) throw e;
+    return M.capture(kind);
+  });
   async function start(kind, deviceId){
     if(!canShare(kind)){ toast('Стример не разрешил'); return; }
     const h = ensureHub(); if(!h){ toast('Нет связи с Hudini Host'); return; }
     let stream;
-    try{ stream = kind === 'screen' ? await shareScreen() : await M.capture(kind, { deviceId }); }
+    try{ stream = kind === 'screen' ? await shareScreen() : await captureDevice(kind, deviceId); }
     catch(e){ if(e?.name !== 'AbortError') toast(errText(e), 4500); return; }
     if(!stream) return;
     // while the choice was open, the room or the permission could change
     if(h !== hub || !canShare(kind)){ stream.getTracks().forEach(t => t.stop()); return; }
+    // whoever chose a sound for the screen in the program wants it heard
+    const sound = kind === 'mic' || (kind === 'screen' && !!window.HudiniAppSound?.available() && stream.getAudioTracks().length > 0);
     await h.share(kind, stream);
     if(!state.els.some(e => e.type === 'stream' && e.owner === h.id && e.kind === kind)){
       // камера, экран и микрофон появляются на стриме сразу; скрытыми, только если человек сам включил «Новые элементы скрытыми»
-      addEl({ type:'stream', owner:h.id, kind, hidden:lsGet('overlay.addHidden', false) === true, ...place(), w:kind === 'cam' ? 25 : kind === 'screen' ? 60 : 20, sound:kind === 'mic', vol:1 });
+      addEl({ type:'stream', owner:h.id, kind, hidden:lsGet('overlay.addHidden', false) === true, ...place(), w:kind === 'cam' ? 25 : kind === 'screen' ? 60 : 20, sound, vol:1 });
     }
     ui(); refreshDevices(kind);
   }
@@ -242,7 +258,7 @@
   async function refreshDevices(kind){
     if(kind === 'screen') return;
     try{ const d = await M.devices(kind); const sel = document.querySelector(`#bcList [data-kind="${kind}"] select`); if(!sel) return;
-      sel.replaceChildren(...d.map(x => { const o = document.createElement('option'); o.value = x.id; o.textContent = x.label; o.selected = x.id === devPick[kind]; return o; }));
+      sel.replaceChildren(...d.map(x => { const o = document.createElement('option'); o.value = x.id; o.textContent = x.label; o.selected = x.id === devPick()[kind]; return o; }));
     }catch{}
   }
 
@@ -267,7 +283,7 @@
         r.appendChild(n);
         if(s.kind !== 'screen'){
           const sel = document.createElement('select'); sel.className = 'bcdev k-inp'; sel.setAttribute('data-i18n-skip', ''); sel.setAttribute('aria-label', tr(KIND_NAME[s.kind]));
-          sel.onchange = () => { devPick[s.kind] = sel.value; start(s.kind, sel.value); };
+          sel.onchange = () => { lsSet('overlay.devPick', { ...devPick(), [s.kind]:sel.value }); start(s.kind, sel.value); };
           r.appendChild(sel);
         }
         const p = document.createElement('span'); p.className = 'bcp k-hint'; p.setAttribute('data-i18n-skip', ''); r.appendChild(p);
@@ -287,7 +303,7 @@
   }
   for(const kind of M.KINDS){
     const b = $(BTN[kind]);
-    if(b) b.onclick = () => { if(hub?.local(kind)) stop(kind); else start(kind, devPick[kind]); };
+    if(b) b.onclick = () => { if(hub?.local(kind)) stop(kind); else start(kind, devPick()[kind]); };
   }
   $('bcBgView').onchange = () => { lsSet('overlay.bgView', $('bcBgView').checked); hub?.refresh(); paintBg(); };
   $('bcBgSound').onchange = () => { lsSet('overlay.bgSound', $('bcBgSound').checked); paintBg(); };

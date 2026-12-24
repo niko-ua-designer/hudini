@@ -78,6 +78,105 @@ const { step, check, eq, until, sleep } = T;
     eq(await a.evaluate(() => { const s = cloneJ(state); s.raffle.to = ''; s.raffle.st = 0; giveKeep(s, 20); return [s.raffle.to === __wheel, s.raffle.st === s.raffle.spinAt]; }), [true, true], 'it comes back');
   });
 
+  await step('a prize that an older panel moved stays out, and a spin it had not seen is kept', async () => {
+    const id = await wheel('hand');
+    const prizes = await a.evaluate(() => {
+      const w = byId(__wheel); w.prizes[1].out = 1;
+      const s = cloneJ(state), old = s.els.find(e => e.id === __wheel); old.prizes.forEach(p => delete p.out); old.prizes.shift();
+      giveKeep(s, 31); return old.prizes.map(p => [p.n, p.out || 0]);
+    });
+    eq(prizes, [['Silver', 1], ['Bronze', 0]], 'found by its name');
+    await wheel('hand');
+    await T.spin(a); check(await until(() => a.evaluate(() => prizePending(byId(__wheel)))), 'the viewer is picked');
+    await age(30000); await sleep(1500);
+    const r = await a.evaluate(async () => {
+      const before = cloneJ(state), vv = cleanSeen({ ...seenBy, [clientId]: stateSeenT.get(room) }), g = byId(__wheel), who = pickOf(g).winner;
+      beginChange(); giveSpin(g); commit(); publishNow(1);
+      // the screen of a panel of 1.2.0-rc.2 made before that spin: it does not know the new fields
+      for(const e of [...before.els, before.raffle]){ for(const k of ['flow', 'pOnce', 'run', 'st']) delete e[k]; if(e.type !== 'raffle') for(const k of ['mode', 'prize', 'pimg']) delete e[k]; }
+      const s = sanitizeState(before), mine = unseenOwn(vv);
+      giveKeep(s, 31, mine); takeRemote(s, vv, mine); acceptState(s);
+      const w = byId(__wheel); return [w.spinAt > 0, w.viewer === who, w.prizes.filter(p => p.out).length, w.flow];
+    });
+    eq(r, [true, true, 1, 'hand'], 'the prize stays with its viewer');
+  });
+
+  await step('equal names: the prize that was won is the one that drops out', async () => {
+    await wheel('hand');
+    eq(await a.evaluate(() => {
+      const g = byId(__wheel); g.source = 'one'; g.prizes = [0, 50].map(w => ({ n: 'Skin', w, c: '#ffd166', note: '' }));
+      giveSpin(g, { who: 'amy' }); return g.prizes.map(p => p.out || 0);
+    }), [0, 1], 'not its namesake');
+  });
+
+  await step('the last prize on the reel has the sound and the effects of the giveaway', async () => {
+    await wheel('hand');
+    eq(await a.evaluate(() => {
+      const g = byId(__wheel); Object.assign(g, { vol: 0, fxc: false, hideAfter: 7 }); g.prizes.length = 1; giveSpin(g);
+      const c = raf(); return [c.prize, c.to === g.id, c.vol, c.fxc, c.hideAfter];
+    }), ['Gold', true, 0, false, 7], 'muted, no confetti');
+  });
+
+  await step('a hidden viewer gets no prize by itself; a lost connection stops the timers', async () => {
+    const id = await wheel('prize');
+    await T.spin(a); check(await until(() => pending(id)), 'the viewer is picked');
+    await a.evaluate(() => { beginChange(); raf().hidden = true; commit(); });
+    check(await until(() => b.evaluate(() => raf().hidden)), 'hidden in both panels');
+    await forget(); await age(15000); await sleep(2500);
+    eq(await spins(), [], 'nothing was spun');
+    await a.evaluate(() => { window.__online = client; client = { connected: false }; beginChange(); raf().hidden = false; changeOpen = false; openChange = null; });
+    await a.evaluate(() => { flowTick(); rafTick(); }); await sleep(1000);
+    eq(await a.evaluate(() => __spins), [], 'no spin without a connection');
+    await a.evaluate(() => { client = __online; publishNow(1); });
+    check(await until(async () => (await spins()).length === 1), 'it goes on when the connection is back');
+  });
+
+  await step('chat commands reach the giveaway while the reel stands in for it', async () => {
+    await wheel('hand');
+    eq(await a.evaluate(() => {
+      const g = byId(__wheel); Object.assign(g, { cOn: true, cWord: '!go', cWho: 'all', cMode: 'add', cCd: 0 }); giveSpin(g);
+      const hit = giveListener('!go', { login: 'eve', user: 'Eve' }), ok = rouFromChat(...hit, '!go', { login: 'eve', user: 'Eve' });
+      return [isParked(g), hit[0].id === g.id, ok, g.people.some(p => p.n === 'Eve')];
+    }), [true, true, true, true], 'the viewer is on the list');
+  });
+
+  await step('a panel that saw only a part of the chat does not stop the series', async () => {
+    const id = await wheel('all');
+    const chat = (p, names) => p.evaluate(names => { rafPool.set(raf().id, new Map(names.map(n => [n, { user: n }]))); }, names);
+    await a.evaluate(() => { beginChange(); const g = byId(__wheel); g.source = 'chat'; ensureCollector(g); commit(); });
+    check(await until(() => b.evaluate(id => !!raf() && byId(id)?.source === 'chat', id)), 'participants come from chat');
+    await chat(a, ['amy', 'bob', 'carl', 'dan']); await T.spin(a);
+    check(await until(() => pending(id)), 'the viewer is picked');
+    await chat(b, [await a.evaluate(() => raf().winner)]);
+    await forget(); await age(30000);
+    check(await until(async () => (await spins()).length === 1), 'the prize');
+    await sleep(1500);
+    eq(await a.evaluate(() => byId(__wheel).run), true, 'the series goes on');
+    await age(14000);
+    check(await until(async () => (await spins()).length === 2), 'the next viewer');
+  });
+
+  await step('deadlines of a screen that comes back much later draw nobody', async () => {
+    await wheel('hand');
+    const late = set => a.evaluate(set => {
+      beginChange(); const c = raf() || (state.raffle = makeRaffle()); rafReset(c); c.gw = ''; Object.assign(c, { source: 'chat', mode: 'names', hidden: false, parked: false, auto: true, ...set }); commit();
+      rafPool.set(c.id, new Map(['amy', 'bob'].map(n => [n, { user: n }]))); rafTick(); return [c.phase, c.closeAt, c.cUntil];
+    }, set);
+    const hour = Date.now() - 3600e3;
+    eq(await late({ phase: 'collect', closeAt: hour }), ['closed', 0, 0], 'the entries are closed');
+    await sleep(1000); eq(await a.evaluate(() => raf().phase), 'closed', 'without a spin');
+    eq(await late({ phase: 'spin', winner: 'amy', wlogin: 'amy', confirm: 10, cUntil: hour, spinAt: hour - 20000 }), ['closed', 0, 0], 'a winner who did not answer then');
+    await sleep(1000); eq(await a.evaluate(() => raf().phase), 'closed', 'is not replaced by itself');
+  });
+
+  await step('the reel moved in another panel does not lose a winner', async () => {
+    eq(await a.evaluate(() => {
+      const b = { ...cloneJ(raf()), winners: ['amy'] }, own = { ...b, winners: ['amy', 'bob'], title: 'x' };
+      const run = winners => { const s = { els: [], raffle: { ...b, x: 11, winners } }; replayOwn(s, { els: new Map(), top: new Map([['raffle', { b, a: own }]]) }); return [s.raffle.x, s.raffle.winners]; };
+      return [run(['amy']), run([])];
+    }), [[11, ['amy', 'bob']], [11, []]], 'and a reset there stays a reset');
+  });
+
   await S.close(); await T.closeBrowser();
   process.exit(T.finish());
 })().catch(e => { console.error(e); process.exit(1); });

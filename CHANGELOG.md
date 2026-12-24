@@ -11,18 +11,21 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 
 #### New
 
+- Drawing: a melting line now disappears from where it was started, not all at once.
 - "Add new elements hidden" is on by default.
 - Hudini Host: code, addresses, permissions and files are on one "Moderators" page.
 - Giveaway: winners are written to winners.txt in the data folder.
-- Giveaway: "Prize for a viewer" or "Who wins" in all four views.
+- Giveaway: "One prize" or "Several prizes" in all four views. With several prizes the reel picks the viewer first, then their prize is spun.
+- Giveaway: a won prize can drop out, and "Next spin" goes on by the button, with the prize right after the viewer, or by itself until the last prize.
 - Giveaway: the result stays on stream until you hide it, unless you set "Keep result". Saved giveaways keep their time. Moderators should update together with the streamer.
 - Giveaway: the winner stops exactly in the middle; a view that is waiting or showing a result no longer keeps the PC busy.
-- Giveaway: a new look on stream. The reel, the case, the wheel and the capsules are one machine, and how to join and who won are printed on paper below it. The case is no longer 3D and is lighter on OBS. Long nicknames are not cut off.
+- Giveaway: a new look on stream. The reel, the case, the wheel and the capsules are one machine: how to join is printed below it, and the result is a ticket over the machine, which turns grey. The case is no longer 3D and is lighter on OBS. Long nicknames are not cut off.
 - Giveaway: a new menu of four rows (what is given away, participants, look, result), one main button for what to do now, participants and winners in one list with a copy button; the "Add new elements hidden" switch is remembered.
 - "Show to moderators": the streamer sees who really gets the picture, and a moderator sees a line above the canvas while it is on. Direct links also work over Radmin VPN and Hamachi.
 - The panel tells a moderator that they were disconnected or that moderators are not let in.
 - The panel says when the clocks of two computers differ by more than 5 minutes, and how many elements with local links were left out.
 - Porthole is no longer one of the described ways to connect; it can be downloaded there: https://porthole.sestudio.org/#download
+- "Sound from the streamer" also has its own volume row for moderators in the Sound tab.
 - "Moderator sound" slider in the OBS dock and in Hudini Host: how loud moderators' screens and microphones are on stream.
 - A shared screen can carry sound: "Sound on stream" and volume on the layer, and a "Sound from the streamer" switch for moderators. Off until turned on; tick sound sharing in the system window.
 - In the program on Windows 11 and Linux you choose whose sound goes with the shared screen: all, only the chosen programs, all but the chosen ones, or none. Hudini's own sound is not sent.
@@ -30,27 +33,33 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 
 #### Fixes and security
 
+- Screen share through the Host: the sound no longer breaks off and the picture no longer stutters, also when the screen stands still or a second viewer joins. A direct share has stereo sound; app sound comes back by itself after a break and is on from the start on stream.
 - OBS and the panel no longer go deaf for a minute or more when many messages arrive at once.
 - Hudini Host no longer exits on a broken request or message, and recovers a damaged settings file from its copy.
-- Pause and the hidden overlay stay after a restart.
+- Pause, the hidden overlay and the screen itself stay after a restart of Hudini Host.
 - Updates: the old program stops only after the new one has started; a stalled or oversized download is given up.
 - Changes made while the connection was lost are kept when another moderator changed the screen.
 - Hidden elements take no rendering work in OBS; Twitch chat reconnects when it goes silent.
 - Stricter limits for connections that are waiting for login; unfinished uploads are removed at start.
 - The panel loads on older WebKit (before 16.4).
+- Giveaway: a series and entries do not go on by themselves after a long break or without a connection, two panels do not spin twice, and one of two prizes with the same name drops out correctly.
 - With two panels open, a scenario started by a CS2 event, a timer or a counter goal runs once.
+- The canvas in the panel shows the same effects and CS2 tab as the stream; poll, "show for" and mute settings, the chosen camera and microphone and the log filter survive a restart.
+- Before updating, save the screen as a scene. After the update, refresh the OBS browser source once. If a panel stays open during the update, wait a minute before changing anything.
 
 **RU**
 
 #### Новое
 
+- Рисование: тающая линия пропадает с того места, где её начали, а не вся разом.
 - «Новые элементы скрытыми» включено по умолчанию.
 - Hudini Host: код, адреса, права и файлы теперь на одной странице «Модераторы».
 - Розыгрыш: победители записываются в файл winners.txt в папке с данными.
-- Розыгрыш: «Приз зрителю» или «Кто выиграет» во всех четырёх видах.
+- Розыгрыш: «Один приз» или «Несколько призов» во всех четырёх видах. Если призов несколько, сначала лента выбирает зрителя, потом крутится его приз.
+- Розыгрыш: выигранный приз может выбывать, а «Дальше крутить» продолжает по кнопке, крутит приз сразу после зрителя или идёт само до последнего приза.
 - Розыгрыш: итог стоит на стриме, пока не скроешь, если не задано «Держать итог». У сохранённых розыгрышей время остаётся прежним. Модераторам нужно обновиться вместе со стримером.
 - Розыгрыш: победитель встаёт ровно посередине; вид, который ждёт или показывает итог, больше не нагружает ПК.
-- Розыгрыш: новый вид на стриме. Лента, кейс, колесо и капсулы теперь одна машина, а как войти и кто выиграл, напечатано на бумаге под ней. Кейс больше не 3D и меньше нагружает OBS. Длинные ники не обрезаются.
+- Розыгрыш: новый вид на стриме. Лента, кейс, колесо и капсулы теперь одна машина: как войти, напечатано под ней, а итог это билет поверх машины, которая становится серой. Кейс больше не 3D и меньше нагружает OBS. Длинные ники не обрезаются.
 - Розыгрыш: новое меню из четырёх строк (что разыгрываем, участники, вид, итог), одна главная кнопка по ситуации, участники и победители одним списком с кнопкой «Скопировать»; переключатель «Новые элементы скрытыми» запоминается.
 - «Показать модераторам»: стример видит, кто на самом деле получает картинку, а модератор видит строку над холстом, пока идёт показ. Прямая связь работает и по Radmin VPN и Hamachi.
 - Пульт сообщает модератору, что его отключили или что вход для модераторов закрыт.
@@ -58,31 +67,39 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - Porthole больше не входит в описанные способы подключения; скачать можно там: https://porthole.sestudio.org/#download
 - Трансляция экрана может идти со звуком: «Звук на стриме» и громкость у слоя, переключатель «Звук от стримера» у модератора. Выключено, пока не включишь; в системном окне отметь общий доступ к звуку.
 - В программе на Windows 11 и Linux можно выбрать, чей звук уходит с экраном: весь, только выбранных программ, все, кроме выбранных, или без звука. Звук Hudini не передаётся.
+- У «Звука от стримера» есть своя строка громкости на вкладке «Звук» у модератора.
+- «Звук модераторов»: ползунок в доке OBS и в Hudini Host, насколько громко на стриме звучат экраны и микрофоны модераторов.
 - Программа на Linux не может захватить экран на видеокартах NVIDIA до WebKitGTK 2.55.1. Пульт говорит, когда экран не даёт картинку.
 
 #### Исправления и безопасность
 
+- Показ экрана через Host: звук больше не обрывается, а картинка не дёргается, даже когда экран неподвижен или подключился второй зритель. При прямой связи звук экрана стерео; звук программ сам возвращается после обрыва и на стриме включён сразу.
 - OBS и пульт больше не «глохнут» на минуту и дольше, когда приходит много сообщений разом.
 - Hudini Host больше не завершается от неверного запроса или сообщения и восстанавливает испорченный файл настроек из копии.
-- Пауза и спрятанный оверлей сохраняются после перезапуска.
+- Пауза, спрятанный оверлей и сам экран сохраняются после перезапуска Hudini Host.
 - Обновление: старая программа останавливается, только когда новая запустилась; зависшее или слишком большое скачивание прерывается.
 - Правки, сделанные без связи, не пропадают, если экран успел изменить другой модератор.
 - Скрытые элементы не нагружают отрисовку в OBS; чат Twitch переподключается, если замолчал.
 - Строже ограничены соединения, ожидающие входа; незаконченные загрузки удаляются при запуске.
 - Пульт открывается на старом WebKit (до 16.4).
+- Розыгрыш: серия и сбор не продолжаются сами после долгого перерыва или без связи, два пульта не крутят дважды, а из двух призов с одним названием выбывает тот, что выиграли.
 - При двух открытых пультах сценарий по событию CS2, таймеру или цели счётчика запускается один раз.
+- Холст пульта показывает те же эффекты и CS2-таб, что и стрим; время опроса и «показать на», громкость до заглушения, выбранные камера и микрофон и фильтр журнала переживают перезапуск.
+- Перед обновлением сохрани экран как сцену. После обновления один раз обнови источник «Браузер» в OBS. Если пульт оставался открыт во время обновления, подожди минуту, прежде чем что-то менять.
 
 **UK**
 
 #### Нове
 
+- Малювання: лінія, що тане, зникає з того місця, де її почали, а не вся разом.
 - «Нові елементи прихованими» увімкнено за замовчуванням.
 - Hudini Host: код, адреси, права та файли тепер на одній сторінці «Модератори».
 - Розіграш: переможці записуються у файл winners.txt у папці з даними.
-- Розіграш: «Приз глядачеві» або «Хто виграє» в усіх чотирьох видах.
+- Розіграш: «Один приз» або «Кілька призів» в усіх чотирьох видах. Якщо призів кілька, спочатку стрічка обирає глядача, потім крутиться його приз.
+- Розіграш: виграний приз може вибувати, а «Далі крутити» продовжує за кнопкою, крутить приз одразу після глядача або йде саме до останнього призу.
 - Розіграш: підсумок стоїть на стрімі, доки не сховаєш, якщо не задано «Тримати підсумок». У збережених розіграшів час лишається як був. Модераторам треба оновитися разом зі стрімером.
 - Розіграш: переможець стає рівно посередині; вид, який чекає або показує підсумок, більше не навантажує ПК.
-- Розіграш: новий вигляд на стримі. Стрічка, кейс, колесо й капсули тепер одна машина, а як увійти і хто виграв, надруковано на папері під нею. Кейс більше не 3D і менше навантажує OBS. Довгі ніки не обрізаються.
+- Розіграш: новий вигляд на стримі. Стрічка, кейс, колесо й капсули тепер одна машина: як увійти, надруковано під нею, а підсумок це квиток поверх машини, яка стає сірою. Кейс більше не 3D і менше навантажує OBS. Довгі ніки не обрізаються.
 - Розіграш: нове меню з чотирьох рядків (що розігруємо, учасники, вигляд, підсумок), одна головна кнопка за ситуацією, учасники та переможці одним списком із кнопкою копіювання; перемикач «Нові елементи прихованими» запам’ятовується.
 - «Показати модераторам»: стрімер бачить, хто насправді отримує картинку, а модератор бачить рядок над полотном, поки триває показ. Прямий зв’язок працює і через Radmin VPN та Hamachi.
 - Пульт повідомляє модератору, що його відключили або що вхід для модераторів закрито.
@@ -90,31 +107,39 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - Porthole більше не входить до описаних способів підключення; завантажити можна там: https://porthole.sestudio.org/#download
 - Трансляція екрана може йти зі звуком: «Звук на стрімі» та гучність у шару, перемикач «Звук від стрімера» у модератора. Вимкнено, доки не увімкнеш; у системному вікні познач спільний доступ до звуку.
 - У програмі на Windows 11 та Linux можна вибрати, чий звук іде з екраном: увесь, лише вибраних програм, усі, крім вибраних, або без звуку. Звук Hudini не передається.
+- У «Звуку від стрімера» є свій рядок гучності на вкладці «Звук» у модератора.
+- «Звук модераторів»: повзунок у доку OBS і в Hudini Host, наскільки гучно на стрімі звучать екрани та мікрофони модераторів.
 - Програма на Linux не може захопити екран на відеокартах NVIDIA до WebKitGTK 2.55.1. Пульт каже, коли екран не дає картинку.
 
 #### Виправлення та безпека
 
+- Показ екрана через Host: звук більше не обривається, а картинка не смикається, навіть коли екран нерухомий або підключився другий глядач. За прямого звʼязку звук екрана стерео; звук програм сам повертається після обриву і на стрімі увімкнений одразу.
 - OBS і пульт більше не «глухнуть» на хвилину й довше, коли приходить багато повідомлень разом.
 - Hudini Host більше не завершується від хибного запиту чи повідомлення та відновлює пошкоджений файл налаштувань із копії.
-- Пауза та схований оверлей зберігаються після перезапуску.
+- Пауза, схований оверлей і сам екран зберігаються після перезапуску Hudini Host.
 - Оновлення: стара програма зупиняється, лише коли нова запустилася; зависле чи завелике завантаження переривається.
 - Зміни, зроблені без зв’язку, не губляться, якщо екран устиг змінити інший модератор.
 - Приховані елементи не навантажують відмальовування в OBS; чат Twitch перепідключається, якщо замовк.
 - Суворіше обмежено з’єднання, що чекають на вхід; незавершені завантаження видаляються під час запуску.
 - Пульт відкривається на старому WebKit (до 16.4).
+- Розіграш: серія та збір не продовжуються самі після довгої перерви або без зв’язку, два пульти не крутять двічі, а з двох призів з однаковою назвою вибуває той, що виграли.
 - Із двома відкритими пультами сценарій за подією CS2, таймером чи ціллю лічильника запускається один раз.
+- Полотно пульта показує ті самі ефекти та CS2-таб, що й стрім; час опитування й «показати на», гучність до заглушення, вибрані камера та мікрофон і фільтр журналу переживають перезапуск.
+- Перед оновленням збережи екран як сцену. Після оновлення один раз онови джерело «Браузер» в OBS. Якщо пульт лишався відкритим під час оновлення, зачекай хвилину, перш ніж щось змінювати.
 
 **DE**
 
 #### Neu
 
+- Zeichnen: Eine schmelzende Linie verschwindet von ihrem Anfang her, nicht auf einmal.
 - „Neue Elemente versteckt“ ist standardmäßig an.
 - Hudini Host: Code, Adressen, Rechte und Dateien stehen auf einer Seite „Mods“.
 - Verlosung: Gewinner werden in die Datei winners.txt im Datenordner geschrieben.
-- Verlosung: „Preis für Zuschauer“ oder „Wer gewinnt“ in allen vier Ansichten.
+- Verlosung: „Ein Preis“ oder „Mehrere Preise“ in allen vier Ansichten. Bei mehreren Preisen wählt zuerst die Leiste einen Zuschauer, dann wird sein Preis gedreht.
+- Verlosung: Ein gewonnener Preis kann ausscheiden, und „Weiter drehen“ geht per Knopf, mit dem Preis gleich nach dem Zuschauer oder von selbst bis zum letzten Preis.
 - Verlosung: Das Ergebnis bleibt im Stream, bis du es ausblendest, außer „Ergebnis halten“ ist gesetzt. Gespeicherte Verlosungen behalten ihre Zeit. Mods sollten zusammen mit dem Streamer aktualisieren.
 - Verlosung: Der Gewinner hält genau in der Mitte; eine wartende oder ein Ergebnis zeigende Ansicht belastet den PC nicht mehr.
-- Verlosung: neues Aussehen im Stream. Leiste, Kiste, Rad und Kapseln sind jetzt ein Automat; wie man mitmacht und wer gewonnen hat, steht auf dem Papier darunter. Die Kiste ist nicht mehr 3D und belastet OBS weniger. Lange Namen werden nicht abgeschnitten.
+- Verlosung: neues Aussehen im Stream. Leiste, Kiste, Rad und Kapseln sind jetzt ein Automat: Wie man mitmacht, steht darunter, und das Ergebnis ist ein Ticket über dem Automaten, der grau wird. Die Kiste ist nicht mehr 3D und belastet OBS weniger. Lange Namen werden nicht abgeschnitten.
 - Verlosung: neues Menü aus vier Zeilen (was verlost wird, Teilnehmer, Ansicht, Ergebnis), ein Hauptknopf je nach Lage, Teilnehmer und Gewinner in einer Liste mit Kopierknopf; der Schalter „Neue Elemente versteckt“ wird gemerkt.
 - „Den Mods zeigen“: Der Streamer sieht, wer das Bild wirklich bekommt, und ein Mod sieht währenddessen eine Zeile über der Leinwand. Direkte Verbindungen gehen auch über Radmin VPN und Hamachi.
 - Das Panel sagt einem Mod, dass er getrennt wurde oder dass keine Mods hereingelassen werden.
@@ -122,19 +147,25 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - Porthole gehört nicht mehr zu den beschriebenen Verbindungswegen; dort herunterladen: https://porthole.sestudio.org/#download
 - Die Bildschirmfreigabe kann Ton mitbringen: "Ton im Stream" und Lautstärke an der Ebene, ein Schalter "Ton vom Streamer" für Moderatoren. Aus, bis man ihn einschaltet; im Systemfenster die Tonfreigabe ankreuzen.
 - Im Programm unter Windows 11 und Linux wählst du, wessen Ton mit dem Bildschirm geht: alles, nur die gewählten Programme, alle außer den gewählten oder ohne Ton. Der Ton von Hudini wird nicht übertragen.
+- „Ton vom Streamer“ hat für Moderatoren eine eigene Lautstärkezeile im Tab „Ton“.
+- „Ton der Moderatoren“: ein Regler im OBS-Dock und in Hudini Host, wie laut Bildschirme und Mikrofone der Mods im Stream sind.
 - Das Programm unter Linux kann den Bildschirm mit NVIDIA-Grafik erst ab WebKitGTK 2.55.1 aufnehmen. Das Panel meldet, wenn der Bildschirm kein Bild liefert.
 
 #### Fehlerbehebungen und Sicherheit
 
+- Bildschirm über den Host: Der Ton bricht nicht mehr ab und das Bild ruckelt nicht mehr, auch wenn der Bildschirm stillsteht oder ein zweiter Zuschauer dazukommt. Direkt ist der Ton stereo; App-Ton kommt nach einer Unterbrechung von selbst zurück und ist im Stream gleich an.
 - OBS und Panel werden nicht mehr für eine Minute oder länger taub, wenn viele Nachrichten auf einmal ankommen.
 - Hudini Host beendet sich nicht mehr bei einer fehlerhaften Anfrage oder Nachricht und stellt eine beschädigte Einstellungsdatei aus der Kopie wieder her.
-- Pause und verstecktes Overlay bleiben nach einem Neustart erhalten.
+- Pause, verstecktes Overlay und der Bildschirm selbst bleiben nach einem Neustart von Hudini Host erhalten.
 - Updates: Das alte Programm stoppt erst, wenn das neue gestartet ist; ein hängender oder zu großer Download wird abgebrochen.
 - Ohne Verbindung gemachte Änderungen bleiben erhalten, wenn ein anderer Mod inzwischen den Bildschirm geändert hat.
 - Versteckte Elemente kosten in OBS keine Rechenzeit beim Zeichnen; der Twitch-Chat verbindet sich neu, wenn er verstummt.
 - Strengere Grenzen für Verbindungen, die auf die Anmeldung warten; unfertige Uploads werden beim Start gelöscht.
 - Das Panel lädt auch in älterem WebKit (vor 16.4).
+- Verlosung: Eine Serie und die Teilnahme laufen nach einer langen Pause oder ohne Verbindung nicht von selbst weiter, zwei Panels drehen nicht doppelt, und von zwei gleichnamigen Preisen scheidet der gewonnene aus.
 - Sind zwei Panels offen, läuft ein Szenario zu einem CS2-Ereignis, Timer oder Zählerziel nur einmal.
+- Die Leinwand im Panel zeigt dieselben Effekte und den CS2-Tab wie der Stream; Umfragezeit, „zeigen für“, Lautstärke vor dem Stummschalten, gewählte Kamera und Mikrofon und der Log-Filter bleiben nach einem Neustart erhalten.
+- Speichere vor dem Update den Bildschirm als Szene. Aktualisiere nach dem Update einmal die Browser-Quelle in OBS. Blieb ein Panel während des Updates offen, warte eine Minute, bevor du etwas änderst.
 
 ## 1.2.0-rc.2
 

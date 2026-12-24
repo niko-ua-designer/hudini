@@ -1,6 +1,6 @@
 // Plays the 48 kHz stereo s16 chunks sent by the program (appsound.js). The two clocks differ a little, so the ring
-// starts at 80 ms, refills after running dry, and drops back to 80 ms when more than 240 ms have piled up.
-const SIZE = 48000, START = 3840, MAX = 11520;   // frames
+// starts at 120 ms, refills after running dry, and drops back to 120 ms when more than 360 ms have piled up.
+const SIZE = 48000, START = 5760, MAX = 17280;   // frames
 
 class HudiniPcm extends AudioWorkletProcessor{
   constructor(){

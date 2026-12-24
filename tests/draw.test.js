@@ -85,6 +85,12 @@ const { step, check, eq, until, sleep } = T;
     eq(r.del, ['eeee', 'cccc'], 'deletions of both sides are kept');
     check(r.added && !r.same, 'merge reports when the other side misses something');
     eq(r.simp, 2, 'a straight wobbly line simplifies to its ends');
+    const melt = await mod.evaluate(() => {
+      const k = sanitizeStroke({ id: 'long1234', tool: 'pen', color: '#fff', size: 4, pts: [0, 500, 100, 500, 200, 500], t: 10000, fade: 5, d: 4000 });
+      return { before: drawRest(k, 14000).pts, half: drawRest(k, 17000).pts, alive: drawGone(k, 18900), gone: drawGone(k, 19000) };
+    });
+    eq([melt.before, melt.half], [[0, 500, 100, 500, 200, 500], [100, 500, 200, 500]], 'a melting line loses what was drawn first');
+    eq([melt.alive, melt.gone], [false, true], 'and melts for as long as it was drawn');
     // del is full (1000) and the two panels keep different tails: they must not send each other the screen forever
     const rounds = await mod.evaluate(() => {
       const id = i => 'del' + String(i).padStart(5, '0');

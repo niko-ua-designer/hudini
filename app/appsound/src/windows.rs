@@ -8,11 +8,12 @@ use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
 use wasapi::{deinitialize, initialize_mta, AudioCaptureClient, AudioClient, DeviceEnumerator, Direction, Handle, SampleType, SessionState, StreamMode, WaveFormat};
-use windows_sys::Win32::Foundation::{CloseHandle, INVALID_HANDLE_VALUE};
+use windows_sys::Win32::Foundation::{CloseHandle, FILETIME, INVALID_HANDLE_VALUE};
 use windows_sys::Win32::System::Diagnostics::ToolHelp::{CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS};
+use windows_sys::Win32::System::Threading::{GetProcessTimes, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION};
 
-use crate::plan::excluded_root;
-use crate::{app_of, lock, plan, unique, App, Mode, Process, Processes, Shared, Source};
+use crate::plan::{own_tree, program_of};
+use crate::{lock, plan, unique, App, Mode, Process, Processes, Shared, Source};
 
 pub fn supported() -> bool {
     windows_version::OsVersion::current().build >= 22000
@@ -35,6 +36,21 @@ impl Drop for Com {
     }
 }
 
+/// When a process started; 0 when Windows does not tell
+fn born(pid: u32) -> u64 {
+    unsafe {
+        let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+        if process.is_null() {
+            return 0;
+        }
+        let mut times: [FILETIME; 4] = std::mem::zeroed();
+        let [start, end, kernel, user] = &mut times;
+        let known = GetProcessTimes(process, start, end, kernel, user) != 0;
+        CloseHandle(process);
+        if known { (times[0].dwHighDateTime as u64) << 32 | times[0].dwLowDateTime as u64 } else { 0 }
+    }
+}
+
 fn processes() -> Result<Processes, String> {
     let mut out = Processes::new();
     unsafe {
@@ -47,7 +63,7 @@ fn processes() -> Result<Processes, String> {
         let mut more = Process32FirstW(snap, &mut e);
         while more != 0 {
             let len = e.szExeFile.iter().position(|&c| c == 0).unwrap_or(e.szExeFile.len());
-            out.insert(e.th32ProcessID, Process { parent: e.th32ParentProcessID, name: String::from_utf16_lossy(&e.szExeFile[..len]) });
+            out.insert(e.th32ProcessID, Process { parent: e.th32ParentProcessID, name: String::from_utf16_lossy(&e.szExeFile[..len]), born: born(e.th32ProcessID) });
             more = Process32NextW(snap, &mut e);
         }
         CloseHandle(snap);
@@ -72,8 +88,9 @@ fn sessions(processes: &Processes) -> Result<Vec<Source>, String> {
             if pid == 0 || out.iter().any(|s| s.pid == pid) {
                 continue;
             }
-            let Some(p) = processes.get(&pid) else { continue };
-            out.push(Source { key: pid, pid, app: app_of(&p.name) });
+            if processes.contains_key(&pid) {
+                out.push(Source { key: pid, pid, app: program_of(processes, pid) });
+            }
         }
     }
     Ok(out)
@@ -206,8 +223,7 @@ impl Engine {
         if self.mode == Mode::All {
             if self.open.is_empty() {
                 // everything but our own tree; system sounds are in it
-                let own = excluded_root(&processes()?, &self.own);
-                self.open.insert(0, Loopback::new(own, false)?);
+                self.open.insert(0, Loopback::new(own_tree(&self.own), false)?);
             }
             return Ok(Vec::new());
         }

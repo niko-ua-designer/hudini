@@ -1424,7 +1424,8 @@ $('dockUrl').value=DOCK_URL; $('dockCode').textContent=DOCK_URL;
 $('copyDock').onclick=()=>copy($('copyDock'), $('dockUrl'), 'Скопировано: вставь в OBS → Доки');
 for(const id of ['limFile','limTotal','limFiles']) $(id).addEventListener('input', ()=>{ limDirty=true; });
 $('limSave').onclick=async()=>{ try{ await api('/api/limits', { fileMB:+$('limFile').value, totalMB:+$('limTotal').value, files:+$('limFiles').value }); limDirty=false; limFilled=false; toast('Лимиты сохранены ✓'); refresh(); }catch(e){ toastErr(e); } };
-$('logConn').onchange=()=>{ logFollow=true; refresh(); };
+$('logConn').checked=keep('localStorage','hudini.host.logConn')==='1';
+$('logConn').onchange=()=>{ keep('localStorage','hudini.host.logConn', $('logConn').checked ? '1' : ''); logFollow=true; refresh(); };
 $('logCopy').onclick=()=>copy($('logCopy'), ()=>$('logs').textContent, 'Журнал скопирован');
 
 // ---------- только в окне программы: автозапуск и внешние ссылки ----------

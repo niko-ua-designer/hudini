@@ -29,6 +29,15 @@ const T = require('./lib');
     await T.attach(panel, again);
     check(await until(async () => panel.evaluate(() => state.vol === 0.55), 15000), 'the last change came back');
   });
+  await step('a Host without a saved screen gets it from the open panel', async () => {
+    const fs = require('fs'), file = require('path').join(host.dir, 'screen.bin');
+    await panel.evaluate(() => { addEl({ type: 'text', text: 'kept', x: 50, y: 50 }); publishNow(1); }); await sleep(1500);
+    await s.host.stop(); fs.rmSync(file);
+    const again = T.startHost({ OVERLAY_HOST_DIR: host.dir }); await again.ready(); s.host = again;
+    await T.attach(panel, again);
+    check(await until(() => fs.existsSync(file), 15000), 'saved without any change in the panel');
+    eq(await panel.evaluate(() => [state.vol, state.els.length]), [0.55, 1], 'the screen in the panel stays');
+  });
   await s.host.stop(); await s.close(); await T.closeBrowser();   // s.close() stops only the first Host
   process.exit(T.finish());
 })();
