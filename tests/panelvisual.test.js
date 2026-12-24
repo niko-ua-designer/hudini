@@ -69,7 +69,7 @@ const cut = (p, sel) => p.evaluate(sel => { const s = document.querySelector(sel
       // the tour shows what it talks about: the highlighted part is on screen and the card does not cover it
       await p.evaluate(() => HudiniUI.tour(0));
       const bad = [];
-      for(let i = 0; i < 14 && await p.$('#tour'); i++){
+      for(let i = 0; i < 30 && await p.$('#tour'); i++){
         await sleep(450);
         const t = await p.evaluate(() => { const h = document.getElementById('tourHole'), a = h.getBoundingClientRect(), b = document.getElementById('tourBox').getBoundingClientRect();
           const inWin = b.left >= 0 && b.top >= 0 && b.right <= innerWidth && b.bottom <= innerHeight;
@@ -122,7 +122,7 @@ const cut = (p, sel) => p.evaluate(sel => { const s = document.querySelector(sel
       await p.click('#moreBtn');
       await p.evaluate(() => HudiniUI.tour(0));
       const texts = [];
-      for(let i = 0; i < 14 && await p.$('#tour'); i++){ texts.push(await p.textContent('#tourBox h3') + ' ' + await p.textContent('#tourBox p')); if(await p.$('#tourMute')) await p.click('#tourMute'); else await p.click('#tourNext'); }
+      for(let i = 0; i < 30 && await p.$('#tour'); i++){ texts.push(await p.textContent('#tourBox h3') + ' ' + await p.textContent('#tourBox p')); if(await p.$('#tourMute')) await p.click('#tourMute'); else await p.click('#tourNext'); }
       eq(/присылает тебе код|экране стримера|программой стримера|экран стримера/.test(texts.join(' ')), !own, own ? 'the tour speaks to the streamer' : 'the moderator\'s tour speaks about the streamer');
       eq(/ссылку стримеру/.test(texts.join(' ')), false, 'the tour asks nobody to send a link');
       await p.click('#status'); await sleep(150);

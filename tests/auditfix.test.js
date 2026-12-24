@@ -29,7 +29,7 @@ const { step, check, eq, until, sleep } = T;
     check(/Скопировать код/.test(all) && /Сессии/.test(all) && !/отправ\S* ссылку|ссылка для (стримера|Hudini)/i.test(all), 'the steps speak about the code', all.replace(/\s+/g, ' '));
     await p.evaluate(() => HudiniUI.tour(0));
     const tour = [];
-    for(let i = 0; i < 14 && await p.$('#tour'); i++){ tour.push(await p.textContent('#tourBox p')); if(await p.$('#tourMute')) await p.click('#tourMute'); else await p.click('#tourNext'); }
+    for(let i = 0; i < 30 && await p.$('#tour'); i++){ tour.push(await p.textContent('#tourBox p')); if(await p.$('#tourMute')) await p.click('#tourMute'); else await p.click('#tourNext'); }
     check(tour.some(t => /присылает тебе код/.test(t)) && !tour.some(t => /ссылку стримеру/.test(t)), 'the tour step about the connection too', tour);
   });
 

@@ -47,7 +47,7 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
     });
     const k = await host.api('/api/streamer/open', {});
     await p.goto(`${k.url}?streamer=1#hk=${k.key}&port=${k.port}`);
-    check(await online(p), 'the streamer panel is online'); await p.evaluate(() => HudiniUI.openPage(true));   // «Добавить» beside «Эфир»
+    check(await online(p), 'the streamer panel is online');
     await p.waitForFunction(() => !!window.hudiniBroadcast);
     return p;
   };
@@ -59,9 +59,9 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
   const layers = page => page.evaluate(() => [...document.querySelectorAll('.el video.content')].map(v => ({ w: v.videoWidth, t: v.currentTime, src: (v.getAttribute('src') || '').slice(0, 5), err: v.error?.message || '' })));
   const moving = async read => { const a = await read(); return !!(await until(async () => { const b = await read(); return b.every((x, i) => x.w > 0 && x.t > a[i].t + 0.5); }, 12000, 250)); };
   const cameraBackdrop = async sp => {
-    await sp.click('#bcSrcCam');
+    await T.shareClick(sp, '#bcSrcCam');
     check(await until(() => sp.evaluate(() => $('bcBgCam').selectedOptions[0]?.textContent === 'OBS Virtual Camera' && !$('bcBgCamGo').disabled), 10000), 'OBS Virtual Camera is chosen, the button works: ' + await sp.evaluate(() => $('bcBgCamState').textContent));
-    await sp.click('#bcBgCamGo');
+    await T.shareClick(sp, '#bcBgCamGo');
   };
 
   // ---------- both sides have WebRTC, but no direct road ----------
@@ -80,16 +80,16 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
     check(await moving(async () => [await bg(mod)]), 'and it moves');
     check(await until(async () => /через Host/.test((await bg(mod)).note), 5000), 'the moderator sees the road: ' + (await bg(mod)).note);
     await mod.screenshot({ path: shot('moderator-camera') });
-    await sp.click('#bcBgCamGo');
+    await T.shareClick(sp, '#bcBgCamGo');
     check(await until(async () => !(await bg(mod)).on, 8000), 'stopped');
     check(await mod.evaluate(() => $('bcBgViewState').hidden), 'the road line is gone with the backdrop');
   });
 
   await step('the screen that is a layer and the backdrop at once: both play through the Host', async () => {
-    await sp.click('#bcSrcScreen');
-    await sp.click('#bcScreen');
+    await T.shareClick(sp, '#bcSrcScreen');
+    await T.shareClick(sp, '#bcScreen');
     check(await until(() => sp.evaluate(() => !!hudiniBroadcast.hub.local('screen')), 10000), 'the screen is on stream');
-    await sp.click('#bcBgCamGo');
+    await T.shareClick(sp, '#bcBgCamGo');
     check(await until(async () => (await bg(mod)).on && (await layers(mod))[0]?.w > 0, 30000), 'backdrop and layer have a picture: ' + JSON.stringify([await bg(mod), await layers(mod)]));
     await sleep(4000);   // across a segment border
     check(await moving(async () => [await bg(mod), ...await layers(mod)]), 'both move: ' + JSON.stringify([await bg(mod), await layers(mod)]));
@@ -106,11 +106,11 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
     eq(await players(), 3, 'a player for each video');
     await sp.evaluate(() => { const l = state.els.filter(x => x.type === 'stream'); state.els = state.els.filter(x => x !== l[1]); commit(); });
     check(await until(async () => await players() === 2, 8000), 'the removed copy\'s player is dropped');
-    await sp.click('#bcScreen');
+    await T.shareClick(sp, '#bcScreen');
     await sp.evaluate(() => { state.els = state.els.filter(x => x.type !== 'stream'); commit(); });
   });
   await step('sound shared with the screen: the moderator hears it only after turning the switch on', async () => {
-    if(await sp.evaluate(() => !!hudiniBroadcast.hub.showInfo())) await sp.click('#bcBgCamGo');   // start from a stopped show
+    if(await sp.evaluate(() => !!hudiniBroadcast.hub.showInfo())) await T.shareClick(sp, '#bcBgCamGo');   // start from a stopped show
     await sp.evaluate(() => {
       const md = navigator.mediaDevices, was = md.getDisplayMedia;
       md.getDisplayMedia = async () => {
@@ -121,7 +121,7 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
         const st = cv.captureStream(15); st.addTrack(dst.stream.getAudioTracks()[0]); return st;
       };
     });
-    await sp.click('#bcBgCamGo');
+    await T.shareClick(sp, '#bcBgCamGo');
     check(await until(async () => (await bg(mod)).on, 30000), 'the picture arrives: ' + JSON.stringify(await bg(mod)));
     const look = () => mod.evaluate(() => { const v = $('streamBg'); return { muted: v.muted, paused: v.paused, row: !$('bcBgSoundRow').hidden, sw: $('bcBgSound').checked, tracks: v.srcObject ? v.srcObject.getAudioTracks().length : /opus/.test([...hudiniBroadcast.hub.recvs.values()][0]?.mime || '') ? 1 : 0 }; });
     let r = await look();
@@ -133,7 +133,7 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
     await mod.screenshot({ path: shot('moderator-sound') });
     await mod.evaluate(() => $('bcBgSound').click());
     check(await until(async () => (await look()).muted), 'and off again');
-    await sp.click('#bcBgCamGo');
+    await T.shareClick(sp, '#bcBgCamGo');
   });
   await mod.context().close(); await sp.context().close(); await widget.context().close();
 
@@ -156,15 +156,15 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
     check(await until(() => sp.evaluate(() => hudiniBroadcast.hub.backdropInfo().path === 'host'), 8000), 'the streamer sees the road: ' + await sp.evaluate(() => $('bcBgCamState').textContent));
     await sp.evaluate(() => $('bcBgCamState').scrollIntoView({ block: 'center' }));
     await sp.screenshot({ path: shot('streamer-no-webrtc') });
-    await sp.click('#bcBgCamGo');
+    await T.shareClick(sp, '#bcBgCamGo');
     check(await until(async () => !(await bg(mod)).on, 8000), 'stopped');
   });
 
   // The Linux app: a press of the one button, the system's screen choice, then the picture under the moderator's canvas
   await step('streamer without WebRTC: «my screen» for the moderators alone reaches the canvas, not the stream', async () => {
-    await sp.click('#bcSrcScreen');
+    await T.shareClick(sp, '#bcSrcScreen');
     check(await sp.evaluate(() => /ничего не видят/.test($('bcBgCamState').textContent)), 'nothing is shown before the click');
-    await sp.click('#bcBgCamGo');
+    await T.shareClick(sp, '#bcBgCamGo');
     check(await until(async () => (await bg(mod)).on, 20000), 'streamBg has a picture: ' + JSON.stringify(await bg(mod)));
     check(await moving(async () => [await bg(mod)]), 'and it moves');
     eq((await bg(mod)).path, 'host', 'through the Host');
@@ -172,11 +172,11 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
     eq(await sp.evaluate(() => [state.els.filter(e => e.type === 'stream').length, !!hudiniBroadcast.hub.local('screen'), hudiniBroadcast.hub.backdrop()?.what]), [0, false, 'screen'], 'no layer: the picture is only a backdrop');
     eq(await widget.evaluate(() => media.recvs.size), 0, 'the widget receives nothing');
     await sp.screenshot({ path: shot('streamer-screen-only') }); await mod.screenshot({ path: shot('moderator-screen-only') });
-    await sp.click('#bcBgCamGo');
+    await T.shareClick(sp, '#bcBgCamGo');
     check(await until(async () => !(await bg(mod)).on, 8000), 'stopped');
     // a refusal of the system is said in the card
     await sp.evaluate(() => { const md = navigator.mediaDevices; window.__gdm = md.getDisplayMedia; md.getDisplayMedia = async () => { throw new DOMException('no', 'NotAllowedError'); }; });
-    await sp.click('#bcBgCamGo');
+    await T.shareClick(sp, '#bcBgCamGo');
     check(await until(() => sp.evaluate(() => /ничего не видят\. Экран не выбран/.test($('bcBgCamState').textContent) && $('bcBgCamState').classList.contains('warn')), 5000), 'the reason is in the status line: ' + await sp.evaluate(() => $('bcBgCamState').textContent));
     await sp.evaluate(() => { navigator.mediaDevices.getDisplayMedia = window.__gdm; });
   });
@@ -185,13 +185,13 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
   // happens to a late receiver, who gets the stored header and then the next one). The player must reset its parser at the new
   // header, else it takes the header for the rest of an unfinished block and the picture stands still or stays black for good.
   await step('streamer without WebRTC: the camera layer reaches the widget and the moderator and keeps moving', async () => {
-    await sp.click('#bcCam');
+    await T.shareClick(sp, '#bcCam');
     check(await until(async () => (await layers(widget))[0]?.w > 0 && (await layers(mod))[0]?.w > 0, 30000), 'a picture in both: ' + JSON.stringify([await layers(widget), await layers(mod)]));
     for(const [name, p] of [['widget', widget], ['moderator', mod]]){
       const a = await layers(p), ok = await moving(() => layers(p));
       check(ok, name + ' moves: ' + JSON.stringify([a, await layers(p)]));
     }
-    await sp.click('#bcCam');
+    await T.shareClick(sp, '#bcCam');
     check(await until(() => widget.evaluate(() => media.recvs.size === 0), 12000), 'stopped');
     await sp.evaluate(() => { state.els = state.els.filter(x => x.type !== 'stream'); commit(); });
   });
@@ -204,7 +204,7 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
     await cameraBackdrop(sp);
     check(await until(async () => (await bg(mod)).on, 20000), 'streamBg has a picture: ' + JSON.stringify(await bg(mod)));
     check(await moving(async () => [await bg(mod)]), 'and it moves');
-    await sp.click('#bcBgCamGo');
+    await T.shareClick(sp, '#bcBgCamGo');
   });
 
   // What the decoder of WebKitGTK does unlike Chromium (media.js): it believes the alpha mark of a Chromium recording, and it
@@ -216,20 +216,20 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
     check(await until(async () => { const s = await played(); return s.end > 8 && s.t > 7; }, 30000), 'the picture runs on past two borders between recordings: ' + JSON.stringify(await played()));
     const head = await until(() => linux.evaluate(() => { const e = [...hudiniBroadcast.hub.recvs.values()].find(x => x.purpose === 'bg'); return e?.seg.length ? [...e.seg[0].subarray(0, 400)].map(x => x.toString(16).padStart(2, '0')).join(' ') : ''; }));
     check(head && !head.includes('53 c0 81 01') && head.includes('ec 82 00 00'), 'the alpha mark of the header is blanked: ' + head.slice(0, 600));
-    await sp.click('#bcBgCamGo');
+    await T.shareClick(sp, '#bcBgCamGo');
     await linux.context().close();
   });
 
   await step('moderator without WebRTC: sends his camera to the widget after the streamer allows it', async () => {
     await host.api('/api/perms', { perms: { cam: true } });
     check(await until(() => mod.evaluate(() => !$('bcCam').disabled), 10000), 'the button is on');
-    await mod.click('#bcCam');
+    await T.shareClick(mod, '#bcCam');
     const pending = async () => (await host.api('/api/status')).media.pending;
     check(await until(async () => (await pending()).length === 1, 15000), 'the request reached the streamer');
     await host.api('/api/control', { action: 'mediaallow', key: (await pending())[0].key });
     check(await until(async () => (await layers(widget))[0]?.w > 0, 30000), 'the widget plays it: ' + JSON.stringify(await layers(widget)));
     check(await moving(() => layers(widget)), 'and it moves');
-    await mod.click('#bcCam');
+    await T.shareClick(mod, '#bcCam');
   });
 
   await host.stop(); await web.close(); await T.closeBrowser();

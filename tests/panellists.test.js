@@ -100,7 +100,7 @@ const icon = async (p, sel) => {
   });
   await step('drawing strokes stay unless fading is switched on', async () => {
     const p = await open();
-    const box = () => p.evaluate(() => [document.getElementById('dFadeOn').checked, document.getElementById('dFade').disabled]);
+    const box = () => p.evaluate(() => [document.getElementById('dFadeOn').checked, document.getElementById('dFadeSet').hidden]);
     // a fresh start of the panel, then the drawing tool: its strip shows the saved settings
     const reload = async () => { await p.reload(); await p.waitForFunction(() => window.hudiniReady && window.Draw, null, { timeout: 15000 }); await p.click('[data-tab=add]'); await p.click('#addDraw'); await sleep(200); };
     await reload();

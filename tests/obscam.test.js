@@ -41,7 +41,7 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
     const k = await host.api('/api/streamer/open', {});
     await sp.goto('about:blank');
     await sp.goto(`${k.url}?streamer=1#hk=${k.key}&port=${k.port}`);
-    check(await online(sp), 'the streamer panel is online'); await sp.evaluate(() => HudiniUI.openPage(true));   // «Добавить» beside «Эфир»
+    check(await online(sp), 'the streamer panel is online');
     await sp.waitForFunction(() => !!window.hudiniBroadcast);
   };
   const tr = (p, s) => p.evaluate(s => HudiniI18n.t(s), s);
@@ -95,12 +95,12 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
   });
 
   await step('camera source without OBS: a hint, nothing is picked or shared', async () => {
-    await sp.click('#bcSrcCam');
+    await T.shareClick(sp, '#bcSrcCam');
     const hint = await tr(sp, 'Модераторы ничего не видят') + '. ' + await tr(sp, 'OBS Virtual Camera не найдена: нажми в OBS «Запустить виртуальную камеру» или выбери другую камеру.');
     check(await until(async () => await text(sp, '#bcBgCamState') === hint), 'the hint says what to do in OBS: ' + await text(sp, '#bcBgCamState'));
     await picture(sp, '1-streamer-notfound');
     check(await sp.evaluate(() => !$('bcBgCamBox').hidden && $('bcBgCam').value === '' && $('bcBgCam').options.length === 4), 'the cameras are listed, none is selected');
-    await sp.click('#bcBgCamGo');
+    await T.shareClick(sp, '#bcBgCamGo');
     await sleep(1200);
     eq(await back(), null, 'no camera was opened');
   });
@@ -111,7 +111,7 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
     await picture(sp, '2-streamer-ready');
     // every rtc message the widget receives
     await widget.evaluate(() => { window.__rtc = []; const real = media.onPacket; media.onPacket = b => { const h = HudiniMedia.unwrapRtc(b)?.head; if(h) __rtc.push(h); return real(b); }; });
-    await sp.click('#bcBgCamGo');
+    await T.shareClick(sp, '#bcBgCamGo');
     check(await until(async () => (await bg()).shown, 20000), 'the picture is under the moderator\'s canvas');
     check(await moving(), 'and it moves');
     const t0 = Date.now();   // WebRTC starts small and grows to the full size in a few seconds
@@ -148,9 +148,9 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
 
   await step('the webcam and screen layers run at the same time', async () => {
     const s = await back();
-    await sp.click('#bcCam');
+    await T.shareClick(sp, '#bcCam');
     check(await until(async () => (await layer('cam'))?.w > 0, 25000), 'the webcam layer plays in the widget');
-    await sp.click('#bcScreen');
+    await T.shareClick(sp, '#bcScreen');
     check(await until(async () => (await layer('screen'))?.w > 0, 25000), 'the screen layer plays in the widget');
     eq((await back())?.sid, s.sid, 'the backdrop was not restarted');
     check((await layer('screen')).sid !== s.sid && (await layer('cam')).sid !== s.sid, 'the layers are other streams');
@@ -158,7 +158,7 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
     check(await moving() && (await bg()).sid === s.sid, 'the moderator keeps the camera as the backdrop beside the screen layer');
     check(await mod.evaluate(() => [...document.querySelectorAll('.el[data-type="stream"] video')].filter(v => v.videoWidth > 0).length === 2), 'and sees both layers');
     eq(await sp.evaluate(() => [...document.querySelectorAll('#bcList .bcrow')].map(r => r.dataset.kind)), ['cam', 'screen'], 'two layer rows');
-    await sp.click('#bcCam');
+    await T.shareClick(sp, '#bcCam');
     check(await sp.evaluate(() => !hudiniBroadcast.hub.local('cam') && !!hudiniBroadcast.hub.backdrop()), 'stopping the webcam leaves the backdrop');
   });
 
@@ -171,23 +171,23 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
   });
 
   await step('switching the source to the screen and back', async () => {
-    await sp.click('#bcSrcScreen');
+    await T.shareClick(sp, '#bcSrcScreen');
     eq(await back(), null, 'the camera is closed');
     eq(await sp.evaluate(() => hudiniBroadcast.hub.local('screen').bg), false, 'choosing the screen shows nothing yet');
-    await sp.click('#bcBgCamGo');
+    await T.shareClick(sp, '#bcBgCamGo');
     eq(await sp.evaluate(() => [hudiniBroadcast.hub.local('screen').bg, !!hudiniBroadcast.hub.backdrop()]), [true, false], 'the screen on stream serves as the backdrop, nothing is captured twice');
     const screen = await sp.evaluate(() => hudiniBroadcast.hub.local('screen').sid);
     let t = Date.now();
     check(await until(async () => { const m = await bg(); return m.shown && m.sid === screen; }, 20000), `the screen is the backdrop (${Date.now() - t} ms)`);
     await picture(sp, '5-streamer-screen');
-    await sp.click('#bcSrcCam');
+    await T.shareClick(sp, '#bcSrcCam');
     eq(await sp.evaluate(() => hudiniBroadcast.hub.local('screen').bg), false, 'the screen stays on stream, but is no backdrop');
     check(await until(async () => !(await bg()).shown, 8000), 'the moderator drops the screen backdrop at once');
     t = Date.now();
-    await sp.click('#bcBgCamGo');
+    await T.shareClick(sp, '#bcBgCamGo');
     check(await until(async () => { const m = await bg(), s = await back(); return m.shown && s && m.sid === s.sid; }, 20000), `the camera is the backdrop again (${Date.now() - t} ms)`);
     check((await layer('screen'))?.w > 0, 'the screen layer is still on stream');
-    await sp.click('#bcScreen');
+    await T.shareClick(sp, '#bcScreen');
   });
 
   await step('the choice is remembered; nothing starts by itself', async () => {
@@ -196,7 +196,7 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
     await sleep(1500);
     eq(await back(), null, 'the camera is not opened until the click');
     check(await until(async () => !(await bg()).shown, 20000), 'the moderator has dropped the old picture');
-    await sp.click('#bcBgCamGo');
+    await T.shareClick(sp, '#bcBgCamGo');
     check(await until(async () => (await bg()).shown, 20000), 'one click brings it back');
   });
 
@@ -205,7 +205,7 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
     await sleep(500);
     await mod.evaluate(() => { window.__hudiniForceP2 = true; });
     // the old link of this moderator is dropped by the sender when the new request arrives and the old one is not connected
-    await sp.click('#bcBgCamGo'); await sp.click('#bcBgCamGo');
+    await T.shareClick(sp, '#bcBgCamGo'); await T.shareClick(sp, '#bcBgCamGo');
     check(await until(async () => !!(await back()), 8000), 'restarted');
     await setChk(mod, 'bcBgView', true);
     check(await until(async () => { const m = await bg(); return m.shown && m.src === 'blob:' && m.path === 'host'; }, 30000), 'sealed pieces over /media, played through MediaSource');
@@ -216,9 +216,9 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
   });
 
   await step('stop, and a camera that disappears', async () => {
-    await sp.click('#bcBgCamGo');
+    await T.shareClick(sp, '#bcBgCamGo');
     check(await until(async () => { const m = await bg(); return !m.shown && !m.live && m.twitch === 'visible'; }, 8000), 'stop: the moderator is back on his preview at once');
-    await sp.click('#bcBgCamGo');
+    await T.shareClick(sp, '#bcBgCamGo');
     check(await until(async () => (await bg()).shown, 20000), 'started again');
     await sp.evaluate(() => { const t = hudiniBroadcast.hub.backdrop().stream.getVideoTracks()[0]; t.stop(); t.dispatchEvent(new Event('ended')); });
     const offer = (await tr(sp, '▶ Начать показ')).replace('▶ ', '');   // the sign becomes an icon

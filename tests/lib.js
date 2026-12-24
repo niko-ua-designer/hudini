@@ -143,6 +143,11 @@ const pageErrors = [];
 async function spin(page){ await page.click('#gSpin'); await sleep(700); }
 // Delete the giveaway the way a moderator does: it is selected and the Delete key is pressed
 async function deleteGiveaway(page){ await page.click('#gDelete'); }
+// Sharing: «Показать модераторам» is in «Эфир», the layers (camera, screen, microphone) are added on the canvas
+async function shareClick(page, button){
+  await page.evaluate(view => { if(document.body.classList.contains('streamer-panel') && HudiniUI.isLive() !== (view === 'live')) HudiniUI.setView(view); if(view === 'canvas' && !$('bcCam').offsetParent) HudiniUI.toCanvas(); }, /Src|Bg/.test(button) ? 'live' : 'canvas');
+  await page.click(button);
+}
 async function newPage(name, { w = 1600, h = 900, lang = 'ru', irc = false, tour = false, view = 'canvas', askName = false, addHidden = false, app = !name.startsWith('widget') } = {}){
   // view: what the streamer's panel shows in the middle, 'canvas' or 'live' («Эфир»)
   // addHidden: the saved choice «new elements hidden» (tests show what they add); null: never chosen
@@ -278,4 +283,4 @@ function finish(){
   return bad.length ? 1 : 0;
 }
 // A sealed asset made the same way the panel does it, using core.js inside a page
-module.exports = { autoKit, kitWatch, panelLink, fakeWidget, extraArgs, answerPw, ROOT, ADMIN_TOKEN, attach, PORTS, sleep, until, check, eq, step, stored, webServer, startHost, newPage, spin, deleteGiveaway, closeBrowser, stack, finish, pageErrors };
+module.exports = { autoKit, kitWatch, panelLink, fakeWidget, extraArgs, answerPw, ROOT, ADMIN_TOKEN, attach, PORTS, sleep, until, check, eq, step, stored, webServer, startHost, newPage, spin, deleteGiveaway, shareClick, closeBrowser, stack, finish, pageErrors };

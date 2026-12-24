@@ -89,7 +89,7 @@ const toastText = p => p.evaluate(() => $('toast').classList.contains('show') ? 
       await p.addInitScript(key => { window.__snd.key = key; }, { key: k.key, port: k.port });
       await p.goto(`${k.url}?streamer=1`);
     }else await p.goto(`${k.url}?streamer=1#hk=${k.key}&port=${k.port}`);
-    check(await online(p), 'the streamer panel is online'); await p.evaluate(() => HudiniUI.openPage(true));   // «Добавить» beside «Эфир»
+    check(await online(p), 'the streamer panel is online');
     await p.waitForFunction(() => !!window.hudiniBroadcast);
     if(program) await p.waitForFunction(() => HudiniAppSound.available() === __snd.support);
     return p;
@@ -109,24 +109,24 @@ const toastText = p => p.evaluate(() => $('toast').classList.contains('show') ? 
   });
   const tone = async () => { let f; const ok = await until(async () => { f = await heard(); return Math.abs(f - 1000) < 40; }, 30000, 500); return ok || f; };
   const soundOnStream = p => p.evaluate(() => state.els.find(e => e.type === 'stream')?.sound);
-  const stopAll = async p => { await p.click('#bcScreen'); await p.evaluate(() => { state.els = state.els.filter(x => x.type !== 'stream'); commit(); }); };
+  const stopAll = async p => { await T.shareClick(p, '#bcScreen'); await p.evaluate(() => { state.els = state.els.filter(x => x.type !== 'stream'); commit(); }); };
 
   let sp = await newStreamer();
 
   await step('the dialog: first time «Весь», cancel starts nothing', async () => {
-    await sp.click('#bcScreen');
+    await T.shareClick(sp, '#bcScreen');
     await dialog(sp).waitFor();
     eq(await sp.evaluate(() => [document.querySelector('.appsnd input:checked').value, document.querySelector('.appsnd .appsnd-list').hidden]), ['all', true], '«Весь», no list');
     await sp.click('dialog.appsnd .k-row .k-btn:not(.k-primary)');
     await dialog(sp).waitFor({ state: 'detached' });
     eq([await screens(sp), await calls(sp, 'appsound_start'), await sharing(sp)], [[], [], false], 'nothing was captured');
-    await sp.click('#bcScreen'); await sp.keyboard.press('Escape');
+    await T.shareClick(sp, '#bcScreen'); await sp.keyboard.press('Escape');
     await dialog(sp).waitFor({ state: 'detached' });
     eq(await sharing(sp), false, 'Escape cancels too');
   });
 
   await step('«Весь»: the screen without system sound, then the program\'s sound; it reaches the widget directly', async () => {
-    await sp.click('#bcScreen'); await confirm(sp);
+    await T.shareClick(sp, '#bcScreen'); await confirm(sp);
     check(await until(() => sharing(sp)), 'the screen is shared');
     eq((await screens(sp))[0], { ...TODAY, audio: false, systemAudio: 'exclude' }, 'the system is not asked for sound');
     eq(await calls(sp, 'appsound_start'), [{ mode: 'all', ids: [] }], 'all, no ids');
@@ -141,7 +141,7 @@ const toastText = p => p.evaluate(() => $('toast').classList.contains('show') ? 
   });
 
   await step('«Только эти»: ticks, a disabled button with none, the ids are sent and the choice is kept', async () => {
-    await sp.click('#bcScreen'); await pick(sp, 'only');
+    await T.shareClick(sp, '#bcScreen'); await pick(sp, 'only');
     await until(async () => (await rows(sp)).length === 3);
     eq((await rows(sp)).map(r => r[0]), ['<b>x</b>', 'discord', 'spotify'], 'the running programs');
     eq(await sp.evaluate(() => [document.querySelector('.appsnd [data-app="<b>x</b>"] .k-tl').textContent, !!document.querySelector('.appsnd .k-tl b'), document.querySelector('.appsnd .k-primary').disabled]), ['<b>X</b>', false, true], 'names are text; nothing ticked, the button is off');
@@ -157,7 +157,7 @@ const toastText = p => p.evaluate(() => $('toast').classList.contains('show') ? 
     await sp.context().close();
     sp = await newStreamer('ru', true, kept);
     await sp.evaluate(() => { __snd.running = [{ id: 'discord', name: 'Discord' }]; });
-    await sp.click('#bcScreen');
+    await T.shareClick(sp, '#bcScreen');
     check(await until(async () => (await rows(sp)).some(r => r[2])), 'a saved program that is not running is listed');
     eq([await sp.evaluate(() => document.querySelector('.appsnd input:checked').value), await rows(sp)], ['only', [['discord', true, ''], ['spotify', true, 'не запущено']]], 'the last choice is preselected');
     await sp.evaluate(() => { __snd.running.push({ id: 'obs', name: 'obs' }); });
@@ -173,7 +173,7 @@ const toastText = p => p.evaluate(() => $('toast').classList.contains('show') ? 
 
   await step('«Без звука»: no capture at all', async () => {
     const n = (await calls(sp, 'appsound_start')).length;
-    await sp.click('#bcScreen'); await pick(sp, 'off'); await confirm(sp);
+    await T.shareClick(sp, '#bcScreen'); await pick(sp, 'off'); await confirm(sp);
     check(await until(() => sharing(sp)), 'shared');
     eq([(await screens(sp)).at(-1).audio, (await calls(sp, 'appsound_start')).length - n, await tracks(sp)], [false, 0, ['video:live']], 'a picture only');
     eq(await soundOnStream(sp), false, 'the layer is silent');
@@ -182,7 +182,7 @@ const toastText = p => p.evaluate(() => $('toast').classList.contains('show') ? 
 
   await step('a failed start keeps the picture; the list failing keeps «Весь»', async () => {
     await sp.evaluate(() => { __snd.fail = true; __snd.listFail = true; });
-    await sp.click('#bcScreen'); await pick(sp, 'except');
+    await T.shareClick(sp, '#bcScreen'); await pick(sp, 'except');
     check(await until(() => sp.evaluate(() => /Не удалось получить список программ/.test(document.querySelector('.appsnd').textContent))), 'the list says so');
     await pick(sp, 'all'); await confirm(sp);
     check(await until(() => sharing(sp)), 'the screen is shared');
@@ -194,7 +194,7 @@ const toastText = p => p.evaluate(() => $('toast').classList.contains('show') ? 
 
   await step('a list that does not answer is not asked again; a closed dialog asks no more', async () => {
     await sp.evaluate(() => { __snd.listSlow = true; __snd.lists = 0; });
-    await sp.click('#bcScreen'); await sleep(4500);
+    await T.shareClick(sp, '#bcScreen'); await sleep(4500);
     eq(await sp.evaluate(() => __snd.lists), 1, 'one question while there is no answer');
     await sp.evaluate(() => { __snd.listSlow = false; __snd.answer(); });
     check(await until(() => sp.evaluate(() => __snd.lists >= 2), 5000), 'the next one after the answer');
@@ -206,14 +206,14 @@ const toastText = p => p.evaluate(() => $('toast').classList.contains('show') ? 
   await step('the system\'s screen choice cancelled: no capture of sound', async () => {
     const n = (await calls(sp, 'appsound_start')).length;
     await sp.evaluate(() => { __snd.deny = true; });
-    await sp.click('#bcScreen'); await confirm(sp);
+    await T.shareClick(sp, '#bcScreen'); await confirm(sp);
     await sleep(500);
     eq([await sharing(sp), (await calls(sp, 'appsound_start')).length - n], [false, 0], 'nothing started');
     await sp.evaluate(() => { __snd.deny = false; });
   });
 
   await step('messages of the program: a program that cannot be separated, and an interrupted capture', async () => {
-    await sp.click('#bcScreen'); await confirm(sp);
+    await T.shareClick(sp, '#bcScreen'); await confirm(sp);
     check(await until(() => sharing(sp)) && await until(async () => (await tracks(sp)).length === 2), 'shared with sound');
     await sp.evaluate(() => __snd.on.onmessage({ t: 'skipped', apps: ['Steam'] }));
     check(await until(async () => /Не удалось отделить звук: Steam/.test(await toastText(sp))), 'named: ' + await toastText(sp));
@@ -223,7 +223,7 @@ const toastText = p => p.evaluate(() => $('toast').classList.contains('show') ? 
   });
 
   await step('a capture that breaks off starts again by itself; the person is told only when it does not come back', async () => {
-    await sp.click('#bcScreen'); await pick(sp, 'only'); await until(async () => (await rows(sp)).length > 0); await confirm(sp);
+    await T.shareClick(sp, '#bcScreen'); await pick(sp, 'only'); await until(async () => (await rows(sp)).length > 0); await confirm(sp);
     check(await until(() => sharing(sp)) && await until(async () => (await tracks(sp)).length === 2), 'shared with sound');
     const starts = await calls(sp, 'appsound_start'), old = await sp.evaluate(() => __snd.next);
     const breakOff = () => sp.evaluate(() => { $('toast').classList.remove('show'); clearInterval(__snd.timers[__snd.next]); __snd.on.onmessage({ t: 'end', why: 'x' }); });
@@ -243,7 +243,7 @@ const toastText = p => p.evaluate(() => $('toast').classList.contains('show') ? 
 
   await step('sharing ended in the system while the sound is starting: no dead screen is left', async () => {
     await sp.evaluate(() => { __snd.startSlow = true; });
-    await sp.click('#bcScreen'); await pick(sp, 'all'); await confirm(sp);
+    await T.shareClick(sp, '#bcScreen'); await pick(sp, 'all'); await confirm(sp);
     check(await until(() => sp.evaluate(() => !!__snd.started)), 'the capture is starting');
     await sp.evaluate(() => { const t = __snd.stream.getVideoTracks()[0]; t.stop(); t.dispatchEvent(new Event('ended')); __snd.startSlow = false; __snd.started(); });
     await sleep(800);
@@ -254,7 +254,7 @@ const toastText = p => p.evaluate(() => $('toast').classList.contains('show') ? 
   await step('through the Host: the sound reaches the widget there too', async () => {
     await sp.evaluate(() => { window.__hudiniForceP2 = true; });
     await widget.evaluate(() => { window.__hudiniForceP2 = true; });
-    await sp.click('#bcScreen'); await confirm(sp);
+    await T.shareClick(sp, '#bcScreen'); await confirm(sp);
     check(await until(() => sharing(sp)), 'shared');
     eq(await tone(), true, 'the widget hears the 1000 Hz');
     check(await until(() => sp.evaluate(() => hudiniBroadcast.hub.info(hudiniBroadcast.hub.id, 'screen')?.path === 'host'), 8000), 'and it went through the Host');
@@ -262,20 +262,20 @@ const toastText = p => p.evaluate(() => $('toast').classList.contains('show') ? 
   });
 
   await step('«Показать модераторам»: the same dialog; an already shared screen needs none', async () => {
-    await sp.click('#bcSrcScreen');
+    await T.shareClick(sp, '#bcSrcScreen');
     const n = (await calls(sp, 'appsound_start')).length;
-    await sp.click('#bcBgCamGo'); await confirm(sp);
+    await T.shareClick(sp, '#bcBgCamGo'); await confirm(sp);
     check(await until(() => sp.evaluate(() => !!hudiniBroadcast.hub.backdrop())), 'the show runs');
     eq((await calls(sp, 'appsound_start')).length, n + 1, 'with the program\'s sound');
     const stops = (await calls(sp, 'appsound_stop')).length;
-    await sp.click('#bcBgCamGo');
+    await T.shareClick(sp, '#bcBgCamGo');
     check(await until(async () => (await calls(sp, 'appsound_stop')).length === stops + 1), 'stopping the show closes the capture');
-    await sp.click('#bcScreen'); await confirm(sp);
+    await T.shareClick(sp, '#bcScreen'); await confirm(sp);
     check(await until(() => sharing(sp)), 'the screen is a layer');
-    await sp.click('#bcBgCamGo');
+    await T.shareClick(sp, '#bcBgCamGo');
     await sleep(300);
     eq([await dialog(sp).count(), await sp.evaluate(() => !!hudiniBroadcast.hub.showInfo())], [0, true], 'shown without a question');
-    await sp.click('#bcBgCamGo'); await stopAll(sp);
+    await T.shareClick(sp, '#bcBgCamGo'); await stopAll(sp);
   });
   await sp.context().close();
 
@@ -289,7 +289,7 @@ const toastText = p => p.evaluate(() => $('toast').classList.contains('show') ? 
     await mod.goto(`${web.url}/panel/moderator.html?session=${code.room}`);
     check(await online(mod), 'the moderator is online');
     await mod.waitForFunction(() => !!window.hudiniBroadcast && HudiniAppSound.available() && !$('bcScreen').disabled);
-    await mod.click('#bcScreen'); await confirm(mod);
+    await T.shareClick(mod, '#bcScreen'); await confirm(mod);
     check(await until(() => sharing(mod)) && await until(async () => (await tracks(mod)).length === 2), 'shared with sound');
     await host.api('/api/perms', { perms: { screen: false } });
     check(await until(async () => !(await sharing(mod)) && (await calls(mod, 'appsound_stop')).length === 1, 8000), 'the capture is closed');
@@ -299,7 +299,7 @@ const toastText = p => p.evaluate(() => $('toast').classList.contains('show') ? 
   await step('a program without app sound, and a browser: no dialog, today\'s options', async () => {
     const b = await newStreamer('ru', false);
     await b.evaluate(() => { const md = navigator.mediaDevices; window.__opts = []; md.getDisplayMedia = async o => { __opts.push(JSON.parse(JSON.stringify(o))); throw new DOMException('no', 'AbortError'); }; });
-    await b.click('#bcScreen'); await sleep(300);
+    await T.shareClick(b, '#bcScreen'); await sleep(300);
     eq([await b.evaluate(() => HudiniAppSound.available()), await dialog(b).count(), await b.evaluate(() => __opts)], [false, 0, [TODAY]], 'the browser');
     await b.context().close();
     const s = await T.newPage('streamer', { app: true, view: 'live' });
@@ -308,13 +308,13 @@ const toastText = p => p.evaluate(() => $('toast').classList.contains('show') ? 
     await s.addInitScript(fakeProgram);
     await s.addInitScript(key => { window.__snd.key = key; }, { key: k.key, port: k.port });
     await s.goto(`${k.url}?streamer=1`);
-    check(await online(s), 'the program is online'); await s.evaluate(() => HudiniUI.openPage(true));   // «Добавить» beside «Эфир»
+    check(await online(s), 'the program is online');
     await s.evaluate(() => { __snd.deny = true; });
-    await s.click('#bcScreen'); await sleep(300);
+    await T.shareClick(s, '#bcScreen'); await sleep(300);
     eq([await dialog(s).count(), await screens(s)], [0, [TODAY]], 'appsound:false');
-    await s.evaluate(() => { __snd.deny = false; }); await s.click('#bcScreen');
+    await s.evaluate(() => { __snd.deny = false; }); await T.shareClick(s, '#bcScreen');
     check(await until(async () => /pulseaudio-utils/.test(await toastText(s))), 'on Linux the person learns what is missing: ' + await toastText(s));
-    await s.evaluate(() => { __snd.support = true; }); await s.click('#bcScreen'); await until(async () => !(await sharing(s)));
+    await s.evaluate(() => { __snd.support = true; }); await T.shareClick(s, '#bcScreen'); await until(async () => !(await sharing(s)));
     await s.evaluate(() => HudiniAppSound.available());
     check(await until(() => s.evaluate(() => HudiniAppSound.available())), 'installed later: it works without a restart');
     await s.context().close();
@@ -324,7 +324,7 @@ const toastText = p => p.evaluate(() => $('toast').classList.contains('show') ? 
     for(const lang of ['ru', 'en', 'uk', 'de']){
       const p = await newStreamer(lang);
       await p.evaluate(apps => { __snd.running = apps; }, APPS);
-      await p.click('#bcScreen'); await pick(p, 'except');
+      await T.shareClick(p, '#bcScreen'); await pick(p, 'except');
       await until(async () => (await rows(p)).length === 3);
       await tick(p, 'discord');
       const text = await dialog(p).innerText();

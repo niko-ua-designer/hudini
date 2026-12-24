@@ -28,16 +28,16 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
   });
   const k = await host.api('/api/streamer/open', {});
   await sp.goto(`${k.url}?streamer=1#hk=${k.key}&port=${k.port}`);
-  check(await online(sp), 'the streamer panel is online'); await sp.evaluate(() => HudiniUI.openPage(true));   // «Добавить» beside «Эфир»
+  check(await online(sp), 'the streamer panel is online');
   const status = () => sp.evaluate(() => $('bcBgCamState').textContent);
   const claims = async () => /^Смотрят: [1-9]/.test(await status());
   const setView = (p, on) => p.evaluate(on => { $('bcBgView').checked = on; $('bcBgView').dispatchEvent(new Event('change')); }, on);
   const seen = p => p.evaluate(() => !$('streamBg').hidden && $('streamBg').videoWidth > 0);
 
   await step('nobody is connected', async () => {
-    await sp.click('#bcSrcCam');
+    await T.shareClick(sp, '#bcSrcCam');
     check(await until(() => sp.evaluate(() => $('bcBgCam').selectedOptions[0]?.textContent === 'OBS Virtual Camera')), 'OBS Virtual Camera is chosen');
-    await sp.click('#bcBgCamGo');
+    await T.shareClick(sp, '#bcBgCamGo');
     check(await until(() => sp.evaluate(() => !!hudiniBroadcast.hub?.backdrop())), 'the camera is open');
     await sleep(2500);
     check(!(await claims()), 'the panel does not say that moderators see it', await status());
@@ -65,9 +65,9 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
   });
 
   await step('the camera opens but gives no frames', async () => {
-    await sp.click('#bcBgCamGo');
+    await T.shareClick(sp, '#bcBgCamGo');
     await sp.evaluate(() => { window.__still = true; });
-    await sp.click('#bcBgCamGo');
+    await T.shareClick(sp, '#bcBgCamGo');
     check(await until(() => sp.evaluate(() => [...(hudiniBroadcast.hub.backdrop()?.peers.values() || [])].some(p => p.state === 'connected')), 20000), 'the link to the moderator is up');
     await sleep(8000);
     check(!(await seen(mod)), 'the moderator has no picture');
@@ -81,25 +81,25 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
   });
 
   await step('the screen gives no frames, then it does', async () => {
-    await sp.click('#bcSrcScreen');
-    await sp.click('#bcBgCamGo');
+    await T.shareClick(sp, '#bcSrcScreen');
+    await T.shareClick(sp, '#bcBgCamGo');
     check(await until(async () => await status() === 'Экран не даёт картинку', 10000), 'the streamer reads it', await status());
     check(await sp.evaluate(() => $('bcBgCamState').classList.contains('warn')), 'as a warning');
     eq(await sp.evaluate(() => ['en', 'uk', 'de'].map(l => HUDINI_DICT[l]['Экран не даёт картинку'])), ['The screen gives no picture', 'Екран не дає картинку', 'Der Bildschirm liefert kein Bild'], 'in every language');
     await sp.evaluate(() => { const g = __canvas.getContext('2d'); let n = 0; window.__draw = setInterval(() => { g.fillStyle = n++ % 2 ? '#fff' : '#08f'; g.fillRect(0, 0, 1280, 720); hudiniBroadcast.hub.backdrop()?.stream.getVideoTracks()[0].requestFrame(); }, 100); });
     check(await until(claims, 25000), 'with the first frames the warning goes and the moderator sees the screen', await status());
     await sp.evaluate(() => { clearInterval(__draw); window.__still = false; });
-    await sp.click('#bcBgCamGo');
-    await sp.click('#bcSrcCam');
+    await T.shareClick(sp, '#bcBgCamGo');
+    await T.shareClick(sp, '#bcSrcCam');
     await sp.evaluate(() => { window.__still = true; });
     check(await until(() => sp.evaluate(() => !$('bcBgCamGo').disabled)), 'back to the camera');
-    await sp.click('#bcBgCamGo');
+    await T.shareClick(sp, '#bcBgCamGo');
   });
 
   await step('a camera started for the stream is shown, unless «New elements hidden» was chosen', async () => {
     for (const [saved, hidden, what] of [[null, false, 'never chosen'], [true, true, 'chosen'], [false, false, 'switched off']]) {
       await sp.evaluate(v => { state.els = state.els.filter(e => e.type !== 'stream'); if(hudiniBroadcast.hub.local('cam')) hudiniBroadcast.hub.stopKind('cam'); window.__still = false; if(v === null) HudiniStore.remove('overlay.addHidden'); else lsSet('overlay.addHidden', v); }, saved);
-      await sp.click('#bcCam');
+      await T.shareClick(sp, '#bcCam');
       check(await until(() => sp.evaluate(() => state.els.some(e => e.type === 'stream' && e.kind === 'cam'))), what + ': the layer is added');
       eq(await sp.evaluate(() => state.els.find(e => e.type === 'stream' && e.kind === 'cam')?.hidden), hidden, what + ': hidden ' + hidden);
     }
@@ -112,9 +112,9 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
   });
 
   await step('the eight places are taken', async () => {
-    await sp.click('#bcBgCamGo');
+    await T.shareClick(sp, '#bcBgCamGo');
     await sp.evaluate(() => { window.__still = false; });
-    await sp.click('#bcBgCamGo');
+    await T.shareClick(sp, '#bcBgCamGo');
     check(await until(claims, 20000), 'seen again', await status());
     await sp.evaluate(() => { const s = hudiniBroadcast.hub.backdrop(); for(let i = 0; i < 7; i++) s.peers.set('x' + i, { addr:'m:x' + i, state:'connected', sent:true }); });
     check(await until(async () => /^Смотрят: 8 · .*Больше не подключить: мест 8$/.test(await status()), 3000), 'the streamer reads that the places are taken', await status());
