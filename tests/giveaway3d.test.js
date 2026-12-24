@@ -214,6 +214,7 @@ function inCase([x, y, z], r, bad, ...where){
     const o = await mod.evaluate(() => { const e = sanitizeEl({ id: 'q', type: 'roulette', d3: 'yes', pm: '<b>', prizes: [{ n: 'a', w: 1, m: 'karambit' }, { n: 'b', w: 1, m: '../x' }, { n: 'c', w: 1, m: 'laterone' }] }); return [e.d3, e.pm, e.prizes.map(p => p.m || '')]; });
     eq(o, [false, '', ['karambit', '', 'laterone']], 'only a plain word is a model; an unknown one is kept for a newer version');
     eq(await mod.evaluate(() => Giveaway3D.toyOf('laterone', 'Ключ')), 'key', 'and is shown by the name of the prize');
+    eq(await mod.evaluate(() => ['Сабка', 'Подписка на месяц', 'Сабля'].map(n => Giveaway3D.toyOf('', n))), ['sub', 'sub', await mod.evaluate(() => Giveaway3D.toyOf('', 'zzz'))], 'a subscription is found by its short name too');
   });
 
   await step('a panel of an older version sends the giveaway back without the new fields: they stay', async () => {

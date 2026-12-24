@@ -307,7 +307,7 @@
     rifle:['Винтовка', /ak-?47|m4a|винтов|гвинтів|автомат|rifle|gewehr|galil|famas|\baug\b/i], sniper:['Снайперка', /\bawp\b|авп|ssg|scout|снайпер|sniper|scharfsch/i],
     pistol:['Пистолет', /glock|\busp|deagle|desert|p250|пистол|пістол|глок|дигл|pistol|tec-9|five-?seven/i], karambit:['Керамбит', /керамбит|karambit|коготь|кіготь|claw/i],
     knife:['Нож', /нож|ніж|knife|messer|bayonet|штык|\bm9\b/i], gloves:['Перчатки', /перчат|рукавич|gloves|handschuh|wraps|обмотк/i], sticker:['Наклейка', /наклей|наліп|стикер|стікер|sticker|aufkleber|патч|граффити/i],
-    money:['Деньги', /деньг|грош|рубл|грив|доллар|долар|евро|євро|донат|donat|money|geld|cash|\$|€|₴|₽|баланс|steam/i], sub:['Сабка', /подпис|підпис|\bsub|\babo\b|premium|прем|nitro|vip|вип|віп/i],
+    money:['Деньги', /деньг|грош|рубл|грив|доллар|долар|евро|євро|донат|donat|money|geld|cash|\$|€|₴|₽|баланс|steam/i], sub:['Сабка', /(^|\s)саб(к|\s|$)|подпис|підпис|\bsub|\babo\b|premium|прем|nitro|vip|вип|віп/i],
     box:['Сюрприз', /сюрприз|коробк|секрет|mystery|\bbox|подарок|подарун|кейс|\bcase|gift|geschenk/i], cup:['Кубок', /кубок|трофей|trophy|pokal|побед|перемог/i], headphones:['Наушники', /наушник|навушник|гарнитур|гарнітур|headphone|headset|kopfh/i],
     gamepad:['Геймпад', /геймпад|джойст|gamepad|controller|(^|\s)(игр|гра)|\bgame|spiel/i], key:['Ключ', /ключ|\bkey|schlüssel/i], ban:['Бан', /\bban\b|(^|\s)бан(\s|$)|таймаут|мут(\s|$)|timeout|mute/i], bubble:['Сообщение', /чат|привет|привіт|сообщ|повідом|chat|hello|hallo|nachricht|shout/i],
     mug:['Кружка', /кружк|чашк|горнят|\bmug|tasse|мерч|merch/i], note:['Песня', /песн|пісн|трек|музык|музик|song|music|musik|lied/i], star:['Звезда', /звезд|зірк|\bstar|stern|очк|балл|бал(и|ів)|point|punkt/i],
