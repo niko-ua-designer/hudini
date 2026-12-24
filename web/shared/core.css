@@ -444,6 +444,8 @@
 .v-reel3d{height:calc(var(--q) * 756)}
 .v-solid canvas{position:absolute;margin:0 0 0 calc(var(--q) * 340)}
 .v-reel3d canvas{margin-top:calc(var(--q) * 50)}
+.v-case3d{height:calc(var(--q) * 756)}
+.v-case3d canvas{margin-top:calc(var(--q) * 50);transform-origin:50% 80%}
 .gm-box{position:relative;z-index:2;display:flex;flex-direction:column;gap:calc(var(--q) * 12);padding:calc(var(--q) * 18) calc(var(--q) * 18) calc(var(--q) * 26);border-radius:calc(var(--q) * 30);background:var(--body);border:var(--edge);
   box-shadow:inset 0 calc(var(--q) * 3) 0 var(--body-hi),inset 0 calc(var(--q) * -12) 0 var(--body-lo),0 calc(var(--q) * 14) calc(var(--q) * 26) #0008}
 .gm.run .gm-win>.gm-ball,.gm.run .gm-ball i,.gm.run .gm-row,.gm.run .gm-peg,.gm.run .gm-paper,.gm.run .lid,.gm.run .drop,.gm.run .disc canvas{will-change:transform}

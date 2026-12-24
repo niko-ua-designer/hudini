@@ -7,7 +7,7 @@ const { step, check, eq, until, sleep } = T;
 
 // ---------- motion, without a browser ----------
 function motionOf(){
-  const window = {}, box = vm.createContext({ window }); for(const f of ['giveaway-3d', 'giveaway-3d-reel']){ vm.runInContext(fs.readFileSync(path.join(T.ROOT, `web/shared/${f}.js`), 'utf8'), box); box.Giveaway3D = window.Giveaway3D; }
+  const window = {}, box = vm.createContext({ window }); for(const f of ['giveaway-3d', 'giveaway-3d-reel', 'giveaway-3d-case']){ vm.runInContext(fs.readFileSync(path.join(T.ROOT, `web/shared/${f}.js`), 'utf8'), box); box.Giveaway3D = window.Giveaway3D; }
   return { ...window.Giveaway3D.motion, turn: window.Giveaway3D.parts.turn, COUNT: window.Giveaway3D.COUNT };
 }
 const M = motionOf(), { AT, R, HATCH, TRAY, STAND, STEP, COUNT } = M;
@@ -80,6 +80,12 @@ function pointInReel([x, y, z], bad, ...where){
   if(y < STAND.y) bad.add('stand', 0.085 - Math.hypot(x - STAND.x, z - STAND.z), ...where);
 }
 
+// The case: how deep a point with a radius is inside its lower half (a hollow box), its open lid or the stand
+function inCase([x, y, z], r, bad, ...where){
+  const { BW, BD, BZ, RIM } = M.case; if(y > 0.52 - r) bad.add('the case', r - Math.hypot(Math.max(0, Math.abs(x) - BW / 2 - 0.05), Math.max(0, y - RIM), Math.max(0, z - BZ - BD / 2 - 0.05)), ...where);
+  bad.add('open lid', r - Math.hypot(Math.max(0, Math.abs(x) - BW / 2), Math.max(0, z - M.case.onLid(0, 0, BD, M.case.OPEN)[2], 0), 0) - (y < RIM ? 9 : 0) - (z > -2 ? 9 : 0), ...where);
+}
+
 (async () => {
   await step('nothing passes through anything: every step of the capsules in the bowl', async () => {
     const bad = worst(); let left = 0;
@@ -101,6 +107,18 @@ function pointInReel([x, y, z], bad, ...where){
     for(let ms = 0; ms <= 800; ms += 1000 / 60){ const point = M.slipShape(M.reel.paperAt(Math.min(1, ms / 780))); for(let i = 0; i <= M.NX; i += 2) for(let y = 0; y <= M.SH; y += 0.1) pointInReel(point(i, y), bad, 'paper', Math.round(ms)); }
     eq(bad.over(0.03), [], 'cheeks, drum, pointers, foot, stand');
     check(M.reel.LEAD - M.reel.STEP_MS >= 100 && M.reel.GAP >= M.reel.STEP_MS, 'the drum has stopped before a ticket lies down on it');
+  });
+  await step('nothing passes through anything: the capsules of the case on the rail and the one that leaves', async () => {
+    const bad = worst(), C = M.case, r = R * C.SIZE, away = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
+    for(let at = 0; at < 1; at += 0.02) for(let i = 0; i < C.N; i++){
+      const p = C.rail(i - at); for(let j = 0; j < i; j++) bad.add('capsules', 2 * r - away(p, C.rail(j - at)), at, i, j);
+      bad.add('walls', Math.max(Math.abs(p[0]) + r - (C.BW - 0.3) / 2, Math.abs(p[2] - C.BZ) + r - (C.BD - 0.3) / 2), at, i);
+    }
+    const others = Array.from({ length: C.N - 1 }, (_, i) => C.rail(i + 1));
+    for(let ms = C.LIFT; ms < C.OPENS; ms += 1000 / 60){ const p = C.lifted(ms), size = R * (C.SIZE + (1.3 - C.SIZE) * Math.min(1, (ms - C.LIFT) / 400)); for(const o of others) bad.add('neighbours', size + r - away(p, o), Math.round(ms)); inCase(p, Math.min(size, p[1] - C.RIM), bad, 'lifted', Math.round(ms)); }
+    for(let ms = C.OPENS; ms <= C.OPENS + C.HALVES; ms += 1000 / 60){ const h = C.halves(ms); for(const p of [h.cup, h.dome]){ inCase(p, R, bad, 'half', Math.round(ms)); for(const o of others) bad.add('half and capsules', R + r - away(p, o), Math.round(ms)); if(ms > C.PAPER_AT + 120) bad.add('stand', R + 0.085 - Math.hypot(p[0] - STAND.x, p[2] - STAND.z), Math.round(ms)); } }
+    for(let ms = 0; ms <= 800; ms += 1000 / 60){ const point = M.slipShape(C.paperAt(Math.min(1, ms / 780))); for(let i = 0; i <= M.NX; i += 2) for(let y = 0; y <= M.SH; y += 0.1){ const p = point(i, y); inCase(p, 0, bad, 'paper', Math.round(ms)); bad.add('ticket and stand', 0.085 - Math.hypot(p[0] - STAND.x, p[2] - STAND.z), Math.round(ms)); for(const o of others) bad.add('ticket and capsules', r - away(p, o), Math.round(ms)); } }
+    eq(bad.over(0.03), [], 'rail, walls, neighbours, halves, ticket and stand');
   });
   await step('one start number gives one motion', async () => {
     const run = spin => checkPile('a1', spin, worst()).at; const a = run(1765000000001);
@@ -219,6 +237,19 @@ function pointInReel([x, y, z], bad, ...where){
     for(const p of [mod, wid]) await p.evaluate(() => { window.__rafFreeze = null; });
     const old = await mod.evaluate(() => { const s = cloneJ(state); s.raffle.d3 = false; delete s.raffle.last; giveKeep(s, 31); return [s.raffle.d3, s.raffle.last?.length]; }); eq(old, [true, 12], 'an older panel does not take the tickets away');
     await mod.click('#gViews [data-v=capsule]'); await mod.click('#gSrc [data-v=one]'); await mod.fill('#gNick', 'etsuitoku'); await T.spin(mod); await mod.waitForFunction(() => nowMs() > giveCurrent().spinAt + 9000);
+  });
+
+  await step('the case in 3D: the moments of the flat one, the winner under the pointer, also with a second chance', async () => {
+    await mod.click('#gViews [data-v=case]'); await openSteps(); if(!await mod.isChecked('#g3d')) await mod.click('#g3d');
+    check(await until(() => mod.evaluate(() => document.querySelectorAll('#gPrizes .g-toy img').length === giveCurrent().items.length)), 'a model button at every item of the case');
+    const caseKindOf = page => page.evaluate(() => document.querySelector('.gm-host.case .gm')?.className.match(/v-(\w+)/)?.[1] || ''), at = async ms => { for(const p of [mod, wid]) await p.evaluate(v => { window.__caseFreeze = v; }, ms); await sleep(500); };
+    await mod.click('#gSrc [data-v=one]'); await mod.fill('#gNick', 'etsuitoku'); await T.spin(mod);
+    check(await until(async () => await caseKindOf(wid) === 'case3d' && await caseKindOf(mod) === 'case3d', 20000), 'the case on both', [await caseKindOf(wid), await caseKindOf(mod)]);
+    await at(16000); const end = page => page.evaluate(() => { const { el, play } = document.querySelector('.gm-host.case')._gm, { s } = play.scene, win = caseItems(el)[caseWinIdx(el)]; return [s.item(s.at).n === win.n, s.slip.big === win.n, Math.abs(s.pos(s.stop) - s.at) < 1e-6]; });
+    eq([await end(mod), await end(wid)], [[true, true, true], [true, true, true]], 'the prize at the pointer is the one on the paper');
+    await wid.evaluate(() => { const m = document.querySelector('.gm-host.case')._gm; const n = m.el.items.length; m.el = { ...m.el, kind: 'second', reel2: Array.from({ length: 60 }, (_, i) => i % n), win2: 52 % n }; window.__caseFreeze = 24000; m.refresh(true); m.draw(); });
+    eq(await end(wid), [true, true, true], 'the second reel ends on its own prize'); await at(null); await mod.waitForFunction(() => nowMs() > giveCurrent().openAt + 16000);
+    await mod.click('#gViews [data-v=capsule]'); await mod.fill('#gNick', 'etsuitoku'); await T.spin(mod); await mod.waitForFunction(() => nowMs() > giveCurrent().spinAt + 9000);
   });
 
   await step('an older Host has no such files: the flat machine stays and works', async () => {

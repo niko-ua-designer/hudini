@@ -1,11 +1,12 @@
 // Вкладка «Розыгрыш»: моделька приза в объёмном виде. Кнопка с картинкой у приза, по ней под призом раскрываются плитки.
 // Пока модельку не выбрали, она подбирается по названию приза и в элемент не пишется.
 
-const VIEWS_3D=['reel','capsule'];   // у этих видов есть объёмная машина
+const VIEWS_3D=['reel','case','capsule'];   // у этих видов есть объёмная машина
 const toysOn=G=>VIEWS_3D.includes(viewOf(G)) && G.d3;
 let gToySheet=null;   // плитки; строка приза может пересобраться вместе с ними, поэтому ссылка здесь
 let gToyFor='';   // у какого приза открыты плитки: '' закрыты, 'one' у «Одного приза», иначе номер в списке
-const toyPrize=(G, i)=>i==='one' ? { n:G.prize, m:G.pm, img:G.pimg } : G.prizes[i];
+const toyList=G=>G.type==='case' ? G.items : G.prizes;
+const toyPrize=(G, i)=>i==='one' ? { n:G.prize, m:G.pm, img:G.pimg } : toyList(G)[i];
 
 // Своя картинка приза на стриме стоит в рамке. Плитка OWN её загружает, а если картинка уже есть, возвращает вместо модельки.
 const OWN='own';
@@ -26,7 +27,7 @@ function renderToys(G){
   one.hidden=!on || !namesMode(G);
   if(on && !window.Giveaway?.toysReady()) window.Giveaway?.loadToys().then(renderGive);
   const ready=on && window.Giveaway?.toysReady();
-  if(ready) for(const [b, p] of [[one, toyPrize(G, 'one')], ...rows.map((row, i)=>[row.querySelector('.g-toy'), G.prizes[i]])]) if(b && p) paintToy(b, p);
+  if(ready) for(const [b, p] of [[one, toyPrize(G, 'one')], ...rows.map((row, i)=>[row.querySelector('.g-toy'), toyList(G)[i]])]) if(b && p) paintToy(b, p);
   const open=ready && gToyFor!=='' && (gToyFor==='one')===namesMode(G) ? toyPrize(G, gToyFor) : null;
   if(!open) gToyFor='';
   one.setAttribute('aria-expanded', String(!!open && gToyFor==='one')); rows.forEach((row, i)=>row.querySelector('.g-toy')?.setAttribute('aria-expanded', String(!!open && gToyFor===i)));
@@ -42,7 +43,7 @@ function pickToy(i, key){
   actG(G=>{
     const m=key===OWN ? '' : key;
     if(i==='one'){ G.pm=m; if(!key){ G.pimg=''; syncCard(G); } return; }
-    const p=G.prizes[i]; if(m) p.m=m; else delete p.m;
+    const p=toyList(G)[i]; if(m) p.m=m; else delete p.m;
     if(!key) delete p.img;
   });
 }

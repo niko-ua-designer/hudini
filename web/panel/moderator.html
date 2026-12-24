@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Comfortaa:wght@700&family=Montserrat:wght@900&family=Press+Start+2P&family=Russo+One&family=Noto+Color+Emoji&display=swap">
-<link rel="stylesheet" href="../shared/core.css?v=24">
+<link rel="stylesheet" href="../shared/core.css?v=25">
 <link rel="stylesheet" href="../shared/kit.css?v=6">
 <script src="../shared/vendor/mqtt.min.js"></script>
 <script src="../app/store.js?v=1"></script>
@@ -22,9 +22,9 @@
 <script src="../shared/icons.js?v=4"></script>
 <script src="../shared/kit.js?v=5"></script>
 <script src="../shared/sounds.js?v=2"></script>
-<script src="../shared/core.js?v=33"></script>
+<script src="../shared/core.js?v=34"></script>
 <script src="../shared/media.js?v=8"></script>
-<script src="../shared/case3d.js?v=9"></script>
+<script src="../shared/case3d.js?v=10"></script>
 <script src="../shared/cs2-maps.js?v=5"></script>
 <script src="../shared/presets/animations.js?v=1"></script>
 <link rel="stylesheet" href="panel.css?v=15">
@@ -388,7 +388,7 @@
               <button type="button" class="k-tile" data-v="wheel"><span class="k-ti">🎡</span><span>Колесо</span></button>
               <button type="button" class="k-tile" data-v="capsule"><span class="k-ti">🔮</span><span>Капсулы</span></button>
             </div>
-            <label class="k-tg" data-gshow="v-reel,v-capsule"><span class="k-tl">3D (бета)</span><span data-tip class="k-help"><b>3D (бета)</b><span>Машина на стриме становится объёмной. У каждого приза своя моделька: её можно сменить в «Что разыгрываем».</span><span>Нагружает ПК чуть сильнее, и только пока крутится. Если компьютер не справится или программа стримера старая, на стриме останется обычный вид.</span></span><input type="checkbox" class="k-sw" id="g3d"></label>
+            <label class="k-tg" data-gshow="v-reel,v-case,v-capsule"><span class="k-tl">3D (бета)</span><span data-tip class="k-help"><b>3D (бета)</b><span>Машина на стриме становится объёмной. У каждого приза своя моделька: её можно сменить в «Что разыгрываем».</span><span>Нагружает ПК чуть сильнее, и только пока крутится. Если компьютер не справится или программа стримера старая, на стриме останется обычный вид.</span></span><input type="checkbox" class="k-sw" id="g3d"></label>
             <div class="k-fld" data-gshow="v-case"><div class="k-fl"><span>Как открывается</span><span data-tip class="k-help"><b>Как открывается</b><span>Обычный: честная лента. «Почти выпало»: лента замирает рядом с самым редким. Случайный: пульт выбирает из этих двух сам, зрители не знают. Второй шанс: выпала карточка «Перекрут», и лента крутится ещё раз.</span></span></div><div class="k-fc"><select class="k-inp" id="gKind"><option value="normal">Обычный</option><option value="bait">«Почти выпало»</option><option value="random">Случайный</option><option value="second">Второй шанс</option></select></div></div>
             <div class="k-fld"><div class="k-fl"><span>Заголовок</span></div><div class="k-fc"><input type="text" class="k-inp" id="gTitle" aria-label="Заголовок" placeholder="Например: Розыгрыш скина"></div></div>
             <details class="k-more" id="gMore3"><summary><span><b>Ещё</b> <span id="gMore3Sum"></span></span></summary><div class="k-more-body">

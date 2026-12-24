@@ -45,6 +45,9 @@
   // Момент напряжения байтовой ленты: машина дрожит, на вывеске «УХХ!»
   const BAIT = [0.74, 0.93];
   const baitK = (el, t) => { const p = (t - CASE_T.reel) / CASE_T.reelDur; return caseKind(el) === 'bait' && p > BAIT[0] && p < BAIT[1] ? Math.sin(Math.PI * (p - BAIT[0]) / (BAIT[1] - BAIT[0])) : 0; };
+  // Слова на вывеске кейса в свой момент: «Перекрут» и «УХХ!»
+  function momentOf(el, t){ if(el.type !== 'case') return ''; const T = caseT(el); return T.up && t >= T.up && t < T.reel2 ? 'up' : baitK(el, t) ? 'bait' : ''; }
+  const momentText = (el, moment) => moment === 'up' ? el.upText : moment === 'bait' ? el.uhhText : '';
   function wheelAngle(el, t){
     const to = rouTarget(el);
     return to.from + (to.to - to.from) * easeOut(span(t, 0, rouDur(el)));
@@ -57,7 +60,7 @@
   const RESPIN_C = '#35d0ff';
   const nickColor = n => { let h = 0; for(const ch of n) h = (h * 31 + ch.codePointAt(0)) >>> 0; return ROU_COLORS[h % ROU_COLORS.length]; };   // у человека всегда один цвет
   const nick = (n, w = 1) => ({ n, w, c:nickColor(n) });
-  const caseItem = x => ({ n:x.n, img:x.img, w:x.p, c:x.sp ? RESPIN_C : RARITY7[x.r], glyph:x.sp ? '↻' : '' });
+  const caseItem = x => ({ n:x.n, img:x.img, m:x.m, w:x.p, c:x.sp ? RESPIN_C : RARITY7[x.r], glyph:x.sp ? '↻' : '' });
   const percent = k => `${+(k * 100).toFixed(k < 0.1 ? 1 : 0)}%`;
   const chanceOf = (list, x) => { const total = list.reduce((a, y) => a + y.w, 0); return total > 0 ? x.w / total : 0; };
 
@@ -89,9 +92,9 @@
     const names = el.mode === 'names', raw = caseItems(el), list = raw.map(x => names ? nick(x.n, x.p) : caseItem(x)), win = list[caseWinIdx(el)] || nick('?');
     const reels = [el.reel, el.reel2].map(r => { const row = r.map(i => list[i] || win); return reel(row, CASE_WIN, row[CASE_WIN] || win); });
     const d = { view:'case', names, title:el.name, logo:el.logo, win, reels };
-    if(names) return { ...d, paper:nickPaper(el, win) };
+    if(names) return { ...d, paper:nickPaper(el, win), slip:nickSlip(el, win.n) };
     const who = el.donor || st('Зритель'), rarity = raw[caseWinIdx(el)]?.r;
-    return { ...d, line:whoSpins(who, el.amount), paper:prizePaper({ who, win, rarity }) };
+    return { slip:{ top:`${who} ${st('получает')}`, big:win.n || st('Без названия'), sub:st(RARITY_NAME[rarity] || ''), prize:win }, ...d, line:whoSpins(who, el.amount), paper:prizePaper({ who, win, rarity }) };
   }
   function describeRoulette(el, live){
     const names = el.mode === 'names', d = { view:el.view === 'wheel' ? 'wheel' : 'caps', names, title:el.title, odds:el.odds && !names };
@@ -382,17 +385,20 @@
 
   // Машины в объёме (giveaway-3d.js и файл машины). Вид рисует машину целиком, с вывеской и билетом
   const KINDS_3D = 8, SCALE_3D = 0.75;   // разных цветов в колбе; доля от снимка 1920×1080 при обычном размере
-  // data(el, d, now): что у этой машины своё, остальное одинаково
-  const view3d = (name, data) => g => {
-    const cv = mk('', [], 'canvas'), [x, y, w, h] = Giveaway3D.boxOf(name), scene = new Giveaway3D.scenes[name](cv); let shown = null; g.append(cv);
+  // data(el, d, ready): что у этой машины своё, остальное одинаково; ready зовут, когда пришла картинка. shake: как машина дрожит целиком
+  const view3d = (name, data, shake) => g => {
+    const cv = mk('', [], 'canvas'), [x, y, w, h] = Giveaway3D.boxOf(name), scene = new Giveaway3D.scenes[name](cv); let shown = null, moment = ''; g.append(cv);
     for(const [k, v] of Object.entries({ left:x - 940, top:y - 88, width:w, height:h })) cv.style[k] = Q(v * SCALE_3D);
     const show = (el, d, again) => {
-      const look = getComputedStyle(g), line = d.line, { prize, ...own3d } = data(el, d), toy = prize?.m; shown = [el, d];
-      scene.show({ id:el.id, spin:d.win ? el.spinAt : 0, win:d.win?.c || '', title:d.title, who:[line.label, line.text].filter(Boolean).join(' '), ...own3d,
-        toy:prize && Giveaway3D.toyOf(toy, prize.n), picture:prize && !toy ? stored(prize.img, () => g.closest('.gm-host')?._gm.refresh(true)) : null,
-        face:look.fontFamily, accent:own(el.accent, el.type === 'raffle' ? '#7c5cff' : '#a970ff'), paper:own(el.color, '#ffffff'), again });
+      const ready = () => g.closest('.gm-host')?._gm.refresh(true), look = getComputedStyle(g), line = d.line, { prize, ...own3d } = data(el, d, ready), toy = prize?.m; shown = [el, d];
+      scene.show({ id:el.id, spin:d.win ? SPIN[el.type](el).at : 0, win:d.win?.c || '', title:momentText(el, moment) || d.title, who:[line.label, line.text].filter(Boolean).join(' '), ...own3d,
+        toy:prize && Giveaway3D.toyOf(toy, prize.n), picture:prize && !toy ? stored(prize.img, ready) : null,
+        face:look.fontFamily, accent:own(el.accent || el.cc, el.type === 'roulette' ? '#a970ff' : '#7c5cff'), paper:own(el.color, '#ffffff'), again });
     };
-    return { whole:true, scene, update:show, frame({ t, live, q }){ if(shown[0].type === 'raffle') show(...shown); return scene.frame(live ? t : 0, q * SCALE_3D * devicePixelRatio); } };
+    return { whole:true, scene, update:show, frame({ t, live, q }){
+      const [el, d] = shown, now = live ? t : 0; const m = live ? momentOf(el, t) : ''; if(el.type === 'raffle' || m !== moment){ moment = m; show(el, d); } if(shake) css(cv, 'transform', shake(el, now, q * SCALE_3D));
+      return scene.frame(now, q * SCALE_3D * devicePixelRatio) || live && now < scene.end();
+    } };
   };
   const caps3dView = view3d('caps', (el, d) => {
     const colors = tankColors(d.list, Giveaway3D.COUNT, KINDS_3D), balls = Array.from({ length:Giveaway3D.COUNT }, (_, i) => colors[i % colors.length]), { prize, ...slip } = d.slip || {};
@@ -406,14 +412,28 @@
     return { slip, prize, stands:d.names && !!prize, last:last.slice(-12), n:list ? list.length : el.n || (last !== people ? last.length : 0), wanted:el.source === 'chat' ? st('твой ник') : '',
       ...(r && { at:r.at, item:r.item, pos:t => rafPos(el, t), open, stop:open + RAFFLE_SPIN }) };
   });
+  const case3dView = view3d('case', (el, d, ready) => {
+    const { prize, ...slip } = d.slip, T = caseT(el), two = T.reel2 != null, [one, second] = d.reels, line = d.line, looks = new Map();
+    // модельку или картинку приза ищем один раз на прокрутку
+    const look = x => { if(!looks.has(x)) looks.set(x, { n:x.n || st('Без названия'), c:x.c, glyph:x.glyph, picture:d.names || x.m ? null : stored(x.img, ready), toy:d.names || x.glyph ? '' : Giveaway3D.toyOf(x.m, x.n) }); return looks.get(x); };
+    // вторая лента «Второго шанса» продолжает первую: 52.5 карточки её пути ложатся на 52 места рельсов
+    const pos = t => two && t >= T.reel2 ? CASE_WIN + (casePos2(el, t) + 0.5) * CASE_WIN / (CASE_WIN + 0.5) : casePos(el, t);
+    return { slip, prize, logo:stored(el.logo, ready), who:d.names ? line.text : [line.label, line.text, line.tag].filter(Boolean).join(' '), pos, at:two ? CASE_WIN * 2 : CASE_WIN, item:k => look(two && k > CASE_WIN + 4 ? second.item(k - CASE_WIN) : one.item(k)),
+      opens:T.open, locks:[T.lock1, T.lock2], stop:T.reveal - 200 };
+  }, caseShake);
+  // кейс падает сверху, дрожит, пока заперт, и на «почти выпало»
+  function caseShake(el, t, px){
+    const T = caseT(el), fall = span(t, 0, 1250), y = (fall * fall - 1) * 1150 - Math.sin(span(t, 1250, 300) * Math.PI) * 26, k = baitK(el, t), nerves = t < T.open ? span(t, T.land, T.open - T.land) : 0;
+    return `translate(${(Math.sin(t * 0.11) * 5 * k * px).toFixed(1)}px,${((y + Math.cos(t * 0.17) * 4 * k) * px).toFixed(1)}px) rotate(${(Math.sin(t / 23) * nerves * 1.2).toFixed(2)}deg)`;
+  }
   // картинка модератора для холста; пока не скачалась, на подставке стоит моделька
   function stored(src, ready){
     const url = src && resolveSrc(src); if(!url) return null; const im = pictures3d.get(url); if(im) return im.naturalWidth ? im : null;
     const next = new Image(); pictures3d.set(url, next); next.onload = ready; next.src = url; return null;
   }
   const pictures3d = new Map();
-  const VIEWS = { entry:entryView, strip:stripView, case:caseView, wheel:wheelView, caps:capsView, caps3d:caps3dView, reel3d:reel3dView };
-  const IN_3D = { caps:'caps', strip:'reel', entry:'reel' };   // вид → машина, которая рисует его в объёме
+  const VIEWS = { entry:entryView, strip:stripView, case:caseView, wheel:wheelView, caps:capsView, caps3d:caps3dView, reel3d:reel3dView, case3d:case3dView };
+  const IN_3D = { caps:'caps', strip:'reel', entry:'reel', case:'case' };   // вид → машина, которая рисует его в объёме
 
   // ================== ОБЪЁМНЫЙ ВИД ==================
   // Файлы берутся, только когда вид включили. Не пришли (старый Hudini Host их не отдаёт), сломались или ПК не успевает
@@ -539,9 +559,9 @@
     }
     // Вывеска: название, а у кейса в свой момент «УХХ!» и «Перекрут». Лампочки: на сборе это часы, на прокрутке бегут, на итоге горят все
     drawSign(el, spin, now){
-      const T = el.type === 'case' ? caseT(el) : {}, moment = !spin.live ? '' : T.up && spin.t >= T.up && spin.t < T.reel2 ? 'up' : el.type === 'case' && baitK(el, spin.t) ? 'bait' : '';
+      const moment = spin.live ? momentOf(el, spin.t) : '';
       if((this.c.dataset.moment || '') !== moment) this.c.dataset.moment = moment;
-      const title = (moment === 'up' ? el.upText : moment === 'bait' && el.uhhText) || this.d.title;
+      const title = momentText(el, moment) || this.d.title;
       if(this.title !== title){ this.title = title; const n = this.g.querySelector('.gm-sign b'); n.textContent = title; fit(n, FIT.sign); }
       const step = Math.floor(spin.t / LAMP_MS), left = el.phase === 'collect' && el.closeAt ? clamp((el.closeAt - now) / (el.secs * 1000)) : null;
       const lit = moment ? () => step % 2 === 0 : spin.done ? () => true : spin.live ? i => mod(i - step, 4) < 2 : left != null ? i => i < Math.ceil(left * LAMPS) : i => i % 2 === 0;

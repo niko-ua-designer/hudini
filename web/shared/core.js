@@ -271,7 +271,7 @@ function giveSan(o, e){
   const oneOf=(v, list, d)=>list.includes(v) ? v : d, intIn=(v, d, lo, hi)=>Math.round(num(v, d, lo, hi));
   // Виды одного розыгрыша связаны общим gw. Все, кроме того, что на экране, отложены (parked): скрыты и не показываются в слоях
   o.gw=str(e.gw,12).replace(/[^a-z0-9]/gi,''); o.parked=!!(o.gw && e.parked);
-  o.d3=e.d3===true; o.pm=toyKey(e.pm);   // объёмный вид (лента и капсулы) и моделька «Одного приза»
+  o.d3=e.d3===true; o.pm=toyKey(e.pm);   // объёмный вид (лента, кейс и капсулы) и моделька «Одного приза»
   o.people=cleanPeople(e.people); o.used=cleanPeople(e.used); o.once=e.once!==false;
   // Запуск зрителями без входа в Twitch: чат-команда (c*) и награда за баллы с вводом текста (r*). Ник в списке всегда обычный текст.
   o.cOn=e.cOn===true; o.cWord=str(e.cWord,24).replace(/\s+/g,'') || cmdWord('!крутить'); o.cWho=oneOf(e.cWho, ['all','subs','mods'], 'mods');

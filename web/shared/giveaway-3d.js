@@ -1,6 +1,6 @@
 // Розыгрыш в объёме («3D (бета)»): готовые снимки машины, живые капсулы и живой текст на обычном 2D-холсте.
 // Здесь общее для всех машин (камера, билет, подставка с призом, снимки) и автомат с капсулами. Другие машины в своих файлах:
-// giveaway-3d-reel.js. Грузится из case3d.js, только когда переключатель включён; снимки лежат рядом, в файлах *-art.js.
+// giveaway-3d-reel.js и giveaway-3d-case.js. Грузится из case3d.js, только когда переключатель включён; снимки лежат рядом, в файлах *-art.js.
 // Кадр зависит только от времени прокрутки и её начального числа, поэтому пульт и OBS показывают одно и то же.
 // Размеры сцены в условных единицах (капсула 1.12), размеры на снимке в пикселях 1920×1080.
 (function(){
@@ -329,6 +329,7 @@
   // Общее: холст, табличка, билет, подставка и гаснущий свет. show() говорит, что показать, frame() рисует момент прокрутки.
   // Машина сама решает: renew() новые данные, resized() холст другого размера, end() когда всё встало,
   // drawMachine(x, t, dim) то, что гаснет, и pose(t) весь кадр
+  const CARD_W = 1640, CARD_H = 540;
   class Scene{
     constructor(canvas, name){ this.canvas = canvas; this.name = name; this.map = arts[name].map; this.ctx = canvas.getContext('2d'); this.version = 0; this.drawn = ''; }
     // s: { id, spin (начало прокрутки или 0), win (цвет выпавшего), title, who, slip, toy, picture, face, accent, paper } и своё у каждой машины
@@ -357,17 +358,22 @@
       x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'lighter'; this.pair.forEach((c, d) => { x.globalAlpha = d ? dim : 1 - dim; if(x.globalAlpha) x.drawImage(c, 0, 0); }); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; camera(x);
     }
 
-    // табличка: цвет и текст ложатся в копию снимка один раз. corners: левый верхний угол, правый верхний, левый нижний
+    // цвет бумаги и краски при свете (dim 0) и без него (1)
+    soft(hex, dim){ const [r, g, b] = channels(hex), grey = r * 0.3 + g * 0.6 + b * 0.1; return `rgb(${[r, g, b].map(v => Math.round(255 * (dim ? v * 0.14 + grey * 0.86 : v)))})`; }
+    // табличка 1640×540: цвет, название и строка под ним, у кейса слева его картинка. held: сидит в двух зажимах, под ними пусто
+    paintCard(x, dim, held, logo){
+      const w = CARD_W, h = CARD_H, { face, title, who } = this.s, tint = this.s.accent || CARD, clips = held ? [[1522, h + 5], [1522, h - 74], [1318, h - 74], [1318, h + 5], [322, h + 5], [322, h - 74], [118, h - 74], [118, h + 5]] : [];
+      x.fillStyle = this.soft(tint, dim); x.beginPath(); [[0, 0], [w + 5, 0], [w + 5, h + 5], ...clips, [0, h + 5]].forEach(q => x.lineTo(...q)); x.fill();
+      x.globalCompositeOperation = 'source-over'; x.fillStyle = isLight(tint) ? dim ? DIM_INK : INK : dim ? '#8b8590' : PAPER;
+      let left = 100; if(logo){ const k = Math.min(400 / logo.naturalWidth, 360 / logo.naturalHeight), lw = logo.naturalWidth * k, lh = logo.naturalHeight * k; x.globalAlpha = dim ? 0.5 : 1; x.drawImage(logo, 80, 230 - lh / 2, lw, lh); x.globalAlpha = 1; left = 120 + lw; }
+      const room = 1520 - left; fitFont(x, title, face, 850, 260, room, 60); x.fillText(clip(x, title, room), left, who ? 258 : 330); if(who){ fitFont(x, who, face, 600, 104, room, 60); x.fillText(clip(x, who, room), left + 8, 392); }
+    }
+    printCard(dim, held, logo){ const c = sheet(CARD_W, CARD_H); this.paintCard(c.getContext('2d'), dim, held, logo); return c; }
+    // то же в копии снимка с пустой табличкой, один раз. corners: левый верхний угол, правый верхний, левый нижний
     writeSigns(name, box, [A, B, C]){
-      const w = 1640, h = 540, { face, title, who } = this.s, tint = this.s.accent || CARD;
       this.signs = [0, 1].map(dim => {
         const from = this.kit.layer(name + dim), c = sheet(from.width, from.height), x = c.getContext('2d'); x.drawImage(from, 0, 0); x.scale(this.kit.k, this.kit.k); x.translate(-box[0], -box[1]);
-        x.transform((B[0] - A[0]) / w, (B[1] - A[1]) / w, (C[0] - A[0]) / h, (C[1] - A[1]) / h, A[0], A[1]);
-        const [r, g, b] = channels(tint), grey = r * 0.3 + g * 0.6 + b * 0.1, soft = v => Math.round(255 * (dim ? v * 0.14 + grey * 0.86 : v));
-        x.fillStyle = `rgb(${soft(r)},${soft(g)},${soft(b)})`; x.globalCompositeOperation = 'multiply'; x.beginPath(); [[0, 0], [w + 5, 0], [w + 5, h + 5], [1522, h + 5], [1522, h - 74], [1318, h - 74], [1318, h + 5], [322, h + 5], [322, h - 74], [118, h - 74], [118, h + 5], [0, h + 5]].forEach(q => x.lineTo(...q)); x.fill();   // мимо двух зажимов
-        x.globalCompositeOperation = 'source-over'; x.fillStyle = isLight(tint) ? dim ? DIM_INK : INK : dim ? '#8b8590' : PAPER;
-        fitFont(x, title, face, 850, 260, 1420, 60); x.fillText(clip(x, title, 1420), 100, who ? 258 : 330); if(who){ fitFont(x, who, face, 600, 104, 1420, 60); x.fillText(clip(x, who, 1420), 108, 392); }
-        return c;
+        x.transform((B[0] - A[0]) / CARD_W, (B[1] - A[1]) / CARD_W, (C[0] - A[0]) / CARD_H, (C[1] - A[1]) / CARD_H, A[0], A[1]); x.globalCompositeOperation = 'multiply'; this.paintCard(x, dim, true); return c;
       });
     }
 
@@ -386,15 +392,35 @@
     }
     // билет с тенью; shape: см. unfold. Возвращает его левую треть
     drawSlip(x, print, shape){ x.save(); x.globalAlpha = shape.p; this.shadow(x, [0.55, TRAY, 2.35], 3.5, 0.5, 0.8); x.restore(); return drawSlip(x, print, shape); }
-    // подставка поднимается из поддона, приз на ней вырастает
-    drawPrize(x, t, paper){
-      const { toy, picture } = this.s, { shown, y, size } = standAt(t, paper); if(!shown || !toy && !picture) return;
+    // подставка поднимается из поддона, приз на ней вырастает; from [x, y]: он прилетает оттуда
+    drawPrize(x, t, paper, from){
+      const { toy, picture } = this.s, { shown, y, size } = standAt(t, paper); if(!toy && !picture || !shown && !from) return;
       const { map } = art, [px, top] = project(STAND.x, STAND.y, STAND.z), down = project(STAND.x, y, STAND.z)[1] - top, floor = project(STAND.x, TRAY, STAND.z)[1] + 4, [bx, by, w, h] = map.stand;
-      this.shadow(x, [STAND.x, TRAY, STAND.z], 0.42, 0.5);
-      x.save(); x.beginPath(); x.rect(bx, 0, w, floor); x.clip(); x.drawImage(this.caps.layer('stand'), bx, by + down, w, h); x.restore();
-      x.save(); x.translate(px, top + down); x.scale(size, size); drawToy(x, picture ? 'frame' : toy, -px, -top);
-      if(picture) framed(x, picture, map.frame.map(([a, b]) => [a - px, b - top])); x.restore();
+      if(shown){ this.shadow(x, [STAND.x, TRAY, STAND.z], 0.42, 0.5); x.save(); x.beginPath(); x.rect(bx, 0, w, floor); x.clip(); x.drawImage(this.caps.layer('stand'), bx, by + down, w, h); x.restore(); }
+      const go = from ? smooth(span(t, paper + 60, 640)) : 1; x.save();
+      if(from) x.translate(mix(from[0], px, go), mix(from[1], top + (go < 1 ? 0 : down), go) - hump(go) * 90); else x.translate(px, top + down);
+      const k = from ? mix(0.75, 1, go) : size; x.scale(k, k); this.drawModel(x, picture ? 'frame' : toy, picture, -px, -top); x.restore();
     }
+    drawModel(x, key, picture, dx, dy){ drawToy(x, key, dx, dy); if(picture) framed(x, picture, art.map.frame.map(([a, b]) => [a + dx, b + dy])); }
+    // моделька приза внутри чего-то: стоит на точке (cx, bottom) и помещается в w×h
+    drawSmall(x, { toy, picture, glyph }, cx, bottom, w, h){
+      if(glyph){ x.fillStyle = PAPER; x.beginPath(); x.arc(cx, bottom - h / 2, h * 0.46, 0, 7); x.fill(); x.fillStyle = INK; x.font = `850 ${h * 0.8}px ${this.s.face}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(glyph, cx, bottom - h * 0.47); return; }
+      const key = picture ? 'frame' : toy, [tx, ty, tw, th] = art.map.toys[key], [a, b, c, d] = seenOf(key), k = Math.min(w / c, h / d); x.save(); x.translate(cx, bottom); x.scale(k, k); this.drawModel(x, key, picture, -tx - a - c / 2, -ty - b - d); x.restore();
+    }
+    spot(){ return blob(); }
+    // гасит цвет готовой картинки: grey 0…1, dark сколько света убрать
+    greyOut(c, grey, dark){
+      const x = c.getContext('2d'), m = this.mask ||= sheet(c.width, c.height); if(m.width !== c.width || m.height !== c.height){ m.width = c.width; m.height = c.height; } const y = m.getContext('2d'); y.globalCompositeOperation = 'copy'; y.drawImage(c, 0, 0);
+      x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'saturation'; x.globalAlpha = grey; x.fillStyle = '#808080'; x.fillRect(0, 0, c.width, c.height); x.globalAlpha = 1;
+      if(dark){ x.globalCompositeOperation = 'source-over'; x.fillStyle = `rgba(14,10,20,${dark})`; x.fillRect(0, 0, c.width, c.height); } x.globalCompositeOperation = 'destination-in'; x.drawImage(m, 0, 0); x.restore();
+    }
+  }
+  // где на снимке модельки что-то нарисовано: [x, y, ширина, высота] в пикселях снимка 1920×1080
+  const seen = {};
+  function seenOf(key){
+    if(seen[key]) return seen[key]; const i = art.pictures['toy-' + key], c = sheet(i.width, i.height), x = c.getContext('2d', { willReadFrequently:true }); x.drawImage(i, 0, 0); const d = x.getImageData(0, 0, c.width, c.height).data; let l = c.width, t = c.height, r = 0, b = 0;
+    for(let y = 0; y < c.height; y++) for(let q = 0; q < c.width; q++) if(d[(y * c.width + q) * 4 + 3] > 60){ l = Math.min(l, q); r = Math.max(r, q + 1); t = Math.min(t, y); b = Math.max(b, y + 1); }
+    const k = art.map.toys[key][2] / i.width; return seen[key] = [l * k, t * k, (r - l) * k, (b - t) * k];
   }
   function drawToy(x, key, dx, dy){ const [tx, ty, w, h] = art.map.toys[key]; x.drawImage(art.pictures['toy-' + key], tx + dx, ty + dy, w, h); }
 

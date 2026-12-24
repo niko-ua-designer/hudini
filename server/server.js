@@ -33,6 +33,8 @@ import GIVE3D_JS from '../web/shared/giveaway-3d.js' with { type: 'text' };
 import GIVE3D_ART_JS from '../web/shared/giveaway-3d-art.js' with { type: 'text' };
 import REEL3D_JS from '../web/shared/giveaway-3d-reel.js' with { type: 'text' };
 import REEL3D_ART_JS from '../web/shared/giveaway-3d-reel-art.js' with { type: 'text' };
+import CASEBOX3D_JS from '../web/shared/giveaway-3d-case.js' with { type: 'text' };
+import CASEBOX3D_ART_JS from '../web/shared/giveaway-3d-case-art.js' with { type: 'text' };
 import MEDIA_JS from '../web/shared/media.js' with { type: 'text' };
 import { createEmotes, LIMITS as EMOTE_LIMITS } from './emotes.js';
 import RADAR_EMBED from './radar-embed.js';
@@ -1892,7 +1894,7 @@ function sigOk(domain, ver, body, sigB64){
 // ---------- файлы виджета: свежие с сайта (только подписанные), запасные встроены в программу ----------
 const CACHE = path.join(BASE, 'cache'); fs.mkdirSync(CACHE, { recursive:true });
 // Ключ = путь файла на сайте и на этом сервере
-const EMBED = { 'widget/widget.html':WIDGET_HTML, 'shared/core.js':CORE_JS, 'shared/core.css':CORE_CSS, 'shared/case3d.js':CASE3D_JS, 'shared/giveaway-3d.js':GIVE3D_JS, 'shared/giveaway-3d-art.js':GIVE3D_ART_JS, 'shared/giveaway-3d-reel.js':REEL3D_JS, 'shared/giveaway-3d-reel-art.js':REEL3D_ART_JS, 'shared/media.js':MEDIA_JS, 'shared/cs2-maps.js':CS2_MAPS_JS };
+const EMBED = { 'widget/widget.html':WIDGET_HTML, 'shared/core.js':CORE_JS, 'shared/core.css':CORE_CSS, 'shared/case3d.js':CASE3D_JS, 'shared/giveaway-3d.js':GIVE3D_JS, 'shared/giveaway-3d-art.js':GIVE3D_ART_JS, 'shared/giveaway-3d-reel.js':REEL3D_JS, 'shared/giveaway-3d-reel-art.js':REEL3D_ART_JS, 'shared/giveaway-3d-case.js':CASEBOX3D_JS, 'shared/giveaway-3d-case-art.js':CASEBOX3D_ART_JS, 'shared/media.js':MEDIA_JS, 'shared/cs2-maps.js':CS2_MAPS_JS };
 const files = { ...EMBED };
 // Сайт получает файлы сразу после пуша в main, а OBS стримера — только подписанные: site-manifest.json
 // (seq, widgetVer, SHA-256 каждого файла из EMBED) и .sig лежат в релизе «site-manifest» (.github/workflows/site-sign.yml).
