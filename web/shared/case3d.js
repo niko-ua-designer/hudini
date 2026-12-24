@@ -750,7 +750,7 @@
     const fresh = was?.at !== spin.at, m = fresh ? { at:spin.at, done:new Set(), under:null } : was, now = passing(el, spin.t);
     const step = now && m.under != null && now.i !== m.under; m.under = now ? now.i : null;
     if(step) GiveFx.tick(el);
-    if(!GiveFx.audio || el.hidden || el.type === 'raffle') return m;
+    if(!GiveFx.hears(el) || el.type === 'raffle') return m;
     if(fresh) A.muted = false;   // новая прокрутка снова со звуком
     const x = ac(el.vol); if(!x) return m;
     if(step) sound(el, 'tick', x.currentTime, now.p);

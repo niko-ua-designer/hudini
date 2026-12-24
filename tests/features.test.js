@@ -652,14 +652,14 @@ const { step, check, eq, until, sleep } = T;
   await step('sound tab: master × element volume, mute keeps the slider, effects volume', async () => {
     await mod.evaluate(() => { beginChange(); state.els = []; commit(); });
     await mod.click('[data-tab=sound]');
-    eq(await mod.$$eval('#mixer .mx', n => n.length), 2, 'master and effects rows, nothing else yet');
+    eq(await mod.$$eval('#mixer .mx', n => n.length), 3, 'master, effects and the moderator\'s own row, nothing else yet');
     check(await mod.isVisible('#mixerEmpty'), 'hint about the empty list');
     await mod.click('[data-tab=add]');
     await mod.evaluate(() => { addEl({ type: 'video', src: 'https://example.com/a.mp4', x: 30, y: 30, w: 30, sound: true }); });
     await mod.evaluate(() => addCase()); await mod.evaluate(() => addRaffle()); await mod.click('[data-add=countdown]');
     await mod.evaluate(() => { const t = state.els.find(e => e.type === 'timer'); t.endSound = 'https://example.com/end.mp3'; changed(); });
     await mod.click('[data-tab=sound]');
-    eq(await mod.$$eval('#mixer .mx', n => n.length), 6, 'video, case, giveaway and a timer with an end sound are listed');
+    eq(await mod.$$eval('#mixer .mx', n => n.length), 7, 'video, case, giveaway and a timer with an end sound are listed');
     const ids = await mod.evaluate(() => Object.fromEntries(['video', 'case', 'raffle', 'timer'].map(t => [t, (t === 'raffle' ? state.raffle : state.els.find(e => e.type === t)).id])));
     const slide = (key, v) => mod.$eval(`#mixer .mx[data-key="${key}"] input`, (i, v) => { i.value = v; i.dispatchEvent(new Event('input')); i.dispatchEvent(new Event('change')); }, v);
     const vol = id => wid.$eval(`.el[data-id="${id}"] video`, v => v.volume).catch(() => -1);

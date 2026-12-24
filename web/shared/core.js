@@ -91,9 +91,10 @@ const COUNTER_MODES = ['manual','chat','interval'];
 const TYPES = ['text','image','video','timer','counter','web','poll','cs2','msg','chat','raffle','case','draw','roulette','stream'];
 const CHAT_THEMES = ['glass','bubbles','minimal','neon','panel','accent'];
 // Общая громкость оверлея: звук на стриме = общая × громкость элемента. Виджет задаёт её из состояния.
-let MASTER_VOL = 1, FX_VOL = 1;
+let MASTER_VOL = 1, FX_VOL = 1, HEAR_VOL = 1;
 function setVolumes(s){ MASTER_VOL = num(s?.vol, 1, 0, 1); FX_VOL = num(s?.fxVol, 1, 0, 1); }
-function masterVol(){ return MASTER_VOL; }
+function setHearVolume(v){ HEAR_VOL = num(v, 1, 0, 1); }   // «Звуки оверлея»: громкость только у этого модератора, на стриме всегда 1
+function masterVol(){ return MASTER_VOL * HEAR_VOL; }
 function fxVol(){ return FX_VOL; }
 const CS2_VIEWS = ['card','kda','hp','score','money','weapon','streak','teams','scorebar','observed','hud_solo','hud_tour','table','duel','compare','radar'];
 // Виды на весь экран: своя сетка на 16:9, двигать их нельзя, чтобы ничего не съезжало
@@ -604,8 +605,8 @@ function twState(el, now){
 }
 
 // ---------- розыгрыш: что нужно и пульту, и рисунку на стриме (сам рисунок и звуки в case3d.js) ----------
-// Звук и эффекты на стриме включает только виджет; в пульте превью молчит
-const GiveFx = { audio:false, tick(){}, win(){} };
+// hears: слышно ли этот розыгрыш здесь. Решают виджет (на стриме) и stage-fx.js (у модератора)
+const GiveFx = { hears:() => false, tick(){}, win(){} };
 // Прокрутка по призам: поля прошлой прокрутки (например, после старого пульта) не считаются
 const rafPrizeSpin = el => el.phase==='spin' && el.pz>0 && el.pz===el.spinAt && el.win>=0 && !!el.segs?.[el.win];
 // Вид открытия кейса (у рандомного он выпал при открытии), время сцены и итоговый предмет
@@ -2460,6 +2461,51 @@ function chatAdd(c, el, m){
 }
 
 // ---------- эффекты поверх сцены: одни и те же в OBS и на холсте пульта ----------
+// ---------- звуки: одни и те же на стриме (виджет) и у модератора (stage-fx.js) ----------
+const StageSnd = (() => {
+  const PENDING_MS = 10000;   // дольше файл не ждём: звук через минуту после события только мешает
+  const playing = new Set(), pending = new Map();   // pending: id файла → { vol, at }, звук ждёт, пока файл скачается
+  const S = { ok:() => false, failed(){}, play, stop, forget:() => pending.clear(), ready, busy, tick, win };   // ok и failed задаёт страница
+  function play(src, vol){
+    if(!S.ok()) return;
+    const id = assetId(src);
+    if(id){ const url = Assets.resolve(src); if(!url){ pending.set(id, { vol, at:Date.now() }); return; } src = url; }
+    const a = new Audio(src); a.volume = num(num(vol, 0.7, 0, 1) * masterVol(), 0.7, 0, 1);
+    playing.add(a); a.addEventListener('ended', () => playing.delete(a));
+    a.play().catch(e => { playing.delete(a); S.failed(e); });
+  }
+  // файл скачался: сыграть, если его ещё ждут
+  function ready(id){
+    for(const [k, p] of pending) if(Date.now() - p.at > PENDING_MS) pending.delete(k);
+    const p = pending.get(id); if(!p) return;
+    pending.delete(id); play('asset:' + id, p.vol);
+  }
+  function stop(){
+    for(const a of playing) a.pause(); playing.clear(); window.Giveaway?.silence();
+    for(const l of document.querySelectorAll('.vfx')) if(l._v) l._v.muted = true;   // эффект-видео доигрывает без звука
+  }
+  // адреса файлов, которые играют, и id тех, что ещё ждут: их нельзя выгружать
+  function busy(){ return { urls:[...playing].map(a => a.src), ids:[...pending.keys()] }; }
+
+  let ctx = null;
+  function blip(freq, dur, vol, type){
+    try{ ctx ||= new AudioContext(); }catch{ return; }
+    if(ctx.state === 'suspended') ctx.resume();
+    vol *= masterVol(); if(vol < 0.0002) return;
+    const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function tick(el){ if(el.ticks) blip(1900 + Math.random()*200, 0.035, 0.08*el.vol, 'square'); }
+  // Итог розыгрыша. У ленты свой звук или фанфары; у кейса, колеса и капсул свои звуки играет сцена, здесь только то, что выбрано сверх
+  function win(el){
+    const own = el.type === 'raffle' ? el.snd : el.wsnd;
+    if(own) play(own, 0.85*el.vol);
+    else if(el.type === 'raffle') [523,659,784,1047].forEach((f, i) => setTimeout(() => blip(f, 0.45, 0.14*el.vol, 'triangle'), i*120));
+  }
+  return S;
+})();
 const StageFx = (() => {
   let parts=[], running=false, lastT=0, cv=null;
   function confetti(canvas){

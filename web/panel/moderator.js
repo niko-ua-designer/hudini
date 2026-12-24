@@ -405,8 +405,8 @@ async function onMessage(topic, payload, packet){
   }
   if(topic===T.base+'/rtc'){ window.hudiniBroadcast?.onPacket(payload); return; }
   if(topic===T.base+'/media'){ window.hudiniBroadcast?.onMedia(payload); answerSound(payload); return; }   // ответ Host на запрос показать камеру/экран   // камера, экран, микрофон: запечатанная сигнализация (broadcast.js)
-  if(topic===T.base+'/perms'){ window.hudiniPanelPerms?.(await unsealJSON(keys, payload, false)); stageVfxStop(); return; }   // права модераторов от программы стримера (streamer.js)
-  if(topic===T.base+'/host'){ const c=await unsealJSON(keys, payload, false); if(c){ const was=hostCtl?.hidden; hostCtl=c; renderObs(); window.hudiniMarks?.(); stageVfxStop(); if(c.hidden && !was && !packet.retain) toast('🙈 Стример спрятал оверлей в OBS', 4000); if(c.paused && !packet.retain && keys===KEYS) pausedByStreamer(); } return; }
+  if(topic===T.base+'/perms'){ window.hudiniPanelPerms?.(await unsealJSON(keys, payload, false)); stageVfxStop(); stageSoundCheck(); renderAll(); return; }   // права модераторов от программы стримера (streamer.js)
+  if(topic===T.base+'/host'){ const c=await unsealJSON(keys, payload, false); if(c){ const was=hostCtl?.hidden; hostCtl=c; renderObs(); window.hudiniMarks?.(); stageVfxStop(); stageSoundCheck(); stageHostStop(c.stop); renderAll(); if(c.hidden && !was && !packet.retain) toast('🙈 Стример спрятал оверлей в OBS', 4000); if(c.paused && !packet.retain && keys===KEYS) pausedByStreamer(); } return; }
   if(topic===T.base+'/cs2series'){ const v=await unsealJSON(keys, payload, false); if(v){ CS2_SERIES=cleanSeriesView(v); repaintCs2(); renderSeries(); } return; }
   if(topic===T.base+'/cs2fight'){ const f=await unsealJSON(keys, payload, false); if(f && !packet.retain) showFight(f); return; }
   if(topic===T.base+'/cs2'){ const d=await unsealJSON(keys, payload, false); if(d){ CS2=d; CS2.at=packet.retain ? Number(d.t)||0 : Date.now(); CS2._skew=packet.retain?0:Date.now()-Number(d.t||Date.now()); if(!packet.retain) processCs2Events(d); else lastEvSeq=Math.max(lastEvSeq||0, ...((d.evs||[]).map(e=>e.s||0))); repaintCs2(); } return; }
@@ -535,7 +535,7 @@ function sealedPublish(topic, data, opts, keys=KEYS){
   pubChain=p.catch(e=>console.warn(e));
   return p.then(()=>acked);
 }
-Assets.onReady=()=>renderAll();
+Assets.onReady=id=>{ renderAll(); StageSnd.ready(id); };
 // Ошибка ответа файлового API: 423 = стример поставил модераторов на паузу (читать можно, менять нельзя)
 const fileErr=(r,j)=>new Error(r.status===423 ? 'Стример поставил модераторов на паузу' : (j&&j.error)||('HTTP '+r.status));
 // Файлы скачиваем из программы стримера и проверяем подпись
@@ -582,7 +582,7 @@ async function switchRoom(code){
   // отложенная отправка и колесо относятся к старой комнате: иначе они сработают уже с пустым экраном новой
   clearTimeout(sendTimer); sendTimer=null; clearTimeout(wheelT); wheelT=null;
   if(offlineWait){ clearTimeout(offlineWait.timer); offlineWait=null; }
-  screenWait=null; stageVfxStop(true);
+  screenWait=null; stageVfxStop(true); StageSnd.stop(); hostStops=null;
   if(homeClient) dropHome();
   rafFlush(); rafPool.clear(); rafSkip.clear(); rafClaimed.clear(); givePick=null; chatPend.clear();   // участники и голоса у каждой комнаты свои
   chatDisconnect(); chatLog.length=0; $('chatFeed').replaceChildren(); $('chatChan').value=''; $('chatMore').hidden=true;   // у каждой комнаты свой чат
@@ -1167,11 +1167,12 @@ function renderAll(){
     paintNode(node, el, i+1);
     tickNode(node, el, now);
     if(el.type==='web'){
-      const src=embedSrc(el, location.hostname, true);   // в пульте всегда без звука
+      const src=embedSrc(el, location.hostname, !stageHears(el));
       node.querySelector('.ph').textContent = src ? '' : (window.HudiniI18n?.t || String)('Twitch показывается, только когда пульт открыт с сайта');
       setFrameSrc(node, src ? src+(src.includes('?')?'&':'?')+'_r='+el.restart : null, parseEmbed(el.url).kind==='site');
-      if(src) playerApply(node, el, true);   // превью повторяет паузу стрима, но всегда без звука
+      if(src) playerApply(node, el, !stageHears(el));   // превью повторяет паузу стрима
     }
+    if(el.type==='video'){ const v=node.querySelector('video'); v.muted=!el.sound || !stageHears(el); v.volume=num(el.vol*masterVol(),1,0,1); }
     node.style.opacity=el.op;
     node.classList.toggle('is-hidden', el.hidden);
     node.classList.toggle('flashing', !!el.ttl);
@@ -1223,13 +1224,15 @@ function elName(el){
 const muteMem=new Map(Object.entries(lsGet('overlay.muteMem', {})||{}));   // что было на ползунке до 🔇, переживает перезапуск
 function muteKeep(key, v){ if(v===undefined) muteMem.delete(key); else muteMem.set(key, v); lsSet('overlay.muteMem', Object.fromEntries(muteMem)); }
 const hasSound = el => el.kind!=='cam' && ['video','web','stream','case','raffle','roulette'].includes(el.type) || (el.type==='timer' && !!el.endSound);
+// mine: слышит только этот модератор, на стрим не идёт
 const mxRows = () => [{ key:'master', name:'Общая громкость', hint:'Та же, что в шапке пульта.' }, { key:'fx', name:'Звуковые эффекты', hint:'Кнопка «Проиграть звук» и сценарии.' },
-  ...(window.shareSound?.live() ? [{ key:'share', name:'Звук от стримера', hint:'Слышно только тебе, на стрим не влияет.' }] : []),
+  ...(overlaySound.shown() ? [{ key:'overlay', name:'Звуки оверлея', hint:'Ты слышишь то же, что стрим. Меняется только у тебя.', mine:overlaySound }] : []),
+  ...(window.shareSound?.live() ? [{ key:'share', name:'Звук от стримера', hint:'Слышно только тебе, на стрим не влияет.', mine:shareSound }] : []),
   ...shownList().filter(hasSound).map(el=>({ key:el.id, el, name:elIcon(el)+' '+elName(el) }))];
-function mxGet(r){ return r.key==='share' ? shareSound.get() : r.key==='master' ? num(state.vol,1,0,1) : r.key==='fx' ? num(state.fxVol,1,0,1) : num(r.el.vol,1,0,1); }
+function mxGet(r){ return r.mine ? r.mine.get() : r.key==='master' ? num(state.vol,1,0,1) : r.key==='fx' ? num(state.fxVol,1,0,1) : num(r.el.vol,1,0,1); }
 function mxSet(r, v){ if(r.key==='master') state.vol=v; else if(r.key==='fx') state.fxVol=v; else r.el.vol=v; }
 // у видео и сайта звук включается галочкой, у остальных 🔇 — это нулевая громкость
-const mxMuted = r => r.key==='share' ? shareSound.muted() : r.el && (r.el.type==='video' || r.el.type==='web' || r.el.type==='stream') ? !r.el.sound : mxGet(r)<0.005;
+const mxMuted = r => r.mine ? r.mine.muted() : r.el && (r.el.type==='video' || r.el.type==='web' || r.el.type==='stream') ? !r.el.sound : mxGet(r)<0.005;
 let mixSig='';
 // общая громкость в шапке: тот же state.vol, что и первый ползунок вкладки «Звук»
 function syncHdrVol(){
@@ -1261,7 +1264,7 @@ function renderMixer(){
   const box=$('mixer'); if(!box) return;
   box.className='list k-card';
   const rows=mxRows(), sig=rows.map(r=>r.key).join('|');   // имена тикают (таймер), поэтому строки пересобираем только при смене состава
-  $('mixerEmpty').hidden = rows.length>2;
+  $('mixerEmpty').hidden = rows.some(r=>r.el || r.key==='share');
   if(!box._share) box._share=setInterval(()=>{ if(box.offsetParent && !!box.querySelector('[data-key=share]')!==!!window.shareSound?.live()) renderMixer(); }, 1000);   // картинка стримера приходит и уходит сама
   if(sig!==mixSig){
     mixSig=sig; box.replaceChildren();
@@ -1276,9 +1279,9 @@ function renderMixer(){
       const v=document.createElement('em'); v.className='mxv k-val';
       s.append(sl, v);
       const cur=()=>mxRows().find(x=>x.key===r.key);
-      sl.oninput=()=>{ const x=cur(); if(!x) return; if(x.key==='share'){ shareSound.set(Number(sl.value)/100, Number(sl.value)>0); return renderMixer(); } beginChange(); mxSet(x, Number(sl.value)/100); if(x.el && Number(sl.value)>0 && x.el.type!=='video' && x.el.type!=='web' && x.el.type!=='stream') muteKeep(x.key); changed(); };
-      sl.onchange=()=>{ if(r.key!=='share') commit(); };
-      m.onclick=()=>{ const x=cur(); if(!x) return; if(x.key==='share'){ shareSound.set(null, shareSound.muted()); return renderMixer(); } beginChange();
+      sl.oninput=()=>{ const x=cur(); if(!x) return; if(x.mine){ x.mine.set(Number(sl.value)/100, Number(sl.value)>0); return renderMixer(); } beginChange(); mxSet(x, Number(sl.value)/100); if(x.el && Number(sl.value)>0 && x.el.type!=='video' && x.el.type!=='web' && x.el.type!=='stream') muteKeep(x.key); changed(); };
+      sl.onchange=()=>{ if(!r.mine) commit(); };
+      m.onclick=()=>{ const x=cur(); if(!x) return; if(x.mine){ x.mine.set(null, x.mine.muted()); return renderMixer(); } beginChange();
         if(x.el && (x.el.type==='video' || x.el.type==='web' || x.el.type==='stream')) x.el.sound=!x.el.sound;
         else if(mxGet(x)<0.005) mxSet(x, muteMem.get(x.key) || 0.8);
         else { muteKeep(x.key, mxGet(x)); mxSet(x, 0); }

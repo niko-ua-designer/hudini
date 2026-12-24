@@ -85,6 +85,7 @@
   // для холста (stage-fx.js): видно ли это на стриме
   window.hudiniShown = el => !whyOff(el);
   window.hudiniFxOk = () => cur().fx !== false;
+  window.hudiniSoundOk = () => cur().av !== false;
   window.hudiniMediaOk = mediaOk;
   applyUi();
 

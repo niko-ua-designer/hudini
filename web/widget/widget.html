@@ -143,7 +143,7 @@ const fxOk=()=>PERMS.fx!==false && !OFF.fx;
 function setPerms(p){
   if(!p || typeof p!=='object') return;
   PERMS={ av:p.av!==false, web:p.web!==false, fx:p.fx!==false, games:p.games!==false, cam:p.cam===true, screen:p.screen===true, mic:p.mic===true };
-  if(!soundOk()){ stopSounds(); pendingSounds.clear(); }
+  if(!soundOk()){ StageSnd.stop(); StageSnd.forget(); }
   if(!fxOk()) document.querySelectorAll('.vfx').forEach(l=>l._done?.());
   applyState(lastState);
 }
@@ -236,8 +236,8 @@ function assetGc(s, now, keep){   // → id освобождённых файл�
 }
 function runAssetGc(){
   assetGcT=null;
-  const byUrl=new Map([...Assets.urls].map(([id,u])=>[u,id])), keep=[...pendingSounds.keys()];
-  for(const a of sounds) if(byUrl.has(a.src)) keep.push(byUrl.get(a.src));   // звук ещё играет
+  const byUrl=new Map([...Assets.urls].map(([id,u])=>[u,id])), { urls, ids:keep }=StageSnd.busy();
+  for(const u of urls) if(byUrl.has(u)) keep.push(byUrl.get(u));   // звук ещё играет
   assetGc(lastState, Date.now(), keep);
   if(Assets.urls.size) assetGcT=setTimeout(runAssetGc, ASSET_KEEP_MS);
 }
@@ -260,7 +260,7 @@ setInterval(()=>{
     const s=tickNode(node, el, now);
     if(el.type==='timer' && s){
       if(node._ended===false && s.ended && !el.hidden && visible){
-        if(el.endSound) playSound(el.endSound, el.vol);
+        if(el.endSound) StageSnd.play(el.endSound, el.vol);
         if(el.endConfetti && fxOk()) StageFx.confetti(document.getElementById('confetti'));
       }
       node._ended=s.ended;
@@ -269,43 +269,15 @@ setInterval(()=>{
 }, 100);
 
 // ================== ЭФФЕКТЫ ==================
-const sounds=new Set();
-const pendingSounds=new Map();   // id файла → { vol, at }: звук ждёт, пока файл скачается
-const PENDING_MS=10000;            // дольше не ждём: звук через минуту после события только мешает
-function playSound(src, vol){
-  if(hostHidden() || !soundOk()) return;
-  const id=assetId(src);
-  if(id){ const u=Assets.resolve(src); if(!u){ pendingSounds.set(id, { vol, at:Date.now() }); return; } src=u; assetSeen.set(id, Date.now()); }
-  const a=new Audio(src); a.volume=num(num(vol,0.7,0,1)*masterVol(),0.7,0,1);
-  sounds.add(a); a.addEventListener('ended', ()=>sounds.delete(a));
-  a.play().catch(e=>{ sounds.delete(a); status('Звук не проигрался: '+e.message); });
-}
-function stopSounds(){
-  for(const a of sounds) a.pause(); sounds.clear(); window.Giveaway?.silence();
-  for(const l of document.querySelectorAll('.vfx')) if(l._v) l._v.muted=true;   // эффект-видео доигрывает без звука
-}
+StageSnd.ok=()=>!hostHidden() && soundOk();
+StageSnd.failed=e=>status('Звук не проигрался: '+e.message);
 
 // ---------- звуки и эффекты розыгрыша ----------
-let actx=null;
-function ac(){ try{ actx ||= new AudioContext(); if(actx.state==='suspended') actx.resume(); return actx; }catch{ return null; } }
-function blip(freq, dur, vol, type){
-  const a=ac(); if(!a) return; const t=a.currentTime, o=a.createOscillator(), g=a.createGain();
-  o.type=type||'square'; o.frequency.setValueAtTime(freq, t); vol*=masterVol(); if(vol<0.0002) return;
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
-  o.connect(g).connect(a.destination); o.start(t); o.stop(t+dur+0.02);
-}
-const quiet=()=>!visible || hostHidden() || !soundOk();
-Object.defineProperty(GiveFx, 'audio', { get:()=>!quiet() });
-GiveFx.tick=el=>{ if(el.ticks && !quiet() && !el.hidden) blip(1900+Math.random()*200, 0.035, 0.08*el.vol, 'square'); };
-// итог розыгрыша. У ленты свой звук или фанфары; у кейса, колеса и капсул свои звуки играет сцена, здесь только то, что выбрано сверх
+GiveFx.hears=el=>visible && StageSnd.ok() && !el.hidden;
+GiveFx.tick=el=>{ if(GiveFx.hears(el)) StageSnd.tick(el); };
 GiveFx.win=el=>{
   if(!visible || hostHidden() || el.hidden) return;
-  // выключенный звук не отменяет конфетти и видео: на холсте пульта они тоже есть
-  if(soundOk()){
-    if(el.type!=='raffle'){ if(el.wsnd) playSound(el.wsnd, 0.85*el.vol); }
-    else if(el.snd) playSound(el.snd, 0.85*el.vol);
-    else [523,659,784,1047].forEach((f,i)=>setTimeout(()=>blip(f, 0.45, 0.14*el.vol, 'triangle'), i*120));
-  }
+  if(soundOk()) StageSnd.win(el);   // выключенный звук не отменяет конфетти и видео: на холсте пульта они тоже есть
   if(el.fxc && fxOk()) StageFx.confetti(document.getElementById('confetti'));
   if(el.vfx && fxOk()) playVfx(el);
 };
@@ -349,8 +321,8 @@ function calib(){
 
 function onFx(f){
   if(!f || typeof f!=='object') return;
-  if(f.type==='sound'){ const src=safeSrc(f.src); if(src) playSound(src, num(f.vol,0.7,0,1)*fxVol()); }
-  else if(f.type==='stopsounds') stopSounds();
+  if(f.type==='sound'){ const src=safeSrc(f.src); if(src) StageSnd.play(src, num(f.vol,0.7,0,1)*fxVol()); }
+  else if(f.type==='stopsounds') StageSnd.stop();
   else if(f.type==='confetti'){ if(fxOk()) StageFx.confetti(document.getElementById('confetti')); }
   else if(f.type==='shake'){ if(fxOk()) StageFx.shake(stage); }
   else if(f.type==='calib') calib();
@@ -441,8 +413,7 @@ async function start(){
   };
   Assets.onReady=id=>{
     applyState(lastState);   // файл догрузился: дорисовать картинку/видео
-    for(const [k,p] of pendingSounds) if(Date.now()-p.at>PENDING_MS) pendingSounds.delete(k);
-    if(pendingSounds.has(id)){ const p=pendingSounds.get(id); pendingSounds.delete(id); playSound('asset:'+id, p.vol); }
+    StageSnd.ready(id);
   };
   // Сообщаем пульту, что виджет жив (зашифровано ключом комнаты)
   const wid=Math.random().toString(36).slice(2,8);
@@ -466,10 +437,10 @@ async function start(){
       OFF={ chat:o.chat===true, cs2:o.cs2===true, sound:o.sound===true, draw:o.draw===true, fx:o.fx===true, tab:o.tab===true };
       HIDE_IDS=new Set(Array.isArray(c.hideIds) ? c.hideIds.filter(x=>typeof x==='string').slice(0,200) : []);   // глазик стримера в доке
       MOD_VOL=num(c.modVol,100,0,100)/100;
-      if(c.hidden || !soundOk()){ stopSounds(); pendingSounds.clear(); }
+      if(c.hidden || !soundOk()){ StageSnd.stop(); StageSnd.forget(); }
       if(c.hidden || !fxOk()) document.querySelectorAll('.vfx').forEach(l=>l._done?.());
       applyState(lastState);   // спрятано: видео без звука, сайты и ролики выгружены; вернули: всё как в последнем экране
-      if(lastStop!=null && c.stop>lastStop) stopSounds();
+      if(lastStop!=null && c.stop>lastStop) StageSnd.stop();
       tabOff=!!c.tabOff || o.tab===true; tabTick();
       lastStop=Number(c.stop)||0; return;
     }
