@@ -35,6 +35,9 @@ window.HudiniPeople = (() => {
     return row;
   }
   const kick = p => HostApi.control('kick', { key:p.id }, 'Отключён на 10 минут. Чтобы убрать насовсем, выдай новый код.');
+  async function kickAll(){
+    if(await kitConfirm('Они не смогут зайти 10 минут. «Пустить снова» отменяет запрет.', { title:'Отключить всех модераторов?', ok:'Отключить всех', danger:true })) HostApi.send('/api/mods/kick', {}, 'Отключены на 10 минут');
+  }
   const clock = t => new Date(t).toLocaleTimeString(uiLocale(), { hour:'2-digit', minute:'2-digit' });
   const kickedRow = k => el('div', 'person', el('div', 'info', el('div', 'who', k.name ? raw('b', 'nm', k.name) : el('b', 'nm', 'Модератор')), raw('div', 'k-hint', say('Отключён до {t}', { t:clock(k.until) }))),
     btn('Пустить снова', 'k-sm', () => HostApi.send('/api/mods/allow', { id:k.id })));
@@ -59,6 +62,7 @@ window.HudiniPeople = (() => {
     if(!same(menu, [shape, kicked, own()])){
       menu.replaceChildren(...list.map(person), ...kicked.map(kickedRow));
       if(list.length === 1) menu.append(el('p', 'k-hint', 'Модераторов на связи нет'));
+      if(own() && list.length > 2) menu.append(btn('⛔ Отключить всех', 'k-sm k-danger', kickAll));   // with one moderator his own button is enough
     }
     writeDelays(list);
   }

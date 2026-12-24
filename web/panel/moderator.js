@@ -3947,14 +3947,19 @@ const BETA_CLOSED='overlay.betaClosed', BETA_HIDE='overlay.betaHide';
 function betaVersion(){ const v=String(window.HostInfo?.appVersion?.()||''); return v.includes('-') ? v : ''; }
 let betaClosed='';
 function renderBetaStrip(){
+  if(HostApi.on()){ $('betaStrip').hidden=!HostApi.get()?.beta; return; }   // the streamer's answer is kept by the program
   const v=betaVersion(); let closed=betaClosed; try{ closed=closed || sessionStorage.getItem(BETA_CLOSED); }catch{}
   $('betaStrip').hidden=!v || closed===v || lsGet(BETA_HIDE, '')===v;
 }
-$('betaClose').onclick=()=>{ betaClosed=betaVersion(); try{ sessionStorage.setItem(BETA_CLOSED, betaClosed); }catch{} renderBetaStrip(); };
-$('betaNever').onclick=()=>{ lsSet(BETA_HIDE, betaVersion()); renderBetaStrip(); };
+$('betaClose').onclick=()=>{ if(HostApi.on()) return HostApi.send('/api/ui', { betaClose:true }); betaClosed=betaVersion(); try{ sessionStorage.setItem(BETA_CLOSED, betaClosed); }catch{} renderBetaStrip(); };
+$('betaNever').onclick=()=>{ if(HostApi.on()) return HostApi.send('/api/ui', { betaHide:true }); lsSet(BETA_HIDE, betaVersion()); renderBetaStrip(); };
+function renderAbout(){
+  const v=HostApi.get()?.version || HostInfo.appVersion();
+  $('aboutVerRow').hidden=!v; setText($('aboutVer'), v||'');
+}
 function renderHostInfo(){
   if(!window.hudiniReady) return;
-  applyHostChannel(); refreshBg(); renderModName(); renderVersionStrip(); renderBetaStrip();
+  applyHostChannel(); refreshBg(); renderModName(); renderVersionStrip(); renderBetaStrip(); renderAbout();
 }
 // hostinfo.js может загрузиться позже этого файла: подписываемся, когда объект появится; раз в секунду перепроверяем сами
 let hostInfoSub=null;

@@ -35,6 +35,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - "Add" opens the canvas: what you add is on screen at once, "Live" does not hide it.
 - One "Pause moderators" button instead of two switches: "Let moderators in" is gone. If the entrance was closed, it is a pause after the update.
 - Giveaway: "Delete giveaway" is back at the end of the tab.
+- The streamer's panel has "Disconnect everyone" (for 10 minutes, under "Who is online"), "About" in the settings and the note that this is a beta.
 
 #### Fixes and security
 
@@ -81,6 +82,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - «Добавить» открывает холст: то, что добавляешь, сразу видно, «Эфир» его не закрывает.
 - Одна кнопка «Пауза модераторов» вместо двух переключателей: «Пускать модераторов» больше нет. Если вход был закрыт, после обновления стоит пауза.
 - Розыгрыш: «Удалить розыгрыш» снова есть, в конце вкладки.
+- В пульте стримера есть «Отключить всех» (на 10 минут, в «Кто на связи»), «О программе» в настройках и плашка беты.
 
 #### Исправления и безопасность
 
@@ -127,6 +129,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - «Додати» відкриває полотно: те, що додаєш, одразу видно, «Ефір» його не закриває.
 - Одна кнопка «Пауза модераторів» замість двох перемикачів: «Пускати модераторів» більше немає. Якщо вхід був закритий, після оновлення стоїть пауза.
 - Розіграш: «Видалити розіграш» знову є, у кінці вкладки.
+- У пульті стримера є «Відключити всіх» (на 10 хвилин, у «Хто на зв'язку»), «Про програму» в налаштуваннях і плашка бети.
 
 #### Виправлення та безпека
 
@@ -173,6 +176,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - „Hinzufügen“ öffnet die Leinwand: Was du hinzufügst, ist sofort zu sehen, „Live“ verdeckt es nicht.
 - Ein Knopf „Mods pausieren“ statt zweier Schalter: „Moderatoren hereinlassen“ gibt es nicht mehr. War der Zugang geschlossen, ist nach dem Update pausiert.
 - Gewinnspiel: „Gewinnspiel löschen“ ist wieder da, am Ende des Tabs.
+- Im Panel des Streamers gibt es „Alle trennen“ (für 10 Minuten, unter „Wer ist online“), „Über das Programm“ in den Einstellungen und den Hinweis auf die Beta.
 
 #### Fehlerbehebungen und Sicherheit
 

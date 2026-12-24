@@ -603,6 +603,15 @@ const kickedOut = client => kickList().find(k => k.id===client.id || !isLoop(k.i
 // The login refusal for a disconnected panel: 3, as for a closed entrance. A panel before 1.2.0-rc.3 never tries again after a 3,
 // so it gets 5, the pause, and comes back by itself once it is allowed. Before 1.2.0-rc.2 panels did not tell their version
 const kickCode = m => m?.ver===undefined || parseVer(m.ver) && cmpVer(m.ver, '1.2.0-rc.3')<0 ? 5 : 3;
+// → until when, or 0 when there is no such moderator
+function kickOne(id){
+  const c = typeof id==='string' && Object.hasOwn(aedes.clients, id) ? aedes.clients[id] : null; if(!c?.conn?._mod) return 0;
+  const ip = c.conn._ip, until = Date.now() + KICK_MS;
+  kicked.set(id, { ip, net:netOf(ip), name:shownNames().get(id) || '', until, code:kickCode(modList.get(id)) });
+  try{ c.close(); }catch{}
+  logc('👤 Streamer disconnected a moderator:', who(ip), '— not let in for', fmtDur(Math.round(KICK_MS/1000)));
+  return until;
+}
 function allowBack(id){
   const k = kickList().find(x => x.id===id); if(!k) return false;
   for(const [x, e] of kicked) if(x===id || (!isLoop(k.ip) && e.ip===k.ip)) kicked.delete(x);   // другая запись с того же адреса держала бы его дальше
@@ -2613,7 +2622,7 @@ const panelCors = origin => ({ 'access-control-allow-origin':origin, vary:'origi
   'access-control-allow-headers':'authorization, content-type, x-hudini-lang', 'access-control-max-age':'600' });
 // Пульт стримера управляет программой прямо из своего окна: с паролем сессии (Bearer), только со своей страницы (Origin) и только по этому
 // списку. Сессию даёт одноразовый ключ, поэтому виджет OBS и чужие страницы на localhost её не получат; на порту модераторов /api нет вовсе.
-const PANEL_API = new Set(['status', 'control', 'perms', 'mods', 'mods/allow', 'limits', 'extaddr', 'code/new', 'room/new', 'channel', 'notify', 'notice', 'ui', 'sounds',
+const PANEL_API = new Set(['status', 'control', 'perms', 'mods/allow', 'mods/kick', 'limits', 'extaddr', 'code/new', 'room/new', 'channel', 'notify', 'notice', 'ui', 'sounds',
   'changelog', 'update/check', 'update/apply', 'update/auto', 'update/channel', 'update/rollback', 'gsi/install', 'gsi/cfg', 'emotes', 'emotes/upload', 'emotes/delete'].map(p => '/api/'+p));
 const fromPanel = req => isLocalAdminHost(req) && PANEL_ORIGINS.has(req.headers.origin || '');
 const isPanelStreamer = (req, p) => fromPanel(req) && PANEL_API.has(p) && panelSessionOk(bearer(req));
@@ -2870,7 +2879,7 @@ const local = http.createServer(async (req, res) => {
         if(!allowBack(id)) throw new HttpErr(404, 'такого модератора нет');
         return send(res, 200, JSON.stringify({ ok:true }), 'application/json');
       }
-      if(req.method==='POST' && p==='/api/mods/kick'){ kickMods('streamer disconnected everyone'); return send(res, 200, JSON.stringify({ ok:true }), 'application/json'); }
+      if(req.method==='POST' && p==='/api/mods/kick'){ Object.keys(aedes.clients).forEach(kickOne); return send(res, 200, JSON.stringify({ ok:true }), 'application/json'); }
       if(req.method==='POST' && p==='/api/notice'){ const { id } = JSON.parse(await readBody(req, 1024)); if(id==='cf'){ delete cfg.cfNotice; saveCfg(); } if(id==='room'){ delete cfg.roomNotice; delete cfg.cfNotice; saveCfg(); } return send(res, 200, JSON.stringify({ ok:true }), 'application/json'); }
       if(req.method==='POST' && p==='/api/control'){
         const { action, key, on, value } = JSON.parse(await readBody(req, 1024));
@@ -2891,12 +2900,7 @@ const local = http.createServer(async (req, res) => {
           cfg.hideIds = ctl.hideIds; keepCfg();
         }
         else if(action==='kick'){   // «Отключить» одного модератора в доке
-          const c = typeof key==='string' && Object.hasOwn(aedes.clients, key) ? aedes.clients[key] : null;
-          if(!c?.conn?._mod) throw new HttpErr(404, 'такого модератора нет');
-          const m = modList.get(key), ip = c.conn._ip, until = Date.now() + KICK_MS;
-          kicked.set(key, { ip, net:netOf(ip), name:shownNames().get(key) || '', until, code:kickCode(m) });
-          try{ c.close(); }catch{}
-          logc('👤 Streamer disconnected a moderator:', who(ip), '— not let in for', fmtDur(Math.round(KICK_MS/1000)));
+          const until = kickOne(key); if(!until) throw new HttpErr(404, 'такого модератора нет');
           return send(res, 200, JSON.stringify({ ok:true, until }), 'application/json');
         }
         else if(action==='hide' || action==='show'){ ctl.hidden = action==='hide'; cfg.ctlHidden = ctl.hidden; keepCfg(); log(ctl.hidden ? '🙈 Streamer hid the overlay' : '👁 Streamer showed the overlay'); }

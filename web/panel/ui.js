@@ -278,6 +278,7 @@
     $('uiCompact').onchange = e => { ui.compact = e.target.checked; apply(); save(); sync(); };
     $('uiSounds').onchange = e => window.HudiniSounds?.setOn(e.target.checked);
     $('uiTour').onclick = () => tour(0);
+    $('aboutReport').href = reportUrl();
     // the moderator role of the app and the streamer's panel
     const showUpd = () => { $('uiUpdates').hidden = !window.HudiniUpdates?.active(); };
     showUpd(); addEventListener('hudini:modupdates', showUpd);

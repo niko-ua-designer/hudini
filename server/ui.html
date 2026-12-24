@@ -1318,7 +1318,7 @@ async function kickOne(id, net){
   try{ await api('/api/control', { action:'kick', key:id }); toast(net==='porthole' ? 'Отключён на 10 минут (или до перезапуска пульта). Чтобы убрать насовсем, выдай новый код.' : 'Отключён на 10 минут. Чтобы убрать насовсем, выдай новый код.'); }catch(e){ toastErr(e); }
   await refresh();
 }
-$('kickAll').onclick=async()=>{ if(!await kitConfirm('Они смогут зайти снова с тем же кодом.', { title:'Отключить всех модераторов?', ok:'Отключить всех', danger:true })) return; try{ await api('/api/mods/kick', {}); toast('Отключены'); refresh(); }catch(e){ toastErr(e); } };
+$('kickAll').onclick=async()=>{ if(!await kitConfirm('Они не смогут зайти 10 минут. «Пустить снова» отменяет запрет.', { title:'Отключить всех модераторов?', ok:'Отключить всех', danger:true })) return; try{ await api('/api/mods/kick', {}); toast('Отключены на 10 минут'); refresh(); }catch(e){ toastErr(e); } };
 // «Открыть пульт»: программа сама передаёт окну пульта одноразовый ключ. Без приложения (разработка) ключ идёт во фрагменте адреса.
 // tab: на какой вкладке открыть (пункт «Розыгрыши»)
 async function openPanel(tab){

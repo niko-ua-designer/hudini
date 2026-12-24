@@ -110,6 +110,24 @@ const { step, check, eq, until, sleep } = T;
     await sp.keyboard.press('Escape');
   });
 
+  await step('«Отключить всех» is there for several moderators and holds for 10 minutes', async () => {
+    const link = await mod.evaluate(() => inviteLink(curRoom())), second = await T.newPage('second');
+    await second.goto(link); await second.waitForFunction(() => typeof curRoom === 'function' && curRoom()); await T.attach(second, host); await online(second);
+    check(await until(async () => (await status()).mods === 2, 20000), 'two moderators');
+    await sp.click('#peopleBtn'); await sp.click('#peopleMenu >> text=Отключить всех'); await sp.click('dialog[open] .k-danger');
+    check(await until(async () => { const s = await status(); return s.mods === 0 && s.kicked.length === 2; }), 'both are out and not let in');
+    await second.context().close();
+    await host.api('/api/mods/allow', { id: (await status()).kicked[0].id }); for(const k of (await status()).kicked) await host.api('/api/mods/allow', { id: k.id });
+    check(await until(async () => (await status()).mods === 1, 20000), 'the first one comes back');
+    await sp.keyboard.press('Escape');
+  });
+
+  await step('the note about a beta is answered once for the program', async () => {
+    if(!(await status()).beta) return;
+    check(await sp.isVisible('#betaStrip'), 'shown'); await sp.click('#betaNever');
+    check(await until(async () => await sp.isHidden('#betaStrip') && !(await status()).beta), 'the program remembers the answer');
+  });
+
   await step('a moderator cannot show markup in his name', async () => {
     await mod.evaluate(() => HostInfo.setName('<img src=x onerror=window.__bad=1>'));
     await sp.click('#peopleBtn');
@@ -132,7 +150,8 @@ const { step, check, eq, until, sleep } = T;
     await tab('chat'); await sp.fill('#chatChan', 'https://twitch.tv/Etsuitoku'); await sp.press('#chatChan', 'Enter');
     check(await until(async () => (await status()).channel === 'etsuitoku'), 'the channel is saved for everybody');
     check(await until(async () => await mod.inputValue('#chatChan') === 'etsuitoku' && await mod.evaluate(() => $('chatChan').readOnly)), 'the moderator gets it');
-    await tab('room'); await sp.click('#uiSounds + *, label:has(#uiSounds)');
+    await tab('room'); eq(await sp.textContent('#aboutVer'), s.version, '«О программе» names the version');
+    await sp.click('#uiSounds + *, label:has(#uiSounds)');
     check(await until(async () => (await status()).ui.sounds === true), 'the sounds switch is the program\'s own');
     await sp.click('#uiUpdates');
     check(await until(() => sp.isVisible('#auModal')) && await until(async () => /git pull/.test(await sp.textContent('#auStateTxt'))), 'the window about updates asks the program: ' + await sp.textContent('#auStateTxt'));
