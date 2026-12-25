@@ -219,6 +219,36 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - Speichere vor dem Update den Bildschirm als Szene. Aktualisiere nach dem Update einmal die Browser-Quelle in OBS. Blieb ein Panel während des Updates offen, warte eine Minute, bevor du etwas änderst.
 - Verlosung: Kugeln und Namen im Fenster der Kiste sind scharf und flimmern beim Rollen nicht mehr.
 
+### Testing
+
+**EN**
+- Sound on a real stream: the streamer hears only OBS, a moderator hears the overlay in the panel, nobody hears their own shared screen.
+- "3D (beta)" in every giveaway view: does OBS stay smooth, also on a weak PC.
+- Screen sharing with video and sound.
+- Updating from 1.1.3 and earlier betas: settings, scenes and saved giveaways are in place.
+- Windows and macOS.
+
+**RU**
+- Звук на настоящем стриме: стример слышит только OBS, модератор слышит оверлей из пульта, свой показанный экран никто не слышит.
+- «3D (бета)» во всех видах розыгрыша: не тормозит ли OBS, в том числе на слабом ПК.
+- Показ экрана с видео и звуком.
+- Обновление с 1.1.3 и прошлых бет: настройки, сцены и сохранённые розыгрыши на месте.
+- Windows и macOS.
+
+**UK**
+- Звук на справжньому стримі: стрімер чує лише OBS, модератор чує оверлей з пульта, свій показаний екран ніхто не чує.
+- «3D (бета)» в усіх видах розіграшу: чи не гальмує OBS, зокрема на слабкому ПК.
+- Показ екрана з відео та звуком.
+- Оновлення з 1.1.3 і попередніх бет: налаштування, сцени та збережені розіграші на місці.
+- Windows і macOS.
+
+**DE**
+- Ton im echten Stream: der Streamer hört nur OBS, ein Moderator hört das Overlay im Pult, niemand hört seinen eigenen geteilten Bildschirm.
+- „3D (Beta)“ in allen Gewinnspiel-Ansichten: bleibt OBS flüssig, auch auf einem schwachen PC.
+- Bildschirmfreigabe mit Video und Ton.
+- Update von 1.1.3 und früheren Betas: Einstellungen, Szenen und gespeicherte Gewinnspiele sind noch da.
+- Windows und macOS.
+
 ## 1.2.0-rc.2
 
 <!-- date: 2026-11-30 -->
