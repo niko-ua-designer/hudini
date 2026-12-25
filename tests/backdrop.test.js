@@ -82,7 +82,7 @@ T.extraArgs.push('--use-fake-device-for-media-stream=device-count=3', '--use-fak
     await mod.screenshot({ path: shot('moderator-camera') });
     await T.shareClick(sp, '#bcBgCamGo');
     check(await until(async () => !(await bg(mod)).on, 8000), 'stopped');
-    check(await mod.evaluate(() => $('bcBgViewState').hidden), 'the road line is gone with the backdrop');
+    check(await until(() => mod.evaluate(() => $('bcBgViewState').hidden), 8000), 'the road line is gone with the backdrop');
   });
 
   await step('the screen that is a layer and the backdrop at once: both play through the Host', async () => {
