@@ -5,6 +5,7 @@
 #panes:has(>#gRoot:not([hidden])){padding-bottom:0}
 #gRoot #gHead{flex:none}
 #gHead .k-tag{margin-left:0}
+#gHead .k-title{min-width:0;overflow:hidden;text-overflow:ellipsis}   /* a wide font: the title gives way, not the "?" */
 #gRoot #gHead .k-help{flex:none}
 #gBody[hidden],#gEmpty[hidden]{display:none}
 #gRoot #gBody{flex:1 0 auto}

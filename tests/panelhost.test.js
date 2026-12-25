@@ -247,6 +247,7 @@ function stub(initial){
     await p.click('[data-tab=chat]');
     eq(await p.evaluate(() => [...document.querySelectorAll('[data-pane=chat] .k-hint:not(.hostnote)')].filter(n => n.offsetParent && (n.textContent.includes('аккаунт') || n.textContent.includes('серверов'))).length), 0, 'the long hints are gone from the tab');
     const q = '[data-pane=chat] .phead .k-q';
+    await p.waitForTimeout(500);   // the tab may still be settling, and a scroll closes an open hint
     await p.hover(q);
     check((await p.textContent('#tipPop')).includes('без входа в аккаунт'), 'hover shows the text');
     await p.mouse.move(700, 500); await p.waitForTimeout(400);

@@ -397,6 +397,7 @@ function sanitizeEl(e){
     o.fxc=e.fxc!==false; o.ticks=e.ticks!==false; o.vol=num(e.vol,1,0,1);
     o.secs=Math.round(num(e.secs,120,10,7200)); o.hideAfter=num(e.hideAfter,0,0,120);   // 0: итог остаётся на экране
     o.to=str(e.to,40);   // сбор идёт для другого вида: после него крутится он
+    o.tv=e.tv==='caps' ? 'caps' : '';   // под капсулы: пока идёт сбор, они сыплются в автомат
     // «Приз зрителю»: приз выпадает по шансам выбранному нику. pz и tst равны spinAt своей прокрутки: прокрутка старого пульта их не повторит
     o.mode=e.mode==='prize'?'prize':'names'; o.prizes=rouPrizes(e.prizes); o.segs=rouPrizes(e.segs); o.odds=e.odds!==false; o.who=e.who!==false;
     o.win=Math.round(num(e.win,-1,-1,ROU_MAX-1)); if(o.win>=o.segs.length) o.win=-1;

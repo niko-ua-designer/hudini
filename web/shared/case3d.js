@@ -401,6 +401,10 @@
     } };
   };
   const caps3dView = view3d('caps', (el, d) => {
+    if(el.type === 'raffle'){   // сбор участников под капсулы: по капсуле на каждого вошедшего
+      const { prize, ...slip } = d.slip(nowMs());
+      return { balls:Array.from({ length:Giveaway3D.COUNT }, (_, i) => ROU_COLORS[i % KINDS_3D]), fill:el.source === 'list' ? el.people.length : el.n, slip, prize };
+    }
     const colors = tankColors(d.list, Giveaway3D.COUNT, KINDS_3D), balls = Array.from({ length:Giveaway3D.COUNT }, (_, i) => colors[i % colors.length]), { prize, ...slip } = d.slip || {};
     if(d.win && !balls.includes(d.win.c)) balls[0] = d.win.c;   // редкий цвет мог не попасть в колбу, а выпасть должен он
     return { balls, slip, prize };
@@ -483,7 +487,7 @@
     // Описание изменилось: собрать вид, если он другой, и разложить тексты. again: пришёл шрифт, все надписи меряются заново
     refresh(again){
       const el = this.el, spin = spinOf(el), d = this.d = describe(el, spin);
-      const solid = el.d3 && !el.to && IN_3D[d.view]; if(solid && this.solid(spin, solid)) d.view = solid + '3d';
+      const solid = el.d3 && (d.view === 'entry' && el.to && el.tv || IN_3D[d.view]); if(solid && this.solid(spin, solid)) d.view = solid + '3d';   // tv: под какой вид идёт сбор
       this.live = spin.live; this.spinAt = spin.live ? spin.at : 0;
       if(this.view !== d.view) this.build(d.view);
       if(this.play.whole){ try{ this.play.update(el, d, again); this.wake(); }catch(e){ drop3d(e); } return; }

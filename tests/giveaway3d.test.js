@@ -268,6 +268,20 @@ function inCase([x, y, z], r, bad, ...where){
     await mod.click('#gViews [data-v=capsule]'); await mod.fill('#gNick', 'etsuitoku'); await T.spin(mod); await mod.waitForFunction(() => nowMs() > giveCurrent().spinAt + 9000);
   });
 
+  await step('collecting for the capsules: a capsule drops into the machine for every viewer', async () => {
+    await mod.evaluate(() => { const G = giveCurrent(); G.mode = 'names'; G.prize = 'AK-47 | Redline'; G.entry = 'any'; G.source = 'chat'; rafEntries(raf().id).clear(); Object.assign(raf(), { n: 0, last: [] }); startCollect(G, 60000); commit(); });
+    check(await until(async () => await kind(wid) === 'caps3d' && await kind(mod) === 'caps3d', 20000), 'the capsule machine on both', [await kind(wid), await kind(mod)]);
+    const pile = () => wid.evaluate(() => { const { pile: p, s } = document.querySelector('.gm-host.raf')._gm.play.scene; return { on: p.on, ticket: s.slip.big, out: Array.from({ length: p.on }, (_, i) => Math.abs(p.x[i]) > 3.1 || p.y[i] < 3.3 || p.y[i] > 7.01).filter(Boolean).length }; });
+    eq((await pile()).on, 0, 'empty before anyone joins');
+    const join = names => mod.evaluate(l => { for(const n of l) rafOnChat(n, 'hi', { user: n }); commit(); }, names);
+    await join(['ann', 'bob', 'cat']); check(await until(async () => (await pile()).on === 3), 'three viewers, three capsules');
+    await join(Array.from({ length: 60 }, (_, i) => 'c' + i)); check(await until(async () => (await pile()).on === COUNT, 20000), 'a crowd fills the bowl and no more');
+    check(await until(() => wid.evaluate(() => !document.querySelector('.gm-host.raf')._loop), 15000), 'then the page rests');
+    eq((await pile()).out, 0, 'all inside the bowl');
+    await wid.screenshot({ path: T.shot ? T.shot('fill.png') : path.join(T.ROOT, 'temp', 'fill.png') });
+    await mod.evaluate(() => { stopCollect(raf()); commit(); }); await mod.click('#gViews [data-v=capsule]'); await mod.click('#gSrc [data-v=one]'); await mod.fill('#gNick', 'etsuitoku'); await T.spin(mod); await mod.waitForFunction(() => nowMs() > giveCurrent().spinAt + 9000);
+  });
+
   await step('an older Host has no such files: the flat machine stays and works', async () => {
     const page = await T.newPage('widget-old', { w: 1920, h: 1080 }); await page.route(/giveaway-3d/, r => r.fulfill({ status: 404, body: '' })); await page.goto(S.obsLink);
     check(await until(async () => await kind(page) === 'caps'), 'flat capsules'); await sleep(800); eq([await kind(page), await asked(page) > 0], ['caps', true], 'asked for the files, not found, still flat');

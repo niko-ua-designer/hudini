@@ -56,7 +56,7 @@
     constructor(layout){
       const r = seeded(layout);
       for(const k of [...FIELDS, 'ox', 'oy', 'oz']) this[k] = new Float64Array(COUNT);
-      this.closed = false; this.spin(1);
+      this.on = COUNT; this.closed = false; this.spin(1);   // on: сколько капсул в колбе
       for(let i = 0; i < COUNT; i++){
         this.x[i] = (r() - 0.5) * 4.4; this.y[i] = 4.3 + i * 0.16; this.z[i] = (r() - 0.5) * 3;
         let a, b, c, l; do{ a = r() * 2 - 1; b = r() * 2 - 1; c = r() * 2 - 1; l = a * a + b * b + c * c; }while(l > 1 || l < 0.01);
@@ -82,8 +82,8 @@
     }
     // капсула, которую уже ведёт к люку, никому не уступает
     apart(){
-      const { x, y, z, gone, held } = this, D = 2 * R + SKIN;
-      for(let i = 0; i < COUNT; i++) if(i !== gone) for(let j = i + 1; j < COUNT; j++){
+      const { x, y, z, gone, held, on } = this, D = 2 * R + SKIN;
+      for(let i = 0; i < on; i++) if(i !== gone) for(let j = i + 1; j < on; j++){
         if(j === gone) continue;
         const dx = x[i] - x[j]; if(dx > D || dx < -D) continue; const dy = y[i] - y[j]; if(dy > D || dy < -D) continue;
         const dz = z[i] - z[j], q = dx * dx + dy * dy + dz * dz; if(q >= D * D || q === 0) continue;
@@ -109,12 +109,12 @@
     // power: сила вращения; calm 0…1: капсулы укладываются
     step(power, calm = 0){
       const { x, y, z, vx, vy, vz, ox, oy, oz, held } = this, keep = power ? 0.996 : 0.975 - calm * 0.3, pull = 16 * (1 - calm * 0.8);
-      for(let i = 0; i < COUNT; i++){
+      for(let i = 0; i < this.on; i++){
         ox[i] = x[i]; oy[i] = y[i]; oz[i] = z[i]; if(i === this.gone) continue; if(i === held){ this.lead(i); continue; }
         vy[i] -= pull * H; if(i === this.called) this.call(i); else if(power > 0) this.stir(i, power); x[i] += vx[i] * H; y[i] += vy[i] * H; z[i] += vz[i] * H;
       }
-      for(let k = 0; k < 6; k++){ this.apart(); for(let i = 0; i < COUNT; i++) if(i !== this.gone && i !== held) this.walls(i); }
-      for(let i = 0; i < COUNT; i++){
+      for(let k = 0; k < 6; k++){ this.apart(); for(let i = 0; i < this.on; i++) if(i !== this.gone && i !== held) this.walls(i); }
+      for(let i = 0; i < this.on; i++){
         if(i === this.gone) continue;
         const dx = x[i] - ox[i], dz = z[i] - oz[i]; let a = dx / H * keep, b = (y[i] - oy[i]) / H * keep, c = dz / H * keep;
         const v = Math.sqrt(a * a + b * b + c * c); if(v > FASTEST){ const k = FASTEST / v; a *= k; b *= k; c *= k; }
@@ -127,6 +127,11 @@
       const s = wave(angle), c = wave(angle + TAU / 4), a = this.ax[i], b = this.ay[i], d = this.az[i], along = (kx * a + kz * d) * (1 - c);
       const u = a * c - kz * b * s + kx * along, v = b * c + (kz * a - kx * d) * s, w = d * c + kx * b * s + kz * along, l = Math.sqrt(u * u + v * v + w * w);
       this.ax[i] = u / l; this.ay[i] = v / l; this.az[i] = w / l;
+    }
+    // ещё одна капсула падает сверху; seed: где и как
+    add(seed){
+      const i = this.on++, r = seeded(seed + i * 977);
+      this.x[i] = (r() - 0.5) * 3.8; this.y[i] = TOP; this.z[i] = (r() - 0.5) * 2.4; this.vx[i] = (r() - 0.5) * 3; this.vy[i] = -5; this.vz[i] = (r() - 0.5) * 2;
     }
     // выигравшая: ближайшая к люку среди тех, что подходят по цвету
     choose(fits){
@@ -425,15 +430,39 @@
   function drawToy(x, key, dx, dy){ const [tx, ty, w, h] = art.map.toys[key]; x.drawImage(art.pictures['toy-' + key], tx + dx, ty + dy, w, h); }
 
   // ================== АВТОМАТ С КАПСУЛАМИ ==================
-  // s.balls: цвета капсул в колбе
+  const DROP_MS = 110, SETTLE_AFTER = 900, REST_AFTER = 2400;   // между капсулами; когда начинают и когда кончают укладываться
+  // s.balls: цвета капсул в колбе. s.fill: идёт сбор участников, в колбе по капсуле на каждого
   class Caps extends Scene{
     constructor(canvas){ super(canvas, 'caps'); }
     end(){ return AT.end; }
     renew(){
+      if(this.s.fill != null) return this.gather();
       const { s } = this; this.colors = [...new Set(s.balls)]; this.fits = nearest(s.win || this.colors[0], this.colors);
       const layout = hash(s.id); if(this.layout !== layout){ this.layout = layout; this.pile = new Pile(layout); this.seed = null; }
       if(this.seed !== s.spin){ this.seed = s.spin; this.rewind(); }
       this.way = wayOf(hash(s.spin)); this.pileFor = null; this.dimmed = false;
+    }
+    gather(){
+      const id = 'fill' + hash(this.s.id), want = Math.min(COUNT, this.s.fill), fresh = this.layout !== id || want < this.pile.on;
+      this.layout = id; this.want = want; this.way = wayOf(hash(this.s.id));
+      if(!fresh) return;
+      this.pileFor = null; this.dimmed = false;
+      // кто уже вошёл (пульт или OBS перезагрузили), тот сразу лежит
+      const p = this.pile = new Pile(hash(this.s.id)); p.on = 0; this.last = 0; this.wait = DROP_MS; this.idle = REST_AFTER;
+      while(p.on < want){ p.add(hash(this.s.id)); for(let i = 0; i < 24; i++) p.step(0); }
+      for(let i = 0; i < 360; i++) p.step(0, span(i, 120, 240));
+    }
+    // капсулы падают в настоящем времени. true: ещё не улеглись
+    alive(){
+      if(this.s.fill == null) return false;
+      const p = this.pile, now = performance.now(); let left = this.last ? Math.min(100, now - this.last) : STEP; this.last = now;
+      if(p.on >= this.want && this.idle >= REST_AFTER){ this.last = 0; return false; }
+      for(; left > 0; left -= STEP){
+        this.wait += STEP; this.idle += STEP;
+        if(p.on < this.want && this.wait >= DROP_MS){ p.add(hash(this.s.id)); this.wait = 0; this.idle = 0; }
+        p.step(0, span(this.idle, SETTLE_AFTER, REST_AFTER - SETTLE_AFTER));
+      }
+      this.pileFor = null; return true;
     }
     rewind(){ this.pile.spin(hash(this.seed)); this.simmed = 0; this.pileFor = null; this.dimmed = false; }
     resized(k){ const [, , w, h] = this.map.bowl; this.pileSheet = sheet(w * k, h * k); this.pileDim = sheet(w * k, h * k); this.pileFor = null; this.dimmed = false; }
@@ -448,7 +477,7 @@
       x.beginPath(); x.arc(px, py, r + 1.5, 0, 7);
       const g = x.createLinearGradient(px + r * 0.2, py - r, px - r * 0.2, py + r); g.addColorStop(0, dark(deep + top * 0.27 * power)); g.addColorStop(1, dark(deep + bottom * 0.27 * power)); x.fillStyle = g; x.fill();
       if(top + bottom > 1.7) return;
-      for(let j = 0; j < COUNT; j++){
+      for(let j = 0; j < p.on; j++){
         if(j === i || j === p.gone) continue; const dx = p.x[j] - X, dy = p.y[j] - Y, dz = p.z[j] - Z, along = -dx * 0.362 + dy * 0.588 + dz * 0.724; if(along < 0.3 || along > 3) continue;
         const ox = dx + along * 0.362, oy = dy - along * 0.588, oz = dz - along * 0.724, q = ox * ox + oy * oy + oz * oz; if(q > 3.2 * R * R) continue;
         const lift = Math.sqrt(Math.max(0, R * R - q)), [sx, sy, ss] = project(X + ox - lift * 0.362, Y + oy + lift * 0.588, Z + oz + lift * 0.724), soft = ss * R * (1.02 + along * 0.1), f = x.createRadialGradient(sx, sy, soft * 0.55, sx, sy, soft * 1.12), a = 0.5 * power * (1 - top * 0.6) / (1 + along * 0.12);
@@ -462,7 +491,7 @@
     drawCapsules(target, power){
       const x = target.getContext('2d'), p = this.pile, { k } = this.kit, [bx, by] = art.map.bowl;
       x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, target.width, target.height); x.setTransform(k, 0, 0, k, -bx * k, -by * k); x.imageSmoothingQuality = 'medium';
-      const near = i => p.x[i] * 0.15 + p.y[i] * 0.15 + p.z[i], order = Array.from({ length:COUNT }, (_, i) => i).sort((a, b) => near(a) - near(b));
+      const near = i => p.x[i] * 0.15 + p.y[i] * 0.15 + p.z[i], order = Array.from({ length:p.on }, (_, i) => i).sort((a, b) => near(a) - near(b));
       for(const i of order){
         if(i === p.gone) continue; x.save(); if(i === p.held && p.y[i] < BOTTOM) this.clipHatch(x);
         const at = this.capsule(x, this.kit.capsules('whole', this.s.balls[i]), [p.x[i], p.y[i], p.z[i]], [p.ax[i], p.ay[i], p.az[i]]); x.globalCompositeOperation = 'source-atop'; this.shade(x, i, at, power); x.restore();
@@ -512,12 +541,14 @@
       x.save(); x.beginPath(); edge.forEach(q => x.lineTo(q[0], q[1])); x.clip(); x.fillStyle = g; x.fillRect(px - r * 1.1, py - r * 1.1, r * 2.2, r * 2.2); x.restore();
     }
     pose(t){
-      this.sim(t); if(!this.pileFor){ this.pileFor = true; this.drawCapsules(this.pileSheet, 1); }
+      const filling = this.s.fill != null; if(!filling) this.sim(t); if(!this.pileFor){ this.pileFor = true; this.drawCapsules(this.pileSheet, 1); }
       if(!this.signs) this.writeSigns('front', this.map.front, [[-2.05, 0.675], [2.05, 0.675], [-2.05, -0.675]].map(([a, b]) => { const p = turn([a, b, 0.026], -0.05, 0, 0); return project(p[0], p[1] + 8.33, p[2] + 0.5); }));
       if(t >= AT.still) this.dimPile();   // чуть раньше, чем понадобится, отдельным кадром
       const x = this.ctx; this.drawLights(t, smooth(span(t, AT.paper, 500)), AT.paper);
       if(t >= AT.drop && !this.inDoor(t)) this.drawWon(x, t);
-      if(t >= AT.paper){ this.drawPaper(x, t); this.drawPrize(x, t, AT.paper); }
+      // во время сбора билет и приз стоят всё время
+      const at = filling ? AT.end : t;
+      if(at >= AT.paper){ this.drawPaper(x, at); this.drawPrize(x, at, AT.paper); }
       if(t >= AT.end) this.pair = null;
     }
   }

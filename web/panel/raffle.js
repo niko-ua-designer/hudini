@@ -197,7 +197,7 @@ function arrange(T, visible){
   const c=raf(), mine=c && c.gw===T.gw;
   const pending=mine && (T.source==='chat' && (c.phase==='collect' || c.phase==='closed' && !!c.to) || c.phase==='spin' && (!!c.to || prizePending(c)));
   const S=pending && T!==c ? c : T;
-  if(c && mine) c.to=S===c && T!==c ? T.id : '';
+  if(c && mine){ c.to=S===c && T!==c ? T.id : ''; if(c.to) syncCard(T); }
   for(const e of [T, ...giveSibs(T)]){ if(e.id===S.id) unpark(e, visible); else park(e); }
 }
 // выбрать другой розыгрыш или вид во вкладке: выделение на холсте идёт следом
@@ -304,6 +304,7 @@ function startCollect(G, ms){
 // карточка сбора, стоящая вместо вида G, говорит о том же: что разыгрываем и какой приз
 function syncCard(G){
   const c=raf(); if(!c || c===G || c.to!==G.id) return;
+  c.d3=G.d3; c.tv=viewOf(G)==='capsule' ? 'caps' : '';
   c.mode=G.mode; if(namesMode(G)){ unPrize(c); c.prize=G.prize; c.pimg=G.pimg; }
 }
 function stopCollect(C){ if(C?.phase==='collect'){ C.phase='closed'; C.closeAt=0; } }

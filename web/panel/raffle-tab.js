@@ -264,7 +264,7 @@ function giveInit(){
   click('gChatGo', ()=>{ const ch=curRoom()?.chat; if(ch) chatConnect(ch); else { showTab('chat'); $('chatChan').focus(); } renderGive(); });
   // вид и звук
   bindG('gFont', (el,f)=>el.font=f.value, 'change');
-  bindG('g3d', (el,f)=>el.d3=f.checked, 'change');
+  bindG('g3d', (el,f)=>{ el.d3=f.checked; syncCard(el); }, 'change');
   bindG('gColor', (el,f)=>el.color=f.value);
   bindG('gAccent', (el,f)=>el.accent=f.value);
   bindG('gCard', (el,f)=>el.card=f.value);

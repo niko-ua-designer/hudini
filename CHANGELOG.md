@@ -41,6 +41,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - A moderator hears the sounds of the overlay too: effects, giveaways, timers, videos and shared screens, except his own. The volume is in the "Sound" tab and changes nothing on stream.
 - The tour goes through the whole program, tab by tab, and shows the streamer what to give a moderator: the code, and what to keep: the OBS link.
 - Giveaway in 3D: your own picture for a prize stands on stream in a frame; choose it among the models or drop it on the prize. The "Sub" model is a notepad with a star.
+- Giveaway in 3D: while viewers join a draw for the capsules, a capsule drops into the machine for each of them.
 
 #### Fixes and security
 
@@ -94,6 +95,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - Модератор тоже слышит звуки оверлея: эффекты, розыгрыши, таймеры, видео и трансляции, кроме своей. Громкость во вкладке «Звук», на стрим она не влияет.
 - Обучение идёт по всей программе, вкладка за вкладкой, и показывает стримеру, что отдать модератору (код) и что оставить себе (ссылку для OBS).
 - Розыгрыш в 3D: своя картинка приза стоит на стриме в рамке, её выбирают среди моделек или перетаскивают на приз. Моделька «Сабка» это блокнот со звездой.
+- Розыгрыш в 3D: пока зрители вступают в розыгрыш под капсулы, за каждого в автомат падает капсула.
 
 #### Исправления и безопасность
 
@@ -147,6 +149,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - Модератор теж чує звуки оверлею: ефекти, розіграші, таймери, відео й трансляції, крім своєї. Гучність у вкладці «Звук», на стрим вона не впливає.
 - Навчання йде по всій програмі, вкладка за вкладкою, і показує стримеру, що віддати модератору (код) і що залишити собі (посилання для OBS).
 - Розіграш у 3D: своя картинка призу стоїть на стримі в рамці, її вибирають серед моделек або перетягують на приз. Моделька «Сабка» це блокнот із зіркою.
+- Розіграш у 3D: поки глядачі вступають у розіграш під капсули, за кожного в автомат падає капсула.
 
 #### Виправлення та безпека
 
@@ -200,6 +203,7 @@ Hudini Host shows this file too ("What's new"): keep the format described in `do
 - Moderatoren hören die Töne des Overlays auch: Effekte, Gewinnspiele, Timer, Videos und Übertragungen, außer der eigenen. Die Lautstärke ist im Tab „Ton“ und ändert auf dem Stream nichts.
 - Die Tour geht durch das ganze Programm, Tab für Tab, und zeigt dem Streamer, was er dem Moderator gibt (den Code) und was er behält (den OBS-Link).
 - Verlosung in 3D: Dein eigenes Bild für einen Preis steht im Stream in einem Rahmen; wähle es bei den Modellen oder zieh es auf den Preis. Das Modell „Sub“ ist ein Notizblock mit Stern.
+- Gewinnspiel in 3D: während Zuschauer für die Kapseln beitreten, fällt für jeden eine Kapsel in den Automaten.
 
 #### Fehlerbehebungen und Sicherheit
 
