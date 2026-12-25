@@ -33,7 +33,7 @@
   class Wheel extends Scene{
     constructor(canvas){ super(canvas, 'wheel'); this.boxes = this.map.white; }
     end(){ return this.s.stop + REST; }
-    renew(){ this.faces = null; }
+    renew(){ this.faces = null; this.gatherDrops(HEAP.length); }
     resized(k){ const [, , w, h] = this.map.white; this.disc = sheet(w * k, h * k); this.moment = sheet(w * k, h * k); this.faces = null; }
 
     // ---------- секторы ----------
@@ -98,8 +98,10 @@
     drawHub(x, turned, speed, dim){
       const c = this.heap ||= sheet(1, 1), { k } = this.kit, [bx, by, w, h] = this.map.cover; if(c.width !== Math.ceil(w * k)){ c.width = Math.ceil(w * k); c.height = Math.ceil(h * k); }
       const y = c.getContext('2d'); y.setTransform(1, 0, 0, 1, 0, 0); y.clearRect(0, 0, c.width, c.height); y.setTransform(k, 0, 0, k, -bx * k, -by * k); y.imageSmoothingQuality = 'high'; const { colors } = this.s;
-      HEAP.forEach((_, i) => { const [px, py] = heapAt(i, speed, turned), a = i * 2.4 + turned * 1.7, b = i * 1.3; this.capsule(y, this.caps.capsules('whole', colors[i % colors.length]), [px, CY + py, CZ + 0.3], [Math.cos(a) * Math.cos(b), Math.sin(a) * Math.cos(b), Math.sin(b)], MINI); });
+      HEAP.slice(0, this.s.fill == null ? HEAP.length : this.fell.length).forEach((_, i) => { const [px, py] = heapAt(i, speed, turned), a = i * 2.4 + turned * 1.7, b = i * 1.3; if(this.s.fill != null && this.above(i, 1) > 0.15) return;   // летящая рисуется поверх крышки ступицы
+        this.capsule(y, this.caps.capsules('whole', colors[i % colors.length]), [px, CY + py, CZ + 0.3], [Math.cos(a) * Math.cos(b), Math.sin(a) * Math.cos(b), Math.sin(b)], MINI); });
       if(dim) this.greyOut(c, 0.86, 0.15); x.drawImage(c, bx, by, w, h); this.layer(x, this.kit.layer('cover' + dim), this.map.cover);
+      if(this.s.fill != null) this.fell.forEach((_, i) => { const up = this.above(i, 3.4), [px, py] = HEAP[i]; if(up > 0.45) this.capsule(x, this.caps.capsules('whole', colors[i % colors.length]), [px, CY + py + up, CZ + 0.6], [0, 1, 0], MINI * 1.6); });
     }
     drawMachine(x, t, dim){
       const { s, map } = this, turned = s.angle(t), speed = s.spin ? Math.abs(s.angle(t + 8) - s.angle(t - 8)) / 0.016 : 0, cranks = map.handleFrames - 1;
@@ -109,6 +111,7 @@
     }
     pose(t){
       const { s, ctx:x } = this, after = s.spin ? t - s.stop : -1; if(!this.signs) this.writeSigns('back', this.map.back, this.map.sign);
+      if(s.fill != null){ this.drawLights(t, 0); return void this.drawSlip(x, this.print, paperAt(1)); }   // пока идёт сбор, билет висит всё время
       this.drawLights(t, s.spin ? smooth(span(after, PAPER_AT + 80, 500)) : 0, s.stop + PAPER_AT + 80);
       if(after >= PAPER_AT){ this.drawSlip(x, this.print, paperAt(span(after, PAPER_AT, 780))); if(after > PAPER_AT + 60) this.drawPrize(x, after, PAPER_AT, project(...PRIZE).slice(0, 2)); }
     }

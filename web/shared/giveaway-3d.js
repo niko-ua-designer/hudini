@@ -335,6 +335,7 @@
   // Машина сама решает: renew() новые данные, resized() холст другого размера, end() когда всё встало,
   // drawMachine(x, t, dim) то, что гаснет, и pose(t) весь кадр
   const CARD_W = 1640, CARD_H = 540;
+  const DROP_MS = 110, FALL_MS = 520;   // между предметами, которые падают при сборе, и сколько летит один
   class Scene{
     constructor(canvas, name){ this.canvas = canvas; this.name = name; this.map = arts[name].map; this.ctx = canvas.getContext('2d'); this.version = 0; this.drawn = ''; }
     // s: { id, spin (начало прокрутки или 0), win (цвет выпавшего), title, who, slip, toy, picture, face, accent, paper } и своё у каждой машины
@@ -351,9 +352,26 @@
     // t: мс от начала прокрутки. Ничего не делает, если этот момент уже на холсте. true: следующий кадр будет другим и без прокрутки
     frame(t, px){
       this.size(px); t = this.s.spin ? Math.max(0, Math.min(t, this.end())) : 0;
-      const alive = this.alive?.(), key = this.version + '|' + t; if(this.drawn === key && !alive) return false; this.drawn = key; this.pose(t); return !!alive;
+      const alive = this.alive(), key = this.version + '|' + t; if(this.drawn === key && !alive) return false; this.drawn = key; this.pose(t); return !!alive;
     }
     resized(){}
+    // сбор участников: по предмету на каждого вошедшего, не больше max. Кто вошёл раньше (страницу перезагрузили), уже лежит
+    gatherDrops(max){
+      const { id, fill } = this.s; if(fill == null){ this.fillId = null; return; }
+      const want = Math.min(max, fill); if(this.fillId !== id || want < this.fell.length){ this.fillId = id; this.fell = Array(want).fill(-Infinity); }
+      this.want = want;
+    }
+    // предметы падают в настоящем времени. true: нужен следующий кадр
+    alive(){
+      if(this.s?.fill == null) return false;
+      const now = performance.now(); if(this.fell.length < this.want && !(now - this.fell.at(-1) < DROP_MS)) this.fell.push(now);
+      if(this.fell.length < this.want || now - this.fell.at(-1) < FALL_MS) return (this.falling = true);
+      const last = !!this.falling; this.falling = false; return last;   // ещё один кадр: всё легло
+    }
+    // на сколько i-й предмет ещё выше своего места: падает с высоты height и раз подпрыгивает
+    above(i, height){
+      const k = clamp((performance.now() - this.fell[i]) / FALL_MS); return k < 0.75 ? height * (1 - (k / 0.75) ** 2) : Math.sin((k - 0.75) / 0.25 * Math.PI) * 0.14;
+    }
     // свет гаснет: точная смесь двух готовых картинок. dim 0…1; still: момент, на котором машина встала
     drawLights(t, dim, still){
       const { canvas, ctx:x } = this, { k } = this.kit, [ox, oy] = this.map.box, camera = c => { c.setTransform(k, 0, 0, k, -ox * k, -oy * k); };
@@ -430,7 +448,7 @@
   function drawToy(x, key, dx, dy){ const [tx, ty, w, h] = art.map.toys[key]; x.drawImage(art.pictures['toy-' + key], tx + dx, ty + dy, w, h); }
 
   // ================== АВТОМАТ С КАПСУЛАМИ ==================
-  const DROP_MS = 110, SETTLE_AFTER = 900, REST_AFTER = 2400;   // между капсулами; когда начинают и когда кончают укладываться
+  const SETTLE_AFTER = 900, REST_AFTER = 2400;   // между капсулами; когда начинают и когда кончают укладываться
   // s.balls: цвета капсул в колбе. s.fill: идёт сбор участников, в колбе по капсуле на каждого
   class Caps extends Scene{
     constructor(canvas){ super(canvas, 'caps'); }

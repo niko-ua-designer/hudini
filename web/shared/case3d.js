@@ -396,14 +396,14 @@
         face:look.fontFamily, accent:own(el.accent || el.cc, el.type === 'roulette' ? '#a970ff' : '#7c5cff'), paper:own(el.color, '#ffffff'), again });
     };
     return { whole:true, scene, update:show, frame({ t, live, q }){
-      const [el, d] = shown, now = live ? t : 0; const m = live ? momentOf(el, t) : ''; if(el.type === 'raffle' || m !== moment){ moment = m; show(el, d); } if(shake) css(cv, 'transform', shake(el, now, q * scale));
+      const [el, d] = shown, now = live ? t : 0; const m = live ? momentOf(el, t) : ''; if(el.type === 'raffle' || m !== moment){ moment = m; show(el, d); } if(shake && el.type !== 'raffle') css(cv, 'transform', shake(el, now, q * scale));
       return scene.frame(now, q * scale * devicePixelRatio) || live && now < scene.end();
     } };
   };
   const caps3dView = view3d('caps', (el, d) => {
     if(el.type === 'raffle'){   // сбор участников под капсулы: по капсуле на каждого вошедшего
       const { prize, ...slip } = d.slip(nowMs());
-      return { balls:Array.from({ length:Giveaway3D.COUNT }, (_, i) => ROU_COLORS[i % KINDS_3D]), fill:el.source === 'list' ? el.people.length : el.n, slip, prize };
+      return { balls:Array.from({ length:Giveaway3D.COUNT }, (_, i) => ROU_COLORS[i % KINDS_3D]), fill:joined(el), slip, prize };
     }
     const colors = tankColors(d.list, Giveaway3D.COUNT, KINDS_3D), balls = Array.from({ length:Giveaway3D.COUNT }, (_, i) => colors[i % colors.length]), { prize, ...slip } = d.slip || {};
     if(d.win && !balls.includes(d.win.c)) balls[0] = d.win.c;   // редкий цвет мог не попасть в колбу, а выпасть должен он
@@ -416,7 +416,10 @@
     return { slip, prize, stands:d.names && !!prize, last:last.slice(-12), n:list ? list.length : el.n || (last !== people ? last.length : 0), wanted:el.source === 'chat' ? st('твой ник') : '',
       ...(r && { at:r.at, item:r.item, pos:t => rafPos(el, t), open, stop:open + RAFFLE_SPIN }) };
   });
+  // сколько вошло в сбор и цвета капсул, которые за них падают
+  const joined = el => el.source === 'list' ? el.people.length : el.n;
   const case3dView = view3d('case', (el, d, ready) => {
+    if(el.type === 'raffle'){ const { prize, ...slip } = d.slip(nowMs()); return { slip, prize, fill:joined(el), colors:ROU_COLORS.slice(0, KINDS_3D), logo:null, opens:0, locks:[0, 0], stop:0 }; }
     const { prize, ...slip } = d.slip, T = caseT(el), two = T.reel2 != null, [one, second] = d.reels, line = d.line, looks = new Map();
     // модельку или картинку приза ищем один раз на прокрутку
     const look = x => { if(!looks.has(x)) looks.set(x, { n:x.n || st('Без названия'), c:x.c, glyph:x.glyph, picture:d.names || x.m ? null : stored(x.img, ready), toy:d.names || x.glyph ? '' : Giveaway3D.toyOf(x.m, x.n) }); return looks.get(x); };
@@ -427,6 +430,11 @@
   }, { shake:caseShake });
   // колесо выше других машин, поэтому чуть мельче
   const wheel3dView = view3d('wheel', (el, d, ready) => {
+    if(el.type === 'raffle'){   // сбор под колесо: на нём призы того вида, что будет крутиться, а без них «твой ник»
+      const { prize, ...slip } = d.slip(nowMs()), prizes = el.tl.length ? el.tl : Array.from({ length:8 }, (_, i) => ({ n:st('твой ник'), w:1, c:ROU_COLORS[i % KINDS_3D] }));
+      const list = rouSegs(prizes).map(({ item:x, start, span, mid }) => ({ n:x.n.trim() || st('Без названия'), c:x.c, start, span, mid, chance:'', picture:null, toy:'' }));
+      return { slip, prize, list, fill:joined(el), at:-1, stop:0, colors:ROU_COLORS.slice(0, KINDS_3D), angle:() => 0 };
+    }
     const { prize, ...slip } = d.slip || {}, live = !!d.win, segs = rouSegs(d.list), rest = el.spinAt && el.win >= 0 ? rouTarget(el).rest : el.from;
     const list = segs.map(({ item:x, start, span, mid, chance }) => ({ n:x.n.trim() || st('Без названия'), c:x.c, start, span, mid, chance:d.odds ? percent(chance) : '', picture:d.names || x.m ? null : stored(x.img, ready), toy:d.names ? '' : Giveaway3D.toyOf(x.m, x.n) }));
     return { slip, prize, list, at:live ? segs.findIndex(s => s.item === d.win) : -1, stop:rouDur(el), colors:tankColors(d.list, 17, KINDS_3D),

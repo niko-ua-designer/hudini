@@ -268,6 +268,22 @@ function inCase([x, y, z], r, bad, ...where){
     await mod.click('#gViews [data-v=capsule]'); await mod.fill('#gNick', 'etsuitoku'); await T.spin(mod); await mod.waitForFunction(() => nowMs() > giveCurrent().spinAt + 9000);
   });
 
+  await step('collecting for the case and the wheel: a capsule drops into that machine for every viewer', async () => {
+    for(const [view, max] of [['case', 29], ['wheel', 17]]){
+      await mod.click('#gViews [data-v=' + view + ']'); await openSteps(); if(!await mod.isChecked('#g3d')) await mod.click('#g3d');
+      await mod.evaluate(() => { const G = giveCurrent(); G.entry = 'any'; G.source = 'chat'; if(raf()){ rafEntries(raf().id).clear(); Object.assign(raf(), { n: 0, last: [] }); } startCollect(G, 60000); rafEntries(raf().id).clear(); Object.assign(raf(), { n: 0, last: [] }); commit(); });
+      const card = page => page.evaluate(() => document.querySelector('.gm-host.raf .gm')?.className.match(/v-(\w+)/)?.[1]);
+      check(await until(async () => await card(wid) === view + '3d' && await card(mod) === view + '3d', 20000), view + ': the machine on both', [await card(wid), await card(mod)]);
+      const fell = () => wid.evaluate(() => document.querySelector('.gm-host.raf')._gm.play.scene.fell.length);
+      check(await until(async () => await fell() === 0), view + ': empty before anyone joins');
+      await mod.evaluate(n => { for(const x of n) rafOnChat(x, 'hi', { user: x }); commit(); }, ['ann', 'bob', 'cat']); check(await until(async () => await fell() === 3), view + ': three viewers, three capsules');
+      await mod.evaluate(() => { for(let i = 0; i < 40; i++) rafOnChat('w' + i, 'hi', { user: 'w' + i }); commit(); }); check(await until(async () => await fell() === max, 20000), view + ': a crowd fills it and no more', await fell());
+      check(await until(() => wid.evaluate(() => !document.querySelector('.gm-host.raf')._loop), 15000), view + ': then the page rests');
+      await mod.evaluate(() => { stopCollect(raf()); commit(); });
+    }
+    await mod.click('#gViews [data-v=capsule]'); await openSteps();
+  });
+
   await step('collecting for the capsules: a capsule drops into the machine for every viewer', async () => {
     await mod.evaluate(() => { const G = giveCurrent(); G.mode = 'names'; G.prize = 'AK-47 | Redline'; G.entry = 'any'; G.source = 'chat'; rafEntries(raf().id).clear(); Object.assign(raf(), { n: 0, last: [] }); startCollect(G, 60000); commit(); });
     check(await until(async () => await kind(wid) === 'caps3d' && await kind(mod) === 'caps3d', 20000), 'the capsule machine on both', [await kind(wid), await kind(mod)]);

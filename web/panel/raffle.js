@@ -304,7 +304,7 @@ function startCollect(G, ms){
 // карточка сбора, стоящая вместо вида G, говорит о том же: что разыгрываем и какой приз
 function syncCard(G){
   const c=raf(); if(!c || c===G || c.to!==G.id) return;
-  c.d3=G.d3; c.tv=viewOf(G)==='capsule' ? 'caps' : '';
+  c.d3=G.d3; c.tv={ capsule:'caps', case:'case', wheel:'wheel' }[viewOf(G)] || ''; c.tl=c.tv==='wheel' && !namesMode(G) ? G.prizes : [];
   c.mode=G.mode; if(namesMode(G)){ unPrize(c); c.prize=G.prize; c.pimg=G.pimg; }
 }
 function stopCollect(C){ if(C?.phase==='collect'){ C.phase='closed'; C.closeAt=0; } }

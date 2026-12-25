@@ -21,6 +21,9 @@
     if(s < 2 * LONG) return [LONG - s, CAPY, BZ - BEND]; s -= 2 * LONG;
     return [-LONG - Math.sin(s / BEND) * BEND, CAPY, BZ - Math.cos(s / BEND) * BEND];
   }
+  // куда ложатся капсулы участников при сборе: слоями на площадке, задние раньше передних
+  const PILE = [[6, 2, 0.88, 0], [5, 2, 0.95, 0.66], [4, 1, 1, 1.3], [3, 1, 1, 1.9]].flatMap(([cols, rows, step, up], layer) => Array.from({ length:cols * rows }, (_, i) =>
+    [(i % cols - (cols - 1) / 2) * step + Math.sin(i * 7 + layer) * 0.08, CAPY - 0.12 + up, BZ + (rows - 1 ? (i / cols | 0) * 1.3 - 0.45 : 0.2) + Math.cos(i * 5) * 0.1]));
   // точка крышки, откинутой на угол a: y и z от петли
   const onLid = (x, y, z, a) => { const p = turn([x, y, z], -a, 0, 0); return [p[0], p[1] + RIM, p[2] + HZ]; };
   const lifted = t => { const k = span(t, LIFT, OPENS - LIFT - 80); return [0, mix(CAPY, OUT[1], back(k, 1.4)), mix(BZ + BEND, OUT[2], smooth(k))]; };
@@ -36,7 +39,7 @@
   class Case extends Scene{
     constructor(canvas){ super(canvas, 'case'); }
     end(){ return this.s.stop + REST; }
-    renew(){ this.names = new Map(); this.cards = null; }
+    renew(){ this.names = new Map(); this.cards = null; this.gatherDrops(PILE.length); }
     resized(k){ const [, , w, h] = this.map.box; this.ride = sheet(w * k, h * k); this.cards = null; }
 
     // ---------- бумага на кейсе ----------
@@ -76,14 +79,16 @@
     }
     // площадка с рельсами и капсулами: выезжает снизу, стенка кейса закрывает то, что ниже края
     drawRide(x, t, dim){
-      const { s, map } = this, up = back(span(t, s.opens + RISE, RISE_MS), 1.1), down = LOW * (1 - up); if(t < s.opens + RISE) return;
-      const c = this.ride, y = c.getContext('2d'), { k } = this.kit, [ox, oy] = map.box, pos = s.pos(t), first = Math.floor(pos) - N / 2 + 1, jump = Math.abs(Math.sin(span(t, s.stop, 420) * Math.PI * 2)) * 0.05 * (1 - span(t, s.stop, 420));
+      const { s, map } = this, filling = s.fill != null, up = filling ? 1 : back(span(t, s.opens + RISE, RISE_MS), 1.1), down = LOW * (1 - up); if(!filling && t < s.opens + RISE) return;
+      const c = this.ride, y = c.getContext('2d'), { k } = this.kit, [ox, oy] = map.box, pos = filling ? 0 : s.pos(t), first = filling ? 0 : Math.floor(pos) - N / 2 + 1, jump = Math.abs(Math.sin(span(t, s.stop, 420) * Math.PI * 2)) * 0.05 * (1 - span(t, s.stop, 420));
       y.setTransform(1, 0, 0, 1, 0, 0); y.globalCompositeOperation = 'source-over'; y.clearRect(0, 0, c.width, c.height); y.setTransform(k, 0, 0, k, -ox * k, -oy * k); y.imageSmoothingQuality = 'medium';
       y.save(); y.beginPath(); const edge = frontEdge(); y.moveTo(edge[0][0], 0); edge.forEach(q => y.lineTo(...q)); y.lineTo(edge.at(-1)[0], 0); y.clip();
       const shift = project(0, 3 - down, BZ)[1] - project(0, 3, BZ)[1], [rx, ry, rw, rh] = map.rail; y.drawImage(this.kit.layer('rail' + dim), rx, ry + shift, rw, rh);
-      const balls = Array.from({ length:N }, (_, i) => first + i).filter(i => !(i === s.at && t >= s.stop + LIFT)).map(i => ({ i, p:rail(i - pos) })).sort((a, b) => a.p[2] - b.p[2]);
+      const balls = filling ? [] : Array.from({ length:N }, (_, i) => first + i).filter(i => !(i === s.at && t >= s.stop + LIFT)).map(i => ({ i, p:rail(i - pos) })).sort((a, b) => a.p[2] - b.p[2]);
       for(const { i, p } of balls){ p[1] += jump - down; this.shadowOn(y, p); this.ball(y, s.item(i), p); }
       y.restore();
+      if(filling) this.fell.map((_, i) => i).sort((a, b) => PILE[a][2] - PILE[b][2] || PILE[a][1] - PILE[b][1]).forEach(i => { const [px, py, pz] = PILE[i], a = i * 2.4, b = i * 1.3;
+        this.capsule(y, this.caps.capsules('whole', s.colors[i % s.colors.length]), [px, py + this.above(i, 3), pz], [Math.cos(a) * Math.cos(b), Math.sin(a) * Math.cos(b), Math.sin(b)], 0.95); });
       if(dim) this.greyOut(c, 0.86, 0.12);
       x.drawImage(c, ox, oy, map.box[2], map.box[3]);
     }
@@ -91,9 +96,10 @@
 
     // ---------- машина ----------
     drawMachine(x, t, dim){
-      const { s, map } = this, last = map.lidFrames - 2, a = smooth(span(t, s.opens, LID_MS)), i = Math.round(a * last), angle = i / last * OPEN;
+      const { s, map } = this; if(s.fill != null) t = s.opens + 5000;   // при сборе кейс уже открыт
+      const last = map.lidFrames - 2, a = smooth(span(t, s.opens, LID_MS)), i = Math.round(a * last), angle = i / last * OPEN;
       this.layer(x, this.kit.layer('back' + dim), map.back); this.strip(x, 'lid', dim ? last + 1 : i, map.lid);
-      if(angle > 1) this.drawName(x, angle, s.item(Math.round(s.pos(t))), dim);
+      if(angle > 1 && s.fill == null) this.drawName(x, angle, s.item(Math.round(s.pos(t))), dim);
       this.drawRide(x, t, dim);
       ['latchL', 'latchR'].forEach((name, n) => { const l = map[name + 'Frames'] - 1; this.strip(x, name, dim ? l : Math.round(clamp(back(span(t, s.locks[n], 240), 1.2)) * (l - 1)), map[name]); });
       this.drawCard(x, t, dim);
@@ -109,7 +115,9 @@
       if((item.toy || item.picture) && t < PAPER_AT + 60) this.prizeIn(x, item, [px, py - r * 0.35 * smooth(span(t, OPENS, 300)), r], mix(1.001, 1.3, back(span(t, OPENS, 300), 1.7)));
     }
     pose(t){
-      const { s, ctx:x } = this, after = t - s.stop; this.drawLights(t, smooth(span(after, PAPER_AT, 500)), s.stop + PAPER_AT);
+      const { s, ctx:x } = this, after = t - s.stop;
+      if(s.fill != null){ this.drawLights(t, 0); return void this.drawSlip(x, this.print, paperAt(1)); }
+      this.drawLights(t, smooth(span(after, PAPER_AT, 500)), s.stop + PAPER_AT);
       if(after >= LIFT) this.drawWon(x, after);
       if(after >= PAPER_AT){ this.drawSlip(x, this.print, paperAt(span(after, PAPER_AT, 780))); const r = project(...OUT); this.drawPrize(x, after, PAPER_AT, [r[0], r[1]]); }
     }
