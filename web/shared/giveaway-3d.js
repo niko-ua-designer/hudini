@@ -449,12 +449,19 @@
 
   // ================== АВТОМАТ С КАПСУЛАМИ ==================
   const SETTLE_AFTER = 900, REST_AFTER = 2400;   // между капсулами; когда начинают и когда кончают укладываться
+  // Сбор участников: капсулы очередью залетают в щель под крышкой. Пауза между ними, полёт, сколько крышка ещё ждёт
+  const BURST_MS = 85, FLY_MS = 240, HOLD_MS = 220, LIFT_MS = 90, SHUT_MS = 170;
+  // нижний край крышки на снимке, от левого верхнего угла; она поднимается правой стороной на TILT вокруг левого угла
+  const LID_EDGE = [[0, 200], [20, 203], [40, 204], [100, 206], [337, 208], [450, 209], [620, 210], [675, 205]], HINGE = [15, 203], TILT = 0.19;
+  const HEADROOM = 130;   // место на холсте над табличкой для поднятой крышки
+  const roomy = ([x, y, w, h]) => [x, y - HEADROOM, w, h + HEADROOM];
   // s.balls: цвета капсул в колбе. s.fill: идёт сбор участников, в колбе по капсуле на каждого
   class Caps extends Scene{
-    constructor(canvas){ super(canvas, 'caps'); }
+    constructor(canvas){ super(canvas, 'caps'); this.map = { ...this.map, box:roomy(this.map.box) }; }
     end(){ return AT.end; }
     renew(){
       if(this.s.fill != null) return this.gather();
+      this.flights = []; this.lid = 0;
       const { s } = this; this.colors = [...new Set(s.balls)]; this.fits = nearest(s.win || this.colors[0], this.colors);
       const layout = hash(s.id); if(this.layout !== layout){ this.layout = layout; this.pile = new Pile(layout); this.seed = null; }
       if(this.seed !== s.spin){ this.seed = s.spin; this.rewind(); }
@@ -464,23 +471,45 @@
       const id = 'fill' + hash(this.s.id), want = Math.min(COUNT, this.s.fill), fresh = this.layout !== id || want < this.pile.on;
       this.layout = id; this.want = want; this.way = wayOf(hash(this.s.id));
       if(!fresh) return;
-      this.pileFor = null; this.dimmed = false;
+      this.pileFor = null; this.dimmed = false; this.flights = []; this.lid = 0;
       // кто уже вошёл (пульт или OBS перезагрузили), тот сразу лежит
-      const p = this.pile = new Pile(hash(this.s.id)); p.on = 0; this.last = 0; this.wait = DROP_MS; this.idle = REST_AFTER;
+      const p = this.pile = new Pile(hash(this.s.id)); p.on = 0; this.last = 0; this.wait = BURST_MS; this.idle = REST_AFTER;
       while(p.on < want){ p.add(hash(this.s.id)); for(let i = 0; i < 24; i++) p.step(0); }
       for(let i = 0; i < 360; i++) p.step(0, span(i, 120, 240));
     }
-    // капсулы падают в настоящем времени. true: ещё не улеглись
+    // капсулы летят и падают в настоящем времени. true: ещё не всё улеглось или крышка открыта
     alive(){
       if(this.s.fill == null) return false;
       const p = this.pile, now = performance.now(); let left = this.last ? Math.min(100, now - this.last) : STEP; this.last = now;
-      if(p.on >= this.want && this.idle >= REST_AFTER){ this.last = 0; return false; }
+      if(p.on >= this.want && this.idle >= REST_AFTER && !this.lid){ this.last = 0; return false; }
+      let moved = false;
       for(; left > 0; left -= STEP){
         this.wait += STEP; this.idle += STEP;
-        if(p.on < this.want && this.wait >= DROP_MS){ p.add(hash(this.s.id)); this.wait = 0; this.idle = 0; }
-        p.step(0, span(this.idle, SETTLE_AFTER, REST_AFTER - SETTLE_AFTER));
+        const coming = p.on + this.flights.length;
+        if(coming < this.want && this.wait >= BURST_MS){ this.flights.push(this.flightOf(coming)); this.wait = 0; }
+        for(const f of this.flights) f.age += STEP;
+        while(this.flights[0]?.age >= FLY_MS){ this.land(this.flights.shift()); this.idle = 0; }
+        const open = this.flights.length || p.on < this.want || this.idle < HOLD_MS;
+        this.lid = clamp(this.lid + (open ? STEP / LIFT_MS : -STEP / SHUT_MS));
+        if(p.on && this.idle < REST_AFTER){ p.step(0, span(this.idle, SETTLE_AFTER, REST_AFTER - SETTLE_AFTER)); moved = true; }
       }
-      this.pileFor = null; return true;
+      if(moved) this.pileFor = null; return true;
+    }
+    // i-я капсула: откуда-то справа сверху в щель и на своё место под крышкой
+    flightOf(i){
+      const r = seeded(hash(this.s.id) + i * 977), to = [0.3 + r() * 1.5, TOP, (r() - 0.5) * 2.4];
+      return { age:0, color:this.s.balls[i], from:[5.3 + r() * 0.5, TOP + 0.5 + r() * 0.8, to[2]], via:[3.4, TOP + 1.5, to[2]], to };
+    }
+    spotOf({ age, from, via, to }){ const k = clamp(age / FLY_MS), q = 1 - k; return from.map((v, n) => v * q * q + via[n] * 2 * q * k + to[n] * k * k); }
+    land({ to:[x, y, z] }){ const p = this.pile, i = p.on; p.add(hash(this.s.id)); p.x[i] = x; p.y[i] = y; p.z[i] = z; p.vx[i] = -7; p.vy[i] = -12; this.pileFor = null; }
+    drawFlights(x){ for(const f of this.flights) this.capsule(x, this.kit.capsules('whole', f.color), this.spotOf(f), [Math.sin(f.age / 40), Math.cos(f.age / 40), 0]); }
+    // снимок спереди: при сборе крышка с табличкой приподнята, а летящие капсулы проходят под ней
+    drawFront(x, dim){
+      const [bx, by, bw, bh] = art.map.front, front = () => this.layer(x, this.signs[dim], art.map.front);
+      if(!this.lid){ front(); return void this.drawFlights(x); }
+      const part = edge => { x.beginPath(); x.moveTo(bx, edge); LID_EDGE.forEach(([a, b]) => x.lineTo(bx + a, by + b)); x.lineTo(bx + bw, edge); x.clip(); };
+      x.save(); part(by + bh); front(); x.restore(); this.drawFlights(x);
+      x.save(); x.translate(bx + HINGE[0], by + HINGE[1]); x.rotate(-TILT * smooth(this.lid)); x.translate(-bx - HINGE[0], -by - HINGE[1]); part(by); front(); x.restore();
     }
     rewind(){ this.pile.spin(hash(this.seed)); this.simmed = 0; this.pileFor = null; this.dimmed = false; }
     resized(k){ const [, , w, h] = this.map.bowl; this.pileSheet = sheet(w * k, h * k); this.pileDim = sheet(w * k, h * k); this.pileFor = null; this.dimmed = false; }
@@ -535,7 +564,7 @@
       const passing = this.inDoor(t); if(passing) this.drawInDoor(x, t);
       this.strip(x, 'flap', dim ? map.flapFrames - 1 : Math.round(clamp(flapAngle(t) / map.flapOpen) * (map.flapFrames - 2)), map.flap);
       if(f){ x.save(); x.beginPath(); x.rect(handle[0], 640, handle[2], handle[3]); x.clip(); this.strip(x, 'handle', f, handle); x.restore(); }   // сама ручка поверх капсул
-      this.layer(x, this.signs[dim], map.front);
+      this.drawFront(x, dim);
     }
     inDoor(t){ return t >= AT.drop && t < AT.open && wonAt(t, this.way).z < 3.1; }
     drawInDoor(x, t){   // видно только через проём и перед ним
@@ -576,7 +605,7 @@
     [[0, 1], [0.45, 0.85], [0.7, 0.45], [0.88, 0.1], [1, 0]].forEach(([p, a]) => g.addColorStop(p, `rgba(6,2,14,${a})`)); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return c;
   }
 
-  window.Giveaway3D = { open, scenes:{ caps:Caps }, COUNT, TOYS, toyOf, toyPicture, boxOf:name => arts[name].map.box,
+  window.Giveaway3D = { open, scenes:{ caps:Caps }, COUNT, TOYS, toyOf, toyPicture, boxOf:name => name === 'caps' ? roomy(arts.caps.map.box) : arts[name].map.box,
     // из чего собраны другие машины
     parts:{ Scene, clamp, span, mix, smooth, easeOut, back, hump, sheet, seeded, hash, isLight, project, turn, unit, cross, lit, fitFont, clip, unfold, drawToy, PAPER, INK, TRAY, R },
     // для проверки «ничего не проходит насквозь» (tests/giveaway3d.test.js) и сборки снимков

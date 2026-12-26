@@ -277,7 +277,8 @@ function inCase([x, y, z], r, bad, ...where){
       const fell = () => wid.evaluate(() => document.querySelector('.gm-host.raf')._gm.play.scene.fell.length);
       check(await until(async () => await fell() === 0), view + ': empty before anyone joins');
       await mod.evaluate(n => { for(const x of n) rafOnChat(x, 'hi', { user: x }); commit(); }, ['ann', 'bob', 'cat']); check(await until(async () => await fell() === 3), view + ': three viewers, three capsules');
-      await mod.evaluate(() => { for(let i = 0; i < 40; i++) rafOnChat('w' + i, 'hi', { user: 'w' + i }); commit(); }); check(await until(async () => await fell() === max, 20000), view + ': a crowd fills it and no more', await fell());
+      await mod.evaluate(() => { for(let i = 0; i < 40; i++) rafOnChat('w' + i, 'hi', { user: 'w' + i }); commit(); }); if(view === 'case') check(await until(async () => await fell() === max, 20000), view + ': a crowd fills it and no more', await fell());
+      else{ const hub = () => wid.evaluate(() => { const s = document.querySelector('.gm-host.raf')._gm.play.scene; return [s.base, s.fell.length, s.flip]; }); check(await until(async () => String(await hub()) === '34,9,0', 20000), view + ': the window flips over when full and fills again', await hub()); }
       check(await until(() => wid.evaluate(() => !document.querySelector('.gm-host.raf')._loop), 15000), view + ': then the page rests');
       await mod.evaluate(() => { stopCollect(raf()); commit(); });
     }
@@ -291,6 +292,8 @@ function inCase([x, y, z], r, bad, ...where){
     eq((await pile()).on, 0, 'empty before anyone joins');
     const join = names => mod.evaluate(l => { for(const n of l) rafOnChat(n, 'hi', { user: n }); commit(); }, names);
     await join(['ann', 'bob', 'cat']); check(await until(async () => (await pile()).on === 3), 'three viewers, three capsules');
+    const lid = () => wid.evaluate(() => document.querySelector('.gm-host.raf')._gm.play.scene.lid);
+    check(await until(async () => await lid() === 0), 'the lid shuts after them');
     await join(Array.from({ length: 60 }, (_, i) => 'c' + i)); check(await until(async () => (await pile()).on === COUNT, 20000), 'a crowd fills the bowl and no more');
     check(await until(() => wid.evaluate(() => !document.querySelector('.gm-host.raf')._loop), 15000), 'then the page rests');
     eq((await pile()).out, 0, 'all inside the bowl');
